@@ -1,0 +1,205 @@
+// Small, accessible form primitives with compact design-tool styling.
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import type { Evidence, Severity } from '../engine/types';
+
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
+
+export function Field({ label, children, hint, inline }: { label: string; children: (id: string) => ReactNode; hint?: string; inline?: boolean }) {
+  const id = useId();
+  return (
+    <div className={cx(inline ? 'flex items-center justify-between gap-2' : 'space-y-1')}>
+      <label htmlFor={id} className="block text-[11px] font-medium text-ink-500">{label}</label>
+      {children(id)}
+      {hint && <p className="text-[11px] text-ink-400">{hint}</p>}
+    </div>
+  );
+}
+
+const inputCls = 'w-full rounded-md border border-ink-200 bg-white px-2 py-1.5 text-[12px] text-ink-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30';
+
+export function Text({ label, value, onChange, placeholder, hint, multiline }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; hint?: string; multiline?: boolean }) {
+  return (
+    <Field label={label} hint={hint}>
+      {(id) => multiline
+        ? <textarea id={id} rows={2} className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+        : <input id={id} className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}
+    </Field>
+  );
+}
+
+export function Select<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: readonly (T | { value: T; label: string })[] }) {
+  return (
+    <Field label={label}>
+      {(id) => (
+        <select id={id} className={inputCls} value={value} onChange={(e) => onChange(e.target.value as T)}>
+          {options.map((o) => {
+            const v = typeof o === 'string' ? o : o.value;
+            const l = typeof o === 'string' ? o.replace(/-/g, ' ') : o.label;
+            return <option key={v} value={v}>{l.charAt(0).toUpperCase() + l.slice(1)}</option>;
+          })}
+        </select>
+      )}
+    </Field>
+  );
+}
+
+export function Range({ label, value, onChange, min, max, step = 1, unit = '' }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; unit?: string }) {
+  const id = useId();
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between">
+        <label htmlFor={id} className="text-[11px] font-medium text-ink-500">{label}</label>
+        <span className="flex items-center gap-0.5">
+          <input aria-label={`${label} value`} type="number" className="w-14 rounded border border-ink-200 px-1 py-0.5 text-right text-[11px] tabular-nums focus:outline-none focus:ring-2 focus:ring-accent-500/30" value={value} min={min} max={max} step={step} onChange={(e) => onChange(Number(e.target.value))} />
+          {unit && <span className="text-[10px] text-ink-400">{unit}</span>}
+        </span>
+      </div>
+      <input id={id} type="range" className="w-full accent-accent-600" value={value} min={min} max={max} step={step} onChange={(e) => onChange(Number(e.target.value))} />
+    </div>
+  );
+}
+
+export function Color({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const id = useId();
+  useEffect(() => setDraft(value), [value]);
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-[11px] font-medium text-ink-500">{label}</label>
+      <div className="flex items-center gap-1.5">
+        <input type="color" aria-label={`${label} picker`} className="h-7 w-8 cursor-pointer rounded border border-ink-200 bg-white p-0.5" value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'} onChange={(e) => { onChange(e.target.value); setDraft(e.target.value); }} />
+        <input id={id} className={cx(inputCls, 'font-mono')} value={draft} onChange={(e) => { setDraft(e.target.value); if (/^#[0-9a-f]{6}$/i.test(e.target.value)) onChange(e.target.value); }} />
+      </div>
+    </div>
+  );
+}
+
+export function Toggle({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string }) {
+  const id = useId();
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <label htmlFor={id} className="text-[12px] text-ink-700">
+        {label}
+        {hint && <span className="block text-[11px] text-ink-400">{hint}</span>}
+      </label>
+      <button id={id} type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
+        className={cx('relative mt-0.5 h-5 w-9 flex-none rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-1', checked ? 'bg-accent-600' : 'bg-ink-300')}>
+        <span className={cx('absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-4' : 'translate-x-0')} />
+      </button>
+    </div>
+  );
+}
+
+export function Segmented<T extends string>({ label, value, onChange, options, size = 'sm' }: { label: string; value: T; onChange: (v: T) => void; options: readonly { value: T; label: ReactNode; title?: string }[]; size?: 'sm' | 'xs' }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-ink-200 bg-ink-50 p-0.5">
+      {options.map((o) => (
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)}
+          className={cx('rounded px-2 font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', size === 'xs' ? 'py-0.5 text-[11px]' : 'py-1 text-[12px]', value === o.value ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500 hover:text-ink-800')}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Section({ title, children, defaultOpen = true, right }: { title: string; children: ReactNode; defaultOpen?: boolean; right?: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const id = useId();
+  return (
+    <section className="border-b border-ink-100">
+      <div className="flex items-center justify-between px-3 py-2">
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="flex items-center gap-1.5 text-[12px] font-semibold text-ink-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 rounded">
+          <svg width="10" height="10" viewBox="0 0 10 10" className={cx('transition-transform', open && 'rotate-90')} aria-hidden="true"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+          {title}
+        </button>
+        {right}
+      </div>
+      {open && <div id={id} className="space-y-3 px-3 pb-3">{children}</div>}
+    </section>
+  );
+}
+
+export function Btn({ children, onClick, variant = 'default', size = 'sm', title, disabled, className, type = 'button', ...rest }: { children: ReactNode; onClick?: () => void; variant?: 'default' | 'primary' | 'ghost' | 'danger'; size?: 'xs' | 'sm'; title?: string; disabled?: boolean; className?: string; type?: 'button' | 'submit'; 'aria-label'?: string; 'aria-pressed'?: boolean }) {
+  return (
+    <button type={type} title={title} disabled={disabled} onClick={onClick} {...rest}
+      className={cx('inline-flex items-center justify-center gap-1 rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40',
+        size === 'xs' ? 'h-6 px-2 text-[11px]' : 'h-7 px-2.5 text-[12px]',
+        variant === 'primary' && 'bg-accent-600 text-white hover:bg-accent-700',
+        variant === 'default' && 'border border-ink-200 bg-white text-ink-800 hover:bg-ink-50',
+        variant === 'ghost' && 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
+        variant === 'danger' && 'border border-red-200 bg-white text-red-700 hover:bg-red-50', className)}>
+      {children}
+    </button>
+  );
+}
+
+const EVIDENCE: Record<Evidence, { label: string; cls: string; title: string }> = {
+  standard: { label: 'Standard', cls: 'bg-violet-50 text-violet-800 ring-violet-200', title: 'Normative requirement (e.g. WCAG success criterion)' },
+  research: { label: 'Research', cls: 'bg-sky-50 text-sky-800 ring-sky-200', title: 'Published usability or behavioural research' },
+  convention: { label: 'Convention', cls: 'bg-ink-100 text-ink-700 ring-ink-200', title: 'Platform guideline or established design convention' },
+  hypothesis: { label: 'Hypothesis', cls: 'bg-amber-50 text-amber-800 ring-amber-200', title: 'Plausible, needs validation with your users' },
+};
+export function EvidenceBadge({ e }: { e: Evidence }) {
+  const m = EVIDENCE[e];
+  return <span title={m.title} className={cx('inline-flex items-center rounded px-1.5 py-px text-[10px] font-medium ring-1 ring-inset', m.cls)}>{m.label}</span>;
+}
+
+const SEV: Record<Severity, string> = { critical: 'bg-red-600 text-white', high: 'bg-orange-100 text-orange-800', medium: 'bg-yellow-100 text-yellow-800', low: 'bg-ink-100 text-ink-600' };
+export function SeverityBadge({ s }: { s: Severity }) {
+  return <span className={cx('inline-flex items-center rounded px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide', SEV[s])}>{s}</span>;
+}
+
+export function Tabs<T extends string>({ value, onChange, tabs, label }: { value: T; onChange: (v: T) => void; tabs: { id: T; label: ReactNode }[]; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="flex gap-0.5 overflow-x-auto">
+      {tabs.map((t) => (
+        <button key={t.id} role="tab" type="button" aria-selected={value === t.id} onClick={() => onChange(t.id)}
+          className={cx('whitespace-nowrap border-b-2 px-2 py-2 text-[12px] font-medium transition-colors focus:outline-none focus-visible:bg-accent-50', value === t.id ? 'border-accent-600 text-ink-900' : 'border-transparent text-ink-500 hover:text-ink-800')}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div role="dialog" aria-modal="true" aria-labelledby={id} className="w-full max-w-md rounded-xl bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
+          <h2 id={id} className="text-[14px] font-semibold">{title}</h2>
+          <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-ink-500 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" autoFocus>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.6" /></svg>
+          </button>
+        </div>
+        <div className="px-4 py-3 text-[13px] text-ink-700">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-ink-100 px-4 py-3">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Icon({ d, size = 14 }: { d: string; size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+}
+
+export const I = {
+  undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
+  plus: 'M12 5v14M5 12h14',
+  copy: 'M9 9h11v11H9zM5 15V4h11',
+  trash: 'M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  upload: 'M12 20V9M7 14l5-5 5 5M5 4h14',
+  play: 'M8 5l11 7-11 7z',
+  pause: 'M8 5v14M16 5v14',
+  reset: 'M4 4v6h6M20 12a8 8 0 1 1-2.3-5.7L20 8',
+  wand: 'M15 4V2M15 10V8M11 6H9M21 6h-2M18 3l-1.5 1.5M18 9l-1.5-1.5M3 21l11-11',
+  check: 'M5 12.5l4.5 4.5L19 7',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  save: 'M5 4h11l3 3v13H5zM8 4v5h8V4M8 20v-6h8v6',
+  sun: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+};
