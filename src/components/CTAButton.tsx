@@ -32,12 +32,14 @@ export interface CTAButtonProps {
   simulateReducedMotion?: boolean;
   onResult?: (outcome: 'success' | 'error') => void;
   onClickStart?: () => void;
+  onConfirmOpen?: () => void;
+  onConfirmCancel?: () => void;
   showSupporting?: boolean;
   fullWidthOverride?: boolean;
   tabIndex?: number;
 }
 
-export function CTAButton({ config: c, forced, locale, simulateReducedMotion, onResult, onClickStart, showSupporting = true, fullWidthOverride, tabIndex }: CTAButtonProps) {
+export function CTAButton({ config: c, forced, locale, simulateReducedMotion, onResult, onClickStart, onConfirmOpen, onConfirmCancel, showSupporting = true, fullWidthOverride, tabIndex }: CTAButtonProps) {
   const t = tokens(c);
   const raw = useId().replace(/[^a-zA-Z0-9]/g, '');
   const cls = `cta${raw}`;
@@ -71,7 +73,7 @@ export function CTAButton({ config: c, forced, locale, simulateReducedMotion, on
     if (forced) return;
     if (state === 'loading' && c.interaction.preventDoubleSubmit) return;
     if (state === 'success' || state === 'error') { setLive('idle'); return; }
-    if (c.interaction.confirmStep && live === 'idle') { setLive('confirm'); return; }
+    if (c.interaction.confirmStep && live === 'idle') { setLive('confirm'); onConfirmOpen?.(); return; }
     run();
   };
 
@@ -146,11 +148,11 @@ export function CTAButton({ config: c, forced, locale, simulateReducedMotion, on
       {showSupporting && !c.copy.supporting && c.copy.urgencyText && c.copy.urgency !== 'none' && <p style={{ margin: '6px 0 0', fontSize: 12.5, fontWeight: 700, color: '#c2410c' }}>{c.copy.urgencyText}</p>}
       {state === 'disabled' && c.interaction.disabledReason && <p id={`${cls}-dis`} style={{ margin: '6px 0 0', fontSize: 12, opacity: 0.75 }}>{c.interaction.disabledReason}</p>}
       {live === 'confirm' && (
-        <div role="alertdialog" aria-label="Confirm action" aria-describedby={`${cls}-cf`} onKeyDown={(e) => e.key === 'Escape' && (setLive('idle'), btnRef.current?.focus())}
+        <div role="alertdialog" aria-label="Confirm action" aria-describedby={`${cls}-cf`} onKeyDown={(e) => e.key === 'Escape' && (setLive('idle'), onConfirmCancel?.(), btnRef.current?.focus())}
           style={{ position: 'absolute', zIndex: 30, top: '100%', left: 0, marginTop: 8, width: 260, background: '#fff', color: '#1a1d24', borderRadius: 10, boxShadow: '0 12px 32px -8px rgba(0,0,0,.35)', padding: 12, fontSize: 13, textAlign: 'left', fontFamily: 'system-ui, sans-serif' }}>
           <p id={`${cls}-cf`} style={{ margin: '0 0 10px' }}><strong>{label}?</strong><br />{c.context.purpose === 'destructive' ? 'This can’t be undone.' : 'Please confirm to continue.'}</p>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <button ref={cancelRef} type="button" onClick={() => { setLive('idle'); btnRef.current?.focus(); }} style={{ minHeight: 36, padding: '0 12px', borderRadius: 6, border: '1px solid #c4c8d0', background: '#fff', cursor: 'pointer' }}>{c.copy.dismissLabel || 'Cancel'}</button>
+            <button ref={cancelRef} type="button" onClick={() => { setLive('idle'); onConfirmCancel?.(); btnRef.current?.focus(); }} style={{ minHeight: 36, padding: '0 12px', borderRadius: 6, border: '1px solid #c4c8d0', background: '#fff', cursor: 'pointer' }}>{c.copy.dismissLabel || 'Cancel'}</button>
             <button type="button" onClick={run} style={{ minHeight: 36, padding: '0 12px', borderRadius: 6, border: 0, background: c.visual.hierarchy === 'destructive' ? c.visual.bg : '#1a1d24', color: '#fff', cursor: 'pointer', fontWeight: 600 }}>{label}</button>
           </div>
         </div>

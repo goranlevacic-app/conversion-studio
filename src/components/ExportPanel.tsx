@@ -3,6 +3,8 @@ import type { CTAConfig, Weights } from '../engine/types';
 import { htmlDocument, cssFor, cssVariables, reactComponent, tailwindComponent, designTokens, svgPreview, configJSON, accessibilityReport, evaluationReport, abPlan, devSpec, fileName, type ExperimentPlan } from '../engine/export';
 import { evaluate } from '../engine/scoring';
 import { Btn, Icon, I, cx } from './ui';
+import { loadBehaviorData } from '../lib/behaviorStore';
+import { behaviorRationale } from '../behavior/report';
 
 type Fmt = { id: string; label: string; ext: string; mime: string; make: () => string; group: 'Code' | 'Design' | 'Reports' };
 
@@ -42,7 +44,8 @@ async function svgToPng(svg: string, scale = 2): Promise<Blob> {
   return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('PNG encode failed'))), 'image/png'));
 }
 
-export function ExportPanel({ config, variants, weights, plan }: { config: CTAConfig; variants: CTAConfig[]; weights: Weights; plan: ExperimentPlan }) {
+export function ExportPanel({ config, variants, weights, plan, projectId }: { config: CTAConfig; variants: CTAConfig[]; weights: Weights; plan: ExperimentPlan; projectId: string }) {
+  const rationale = useMemo(() => { const b = loadBehaviorData(projectId); return behaviorRationale(config, b.sessions, b.overrides[config.id], b.weights); }, [config, projectId]);
   const formats: Fmt[] = useMemo(() => [
     { id: 'html', label: 'HTML + CSS (standalone)', ext: 'html', mime: 'text/html', make: () => htmlDocument(config), group: 'Code' },
     { id: 'css', label: 'CSS only', ext: 'css', mime: 'text/css', make: () => cssFor(config), group: 'Code' },
@@ -52,11 +55,12 @@ export function ExportPanel({ config, variants, weights, plan }: { config: CTACo
     { id: 'tokens', label: 'Design tokens (DTCG JSON)', ext: 'tokens.json', mime: 'application/json', make: () => designTokens(config), group: 'Design' },
     { id: 'svg', label: 'SVG preview', ext: 'svg', mime: 'image/svg+xml', make: () => svgPreview(config), group: 'Design' },
     { id: 'config', label: 'CTA configuration file', ext: 'cta.json', mime: 'application/json', make: () => configJSON(config), group: 'Design' },
-    { id: 'spec', label: 'Developer implementation spec', ext: 'spec.md', mime: 'text/markdown', make: () => devSpec(config), group: 'Reports' },
+    { id: 'spec', label: 'Developer implementation spec', ext: 'spec.md', mime: 'text/markdown', make: () => devSpec(config, rationale), group: 'Reports' },
+    { id: 'rationale', label: 'Design rationale & behavioural findings', ext: 'rationale.md', mime: 'text/markdown', make: () => rationale, group: 'Reports' },
     { id: 'a11y', label: 'Accessibility report', ext: 'a11y.md', mime: 'text/markdown', make: () => accessibilityReport(config), group: 'Reports' },
     { id: 'eval', label: 'Evaluation report', ext: 'evaluation.md', mime: 'text/markdown', make: () => evaluationReport(config, evaluate(config, weights)), group: 'Reports' },
     { id: 'ab', label: 'A/B testing plan', ext: 'ab-plan.md', mime: 'text/markdown', make: () => abPlan(variants, plan), group: 'Reports' },
-  ], [config, variants, weights, plan]);
+  ], [config, variants, weights, plan, rationale]);
   const [sel, setSel] = useState('html');
   const [msg, setMsg] = useState('');
   const f = formats.find((x) => x.id === sel)!;

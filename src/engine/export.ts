@@ -386,7 +386,7 @@ ${variants.slice(1).map((v) => `### ${variants[0].name} → ${v.name}\n${diffCon
 `;
 }
 
-export function devSpec(c: CTAConfig): string {
+export function devSpec(c: CTAConfig, appendix = ''): string {
   const t = tokens(c);
   const s = effectiveSize(c);
   return `# Implementation spec — ${c.name} (“${c.copy.label}”)
@@ -432,7 +432,7 @@ ${accessibilityChecks(c).map((ch) => `- [${ch.status === 'pass' || ch.status ===
 
 ## Analytics (no personal data)
 Track \`cta_impression\`, \`cta_click\`, \`cta_success\`, \`cta_error\`, \`cta_dismiss\` with \`{ cta_id: "${slug(c.name)}", variant, placement: "${c.context.placement}" }\`.
-`;
+${appendix ? '\n' + appendix + '\n' : ''}`;
 }
 
 export function diffConfigs(a: CTAConfig, b: CTAConfig): { path: string; a: string; b: string }[] {

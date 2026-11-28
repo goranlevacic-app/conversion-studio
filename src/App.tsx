@@ -12,10 +12,11 @@ import { PreviewToolbar, StatesGallery, CompareView } from './components/Workspa
 import { Experiment } from './components/Experiment';
 import { Generator } from './components/Generator';
 import { ExportPanel, download } from './components/ExportPanel';
+import { BehaviorWorkspace } from './components/behavior/BehaviorWorkspace';
 import { Btn, Icon, I, Modal, Tabs, Segmented, Toggle, cx } from './components/ui';
 import { bestTextOn, contrast } from './engine/color';
 
-type WTab = 'preview' | 'states' | 'compare' | 'experiment' | 'generate' | 'export';
+type WTab = 'preview' | 'states' | 'compare' | 'experiment' | 'behavior' | 'generate' | 'export';
 
 function useProjects() {
   const [projects, setProjects] = useState<Project[]>(() => { const p = loadProjects(); return p.length ? p : [newProject('My first CTA project')]; });
@@ -101,7 +102,7 @@ export default function App() {
   const switchProject = (id: string) => { setActiveId(id); setPast([]); setFuture([]); };
   const createProject = () => { const p = newProject(`Project ${projects.length + 1}`); setProjects((ps) => [...ps, p]); switchProject(p.id); flash('New project created'); };
   const duplicateProject = () => { const p: Project = { ...clone(project), id: uid(), name: `${project.name} (copy)` }; setProjects((ps) => [...ps, p]); switchProject(p.id); flash('Project duplicated'); };
-  const deleteProject = () => { const rest = projects.filter((p) => p.id !== project.id); const next = rest.length ? rest : [newProject()]; setProjects(next); switchProject(next[0].id); setModal(null); flash('Project deleted'); };
+  const deleteProject = () => { try { localStorage.removeItem(`cta-lab/behavior/v1/${project.id}`); } catch { /* ignore */ } const rest = projects.filter((p) => p.id !== project.id); const next = rest.length ? rest : [newProject()]; setProjects(next); switchProject(next[0].id); setModal(null); flash('Project deleted'); };
   const importProject = (text: string) => {
     try {
       const data = JSON.parse(text);
@@ -198,14 +199,15 @@ export default function App() {
 
         {/* Center: workspace */}
         <main className={cx('min-h-0 min-w-0 flex-col', mobilePane === 'work' ? 'flex' : 'hidden lg:flex')}>
-          <div className="border-b border-ink-200 bg-white px-3"><Tabs label="Workspace" value={tab} onChange={setTab} tabs={[{ id: 'preview', label: 'Scenario preview' }, { id: 'states', label: 'States' }, { id: 'compare', label: 'A/B compare' }, { id: 'experiment', label: 'Experiment' }, { id: 'generate', label: 'Smart generator' }, { id: 'export', label: 'Export' }]} /></div>
+          <div className="border-b border-ink-200 bg-white px-3"><Tabs label="Workspace" value={tab} onChange={setTab} tabs={[{ id: 'preview', label: 'Scenario preview' }, { id: 'states', label: 'States' }, { id: 'compare', label: 'A/B compare' }, { id: 'experiment', label: 'Experiment' }, { id: 'behavior', label: 'Behaviour lab' }, { id: 'generate', label: 'Smart generator' }, { id: 'export', label: 'Export' }]} /></div>
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {tab === 'preview' && <div className="space-y-2"><PreviewToolbar s={sim} set={setSim} onTheme={onTheme} onUpload={setCustomImage} /><Simulator config={active} settings={sim} customImage={customImage} customPos={customPos} onCustomPos={setCustomPos} /></div>}
             {tab === 'states' && <StatesGallery config={active} locale={sim.locale} reducedMotion={sim.reducedMotion} />}
             {tab === 'compare' && <div className="space-y-2"><PreviewToolbar s={sim} set={setSim} onTheme={onTheme} onUpload={setCustomImage} /><CompareView variants={project.variants} activeId={active.id} settings={sim} weights={project.weights} onSelect={(id) => commit({ ...project, activeId: id }, 'select')} onAdd={addVariants} /></div>}
             {tab === 'experiment' && <Experiment variants={project.variants} plan={project.plan} onPlan={(p) => commit({ ...project, plan: { ...project.plan, ...p } }, 'plan:' + Object.keys(p)[0])} results={project.results} onResults={(results) => commit({ ...project, results }, 'results')} />}
             {tab === 'generate' && <Generator active={active} onApply={replaceActive} onAddVariants={addVariants} />}
-            {tab === 'export' && <ExportPanel config={active} variants={project.variants} weights={project.weights} plan={project.plan} />}
+            {tab === 'behavior' && <BehaviorWorkspace projectId={project.id} projectName={project.name} variants={project.variants} active={active} onApply={replaceActive} />}
+            {tab === 'export' && <ExportPanel config={active} variants={project.variants} weights={project.weights} plan={project.plan} projectId={project.id} />}
           </div>
         </main>
 
@@ -249,7 +251,8 @@ export default function App() {
           <div className="space-y-2 text-[12px]">
             <p>Design, simulate and evaluate calls-to-action in context: who sees them, where, when and why.</p>
             <p><strong>Scores are heuristic design assessments</strong> built from WCAG 2.2, platform guidelines and published usability research. They are not conversion predictions. Only experiments with your users show real impact.</p>
-            <p>Everything runs in your browser. Projects are stored in local storage, and no data is sent anywhere.</p>
+            <p>The <strong>Behaviour lab</strong> adds decision-factor analysis, live participant testing, behavioural A/B comparison and learning exercises. Measured, participant-reported, calculated, heuristic and simulated values are always labelled.</p>
+            <p>Everything runs in your browser. Projects and participant sessions are stored in local storage, and no data is sent anywhere.</p>
             <p className="text-ink-500">Shortcuts: Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo</p>
           </div>
         </Modal>
