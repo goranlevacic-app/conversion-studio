@@ -13,7 +13,8 @@ import { Experiment } from './components/Experiment';
 import { Generator } from './components/Generator';
 import { ExportPanel, download } from './components/ExportPanel';
 import { BehaviorWorkspace } from './components/behavior/BehaviorWorkspace';
-import { Btn, Icon, I, Modal, Tabs, Segmented, Toggle, cx } from './components/ui';
+import { Btn, Icon, I, Modal, Tabs, Segmented, Toggle, Menu, cx } from './components/ui';
+import { GuidedFlow } from './components/guided/GuidedFlow';
 import { bestTextOn, contrast } from './engine/color';
 
 type WTab = 'preview' | 'states' | 'compare' | 'experiment' | 'behavior' | 'generate' | 'export';
@@ -33,6 +34,8 @@ export default function App() {
   const [future, setFuture] = useState<Project[]>([]);
   const last = useRef<{ key: string; t: number }>({ key: '', t: 0 });
   const [tab, setTab] = useState<WTab>('preview');
+  const [mode, setModeState] = useState<'guided' | 'full'>(() => { try { return (localStorage.getItem('cta-lab/mode/v1') as 'guided' | 'full') || 'guided'; } catch { return 'guided'; } });
+  const setMode = (m: 'guided' | 'full') => { setModeState(m); try { localStorage.setItem('cta-lab/mode/v1', m); } catch { /* ignore */ } };
   const [mobilePane, setMobilePane] = useState<'config' | 'work' | 'analysis'>('work');
   const [advanced, setAdvanced] = useState(false);
   const [sim, setSim] = useDefaultSim();
@@ -133,57 +136,60 @@ export default function App() {
 
   return (
     <div className="flex h-screen flex-col bg-ink-50 font-sans text-ink-900">
-      {/* Top toolbar */}
+      {/* Top bar: kept deliberately small */}
       <header className="flex flex-wrap items-center gap-2 border-b border-ink-200 bg-white px-3 py-1.5">
-        <div className="flex items-center gap-2 pr-2">
-          <div aria-hidden="true" className="grid h-7 w-7 place-items-center rounded-md bg-ink-900 text-[11px] font-black text-white">CTA</div>
-          <div className="leading-tight"><h1 className="text-[13px] font-bold">CTA Intelligence Lab</h1><p className="text-[10px] text-ink-500">Design · context · evidence</p></div>
+        <div className="flex items-center gap-2 pr-1">
+          <div aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-ink-900 text-[11px] font-black text-white">CTA</div>
+          <h1 className="text-[14px] font-bold">CTA Lab</h1>
         </div>
-        <div className="flex items-center gap-1 border-l border-ink-200 pl-2">
-          <label className="sr-only" htmlFor="proj">Project</label>
-          <select id="proj" className="h-7 max-w-[180px] rounded-md border border-ink-200 bg-white px-2 text-[12px] font-medium" value={project.id} onChange={(e) => switchProject(e.target.value)}>
-            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-          <Btn size="xs" variant="ghost" onClick={createProject} title="New project"><Icon d={I.plus} size={12} />New</Btn>
-          <Btn size="xs" variant="ghost" onClick={() => { setDraftName(project.name); setModal('rename'); }}>Rename</Btn>
-          <Btn size="xs" variant="ghost" onClick={duplicateProject}>Duplicate</Btn>
-          <Btn size="xs" variant="ghost" onClick={() => setModal('delete')}>Delete</Btn>
-          <Btn size="xs" variant="ghost" onClick={() => { setImportErr(''); setModal('import'); }}><Icon d={I.upload} size={12} />Import</Btn>
-          <Btn size="xs" variant="ghost" onClick={async () => flash(await download(`${project.name.replace(/\W+/g, '-').toLowerCase()}.ctalab.json`, JSON.stringify(project, null, 2), 'application/json'))}><Icon d={I.save} size={12} />Save file</Btn>
-        </div>
-        <div className="flex items-center gap-1 border-l border-ink-200 pl-2">
-          <label className="sr-only" htmlFor="preset">Load preset</label>
-          <select id="preset" className="h-7 rounded-md border border-ink-200 bg-white px-2 text-[12px]" value="" onChange={(e) => { const p = [...BUILT_IN_PRESETS, ...userPresets].find((x) => x.id === e.target.value); if (p) applyPreset(p); }}>
-            <option value="">Presets…</option>
-            <optgroup label="Built-in">{BUILT_IN_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>
-            {userPresets.length > 0 && <optgroup label="My components">{userPresets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>}
-          </select>
-          <Btn size="xs" variant="ghost" onClick={() => { setDraftName(active.copy.label); setModal('preset'); }}>Save as component</Btn>
-        </div>
-        <div className="flex items-center gap-0.5 border-l border-ink-200 pl-2">
-          <Btn size="xs" variant="ghost" onClick={undo} disabled={!past.length} aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><Icon d={I.undo} size={13} /></Btn>
-          <Btn size="xs" variant="ghost" onClick={redo} disabled={!future.length} aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><Icon d={I.redo} size={13} /></Btn>
+        <Menu label={<span className="max-w-[200px] truncate">{project.name}</span>} items={[
+          ...projects.filter((p) => p.id !== project.id).map((p) => ({ label: `Open “${p.name}”`, onSelect: () => switchProject(p.id) })),
+          ...(projects.length > 1 ? ['sep' as const] : []),
+          { label: 'New project', onSelect: createProject },
+          { label: 'Rename…', onSelect: () => { setDraftName(project.name); setModal('rename'); } },
+          { label: 'Duplicate', onSelect: duplicateProject },
+          'sep',
+          { label: 'Save to file', hint: 'Back up or move to another device', onSelect: async () => flash(await download(`${project.name.replace(/\W+/g, '-').toLowerCase()}.ctalab.json`, JSON.stringify(project, null, 2), 'application/json')) },
+          { label: 'Open from file…', onSelect: () => { setImportErr(''); setModal('import'); } },
+          'sep',
+          { label: 'Delete project…', danger: true, onSelect: () => setModal('delete') },
+        ]} />
+        <div className="flex items-center gap-0.5">
+          <Btn size="sm" variant="ghost" onClick={undo} disabled={!past.length} aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><Icon d={I.undo} size={15} /></Btn>
+          <Btn size="sm" variant="ghost" onClick={redo} disabled={!future.length} aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><Icon d={I.redo} size={15} /></Btn>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <span className="hidden text-[11px] text-ink-400 sm:inline" title="Projects are stored in this browser only">● Saved locally</span>
-          <Btn size="xs" variant={tab === 'compare' ? 'primary' : 'default'} onClick={() => setTab(tab === 'compare' ? 'preview' : 'compare')}>Compare</Btn>
-          <Btn size="xs" variant={tab === 'export' ? 'primary' : 'default'} onClick={() => setTab('export')}><Icon d={I.download} size={12} />Export</Btn>
-          <Btn size="xs" variant="ghost" onClick={() => setModal('about')}>About</Btn>
+          <span className="hidden text-[12px] text-ink-400 md:inline" title="Projects are stored in this browser only">Saved on this device</span>
+          <Segmented label="Mode" value={mode} onChange={setMode} options={[{ value: 'guided', label: 'Guided', title: 'Step-by-step, essentials only' }, { value: 'full', label: 'Full workspace', title: 'Every setting and tool' }]} />
+          <Btn size="sm" variant="ghost" onClick={() => setModal('about')}>Help</Btn>
         </div>
       </header>
 
+      {mode === 'guided' ? (
+        <GuidedFlow project={project} active={active} weights={project.weights} update={updateActive} replace={replaceActive} addVariants={addVariants}
+          select={(id) => commit({ ...project, activeId: id }, 'select')} setPlan={(p) => commit({ ...project, plan: { ...project.plan, ...p } }, 'plan:' + Object.keys(p)[0])}
+          setResults={(results) => commit({ ...project, results }, 'results')} onFullMode={() => setMode('full')} />
+      ) : (<>
       {/* Variant bar */}
       <div className="flex flex-wrap items-center gap-1 border-b border-ink-200 bg-white px-3 py-1">
-        <span className="mr-1 text-[11px] font-medium text-ink-500">Variants</span>
+        <span className="mr-1 text-[11px] font-medium text-ink-500">Versions</span>
         {project.variants.map((v, i) => (
           <button key={v.id} type="button" aria-pressed={v.id === active.id} onClick={() => commit({ ...project, activeId: v.id }, 'select')}
             className={cx('flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', v.id === active.id ? 'bg-ink-900 text-white' : 'text-ink-700 hover:bg-ink-100')}>
             {v.name}<span className={cx('rounded px-1 text-[10px] font-bold tabular-nums', v.id === active.id ? 'bg-white/20' : 'bg-ink-100')}>{scoreBadge[i]}</span>
           </button>
         ))}
-        <Btn size="xs" variant="ghost" onClick={() => addVariants([{ ...clone(active), name: '' }])}><Icon d={I.plus} size={12} />Variant</Btn>
-        <Btn size="xs" variant="ghost" onClick={() => { setDraftName(active.name); setModal('rename'); }}>Rename variant</Btn>
-        <Btn size="xs" variant="ghost" disabled={project.variants.length < 2} onClick={() => { const rest = project.variants.filter((v) => v.id !== active.id); commit({ ...project, variants: rest, activeId: rest[0].id }); flash('Variant removed (undo available)'); }}>Remove</Btn>
+        <Menu label="Version" buttonClass="inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-ink-700 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" items={[
+          { label: 'Duplicate as new version', onSelect: () => addVariants([{ ...clone(active), name: '' }]) },
+          { label: 'Rename…', onSelect: () => { setDraftName(active.name); setModal('rename'); } },
+          ...(project.variants.length > 1 ? [{ label: 'Remove this version', danger: true, onSelect: () => { const rest = project.variants.filter((v) => v.id !== active.id); commit({ ...project, variants: rest, activeId: rest[0].id }); flash('Version removed (undo available)'); } }] : []),
+        ]} />
+        <Menu label="Templates" buttonClass="inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-ink-700 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" items={[
+          ...BUILT_IN_PRESETS.map((p) => ({ label: p.name, hint: p.description, onSelect: () => applyPreset(p) })),
+          ...(userPresets.length ? ['sep' as const, ...userPresets.map((p) => ({ label: p.name, hint: 'My component', onSelect: () => applyPreset(p) }))] : []),
+          'sep',
+          { label: 'Save current as component…', onSelect: () => { setDraftName(active.copy.label); setModal('preset'); } },
+        ]} />
         <div className="ml-auto lg:hidden"><Segmented label="Pane" value={mobilePane} onChange={setMobilePane} size="xs" options={[{ value: 'config', label: 'Configure' }, { value: 'work', label: 'Preview' }, { value: 'analysis', label: 'Analysis' }]} /></div>
       </div>
 
@@ -216,8 +222,9 @@ export default function App() {
           <AnalysisPanel config={active} weights={project.weights} onWeights={setWeights} onReplace={replaceActive} onAddVariant={(c) => addVariants([c])} />
         </aside>
       </div>
+      </>)}
 
-      <div role="status" aria-live="polite" className={cx('pointer-events-none fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink-900 px-3 py-1.5 text-[12px] text-white shadow-lg transition-opacity', toast ? 'opacity-100' : 'opacity-0')}>{toast}</div>
+      <div role="status" aria-live="polite" className={cx('pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink-900 px-3 py-1.5 text-[12px] text-white shadow-lg transition-opacity', toast ? 'opacity-100' : 'opacity-0')}>{toast}</div>
 
       {modal === 'rename' && (
         <Modal title="Rename" onClose={() => setModal(null)} footer={<Btn variant="primary" onClick={() => setModal(null)}>Done</Btn>}>
@@ -247,13 +254,12 @@ export default function App() {
         </Modal>
       )}
       {modal === 'about' && (
-        <Modal title="About CTA Intelligence Lab" onClose={() => setModal(null)}>
-          <div className="space-y-2 text-[12px]">
-            <p>Design, simulate and evaluate calls-to-action in context: who sees them, where, when and why.</p>
-            <p><strong>Scores are heuristic design assessments</strong> built from WCAG 2.2, platform guidelines and published usability research. They are not conversion predictions. Only experiments with your users show real impact.</p>
-            <p>The <strong>Behaviour lab</strong> adds decision-factor analysis, live participant testing, behavioural A/B comparison and learning exercises. Measured, participant-reported, calculated, heuristic and simulated values are always labelled.</p>
-            <p>Everything runs in your browser. Projects and participant sessions are stored in local storage, and no data is sent anywhere.</p>
-            <p className="text-ink-500">Shortcuts: Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo</p>
+        <Modal title="How to use CTA Lab" onClose={() => setModal(null)}>
+          <div className="space-y-3 text-[13px]">
+            <p><strong>Guided mode</strong> walks you through five steps: <em>Start</em> (describe your button or pick a template), <em>Design</em> (words, look, situation), <em>Review</em> (score and one-click fixes), <em>Test</em> (compare versions or test with people) and <em>Export</em> (copy the code).</p>
+            <p><strong>Full workspace</strong> shows every setting: interaction states, triggers, scenario simulator, behaviour lab, experiment planner and all export formats. Switch any time; your work carries over.</p>
+            <p className="rounded-md bg-ink-50 p-2 text-[12px]">Scores are design assessments based on WCAG 2.2, platform guidelines and usability research. They are not predictions of conversion. Only tests with real people show real impact.</p>
+            <p className="text-[12px] text-ink-500">Everything stays in this browser. Shortcuts: Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo.</p>
           </div>
         </Modal>
       )}

@@ -43,12 +43,28 @@ describe('App', () => {
   it('renders, edits the label, scores update, and undo restores', () => {
     localStorage.clear();
     render(<App />);
-    expect(screen.getByText('CTA Intelligence Lab')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Full workspace' }));
     const input = screen.getByLabelText('Button label') as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'Submit' } });
     expect(screen.getAllByText(/is generic/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect((screen.getByLabelText('Button label') as HTMLInputElement).value).toBe('Start my free trial');
+  });
+  it('guided mode walks from start to review with fixes', () => {
+    localStorage.clear();
+    render(<App />);
+    expect(screen.getByText('What are you making?')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Describe your button'), { target: { value: 'Book a table on a restaurant mobile website' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create my button/ }));
+    expect(screen.getByText('Design your button')).toBeTruthy();
+    expect((screen.getByLabelText('Button text') as HTMLInputElement).value).toMatch(/book|table|reserve|availability/i);
+    fireEvent.change(screen.getByLabelText('Button text'), { target: { value: 'Submit' } });
+    fireEvent.click(screen.getByRole('button', { name: /Next: Review/ }));
+    expect(screen.getByText('How good is it?')).toBeTruthy();
+    expect(screen.getAllByText(/is generic/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: /Next: Test/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Next: Export/ }));
+    expect(screen.getByText('Take it with you')).toBeTruthy();
   });
   it('persists projects to localStorage', async () => {
     localStorage.clear();

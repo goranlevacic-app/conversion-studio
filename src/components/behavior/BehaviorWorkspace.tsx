@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CTAConfig } from '../../engine/types';
 import type { Session } from '../../behavior/types';
 import { useBehavior, useLearn } from '../../lib/behaviorStore';
@@ -15,12 +15,12 @@ import { Btn, Icon, I, Segmented } from '../ui';
 
 type Sub = 'factors' | 'study' | 'dashboard' | 'ab' | 'learn' | 'reports';
 
-interface Props { projectId: string; projectName: string; variants: CTAConfig[]; active: CTAConfig; onApply: (c: CTAConfig, label: string) => void }
+interface Props { projectId: string; projectName: string; variants: CTAConfig[]; active: CTAConfig; onApply: (c: CTAConfig, label: string) => void; initialSub?: Sub; sections?: Sub[] }
 
-export function BehaviorWorkspace({ projectId, projectName, variants, active, onApply }: Props) {
+export function BehaviorWorkspace({ projectId, projectName, variants, active, onApply, initialSub = 'factors', sections }: Props) {
   const [data, setData, saveOk] = useBehavior(projectId);
   const [learn, setLearn] = useLearn();
-  const [sub, setSub] = useState<Sub>('factors');
+  const [sub, setSub] = useState<Sub>(initialSub);
   const [running, setRunning] = useState(false);
   const [msg, setMsg] = useState('');
   const study = data.studies.find((s) => s.id === data.activeStudyId) ?? null;
@@ -30,6 +30,7 @@ export function BehaviorWorkspace({ projectId, projectName, variants, active, on
     setData((d) => ({ ...d, studies: [...d.studies, s], activeStudyId: s.id }));
     return s;
   };
+  useEffect(() => { if (initialSub === 'study') ensureStudy(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const studySessions = useMemo(() => (study ? data.sessions.filter((s) => s.studyId === study.id) : data.sessions), [data.sessions, study]);
   const report = () => behaviorReport({ study, variants: study ? variants.filter((v) => study.variantIds.includes(v.id)) : variants, sessions: studySessions, overrides: data.overrides, weights: data.weights, calibration: learn.calibration });
   const flash = (m: string) => { setMsg(m); window.setTimeout(() => setMsg(''), 3500); };
@@ -38,7 +39,7 @@ export function BehaviorWorkspace({ projectId, projectName, variants, active, on
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Segmented label="Behaviour section" value={sub} onChange={(v) => { if (v === 'study') ensureStudy(); setSub(v); }} options={[{ value: 'factors', label: 'Decision factors' }, { value: 'study', label: 'Participant testing' }, { value: 'dashboard', label: 'Dashboard' }, { value: 'ab', label: 'Behavioural A/B' }, { value: 'learn', label: 'Learn' }, { value: 'reports', label: 'Reports' }]} />
+        <Segmented label="Behaviour section" value={sub} onChange={(v) => { if (v === 'study') ensureStudy(); setSub(v); }} options={([{ value: 'factors', label: 'Decision factors' }, { value: 'study', label: 'Participant testing' }, { value: 'dashboard', label: 'Dashboard' }, { value: 'ab', label: 'Behavioural A/B' }, { value: 'learn', label: 'Learn' }, { value: 'reports', label: 'Reports' }] as { value: Sub; label: string }[]).filter((o) => !sections || sections.includes(o.value)).map((o) => (sections && o.value === 'study' ? { ...o, label: '1 · Set up & run' } : sections && o.value === 'dashboard' ? { ...o, label: '2 · Results' } : sections && o.value === 'reports' ? { ...o, label: '3 · Report' } : o))} />
         <span className="text-[11px] text-ink-500">{data.sessions.length} recorded session(s){!saveOk && <span className="ml-1 text-red-700">· storage full, export your data</span>}</span>
         {data.studies.length > 1 && (
           <select aria-label="Active study" className="ml-auto h-7 rounded-md border border-ink-200 bg-white px-2 text-[12px]" value={data.activeStudyId ?? ''} onChange={(e) => setData((d) => ({ ...d, activeStudyId: e.target.value }))}>

@@ -1,5 +1,5 @@
 // Small, accessible form primitives with compact design-tool styling.
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { Evidence, Severity } from '../engine/types';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -203,3 +203,42 @@ export const I = {
   sun: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
 };
+
+/** Accessible dropdown menu (button + menu of actions). */
+export function Menu({ label, items, align = 'left', buttonClass }: { label: ReactNode; items: ({ label: string; onSelect: () => void; danger?: boolean; hint?: string } | 'sep')[]; align?: 'left' | 'right'; buttonClass?: string }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', h);
+    ref.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    return () => document.removeEventListener('mousedown', h);
+  }, [open]);
+  const onKey = (e: React.KeyboardEvent) => {
+    const els = Array.from(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const i = els.indexOf(document.activeElement as HTMLElement);
+    if (e.key === 'Escape') { setOpen(false); (ref.current?.querySelector('button') as HTMLElement)?.focus(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); els[(i + 1) % els.length]?.focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); els[(i - 1 + els.length) % els.length]?.focus(); }
+  };
+  return (
+    <div ref={ref} className="relative" onKeyDown={onKey}>
+      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
+        className={buttonClass ?? 'inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] font-medium text-ink-800 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'}>
+        {label}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 4l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+      </button>
+      {open && (
+        <div id={id} role="menu" className={cx('absolute z-50 mt-1 min-w-[220px] rounded-lg border border-ink-200 bg-white py-1 shadow-xl', align === 'right' ? 'right-0' : 'left-0')}>
+          {items.map((it, i) => it === 'sep' ? <div key={i} role="separator" className="my-1 border-t border-ink-100" /> : (
+            <button key={i} type="button" role="menuitem" onClick={() => { setOpen(false); it.onSelect(); }}
+              className={cx('block w-full px-3 py-1.5 text-left text-[13px] focus:bg-ink-100 focus:outline-none hover:bg-ink-50', it.danger ? 'text-red-700' : 'text-ink-800')}>
+              {it.label}{it.hint && <span className="block text-[11px] text-ink-500">{it.hint}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
