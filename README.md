@@ -2,6 +2,8 @@
 
 Design, evaluate and test **paywalls, checkouts and calls-to-action**. Every design decision is explained: why it matters, which principles apply, what to improve, the trade-offs, the evidence level and the sources. Includes an ethics check for deceptive patterns.
 
+**Live app:** https://goranlevacic-app.github.io/conversion-studio/
+
 Three workspaces (left rail):
 
 - **Paywall & checkout studio**: visual editor + interactive prototype + 14-dimension decision scoring, ethics check and psychology explorer.
