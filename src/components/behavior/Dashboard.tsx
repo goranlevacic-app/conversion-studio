@@ -25,7 +25,7 @@ interface Props {
 
 function Metric({ label, value, sub, kind, hint }: { label: string; value: ReactNode; sub?: ReactNode; kind: DataKind; hint?: string }) {
   return (
-    <div className="rounded-lg border border-ink-200 bg-white p-2.5" title={hint}>
+    <div className="rounded-lg border border-ink-200 bg-surface p-2.5" title={hint}>
       <div className="flex items-start justify-between gap-1"><span className="text-[11px] text-ink-500">{label}</span><KindBadge k={kind} /></div>
       <div className="mt-1 text-[18px] font-bold tabular-nums leading-tight">{value}</div>
       {sub && <div className="text-[10.5px] text-ink-500">{sub}</div>}
@@ -53,7 +53,7 @@ export function Dashboard({ variants, active, sessions, overrides, weights, onAp
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="text-[12px] text-ink-600" htmlFor="dvf">Show</label>
-        <select id="dvf" className="h-7 rounded-md border border-ink-200 bg-white px-2 text-[12px]" value={filter} onChange={(e) => setFilter(e.target.value)}>
+        <select id="dvf" className="h-7 rounded-md border border-ink-200 bg-surface px-2 text-[12px]" value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="all">All variants ({sessions.length} sessions)</option>
           {variants.map((v) => <option key={v.id} value={v.id}>{v.name} ({sessions.filter((s) => s.variantId === v.id).length})</option>)}
         </select>
@@ -61,7 +61,7 @@ export function Dashboard({ variants, active, sessions, overrides, weights, onAp
       </div>
 
       {n === 0 ? (
-        <div className="rounded-lg border border-dashed border-ink-300 bg-white p-6 text-center">
+        <div className="rounded-lg border border-dashed border-ink-300 bg-surface p-6 text-center">
           <p className="text-[14px] font-semibold">No participant data yet</p>
           <p className="mx-auto mt-1 max-w-md text-[12px] text-ink-600">Measured metrics only appear after real people complete the task. Nothing here is simulated. Heuristic assessments below are available now.</p>
           <Btn className="mt-3" variant="primary" onClick={onRunTest}>Set up a participant test</Btn>
@@ -80,12 +80,12 @@ export function Dashboard({ variants, active, sessions, overrides, weights, onAp
           </div>
           {n < 10 && <p className="rounded-md bg-amber-50 px-3 py-1.5 text-[11px] text-amber-900">Small sample (n={n}). Intervals are wide; treat patterns as exploratory.</p>}
           <div className="grid gap-3 lg:grid-cols-2">
-            <section className="rounded-lg border border-ink-200 bg-white p-3">
+            <section className="rounded-lg border border-ink-200 bg-surface p-3">
               <div className="mb-2 flex items-center justify-between"><h3 className="text-[12px] font-semibold">Time to click per variant</h3><KindBadge k="measured" /></div>
               <TimeStrip label="Time to click" groups={varAgg.filter((x) => x.a.n).map((x) => ({ name: x.v.name, values: x.a.raw.timeToActivate, ci: x.a.timeToActivate }))} />
               <p className="text-[10.5px] text-ink-500">Dots = sessions; bar = {timeLabel}; line = 95% CI.</p>
             </section>
-            <section className="rounded-lg border border-ink-200 bg-white p-3">
+            <section className="rounded-lg border border-ink-200 bg-surface p-3">
               <div className="mb-2 flex items-center justify-between"><h3 className="text-[12px] font-semibold">Completion rate per variant</h3><KindBadge k="measured" /></div>
               <RateBars rows={varAgg.filter((x) => x.a.n).map((x, i) => ({ name: x.v.name, ci: x.a.completion, color: colorOf(i) }))} />
               <h3 className="mb-1 mt-3 text-[12px] font-semibold">Interaction funnel</h3>
@@ -95,7 +95,7 @@ export function Dashboard({ variants, active, sessions, overrides, weights, onAp
         </>
       )}
 
-      <section className="rounded-lg border border-ink-200 bg-white p-3">
+      <section className="rounded-lg border border-ink-200 bg-surface p-3">
         <div className="mb-2 flex flex-wrap items-center gap-2"><h3 className="text-[12px] font-semibold">Design assessments: {target.name}</h3><KindBadge k="heuristic" /><span className="text-[11px] text-ink-500">From the decision-factor model. Not measured.</span></div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
           {[['Cognitive friction', as.cognitiveFriction, true], ['Visual discoverability', as.discoverability, false], ['Message clarity', as.clarity, false], ['Perceived risk', as.perceivedRisk, true], ['Interaction difficulty', as.interactionDifficulty, true], ['Contextual relevance', as.contextualRelevance, false]].map(([l, v, bad]) => (
@@ -107,7 +107,7 @@ export function Dashboard({ variants, active, sessions, overrides, weights, onAp
       <Recommendations target={target} recs={recs} onApply={onApplyRec} onOverride={(fp) => onOverride(target.id, { ...(overrides[target.id] ?? {}), ...fp })} />
 
       {n > 0 && (
-        <section className="rounded-lg border border-ink-200 bg-white">
+        <section className="rounded-lg border border-ink-200 bg-surface">
           <h3 className="border-b border-ink-100 px-3 py-2 text-[12px] font-semibold">Sessions & decision timeline</h3>
           <div className="grid lg:grid-cols-[260px_minmax(0,1fr)]">
             <ul className="max-h-[420px] overflow-y-auto border-b border-ink-100 lg:border-b-0 lg:border-r">
@@ -165,7 +165,7 @@ function SessionDetail({ s, onDelete }: { s: Session; onDelete: () => void }) {
 export function Recommendations({ target, recs, onApply, onOverride }: { target: CTAConfig; recs: BehaviorRec[]; onApply: (c: CTAConfig, label: string) => void; onOverride: (f: Factors) => void }) {
   const [open, setOpen] = useState<string | null>(recs[0]?.id ?? null);
   return (
-    <section className="rounded-lg border border-ink-200 bg-white">
+    <section className="rounded-lg border border-ink-200 bg-surface">
       <h3 className="border-b border-ink-100 px-3 py-2 text-[12px] font-semibold">Optimisation recommendations: {target.name}</h3>
       {recs.length === 0 && <p className="p-3 text-[12px] text-ink-500">No major issues identified by the current rules.</p>}
       <ul>

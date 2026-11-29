@@ -15,7 +15,7 @@ export function Field({ label, children, hint, inline }: { label: string; childr
   );
 }
 
-const inputCls = 'w-full rounded-md border border-ink-200 bg-white px-2 py-1.5 text-[12px] text-ink-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30';
+const inputCls = 'w-full rounded-md border border-ink-200 bg-surface px-2 py-1.5 text-[12px] text-ink-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30';
 
 export function Text({ label, value, onChange, placeholder, hint, multiline }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; hint?: string; multiline?: boolean }) {
   return (
@@ -67,7 +67,7 @@ export function Color({ label, value, onChange }: { label: string; value: string
     <div className="space-y-1">
       <label htmlFor={id} className="block text-[11px] font-medium text-ink-500">{label}</label>
       <div className="flex items-center gap-1.5">
-        <input type="color" aria-label={`${label} picker`} className="h-7 w-8 cursor-pointer rounded border border-ink-200 bg-white p-0.5" value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'} onChange={(e) => { onChange(e.target.value); setDraft(e.target.value); }} />
+        <input type="color" aria-label={`${label} picker`} className="h-7 w-8 cursor-pointer rounded border border-ink-200 bg-surface p-0.5" value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'} onChange={(e) => { onChange(e.target.value); setDraft(e.target.value); }} />
         <input id={id} className={cx(inputCls, 'font-mono')} value={draft} onChange={(e) => { setDraft(e.target.value); if (/^#[0-9a-f]{6}$/i.test(e.target.value)) onChange(e.target.value); }} />
       </div>
     </div>
@@ -84,7 +84,7 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
       </label>
       <button id={id} type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
         className={cx('relative mt-0.5 h-5 w-9 flex-none rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-1', checked ? 'bg-accent-600' : 'bg-ink-300')}>
-        <span className={cx('absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-4' : 'translate-x-0')} />
+        <span className={cx('absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-surface shadow transition-transform', checked ? 'translate-x-4' : 'translate-x-0')} />
       </button>
     </div>
   );
@@ -95,7 +95,7 @@ export function Segmented<T extends string>({ label, value, onChange, options, s
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-ink-200 bg-ink-50 p-0.5">
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)}
-          className={cx('rounded px-2 font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', size === 'xs' ? 'py-0.5 text-[11px]' : 'py-1 text-[12px]', value === o.value ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500 hover:text-ink-800')}>
+          className={cx('rounded px-2 font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', size === 'xs' ? 'py-0.5 text-[11px]' : 'py-1 text-[12px]', value === o.value ? 'bg-surface text-ink-900 shadow-sm' : 'text-ink-500 hover:text-ink-800')}>
           {o.label}
         </button>
       ))}
@@ -125,10 +125,10 @@ export function Btn({ children, onClick, variant = 'default', size = 'sm', title
     <button type={type} title={title} disabled={disabled} onClick={onClick} {...rest}
       className={cx('inline-flex items-center justify-center gap-1 rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40',
         size === 'xs' ? 'h-6 px-2 text-[11px]' : 'h-7 px-2.5 text-[12px]',
-        variant === 'primary' && 'bg-accent-600 text-white hover:bg-accent-700',
-        variant === 'default' && 'border border-ink-200 bg-white text-ink-800 hover:bg-ink-50',
+        variant === 'primary' && 'bg-accent-600 text-white hover:bg-accent-500',
+        variant === 'default' && 'border border-ink-200 bg-surface text-ink-800 hover:bg-ink-50',
         variant === 'ghost' && 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
-        variant === 'danger' && 'border border-red-200 bg-white text-red-700 hover:bg-red-50', className)}>
+        variant === 'danger' && 'border border-red-200 bg-surface text-red-700 hover:bg-red-50', className)}>
       {children}
     </button>
   );
@@ -166,8 +166,8 @@ export function Tabs<T extends string>({ value, onChange, tabs, label }: { value
 export function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const id = useId();
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby={id} className="w-full max-w-md rounded-xl bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div role="dialog" aria-modal="true" aria-labelledby={id} className="w-full max-w-md rounded-xl bg-surface shadow-2xl">
         <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
           <h2 id={id} className="text-[14px] font-semibold">{title}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-ink-500 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" autoFocus>
@@ -230,7 +230,7 @@ export function Menu({ label, items, align = 'left', buttonClass }: { label: Rea
         {label}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 4l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
       </button>
       {open && (
-        <div id={id} role="menu" className={cx('absolute z-50 mt-1 min-w-[220px] rounded-lg border border-ink-200 bg-white py-1 shadow-xl', align === 'right' ? 'right-0' : 'left-0')}>
+        <div id={id} role="menu" className={cx('absolute z-50 mt-1 min-w-[220px] rounded-lg border border-ink-200 bg-surface py-1 shadow-xl', align === 'right' ? 'right-0' : 'left-0')}>
           {items.map((it, i) => it === 'sep' ? <div key={i} role="separator" className="my-1 border-t border-ink-100" /> : (
             <button key={i} type="button" role="menuitem" onClick={() => { setOpen(false); it.onSelect(); }}
               className={cx('block w-full px-3 py-1.5 text-left text-[13px] focus:bg-ink-100 focus:outline-none hover:bg-ink-50', it.danger ? 'text-red-700' : 'text-ink-800')}>

@@ -46,12 +46,12 @@ export function Learn({ data, set }: { data: LearnData; set: (fn: (d: LearnData)
 function Shell({ title, intro, sources, children, result }: { title: string; intro: string; sources: string[]; children: ReactNode; result: ReactNode }) {
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <section className="rounded-lg border border-ink-200 bg-white p-3">
+      <section className="rounded-lg border border-ink-200 bg-surface p-3">
         <div className="mb-1 flex items-center gap-2"><h3 className="text-[13px] font-semibold">{title}</h3><span className="ml-auto flex gap-1.5"><SourceLinks ids={sources} /></span></div>
         <p className="mb-3 text-[12px] text-ink-600">{intro}</p>
         {children}
       </section>
-      <aside className="space-y-2 rounded-lg border border-ink-200 bg-white p-3"><div className="flex items-center gap-2"><h3 className="text-[12px] font-semibold">Your results</h3><KindBadge k="measured" /></div>{result}</aside>
+      <aside className="space-y-2 rounded-lg border border-ink-200 bg-surface p-3"><div className="flex items-center gap-2"><h3 className="text-[12px] font-semibold">Your results</h3><KindBadge k="measured" /></div>{result}</aside>
     </div>
   );
 }
@@ -122,7 +122,7 @@ function HickEx({ data, set }: { data: LearnData; set: (fn: (d: LearnData) => Le
         {!trial && <Btn variant="primary" onClick={() => { acc.current = []; next(shuffle([1, 2, 4, 8].flatMap((n) => Array(6).fill(n)))); }}>Start 24 trials</Btn>}
         {trial && <div className="w-full text-center">
           <p className="mb-4 text-[22px] font-bold" aria-live="polite">{ready ? trial.target : '…'}</p>
-          {ready && <div className="mx-auto grid max-w-md grid-cols-4 gap-2">{trial.opts.map((o) => <button key={o} type="button" className="min-h-[44px] rounded-md border border-ink-300 bg-white text-[13px] hover:bg-ink-100" onClick={() => { acc.current.push({ n: trial.n, rt: Math.round(performance.now() - t0.current), ok: o === trial.target }); next(left); }}>{o}</button>)}</div>}
+          {ready && <div className="mx-auto grid max-w-md grid-cols-4 gap-2">{trial.opts.map((o) => <button key={o} type="button" className="min-h-[44px] rounded-md border border-ink-300 bg-surface text-[13px] hover:bg-ink-100" onClick={() => { acc.current.push({ n: trial.n, rt: Math.round(performance.now() - t0.current), ok: o === trial.target }); next(left); }}>{o}</button>)}</div>}
           <p className="mt-3 text-[11px] text-ink-500">{left.length} left</p>
         </div>}
       </div>
@@ -146,7 +146,7 @@ function WordingEx({ data, set }: { data: LearnData; set: (fn: (d: LearnData) =>
       <div className="min-h-[220px] rounded-md border border-ink-200 bg-ink-50 p-4">
         {!cond ? <div className="grid h-[200px] place-items-center"><Btn variant="primary" onClick={begin}>Start 6 rounds</Btn></div> : <>
           <p className="mb-3 text-[13px] font-semibold">Download the March invoice.</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{layout.map((d) => <div key={d.doc} className="rounded-md border border-ink-200 bg-white p-2 text-[12px]"><p className="mb-2 text-ink-600">{d.doc}</p><button type="button" className="min-h-[40px] w-full rounded-md bg-ink-800 px-2 text-[12px] text-white" onClick={() => pick(d.doc.startsWith('Invoice'))}>{d[cond]}</button></div>)}</div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{layout.map((d) => <div key={d.doc} className="rounded-md border border-ink-200 bg-surface p-2 text-[12px]"><p className="mb-2 text-ink-600">{d.doc}</p><button type="button" className="min-h-[40px] w-full rounded-md bg-ink-800 px-2 text-[12px] text-ink-50" onClick={() => pick(d.doc.startsWith('Invoice'))}>{d[cond]}</button></div>)}</div>
           <p className="mt-2 text-[11px] text-ink-500">{queue.length} left</p>
         </>}
       </div>
@@ -169,7 +169,7 @@ function HierarchyEx({ data, set }: { data: LearnData; set: (fn: (d: LearnData) 
       result={data.hierarchy.length ? <ul className="space-y-1 text-[12px]"><li><strong>Flat</strong>: median {fmtMs(median(s('flat')))}</li><li><strong>Clear hierarchy</strong>: median {fmtMs(median(s('clear')))}</li><li className="text-[11px] text-ink-500">Emphasis helps only when it marks the action people want. Emphasising the wrong one speeds up the wrong click.</li></ul> : <p className="text-[12px] text-ink-500">Run the exercise to see your data.</p>}>
       <div className="min-h-[200px] rounded-md border border-ink-200 bg-ink-50 p-4">
         {!cond ? <div className="grid h-[180px] place-items-center"><Btn variant="primary" onClick={begin}>Start 6 rounds</Btn></div> : <>
-          <div className="flex flex-wrap gap-2">{order.map((a) => <button key={a} type="button" onClick={() => click(a)} className={cx('min-h-[40px] rounded-md px-3 text-[13px]', cond === 'clear' && a === 'Save changes' ? 'bg-accent-600 font-semibold text-white' : 'border border-ink-300 bg-white text-ink-800')}>{a}</button>)}</div>
+          <div className="flex flex-wrap gap-2">{order.map((a) => <button key={a} type="button" onClick={() => click(a)} className={cx('min-h-[40px] rounded-md px-3 text-[13px]', cond === 'clear' && a === 'Save changes' ? 'bg-accent-600 font-semibold text-white' : 'border border-ink-300 bg-surface text-ink-800')}>{a}</button>)}</div>
           <p className="mt-2 text-[11px] text-ink-500">{queue.length} left</p>
         </>}
       </div>
@@ -189,12 +189,12 @@ function TrustEx({ data, set }: { data: LearnData; set: (fn: (d: LearnData) => L
       <div className="grid min-h-[220px] place-items-center rounded-md border border-ink-200 bg-ink-50 p-4">
         {!cond ? <Btn variant="primary" onClick={() => { acc.current = []; setQueue(shuffle(['plain', 'signals'] as const)); }}>Start</Btn> : (
           <div className="w-full max-w-sm space-y-3">
-            <div className="rounded-lg border border-ink-200 bg-white p-4 text-[13px]">
+            <div className="rounded-lg border border-ink-200 bg-surface p-4 text-[13px]">
               <p className="font-semibold">Annual plan · €49</p>
               {cond === 'signals' && <ul className="my-2 space-y-0.5 text-[12px] text-ink-700"><li>🔒 Payment processed by a regulated provider</li><li>↩ Full refund within 30 days, no questions</li><li>✉ Receipt and cancellation link sent by email</li></ul>}
-              <div className="mt-2 rounded-md bg-ink-900 py-2 text-center font-semibold text-white">Pay €49</div>
+              <div className="mt-2 rounded-md bg-ink-900 py-2 text-center font-semibold text-ink-50">Pay €49</div>
             </div>
-            <fieldset><legend className="mb-1 text-[12px]">How willing would you be to continue?</legend><div className="flex gap-1">{[1, 2, 3, 4, 5, 6, 7].map((v) => <button key={v} type="button" className="h-10 w-10 rounded-md border border-ink-300 bg-white text-[13px] hover:bg-ink-100" onClick={() => rate(v)}>{v}</button>)}</div></fieldset>
+            <fieldset><legend className="mb-1 text-[12px]">How willing would you be to continue?</legend><div className="flex gap-1">{[1, 2, 3, 4, 5, 6, 7].map((v) => <button key={v} type="button" className="h-10 w-10 rounded-md border border-ink-300 bg-surface text-[13px] hover:bg-ink-100" onClick={() => rate(v)}>{v}</button>)}</div></fieldset>
           </div>
         )}
       </div>
@@ -226,7 +226,7 @@ function StepsEx({ data, set }: { data: LearnData; set: (fn: (d: LearnData) => L
           <form key={`${cond}-${step}-${queue.length}`} onSubmit={submit} className="w-full max-w-xs space-y-2" autoComplete="off">
             <p className="text-[11px] text-ink-500">{cond === 'three' ? `Step ${step + 1} of 3` : 'Single step'}</p>
             {shown.map((f, i) => <label key={f} className="block text-[12px]">{f}<input required autoFocus={i === 0} className="mt-0.5 h-10 w-full rounded-md border border-ink-300 px-2 text-[14px]" /></label>)}
-            <button type="submit" className="min-h-[40px] w-full rounded-md bg-ink-900 text-[13px] font-semibold text-white">{cond === 'three' && step < 2 ? 'Next' : 'Finish'}</button>
+            <button type="submit" className="min-h-[40px] w-full rounded-md bg-ink-900 text-[13px] font-semibold text-ink-50">{cond === 'three' && step < 2 ? 'Next' : 'Finish'}</button>
           </form>
         )}
       </div>

@@ -5,6 +5,14 @@ import type { CI } from '../../behavior/bstats';
 import { fmtMs, fmtPct } from '../../behavior/bstats';
 import { cx } from '../ui';
 
+/** Read a theme token at runtime so SVG attributes follow the active theme. */
+const tokCache: Record<string, string> = {};
+export function tok(name: string) {
+  if (tokCache[name]) return tokCache[name];
+  try { const v = getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim(); if (v) return (tokCache[name] = `rgb(${v})`); } catch { /* ignore */ }
+  return '#888';
+}
+
 const KIND: Record<DataKind, { label: string; cls: string; title: string }> = {
   measured: { label: 'Measured', cls: 'bg-emerald-50 text-emerald-800 ring-emerald-200', title: 'Recorded from real participant sessions' },
   reported: { label: 'Participant-reported', cls: 'bg-sky-50 text-sky-800 ring-sky-200', title: 'Answers participants gave after the task' },
@@ -30,7 +38,7 @@ export function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] 
   return [ref, w];
 }
 
-const PALETTE = ['#2853e0', '#c2410c', '#0f766e', '#7c3aed', '#be185d', '#4d7c0f'];
+const PALETTE = ['#8e80ff', '#ff8a5c', '#2dd4bf', '#e879f9', '#fbbf24', '#a3e635'];
 export const colorOf = (i: number) => PALETTE[i % PALETTE.length];
 
 /** Strip plot of individual task times + central estimate and 95% CI, one row per group. */
@@ -44,15 +52,15 @@ export function TimeStrip({ groups, label }: { groups: { name: string; values: n
   return (
     <div ref={ref} className="w-full">
       <svg width={W} height={H} role="img" aria-label={`${label}: individual sessions and 95% confidence interval per variant`}>
-        {ticks.map((t) => <g key={t}><line x1={x(t)} x2={x(t)} y1={4} y2={H - 20} stroke="#eceef2" /><text x={x(t)} y={H - 6} fontSize="10" textAnchor="middle" fill="#848ea3">{fmtMs(t)}</text></g>)}
+        {ticks.map((t) => <g key={t}><line x1={x(t)} x2={x(t)} y1={4} y2={H - 20} stroke={tok('ink-100')} /><text x={x(t)} y={H - 6} fontSize="10" textAnchor="middle" fill={tok('ink-400')}>{fmtMs(t)}</text></g>)}
         {groups.map((g, i) => {
           const cy = 16 + i * rowH;
           return (
             <g key={g.name}>
-              <text x={L - 8} y={cy + 4} fontSize="11" textAnchor="end" fill="#414858">{g.name.length > 14 ? g.name.slice(0, 13) + '…' : g.name}</text>
+              <text x={L - 8} y={cy + 4} fontSize="11" textAnchor="end" fill={tok('ink-700')}>{g.name.length > 14 ? g.name.slice(0, 13) + '…' : g.name}</text>
               {g.values.map((v, j) => <circle key={j} cx={x(v)} cy={cy + ((j * 7) % 13) - 6} r={3} fill={colorOf(i)} opacity={0.45} />)}
-              {isFinite(g.ci.lo) && <line x1={x(g.ci.lo)} x2={x(g.ci.hi)} y1={cy} y2={cy} stroke="#1a1d24" strokeWidth={2} />}
-              {isFinite(g.ci.est) && <rect x={x(g.ci.est) - 1.5} y={cy - 8} width={3} height={16} fill="#1a1d24" />}
+              {isFinite(g.ci.lo) && <line x1={x(g.ci.lo)} x2={x(g.ci.hi)} y1={cy} y2={cy} stroke={tok('ink-900')} strokeWidth={2} />}
+              {isFinite(g.ci.est) && <rect x={x(g.ci.est) - 1.5} y={cy - 8} width={3} height={16} fill={tok('ink-900')} />}
             </g>
           );
         })}
@@ -95,7 +103,7 @@ export function Funnel({ steps }: { steps: { label: string; value: number }[] })
 }
 
 export function FrictionBar({ label, value, compare, title }: { label: string; value: number; compare?: number; title?: string }) {
-  const col = value < 25 ? '#15803d' : value < 45 ? '#65a30d' : value < 65 ? '#ca8a04' : '#dc2626';
+  const col = value < 25 ? '#22c55e' : value < 45 ? '#65a30d' : value < 65 ? '#facc15' : '#f87171';
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_120px_32px] items-center gap-2 text-[11px]" title={title}>
       <span className="truncate text-ink-700">{label}</span>
@@ -109,14 +117,14 @@ export function FrictionBar({ label, value, compare, title }: { label: string; v
 }
 
 const LANES: { id: string; label: string; types: BEvent['type'][]; color: string }[] = [
-  { id: 'view', label: 'CTA in viewport', types: ['cta-visible', 'cta-hidden'], color: '#0f766e' },
-  { id: 'scroll', label: 'Scrolling', types: ['scroll'], color: '#848ea3' },
-  { id: 'pointer', label: 'Approach / hover', types: ['cta-approach', 'cta-enter', 'cta-leave'], color: '#2853e0' },
-  { id: 'focus', label: 'Focus', types: ['cta-focus', 'cta-blur'], color: '#7c3aed' },
-  { id: 'pause', label: 'Pauses ≥2s', types: ['idle'], color: '#ca8a04' },
-  { id: 'click', label: 'Clicks / taps', types: ['cta-down', 'cta-activate', 'cta-repeat', 'near-miss', 'other-action', 'dead-click', 'confirm-open', 'confirm-cancel'], color: '#1a1d24' },
-  { id: 'flow', label: 'Form & flow', types: ['loading', 'flow-step', 'field-focus', 'field-input', 'validation-error', 'flow-back', 'flow-cancel', 'action-error'], color: '#c2410c' },
-  { id: 'outcome', label: 'Outcome', types: ['complete', 'abandon', 'tab-hidden', 'tab-visible'], color: '#15803d' },
+  { id: 'view', label: 'CTA in viewport', types: ['cta-visible', 'cta-hidden'], color: '#2dd4bf' },
+  { id: 'scroll', label: 'Scrolling', types: ['scroll'], color: tok('ink-400') },
+  { id: 'pointer', label: 'Approach / hover', types: ['cta-approach', 'cta-enter', 'cta-leave'], color: '#8e80ff' },
+  { id: 'focus', label: 'Focus', types: ['cta-focus', 'cta-blur'], color: '#e879f9' },
+  { id: 'pause', label: 'Pauses ≥2s', types: ['idle'], color: '#facc15' },
+  { id: 'click', label: 'Clicks / taps', types: ['cta-down', 'cta-activate', 'cta-repeat', 'near-miss', 'other-action', 'dead-click', 'confirm-open', 'confirm-cancel'], color: tok('ink-900') },
+  { id: 'flow', label: 'Form & flow', types: ['loading', 'flow-step', 'field-focus', 'field-input', 'validation-error', 'flow-back', 'flow-cancel', 'action-error'], color: '#ff8a5c' },
+  { id: 'outcome', label: 'Outcome', types: ['complete', 'abandon', 'tab-hidden', 'tab-visible'], color: '#22c55e' },
 ];
 const STAGES: { label: string; from: BEvent['type'] | 'start'; to: BEvent['type'] | 'end' }[] = [
   { label: 'Exposure', from: 'start', to: 'cta-visible' },
@@ -139,12 +147,12 @@ export function SessionTimeline({ s, cursor, onCursor, onSelect, selected }: { s
     <div ref={ref} className="w-full select-none">
       <svg width={W} height={H} role="img" aria-label="Session timeline" onPointerDown={(e) => { const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect(); const t = ((e.clientX - r.left - L) / (W - L - R)) * end; if (t >= 0) onCursor(Math.min(end, t)); }}>
         {stageSpan.map((st, i) => st.a !== undefined && st.b !== undefined && st.b > st.a && (
-          <g key={st.label}><rect x={x(st.a)} y={2} width={Math.max(1, x(st.b) - x(st.a))} height={14} fill={['#eef4ff', '#fef3c7', '#dcfce7'][i]} /><text x={x(st.a) + 4} y={12} fontSize="9.5" fill="#414858">{x(st.b) - x(st.a) > 120 ? st.label : st.label.split(' ')[0]}</text></g>
+          <g key={st.label}><rect x={x(st.a)} y={2} width={Math.max(1, x(st.b) - x(st.a))} height={14} fill={[tok('accent-100'), tok('amber-100'), tok('green-100')][i]} /><text x={x(st.a) + 4} y={12} fontSize="9.5" fill={tok('ink-700')}>{x(st.b) - x(st.a) > 120 ? st.label : st.label.split(' ')[0]}</text></g>
         ))}
         {LANES.map((ln, i) => (
           <g key={ln.id}>
-            <text x={L - 8} y={top + i * laneH + 12} fontSize="10" textAnchor="end" fill="#646e84">{ln.label}</text>
-            <line x1={L} x2={W - R} y1={top + i * laneH + 9} y2={top + i * laneH + 9} stroke="#eceef2" />
+            <text x={L - 8} y={top + i * laneH + 12} fontSize="10" textAnchor="end" fill={tok('ink-500')}>{ln.label}</text>
+            <line x1={L} x2={W - R} y1={top + i * laneH + 9} y2={top + i * laneH + 9} stroke={tok('ink-100')} />
           </g>
         ))}
         {(() => { // visibility spans
@@ -160,10 +168,10 @@ export function SessionTimeline({ s, cursor, onCursor, onSelect, selected }: { s
           const err = ERRORISH.has(e.type);
           const sel = selected === e;
           if (e.type === 'idle') return <rect key={i} x={x(e.t - (e.d ?? 0))} y={cy - 4} width={Math.max(2, x(e.t) - x(e.t - (e.d ?? 0)))} height={8} rx={2} fill="#ca8a04" opacity={0.6} onClick={(ev) => { ev.stopPropagation(); onSelect(e); }} style={{ cursor: 'pointer' }}><title>Pause {fmtMs(e.d ?? 0)}</title></rect>;
-          return <circle key={i} cx={x(e.t)} cy={cy} r={sel ? 5.5 : e.type === 'scroll' ? 2 : 4} fill={err ? '#dc2626' : LANES[li].color} stroke={sel ? '#1a1d24' : '#fff'} strokeWidth={sel ? 2 : 1} onClick={(ev) => { ev.stopPropagation(); onSelect(e); }} style={{ cursor: 'pointer' }}><title>{`${fmtMs(e.t)} · ${e.type}${e.note ? ` · ${e.note}` : ''}`}</title></circle>;
+          return <circle key={i} cx={x(e.t)} cy={cy} r={sel ? 5.5 : e.type === 'scroll' ? 2 : 4} fill={err ? '#f87171' : LANES[li].color} stroke={sel ? tok('ink-900') : tok('surface')} strokeWidth={sel ? 2 : 1} onClick={(ev) => { ev.stopPropagation(); onSelect(e); }} style={{ cursor: 'pointer' }}><title>{`${fmtMs(e.t)} · ${e.type}${e.note ? ` · ${e.note}` : ''}`}</title></circle>;
         })}
-        <line x1={x(cursor)} x2={x(cursor)} y1={2} y2={H - 18} stroke="#dc2626" strokeWidth={1.5} />
-        {[0, 0.25, 0.5, 0.75, 1].map((f) => <text key={f} x={x(f * end)} y={H - 4} fontSize="10" textAnchor="middle" fill="#848ea3">{fmtMs(f * end)}</text>)}
+        <line x1={x(cursor)} x2={x(cursor)} y1={2} y2={H - 18} stroke="#f87171" strokeWidth={1.5} />
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => <text key={f} x={x(f * end)} y={H - 4} fontSize="10" textAnchor="middle" fill={tok('ink-400')}>{fmtMs(f * end)}</text>)}
       </svg>
     </div>
   );
@@ -184,11 +192,11 @@ export function ReplayView({ s, t }: { s: Session; t: number }) {
   return (
     <div ref={ref} className="w-full">
       <svg width={s.stage.w * scale} height={vh * scale} viewBox={`0 ${scrollY} ${s.stage.w} ${vh}`} className="rounded border border-ink-200 bg-ink-50" role="img" aria-label="Replay of pointer movement and clicks (behavioural proxy)">
-        {r && <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={6} fill={visible ? '#2853e0' : 'none'} fillOpacity={0.18} stroke="#2853e0" strokeDasharray={visible ? undefined : '4 3'} />}
-        {r && <text x={r.x + 4} y={r.y - 4} fontSize="11" fill="#2853e0">CTA{visible ? '' : ' (not in view)'}</text>}
-        {pts.length > 1 && <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#7c3aed" strokeWidth={1.5} opacity={0.55} />}
-        {clicks.map((c, i) => <circle key={i} cx={c.x} cy={c.y} r={7} fill={c.type === 'cta-down' ? '#15803d' : '#dc2626'} opacity={0.7}><title>{c.type}</title></circle>)}
-        {last && <circle cx={last.x} cy={last.y} r={5} fill="#7c3aed" />}
+        {r && <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={6} fill={visible ? '#8e80ff' : 'none'} fillOpacity={0.18} stroke="#8e80ff" strokeDasharray={visible ? undefined : '4 3'} />}
+        {r && <text x={r.x + 4} y={r.y - 4} fontSize="11" fill="#8e80ff">CTA{visible ? '' : ' (not in view)'}</text>}
+        {pts.length > 1 && <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#e879f9" strokeWidth={1.5} opacity={0.55} />}
+        {clicks.map((c, i) => <circle key={i} cx={c.x} cy={c.y} r={7} fill={c.type === 'cta-down' ? '#22c55e' : '#f87171'} opacity={0.7}><title>{c.type}</title></circle>)}
+        {last && <circle cx={last.x} cy={last.y} r={5} fill="#e879f9" />}
       </svg>
       {!pts.length && s.flags.includes('pointer-sampling-off') && <p className="mt-1 text-[11px] text-ink-500">Pointer sampling was off for this study.</p>}
     </div>
@@ -203,13 +211,13 @@ export function Scatter({ points, line, xLabel, yLabel }: { points: { x: number;
   return (
     <div ref={ref} className="w-full">
       <svg width={W} height={H} role="img" aria-label={`${yLabel} against ${xLabel}`}>
-        <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="#b0b7c5" /><line x1={L} x2={L} y1={T} y2={H - B} stroke="#b0b7c5" />
-        <text x={(W + L) / 2} y={H - 6} fontSize="10" textAnchor="middle" fill="#646e84">{xLabel}</text>
-        <text x={12} y={(H - B) / 2} fontSize="10" textAnchor="middle" fill="#646e84" transform={`rotate(-90 12 ${(H - B) / 2})`}>{yLabel}</text>
-        {[0, 0.5, 1].map((f) => <text key={f} x={L - 4} y={Y(f * ym) + 3} fontSize="9" textAnchor="end" fill="#848ea3">{Math.round(f * ym)}</text>)}
-        {[0, 0.5, 1].map((f) => <text key={f} x={X(f * xm)} y={H - B + 12} fontSize="9" textAnchor="middle" fill="#848ea3">{(f * xm).toFixed(1)}</text>)}
-        {line && <line x1={X(0)} y1={Y(line.a)} x2={X(xm)} y2={Y(line.a + line.b * xm)} stroke="#dc2626" strokeWidth={1.5} />}
-        {points.map((p, i) => <circle key={i} cx={X(p.x)} cy={Y(p.y)} r={3.5} fill="#2853e0" opacity={0.7} />)}
+        <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke={tok('ink-300')} /><line x1={L} x2={L} y1={T} y2={H - B} stroke={tok('ink-300')} />
+        <text x={(W + L) / 2} y={H - 6} fontSize="10" textAnchor="middle" fill={tok('ink-500')}>{xLabel}</text>
+        <text x={12} y={(H - B) / 2} fontSize="10" textAnchor="middle" fill={tok('ink-500')} transform={`rotate(-90 12 ${(H - B) / 2})`}>{yLabel}</text>
+        {[0, 0.5, 1].map((f) => <text key={f} x={L - 4} y={Y(f * ym) + 3} fontSize="9" textAnchor="end" fill={tok('ink-400')}>{Math.round(f * ym)}</text>)}
+        {[0, 0.5, 1].map((f) => <text key={f} x={X(f * xm)} y={H - B + 12} fontSize="9" textAnchor="middle" fill={tok('ink-400')}>{(f * xm).toFixed(1)}</text>)}
+        {line && <line x1={X(0)} y1={Y(line.a)} x2={X(xm)} y2={Y(line.a + line.b * xm)} stroke="#f87171" strokeWidth={1.5} />}
+        {points.map((p, i) => <circle key={i} cx={X(p.x)} cy={Y(p.y)} r={3.5} fill="#8e80ff" opacity={0.7} />)}
       </svg>
     </div>
   );

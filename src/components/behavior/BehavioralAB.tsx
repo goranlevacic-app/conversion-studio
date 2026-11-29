@@ -26,7 +26,7 @@ export function BehavioralAB({ variants, sessions, overrides, weights, studyVari
         {verdict.text}
       </div>
       <p className="text-[11px] text-ink-500">Primary outcome is <strong>completing the intended action</strong> (Fisher’s exact test vs. the first variant, Bonferroni-corrected). Time to activation uses the Mann–Whitney U test. A variant is never declared better just for faster clicks. Times shown as {sessions.length < 25 ? 'geometric mean' : 'median'} with 95% CI.</p>
-      <div className="overflow-x-auto rounded-lg border border-ink-200 bg-white">
+      <div className="overflow-x-auto rounded-lg border border-ink-200 bg-surface">
         <table className="w-full min-w-[860px] text-[11.5px]">
           <thead><tr className="border-b border-ink-100 text-left text-[10.5px] text-ink-500">
             <th className="px-2 py-1.5 font-medium">Variant</th><th className="font-medium">n</th><th className="font-medium">Time to activation</th><th className="font-medium">p (vs 1st)</th><th className="font-medium">Time to completion</th><th className="font-medium">Completion</th><th className="font-medium">p (vs 1st)</th><th className="font-medium">Abandonment</th><th className="font-medium">Errors/session</th><th className="font-medium">Confidence</th><th className="font-medium">Clarity</th><th className="font-medium" title="Heuristic">DFI</th><th className="font-medium" title="Heuristic">A11y</th>
@@ -56,8 +56,8 @@ export function BehavioralAB({ variants, sessions, overrides, weights, studyVari
       <p className="text-[10.5px] text-ink-500">Columns from n to Clarity are measured or participant-reported. DFI and A11y are heuristic design assessments shown for context.</p>
       {rows.some((r) => r.agg.n) && (
         <div className="grid gap-3 lg:grid-cols-2">
-          <section className="rounded-lg border border-ink-200 bg-white p-3"><h3 className="mb-2 text-[12px] font-semibold">Time to activation</h3><TimeStrip label="Time to activation" groups={rows.filter((r) => r.agg.n).map((r) => ({ name: r.variant.name, values: r.agg.raw.timeToActivate, ci: r.agg.timeToActivate }))} /></section>
-          <section className="rounded-lg border border-ink-200 bg-white p-3"><h3 className="mb-2 text-[12px] font-semibold">Completion & abandonment</h3><RateBars rows={rows.filter((r) => r.agg.n).map((r, i) => ({ name: `${r.variant.name} ✓`, ci: r.agg.completion, color: colorOf(i) }))} /><div className="mt-2"><RateBars rows={rows.filter((r) => r.agg.n).map((r) => ({ name: `${r.variant.name} ✗`, ci: r.agg.abandonment, color: '#dc2626' }))} /></div></section>
+          <section className="rounded-lg border border-ink-200 bg-surface p-3"><h3 className="mb-2 text-[12px] font-semibold">Time to activation</h3><TimeStrip label="Time to activation" groups={rows.filter((r) => r.agg.n).map((r) => ({ name: r.variant.name, values: r.agg.raw.timeToActivate, ci: r.agg.timeToActivate }))} /></section>
+          <section className="rounded-lg border border-ink-200 bg-surface p-3"><h3 className="mb-2 text-[12px] font-semibold">Completion & abandonment</h3><RateBars rows={rows.filter((r) => r.agg.n).map((r, i) => ({ name: `${r.variant.name} ✓`, ci: r.agg.completion, color: colorOf(i) }))} /><div className="mt-2"><RateBars rows={rows.filter((r) => r.agg.n).map((r) => ({ name: `${r.variant.name} ✗`, ci: r.agg.abandonment, color: '#dc2626' }))} /></div></section>
         </div>
       )}
       <div className="max-w-xs"><Range label="Minimum sessions per variant before comparing" value={minN} min={5} max={200} onChange={setMinN} /></div>

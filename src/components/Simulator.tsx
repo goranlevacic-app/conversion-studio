@@ -194,7 +194,7 @@ export function Simulator({ config: c, settings: s, compact, maxHeight, customIm
       </div>
 
       {!compact && (
-        <div className="rounded-lg border border-ink-200 bg-white text-[12px]">
+        <div className="rounded-lg border border-ink-200 bg-surface text-[12px]">
           <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 px-3 py-2">
             <span className="font-semibold text-ink-800">Session simulator</span>
             <Btn size="xs" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause session clock' : 'Play session clock'}><Icon d={playing ? I.pause : I.play} size={12} />{playing ? 'Pause' : 'Play'}</Btn>

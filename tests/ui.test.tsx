@@ -1,10 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { afterEach } from 'vitest';
+import { cleanup, render, screen, fireEvent, act } from '@testing-library/react';
 import { CTAButton } from '../src/components/CTAButton';
 import App from '../src/App';
 import { defaultCTA, mergeCTA } from '../src/engine/defaults';
 
 // jsdom lacks these browser APIs
+afterEach(() => cleanup());
 globalThis.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} } as any;
 window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as any;
 
@@ -43,6 +45,7 @@ describe('App', () => {
   it('renders, edits the label, scores update, and undo restores', () => {
     localStorage.clear();
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /CTA studio/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Full workspace' }));
     const input = screen.getByLabelText('Button label') as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'Submit' } });
@@ -53,6 +56,7 @@ describe('App', () => {
   it('guided mode walks from start to review with fixes', () => {
     localStorage.clear();
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /CTA studio/ }));
     expect(screen.getByText('What are you making?')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Describe your button'), { target: { value: 'Book a table on a restaurant mobile website' } });
     fireEvent.click(screen.getByRole('button', { name: /Create my button/ }));
@@ -69,6 +73,7 @@ describe('App', () => {
   it('persists projects to localStorage', async () => {
     localStorage.clear();
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /CTA studio/ }));
     await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
     const saved = JSON.parse(localStorage.getItem('cta-lab/projects/v1') || '[]');
     expect(saved.length).toBe(1);

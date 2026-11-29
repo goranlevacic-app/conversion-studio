@@ -1,8 +1,23 @@
+@import "./theme.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 html, body, #root { height: 100%; }
-body { -webkit-font-smoothing: antialiased; }
+body { -webkit-font-smoothing: antialiased; background: rgb(var(--canvas)); color: rgb(var(--ink-900)); font-feature-settings: 'ss01', 'cv11'; }
 input[type='range'] { height: 16px; }
-:focus-visible { outline-color: #2853e0; }
+:focus-visible { outline-color: rgb(var(--accent-400)); }
+::selection { background: rgb(var(--accent-300) / 0.6); }
+select, input, textarea { color-scheme: inherit; }
+* { scrollbar-color: rgb(var(--ink-300)) transparent; scrollbar-width: thin; }
+@media (prefers-reduced-motion: no-preference) {
+  .anim-in { animation: animIn .28s cubic-bezier(.2, 0, 0, 1) both; }
+  @keyframes animIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+
+/* Paywall studio canvas: subtle dot grid on the dark studio background */
+.studio-canvas {
+  background-color: rgb(var(--canvas));
+  background-image: radial-gradient(rgb(var(--ink-200)) 1px, transparent 1px);
+  background-size: 22px 22px;
+}

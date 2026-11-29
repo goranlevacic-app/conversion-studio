@@ -6,6 +6,7 @@ import { advise } from '../engine/advisor';
 import { SOURCES, sourceById, shortName } from '../data/sources';
 import { DEFAULT_WEIGHTS, mergeCTA } from '../engine/defaults';
 import { analyzeCopy } from '../engine/copy';
+import { tok } from './behavior/charts';
 import { Tabs, EvidenceBadge, SeverityBadge, Btn, Icon, I, Range, cx } from './ui';
 
 type Tab = 'score' | 'a11y' | 'advice' | 'method' | 'sources';
@@ -139,10 +140,10 @@ export function SourceLinks({ ids }: { ids: string[] }) {
 
 function Ring({ value, tone }: { value: number; tone: 'good' | 'ok' | 'warn' | 'bad' }) {
   const r = 26, c = 2 * Math.PI * r;
-  const col = { good: '#15803d', ok: '#65a30d', warn: '#ca8a04', bad: '#dc2626' }[tone];
+  const col = { good: '#22c55e', ok: '#a3e635', warn: '#facc15', bad: '#f87171' }[tone];
   return (
     <div className="relative h-16 w-16 flex-none" role="img" aria-label={`Overall score ${value} out of 100`}>
-      <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90"><circle cx="32" cy="32" r={r} fill="none" stroke="#eceef2" strokeWidth="6" /><circle cx="32" cy="32" r={r} fill="none" stroke={col} strokeWidth="6" strokeDasharray={c} strokeDashoffset={c * (1 - value / 100)} strokeLinecap="round" /></svg>
+      <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90"><circle cx="32" cy="32" r={r} fill="none" stroke={tok('ink-100')} strokeWidth="6" /><circle cx="32" cy="32" r={r} fill="none" stroke={col} strokeWidth="6" strokeDasharray={c} strokeDashoffset={c * (1 - value / 100)} strokeLinecap="round" /></svg>
       <span className="absolute inset-0 grid place-items-center text-[18px] font-bold tabular-nums text-ink-900">{value}</span>
     </div>
   );

@@ -25,14 +25,14 @@ export function StudyPanel({ study, onStudy, variants, sessions, onStart, onImpo
   const chosen = study.variantIds.filter((id) => variants.some((v) => v.id === id));
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <section className="space-y-3 rounded-lg border border-ink-200 bg-white p-3">
+      <section className="space-y-3 rounded-lg border border-ink-200 bg-surface p-3">
         <h3 className="text-[13px] font-semibold">Study setup</h3>
         <Text label="Study name" value={study.name} onChange={(name) => set({ name })} />
         <Text label="Task shown to participants (don’t mention the button or design being tested)" multiline value={study.task} onChange={(task) => set({ task })} />
         {/\b(button|cta|click|call to action)\b/i.test(study.task) && <p className="text-[11px] text-amber-800">The task mentions the button or clicking. That primes participants and biases the measurement. Describe the goal instead.</p>}
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="text-[11px] font-medium text-ink-500">Scenario
-            <select className="mt-1 h-8 w-full rounded-md border border-ink-200 bg-white px-2 text-[12px] text-ink-900" value={study.scenario} onChange={(e) => set({ scenario: e.target.value })}>{SCENARIOS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+            <select className="mt-1 h-8 w-full rounded-md border border-ink-200 bg-surface px-2 text-[12px] text-ink-900" value={study.scenario} onChange={(e) => set({ scenario: e.target.value })}>{SCENARIOS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
           </label>
           <div className="space-y-1"><span className="block text-[11px] font-medium text-ink-500">Design</span>
             <Segmented size="xs" label="Study design" value={study.design} onChange={(design) => set({ design })} options={[{ value: 'between', label: 'Between-subject' }, { value: 'within', label: 'Within (counterbalanced)' }]} />
@@ -58,14 +58,14 @@ export function StudyPanel({ study, onStudy, variants, sessions, onStart, onImpo
       </section>
 
       <aside className="space-y-3">
-        <div className="rounded-lg border border-ink-200 bg-white p-3">
+        <div className="rounded-lg border border-ink-200 bg-surface p-3">
           <p className="text-[13px] font-semibold">Run a session</p>
           <p className="mt-1 text-[11.5px] text-ink-600">Opens a full-screen test that hides the design tool. Hand the device to the participant. Each run records one anonymous participant.</p>
           <Btn className="mt-2 w-full" variant="primary" disabled={!chosen.length} onClick={onStart}><Icon d={I.play} size={12} />Start participant session</Btn>
           {!chosen.length && <p className="mt-1 text-[11px] text-red-700">Select at least one variant.</p>}
           <p className="mt-2 text-[11px] text-ink-500">{mine.length} session(s) · {new Set(mine.map((s) => s.participant)).size} participant(s) in this study{chosen.length > 1 && study.design === 'between' ? ` · per variant: ${chosen.map((id) => `${variants.find((v) => v.id === id)?.name} ${mine.filter((s) => s.variantId === id).length}`).join(', ')}` : ''}</p>
         </div>
-        <div className="rounded-lg border border-ink-200 bg-white p-3 text-[11.5px] text-ink-600">
+        <div className="rounded-lg border border-ink-200 bg-surface p-3 text-[11.5px] text-ink-600">
           <p className="text-[12px] font-semibold text-ink-900">Testing on other devices</p>
           <p className="mt-1">Sessions are stored only in the browser that ran them. To collect from several devices, open the app there (for example the standalone HTML file), run sessions, export them, then import the files here.</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -78,7 +78,7 @@ export function StudyPanel({ study, onStudy, variants, sessions, onStart, onImpo
           </div>
           {msg && <p className="mt-1 text-[11px] text-ink-700" role="status">{msg}</p>}
         </div>
-        <div className="rounded-lg border border-ink-200 bg-white p-3 text-[11.5px] text-ink-600">
+        <div className="rounded-lg border border-ink-200 bg-surface p-3 text-[11.5px] text-ink-600">
           <p className="text-[12px] font-semibold text-ink-900">Privacy</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             <li>Anonymous random codes; no names, emails, IP addresses or user-agent strings.</li>

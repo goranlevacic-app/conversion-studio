@@ -1,0 +1,29 @@
+// Small accessible "i" button with an explanatory popover. Opens on click/Enter, closes on Escape or outside click.
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+
+export function InfoTip({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const ref = useRef<HTMLSpanElement>(null);
+  const [left, setLeft] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', h); document.addEventListener('keydown', k);
+    const r = ref.current?.getBoundingClientRect();
+    setLeft(!!r && r.left > window.innerWidth - 280);
+    return () => { document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k); };
+  }, [open]);
+  return (
+    <span ref={ref} className="relative inline-flex">
+      <button type="button" aria-label={`About: ${title}`} aria-expanded={open} aria-controls={id} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
+        className="grid h-4 w-4 place-items-center rounded-full border border-ink-300 text-[9px] font-bold leading-none text-ink-500 hover:border-accent-400 hover:text-accent-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">i</button>
+      {open && (
+        <span id={id} role="note" className={`absolute top-5 z-40 w-64 rounded-lg border border-ink-200 bg-surface-2 p-2.5 text-left text-[11.5px] font-normal leading-relaxed text-ink-700 shadow-xl ${left ? 'right-0' : 'left-0'}`}>
+          <strong className="mb-0.5 block text-[12px] text-ink-900">{title}</strong>{children}
+        </span>
+      )}
+    </span>
+  );
+}

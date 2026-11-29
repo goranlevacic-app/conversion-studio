@@ -68,7 +68,7 @@ export function FactorLab({ config, overrides, onOverrides, weights, onWeights, 
         </div>
 
         {view === 'factors' && (
-          <div className="rounded-lg border border-ink-200 bg-white">
+          <div className="rounded-lg border border-ink-200 bg-surface">
             <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 px-3 py-2">
               <Segmented size="xs" label="Factor category" value={cat} onChange={setCat} options={CATS.map((c) => ({ value: c.id, label: c.label }))} />
               <span className="ml-auto flex items-center gap-1 text-[11px] text-ink-500"><KindBadge k="heuristic" /> Adjust a factor to see the assessment change immediately.</span>
@@ -81,7 +81,7 @@ export function FactorLab({ config, overrides, onOverrides, weights, onWeights, 
         )}
 
         {view === 'whatif' && (
-          <div className="space-y-3 rounded-lg border border-ink-200 bg-white p-3">
+          <div className="space-y-3 rounded-lg border border-ink-200 bg-surface p-3">
             <div className="flex flex-wrap items-center gap-2"><KindBadge k="simulated" /><span className="text-[11px] text-ink-500">Hypothetical change applied to the heuristic model. Not a prediction of behaviour.</span></div>
             <div className="flex flex-wrap gap-1">
               {WHAT_IFS.map((w) => <button key={w.id} type="button" aria-pressed={!custom && whatIf === w.id} onClick={() => { setWhatIf(w.id); setCustom(null); }} className={cx('rounded-full border px-2.5 py-1 text-left text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', !custom && whatIf === w.id ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-ink-200 text-ink-700 hover:border-ink-400')}>{w.question}</button>)}
@@ -117,7 +117,7 @@ export function FactorLab({ config, overrides, onOverrides, weights, onWeights, 
         {view === 'principles' && (
           <ul className="space-y-2">
             {ps.map((p) => (
-              <li key={p.id} className="rounded-lg border border-ink-200 bg-white p-3">
+              <li key={p.id} className="rounded-lg border border-ink-200 bg-surface p-3">
                 <div className="flex flex-wrap items-center gap-2"><span aria-hidden="true" className={cx('h-2.5 w-2.5 rounded-full', p.status === 'ok' ? 'bg-green-600' : p.status === 'watch' ? 'bg-amber-500' : 'bg-red-600')} /><span className="sr-only">{p.status}</span><strong className="text-[13px]">{p.name}</strong><KindBadge k={p.kind} /><span className="ml-auto flex gap-1.5"><SourceLinks ids={p.sources} /></span></div>
                 {p.value && <p className="mt-1 font-mono text-[11.5px] text-ink-800">{p.value}</p>}
                 <p className="mt-1 text-[12px] text-ink-700"><span className="font-medium">How it applies: </span>{p.applies}</p>
@@ -130,7 +130,7 @@ export function FactorLab({ config, overrides, onOverrides, weights, onWeights, 
       </div>
 
       <aside className="space-y-3">
-        <div className="rounded-lg border border-ink-200 bg-white p-3">
+        <div className="rounded-lg border border-ink-200 bg-surface p-3">
           <div className="flex items-start justify-between gap-2">
             <div><p className="text-[12px] font-semibold">Decision Friction Index</p><p className="text-[11px] text-ink-500">{frictionBand(r.dfi)} · lower = fewer barriers identified</p></div>
             <span className="text-[28px] font-bold leading-none tabular-nums">{r.dfi}</span>
@@ -151,7 +151,7 @@ export function FactorLab({ config, overrides, onOverrides, weights, onWeights, 
             ))}
           </div>
         </div>
-        <div className="rounded-lg border border-ink-200 bg-white p-3">
+        <div className="rounded-lg border border-ink-200 bg-surface p-3">
           <div className="mb-2 flex items-center justify-between"><p className="text-[12px] font-semibold">Dimension weights</p>
             <label className="sr-only" htmlFor="wp">Weight preset</label>
             <select id="wp" className="rounded border border-ink-200 px-1 py-0.5 text-[11px]" value="" onChange={(e) => { const p = WEIGHT_PRESETS.find((x) => x.id === e.target.value); if (p) onWeights({ ...p.w }); }}><option value="">Preset…</option>{WEIGHT_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>

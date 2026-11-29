@@ -21,7 +21,7 @@ export function Generator({ active, onApply, onAddVariants }: { active: CTAConfi
   const [log, setLog] = useState<string[]>([]);
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
-      <section className="space-y-3 rounded-lg border border-ink-200 bg-white p-3">
+      <section className="space-y-3 rounded-lg border border-ink-200 bg-surface p-3">
         <h2 className="text-[13px] font-semibold">Describe the scenario</h2>
         <label className="sr-only" htmlFor="gen-prompt">Scenario description</label>
         <textarea id="gen-prompt" rows={4} className="w-full rounded-md border border-ink-200 p-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-accent-500/30" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
@@ -38,7 +38,7 @@ export function Generator({ active, onApply, onAddVariants }: { active: CTAConfi
       </section>
       <section className="space-y-3">
         {res ? (
-          <div className="space-y-3 rounded-lg border border-ink-200 bg-white p-3">
+          <div className="space-y-3 rounded-lg border border-ink-200 bg-surface p-3">
             <div className="flex items-center justify-between"><h2 className="text-[13px] font-semibold">Generated CTA</h2><span className="rounded bg-green-100 px-1.5 text-[12px] font-bold text-green-800">{evaluate(res.config).overall}</span></div>
             <div className="rounded-md p-6" style={{ background: res.config.visual.surfaceBg }}><CTAButton config={res.config} /></div>
             <p className="text-[12px] font-medium text-ink-700">Alternative variants</p>
@@ -49,7 +49,7 @@ export function Generator({ active, onApply, onAddVariants }: { active: CTAConfi
             </div>
           </div>
         ) : <div className="grid h-40 place-items-center rounded-lg border border-dashed border-ink-300 text-[12px] text-ink-500">Generate to see a CTA here</div>}
-        <div className="space-y-2 rounded-lg border border-ink-200 bg-white p-3">
+        <div className="space-y-2 rounded-lg border border-ink-200 bg-surface p-3">
           <h2 className="text-[13px] font-semibold">Refine the current variant ({active.name})</h2>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!instr.trim()) return; const r = refine(instr, active); onApply(r.config, `Refine: ${instr}`); setLog((l) => [...r.changes.map((c) => `“${instr}” → ${c}`), ...l].slice(0, 12)); setInstr(''); }}>
             <label className="sr-only" htmlFor="refine">Refinement instruction</label>

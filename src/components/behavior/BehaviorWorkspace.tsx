@@ -42,7 +42,7 @@ export function BehaviorWorkspace({ projectId, projectName, variants, active, on
         <Segmented label="Behaviour section" value={sub} onChange={(v) => { if (v === 'study') ensureStudy(); setSub(v); }} options={([{ value: 'factors', label: 'Decision factors' }, { value: 'study', label: 'Participant testing' }, { value: 'dashboard', label: 'Dashboard' }, { value: 'ab', label: 'Behavioural A/B' }, { value: 'learn', label: 'Learn' }, { value: 'reports', label: 'Reports' }] as { value: Sub; label: string }[]).filter((o) => !sections || sections.includes(o.value)).map((o) => (sections && o.value === 'study' ? { ...o, label: '1 · Set up & run' } : sections && o.value === 'dashboard' ? { ...o, label: '2 · Results' } : sections && o.value === 'reports' ? { ...o, label: '3 · Report' } : o))} />
         <span className="text-[11px] text-ink-500">{data.sessions.length} recorded session(s){!saveOk && <span className="ml-1 text-red-700">· storage full, export your data</span>}</span>
         {data.studies.length > 1 && (
-          <select aria-label="Active study" className="ml-auto h-7 rounded-md border border-ink-200 bg-white px-2 text-[12px]" value={data.activeStudyId ?? ''} onChange={(e) => setData((d) => ({ ...d, activeStudyId: e.target.value }))}>
+          <select aria-label="Active study" className="ml-auto h-7 rounded-md border border-ink-200 bg-surface px-2 text-[12px]" value={data.activeStudyId ?? ''} onChange={(e) => setData((d) => ({ ...d, activeStudyId: e.target.value }))}>
             {data.studies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         )}
@@ -58,7 +58,7 @@ export function BehaviorWorkspace({ projectId, projectName, variants, active, on
       {sub === 'learn' && <Learn data={learn} set={setLearn} />}
       {sub === 'reports' && (
         <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)]">
-          <div className="space-y-2 rounded-lg border border-ink-200 bg-white p-3">
+          <div className="space-y-2 rounded-lg border border-ink-200 bg-surface p-3">
             <p className="text-[12px] font-semibold">Export</p>
             <Btn className="w-full justify-start" onClick={async () => flash(await download(`${slug}-behaviour-report.md`, report(), 'text/markdown'))}><Icon d={I.download} size={12} />Full report (Markdown)</Btn>
             <Btn className="w-full justify-start" onClick={async () => { try { flash(await download(`${slug}-behaviour-report.pdf`, await markdownToPdf(report(), `${projectName}: behavioural report`), 'application/pdf')); } catch (e) { flash(`PDF failed: ${String(e)}`); } }}><Icon d={I.download} size={12} />Full report (PDF)</Btn>
@@ -69,7 +69,7 @@ export function BehaviorWorkspace({ projectId, projectName, variants, active, on
             <p role="status" aria-live="polite" className="text-[11px] text-green-700">{msg}</p>
             <p className="text-[10.5px] text-ink-500">The report covers behavioural results, the A/B comparison, participant feedback, decision-factor assessments, accessibility, recommendations, references, and methodology & limitations. The developer spec export (Export tab) also includes the design rationale.</p>
           </div>
-          <pre className="max-h-[70vh] overflow-auto rounded-lg border border-ink-200 bg-white p-3 font-mono text-[11px] leading-relaxed text-ink-800">{report()}</pre>
+          <pre className="max-h-[70vh] overflow-auto rounded-lg border border-ink-200 bg-surface p-3 font-mono text-[11px] leading-relaxed text-ink-800">{report()}</pre>
         </div>
       )}
 

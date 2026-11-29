@@ -53,13 +53,13 @@ export function GuidedFlow(api: GuidedApi) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <nav aria-label="Steps" className="border-b border-ink-200 bg-white">
+      <nav aria-label="Steps" className="border-b border-ink-200 bg-surface">
         <ol className="mx-auto flex max-w-5xl items-stretch gap-1 overflow-x-auto px-3">
           {STEPS.map((s, i) => (
             <li key={s.id} className="flex-1">
               <button type="button" onClick={() => setStep(s.id)} aria-current={step === s.id ? 'step' : undefined}
                 className={cx('flex w-full min-w-[120px] items-center gap-2 border-b-2 px-2 py-2.5 text-left focus:outline-none focus-visible:bg-accent-50', step === s.id ? 'border-accent-600' : 'border-transparent hover:bg-ink-50')}>
-                <span className={cx('grid h-6 w-6 flex-none place-items-center rounded-full text-[12px] font-bold', step === s.id ? 'bg-accent-600 text-white' : i < idx ? 'bg-ink-800 text-white' : 'bg-ink-100 text-ink-600')}>{i < idx ? '✓' : i + 1}</span>
+                <span className={cx('grid h-6 w-6 flex-none place-items-center rounded-full text-[12px] font-bold', step === s.id ? 'bg-accent-600 text-ink-50' : i < idx ? 'bg-ink-800 text-ink-50' : 'bg-ink-100 text-ink-600')}>{i < idx ? '✓' : i + 1}</span>
                 <span className="min-w-0"><span className={cx('block text-[13px] font-semibold', step === s.id ? 'text-ink-900' : 'text-ink-600')}>{s.title}</span><span className="hidden truncate text-[11px] text-ink-500 md:block">{s.hint}</span></span>
               </button>
             </li>
@@ -77,7 +77,7 @@ export function GuidedFlow(api: GuidedApi) {
         </div>
       </div>
 
-      <footer className="border-t border-ink-200 bg-white">
+      <footer className="border-t border-ink-200 bg-surface">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5">
           <Btn onClick={() => go(-1)} disabled={idx === 0} className="whitespace-nowrap">← Back</Btn>
           <span className="hidden text-[12px] text-ink-500 sm:inline">Step {idx + 1} of {STEPS.length} · <span className="font-medium text-ink-700">{api.active.name}</span> · score {ev.overall}</span>
@@ -92,7 +92,7 @@ function H({ title, sub }: { title: string; sub?: string }) {
   return <div className="mb-4"><h2 className="text-[22px] font-bold tracking-tight">{title}</h2>{sub && <p className="mt-1 max-w-2xl text-[14px] text-ink-600">{sub}</p>}</div>;
 }
 function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('rounded-xl border border-ink-200 bg-white p-4', className)}>{children}</div>;
+  return <div className={cx('rounded-xl border border-ink-200 bg-surface p-4', className)}>{children}</div>;
 }
 
 // ---------------------------------------------------------------- Step 1
@@ -116,7 +116,7 @@ function StartStep({ api, onDone }: { api: GuidedApi; onDone: () => void }) {
           <label className="sr-only" htmlFor="g-prompt">Describe your button</label>
           <textarea id="g-prompt" rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="e.g. A button to book a table on a restaurant’s mobile website" className="w-full rounded-lg border border-ink-300 p-3 text-[15px] focus:border-accent-500 focus:outline-none focus:ring-4 focus:ring-accent-500/20" />
           <div className="mt-2 flex flex-wrap gap-1.5">{EXAMPLES.map((e) => <button key={e} type="button" onClick={() => setPrompt(e)} className="rounded-full border border-ink-200 px-2.5 py-1 text-[12px] text-ink-700 hover:border-accent-500">{e}</button>)}</div>
-          <button type="button" disabled={!prompt.trim()} onClick={() => create(prompt)} className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-accent-600 px-5 text-[15px] font-semibold text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/40 disabled:opacity-40"><Icon d={I.wand} size={16} />Create my button</button>
+          <button type="button" disabled={!prompt.trim()} onClick={() => create(prompt)} className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-accent-600 px-5 text-[15px] font-semibold text-white hover:bg-accent-500 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/40 disabled:opacity-40"><Icon d={I.wand} size={16} />Create my button</button>
         </Card>
         <Card>
           <h3 className="text-[15px] font-semibold">…or start from a template</h3>
@@ -141,7 +141,7 @@ const SIZES = { S: { height: 40, fontSize: 14, padX: 16, padY: 8 }, M: { height:
 function Q({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return <div className="space-y-1.5"><p className="text-[13px] font-medium text-ink-800">{label}</p>{children}{hint && <p className="text-[12px] text-ink-500">{hint}</p>}</div>;
 }
-const sel = 'h-10 w-full rounded-lg border border-ink-300 bg-white px-3 text-[14px] focus:border-accent-500 focus:outline-none focus:ring-4 focus:ring-accent-500/20';
+const sel = 'h-10 w-full rounded-lg border border-ink-300 bg-surface px-3 text-[14px] focus:border-accent-500 focus:outline-none focus:ring-4 focus:ring-accent-500/20';
 
 function DesignStep({ api, score, issues, onReview }: { api: GuidedApi; score: number; issues: number; onReview: () => void }) {
   const c = api.active;
@@ -230,7 +230,7 @@ function ReviewStep({ api }: { api: GuidedApi }) {
           <div className={cx('mx-auto grid h-28 w-28 place-items-center rounded-full border-[10px] text-[34px] font-bold tabular-nums', band.tone === 'good' ? 'border-green-500' : band.tone === 'ok' ? 'border-lime-500' : band.tone === 'warn' ? 'border-amber-500' : 'border-red-500')} role="img" aria-label={`Score ${ev.overall} out of 100`}>{ev.overall}</div>
           <p className="mt-2 text-[16px] font-semibold">{band.label}</p>
           <div className="my-3 rounded-lg bg-ink-50 p-3"><CTAButton config={c} showSupporting={false} /></div>
-          {fixed.applied.length > 0 ? <button type="button" onClick={() => api.replace(fixed.config, `Fixed ${fixed.applied.length} issues`)} className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-accent-600 px-4 text-[14px] font-semibold text-white hover:bg-accent-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/40"><Icon d={I.wand} size={15} />Fix all ({ev.overall} → {fixedScore})</button>
+          {fixed.applied.length > 0 ? <button type="button" onClick={() => api.replace(fixed.config, `Fixed ${fixed.applied.length} issues`)} className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-accent-600 px-4 text-[14px] font-semibold text-white hover:bg-accent-500 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/40"><Icon d={I.wand} size={15} />Fix all ({ev.overall} → {fixedScore})</button>
             : <p className="text-[13px] text-green-800">Nothing left to fix automatically.</p>}
           <p className="mt-2 text-[11px] text-ink-500">You can undo any fix with Ctrl/⌘ Z.</p>
         </Card>
@@ -256,7 +256,7 @@ function ReviewStep({ api }: { api: GuidedApi }) {
             <button type="button" aria-expanded={why} onClick={() => setWhy(!why)} className="flex w-full items-center justify-between text-left text-[15px] font-semibold">Advice for this situation <span className="text-[13px] font-normal text-accent-700">{why ? 'Hide' : 'Show'}</span></button>
             {why && <dl className="mt-3 space-y-2 text-[13px]">{advise(c).map((a) => <div key={a.q}><dt className="font-semibold">{a.q === 'Next' ? 'After the click' : a.q}</dt><dd className="text-ink-700">{a.text}</dd></div>)}</dl>}
           </Card>
-          <details className="rounded-xl border border-ink-200 bg-white p-4"><summary className="cursor-pointer text-[15px] font-semibold">Score breakdown</summary>
+          <details className="rounded-xl border border-ink-200 bg-surface p-4"><summary className="cursor-pointer text-[15px] font-semibold">Score breakdown</summary>
             <ul className="mt-3 space-y-1.5">{ev.categories.map((cs) => <li key={cs.category} className="grid grid-cols-[1fr_120px_32px] items-center gap-2 text-[13px]"><span>{CATEGORIES.find((x) => x.id === cs.category)!.label}</span><span className="h-2 rounded-full bg-ink-100"><span className={cx('block h-full rounded-full', cs.score >= 85 ? 'bg-green-600' : cs.score >= 60 ? 'bg-yellow-500' : 'bg-red-500')} style={{ width: `${cs.score}%` }} /></span><span className="text-right tabular-nums">{cs.score}</span></li>)}</ul>
           </details>
         </div>
@@ -295,7 +295,7 @@ function TestStep({ api }: { api: GuidedApi }) {
       <H title="Test it" sub="Optional, but it’s the only way to know how real people respond. Pick one." />
       <div className="grid gap-4 md:grid-cols-3">
         {options.map((o) => (
-          <button key={o.id} type="button" onClick={o.action} className="rounded-xl border border-ink-200 bg-white p-5 text-left hover:border-accent-500 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/30">
+          <button key={o.id} type="button" onClick={o.action} className="rounded-xl border border-ink-200 bg-surface p-5 text-left hover:border-accent-500 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/30">
             <span className="block text-[16px] font-semibold">{o.title}</span>
             <span className="mt-1 block text-[13px] text-ink-600">{o.text}</span>
             <span className="mt-3 inline-block text-[13px] font-medium text-accent-700">Open →</span>
@@ -326,7 +326,7 @@ function ExportStep({ api }: { api: GuidedApi }) {
       <div className="grid gap-4 md:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="grid place-items-center bg-ink-50 py-8"><CTAButton config={c} /></Card>
         <div className="grid gap-3 sm:grid-cols-2">
-          {actions.map((a) => <button key={a.label} type="button" onClick={a.run} className="rounded-xl border border-ink-200 bg-white p-4 text-left hover:border-accent-500 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/30"><span className="block text-[15px] font-semibold">{a.label}</span><span className="text-[13px] text-ink-600">{a.hint}</span></button>)}
+          {actions.map((a) => <button key={a.label} type="button" onClick={a.run} className="rounded-xl border border-ink-200 bg-surface p-4 text-left hover:border-accent-500 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/30"><span className="block text-[15px] font-semibold">{a.label}</span><span className="text-[13px] text-ink-600">{a.hint}</span></button>)}
         </div>
       </div>
       <p role="status" aria-live="polite" className="mt-2 h-5 text-[13px] text-green-700">{msg}</p>

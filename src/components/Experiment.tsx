@@ -20,7 +20,7 @@ export function Experiment({ variants, plan, onPlan, results, onResults }: Props
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <section className="space-y-3 rounded-lg border border-ink-200 bg-white p-3">
+      <section className="space-y-3 rounded-lg border border-ink-200 bg-surface p-3">
         <h2 className="text-[13px] font-semibold">Experiment plan</h2>
         {variants.length < 2 && <p className="rounded bg-amber-50 p-2 text-[12px] text-amber-900">Add a second variant (toolbar → + Variant) to plan an A/B test.</p>}
         <Text label="Hypothesis" multiline value={plan.hypothesis} onChange={(hypothesis) => onPlan({ hypothesis })} placeholder={`If we change ${diffSummary || 'the CTA'}, then [metric] will [increase], because [reason].`} />
@@ -47,7 +47,7 @@ export function Experiment({ variants, plan, onPlan, results, onResults }: Props
         <p className="text-[11px] text-ink-500">Two-sided two-proportion z-test. Detects {(plan.baseline * 100).toFixed(2)}% → {(plan.baseline * (1 + plan.mde) * 100).toFixed(2)}%.{variants.length > 2 && ` Bonferroni-corrected α = ${ss.alphaAdj.toFixed(4)} for ${variants.length - 1} comparisons.`}{isFinite(ss.days) && ss.days < 7 && ' Run at least 7 days to cover weekly cycles.'}{isFinite(ss.days) && ss.days > 60 && ' Over 60 days: consider a larger MDE, more traffic, or a higher-traffic page.'}</p>
       </section>
 
-      <section className="space-y-3 rounded-lg border border-ink-200 bg-white p-3">
+      <section className="space-y-3 rounded-lg border border-ink-200 bg-surface p-3">
         <h2 className="text-[13px] font-semibold">Actual results</h2>
         <p className="text-[11px] text-ink-500">Enter numbers from your analytics or experimentation platform. Nothing is simulated here, and no winner is declared without sufficient evidence.</p>
         <table className="w-full text-[12px]">

@@ -1,6 +1,12 @@
-# CTA Intelligence Lab
+# Conversion Studio
 
-Design, simulate, evaluate and test calls-to-action **in context**: the right CTA, for the right person, in the right place, at the right moment.
+Design, evaluate and test **paywalls, checkouts and calls-to-action**. Every design decision is explained: why it matters, which principles apply, what to improve, the trade-offs, the evidence level and the sources. Includes an ethics check for deceptive patterns.
+
+Three workspaces (left rail):
+
+- **Paywall & checkout studio**: visual editor + interactive prototype + 14-dimension decision scoring, ethics check and psychology explorer.
+- **CTA studio** (formerly CTA Intelligence Lab): Guided and Full modes, scenario simulator, behaviour lab, experiments. Unchanged.
+- **Learn**: principle library with ethics and evidence limits, plus hands-on self-experiments.
 
 > Scores are **heuristic design assessments** built from WCAG 2.2, platform guidelines and published usability research.
 > They are not conversion predictions. Only controlled experiments with your users show real impact.
@@ -10,7 +16,7 @@ Design, simulate, evaluate and test calls-to-action **in context**: the right CT
 ```bash
 npm install
 npm run dev        # local dev server
-npm test           # 62 unit + component tests (vitest)
+npm test           # 76 unit + component tests (vitest)
 npm run build      # type-check + single-file production build → dist/index.html
 ```
 
@@ -32,6 +38,28 @@ Stack: React 18 · TypeScript (strict) · Tailwind CSS 3 · Vite · Vitest + Tes
 | Rule-based natural-language generator and refinement | `engine/generator.ts` |
 | Export: HTML/CSS, React TSX, Tailwind, DTCG tokens, CSS variables, SVG, PNG, config JSON, a11y / evaluation / A/B / dev-spec reports | `engine/export.ts` |
 | Projects, variants, undo/redo, presets & saved components, import/export (localStorage only) | `App.tsx`, `lib/storage.ts` |
+
+## Paywall & checkout studio
+
+| Area | Where |
+|---|---|
+| Data model (plans, billing, pricing model, discounts, fees, features, trust, checkout steps, payments, add-ons, style, audience variations) | `paywall/types.ts` |
+| Templates: SaaS 3-tier, app paywall, content paywall, e-commerce checkout, freemium upgrade | `paywall/templates.ts` |
+| Price maths (savings, per-month, per-day, totals, renewal text; never invents tax) | `paywall/model.ts` |
+| Interactive prototype: plan selection, billing toggle, checkout steps, inline validation, payment methods, add-ons, order summary, success; desktop / tablet / mobile | `components/paywall/PaywallPreview.tsx` |
+| One-section-at-a-time editor | `components/paywall/PaywallEditor.tsx` |
+| 14-dimension decision scoring (~50 rules) with why / principles / improvement / trade-offs / confidence / evidence / sources / one-click fix | `paywall/scoring.ts` |
+| Ethics checklist (fake urgency, fake reference prices, drip pricing, hidden renewal, hard cancellation, fake reviews, unverified social proof, confirmshaming, loss threats, pre-selected add-ons) | `paywall/scoring.ts` → `ETHICS_CHECKS` |
+| 12 behavioural principles (Hick, Fitts, loss aversion, anchoring, choice overload, decoy, social proof, price framing, perceived value, decision fatigue, risk & trust, defaults), each with ethical use, misuse and evidence limits | `paywall/principles.ts` |
+| What-if psychology explorer (transparent heuristic formulas, shown in the UI) | `paywall/explorer.ts` |
+| Exports: interactive HTML/CSS prototype, W3C DTCG tokens, developer spec, evaluation report (PDF/MD), design JSON | `paywall/export.ts` |
+| Onboarding: welcome + role picker, coachmark tour (data-tour anchors), info tips | `components/onboarding/*` |
+
+**How scoring works.** Each dimension starts at 65 and each decision adds or subtracts a signed impact (clamped 0–100; higher = better handled, e.g. *Abandonment* 90 = low risk). The overall score is a weighted mean of 13 dimensions. Any deceptive pattern caps the overall score at 59 and the estimated conversion potential at 60. *Estimated conversion potential* is a heuristic composite, never a predicted rate.
+
+**Audience variations** use behaviour and channel only (traffic source, new/returning, intent from behaviour, device). Demographic targeting is intentionally not supported, and prices stay the same for everyone.
+
+**Not in this release (planned next):** marketing-intelligence tools and paywall behavioural testing / A/B experiments. Today, test paywall variations by exporting the prototype or use the CTA studio's experiment planner.
 
 ## Behaviour lab (Decision Intelligence & Behavioural Testing)
 

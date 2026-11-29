@@ -1,13 +1,24 @@
 /** @type {import('tailwindcss').Config} */
+const v = (n) => `rgb(var(--${n}) / <alpha-value>)`;
+const scale = (name, steps) => Object.fromEntries(steps.map((s) => [s, v(`${name}-${s}`)]));
+const STEPS = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'];
+const hues = ['red', 'green', 'amber', 'yellow', 'orange', 'sky', 'violet', 'emerald', 'lime'];
 export default {
-  content: ['./index.html', './src/**/*.{ts,tsx}', '!./src/engine/export.ts'],
-  darkMode: 'class',
+  content: ['./index.html', './src/**/*.{ts,tsx}', '!./src/engine/export.ts', '!./src/paywall/export.ts'],
   theme: {
     extend: {
-      fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'] },
+      fontFamily: {
+        sans: ['Geist', 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        display: ['"Instrument Serif"', 'Georgia', 'serif'],
+        mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
       colors: {
-        ink: { 50: '#f6f7f9', 100: '#eceef2', 200: '#d5d9e1', 300: '#b0b7c5', 400: '#848ea3', 500: '#646e84', 600: '#4f586c', 700: '#414858', 800: '#2a2f3a', 900: '#1a1d24', 950: '#111318' },
-        accent: { 50: '#eef4ff', 100: '#dbe6ff', 500: '#3b6cf6', 600: '#2853e0', 700: '#1f42b5' },
+        surface: v('surface'),
+        'surface-2': v('surface-2'),
+        canvas: v('canvas'),
+        ink: scale('ink', STEPS),
+        accent: scale('accent', ['50', '100', '200', '300', '400', '500', '600', '700']),
+        ...Object.fromEntries(hues.map((h) => [h, scale(h, STEPS)])),
       },
     },
   },

@@ -1,0 +1,177 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { usePaywalls, validatePaywall } from '../../lib/paywallStore';
+import { PAYWALL_TEMPLATES } from '../../paywall/templates';
+import { evaluatePaywall, band } from '../../paywall/scoring';
+import { htmlPrototype, paywallTokens, paywallSpec, paywallReport, paywallFileName } from '../../paywall/export';
+import { markdownToPdf } from '../../behavior/report';
+import { download } from '../ExportPanel';
+import { PaywallPreview, DEVICE_WIDTH, type Device } from './PaywallPreview';
+import { SECTIONS, SectionPanel, type SectionId } from './PaywallEditor';
+import { PaywallInsights, ScoreRing, type InsightTab } from './PaywallInsights';
+import { Btn, Icon, I, Menu, Modal, Segmented, cx } from '../ui';
+
+export interface StudioHandle { setSection: (s: SectionId) => void; setInsight: (t: InsightTab) => void; openExport: () => void }
+
+export function PaywallStudio({ flash, register }: { flash: (m: string) => void; register?: (h: StudioHandle) => void }) {
+  const st = usePaywalls();
+  const p = st.active;
+  const [section, setSection] = useState<SectionId>('plans');
+  const [device, setDevice] = useState<Device>(p.platform === 'native-mobile' || p.platform === 'mobile-web' ? 'mobile' : 'desktop');
+  const [insight, setInsight] = useState<InsightTab>('score');
+  const [pane, setPane] = useState<'edit' | 'canvas' | 'insights'>('canvas');
+  const [modal, setModal] = useState<null | 'export' | 'rename' | 'delete' | 'import' | 'new'>(null);
+  const [annotate, setAnnotate] = useState(true);
+  const [importErr, setImportErr] = useState('');
+  const [log, setLog] = useState<string[]>([]);
+  const e = useMemo(() => evaluatePaywall(p), [p]);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => { register?.({ setSection, setInsight, openExport: () => setModal('export') }); });
+  useEffect(() => { setDevice(p.platform === 'native-mobile' || p.platform === 'mobile-web' ? 'mobile' : 'desktop'); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const el = canvasRef.current; if (!el) return;
+    const ro = new ResizeObserver(() => setScale(Math.min(1, (el.clientWidth - 48) / DEVICE_WIDTH[device])));
+    ro.observe(el); return () => ro.disconnect();
+  }, [device]);
+  useEffect(() => {
+    const h = (ev: KeyboardEvent) => {
+      const tag = (ev.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); ev.shiftKey ? st.redo() : st.undo(); }
+    };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  });
+
+  const save = async (name: string, content: string | Blob, mime: string) => flash(await download(name, content, mime));
+  const b = band(e.overall);
+  const exports = [
+    { id: 'html', title: 'Interactive prototype', desc: 'One HTML file with CSS and a little JavaScript. Plan choice, billing toggle, checkout steps, validation and success all work. Open it in any browser or hand it to developers.', file: paywallFileName(p, 'html'), run: () => save(paywallFileName(p, 'html'), htmlPrototype(p), 'text/html') },
+    { id: 'tokens', title: 'Design tokens (DTCG)', desc: 'Colours, radii, spacing, type and motion in the W3C Design Tokens format. Import into Figma with Tokens Studio or a variables-import plugin.', file: paywallFileName(p, 'tokens.json'), run: () => save(paywallFileName(p, 'tokens.json'), paywallTokens(p), 'application/json') },
+    { id: 'spec', title: 'Developer & design spec', desc: 'Plans, pricing rules, copy, checkout behaviour, responsive rules and accessibility requirements.', file: paywallFileName(p, 'spec.md'), run: () => save(paywallFileName(p, 'spec.md'), paywallSpec(p), 'text/markdown') },
+    { id: 'report', title: 'Evaluation report (PDF)', desc: 'Scores, every decision with reasoning, trade-offs, ethics check and sources. For stakeholders.', file: paywallFileName(p, 'report.pdf'), run: async () => save(paywallFileName(p, 'report.pdf'), await markdownToPdf(paywallReport(p), `Paywall evaluation: ${p.name}`), 'application/pdf') },
+    { id: 'md', title: 'Evaluation report (Markdown)', desc: 'The same report as editable text.', file: paywallFileName(p, 'report.md'), run: () => save(paywallFileName(p, 'report.md'), paywallReport(p), 'text/markdown') },
+    { id: 'json', title: 'Design file (JSON)', desc: 'Back up this design or open it on another device.', file: paywallFileName(p, 'paywall.json'), run: () => save(paywallFileName(p, 'paywall.json'), JSON.stringify(p, null, 2), 'application/json') },
+  ];
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-ink-200 bg-surface px-3 py-1.5">
+        <Menu label={<span className="max-w-[220px] truncate font-semibold">{p.name}</span>} items={[
+          ...st.items.filter((x) => x.id !== p.id).map((x) => ({ label: `Open “${x.name}”`, onSelect: () => st.open(x.id) })),
+          ...(st.items.length > 1 ? ['sep' as const] : []),
+          { label: 'New from template…', onSelect: () => setModal('new') },
+          { label: 'Rename…', onSelect: () => setModal('rename') },
+          { label: 'Duplicate', hint: 'Make a version to compare', onSelect: () => { st.duplicate(); flash('Duplicated'); } },
+          'sep',
+          { label: 'Open from file…', onSelect: () => { setImportErr(''); setModal('import'); } },
+          { label: 'Delete design…', danger: true, onSelect: () => setModal('delete') },
+        ]} />
+        <div className="flex items-center gap-0.5">
+          <Btn size="sm" variant="ghost" onClick={st.undo} disabled={!st.canUndo} aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><Icon d={I.undo} size={15} /></Btn>
+          <Btn size="sm" variant="ghost" onClick={st.redo} disabled={!st.canRedo} aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><Icon d={I.redo} size={15} /></Btn>
+        </div>
+        <div data-tour="device"><Segmented label="Device" value={device} onChange={setDevice} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'tablet', label: 'Tablet' }, { value: 'mobile', label: 'Mobile' }]} /></div>
+        <label className="hidden items-center gap-1.5 text-[12px] text-ink-600 md:flex"><input type="checkbox" checked={annotate} onChange={(ev) => setAnnotate(ev.target.checked)} className="accent-accent-600" />Show issue flags</label>
+        <div className="ml-auto flex items-center gap-2">
+          <button type="button" onClick={() => { setInsight('score'); setPane('insights'); }} className="flex items-center gap-2 rounded-md px-1.5 py-0.5 hover:bg-ink-100" aria-label={`Score ${e.overall}, ${b.label}. Open insights`}>
+            <ScoreRing value={e.overall} size={30} /><span className="hidden text-[12px] font-medium text-ink-700 sm:inline">{b.label}</span>
+          </button>
+          <span data-tour="export"><Btn variant="primary" onClick={() => setModal('export')}><Icon d={I.download} size={13} /> Export</Btn></span>
+        </div>
+        <div className="w-full lg:hidden"><Segmented label="Pane" size="xs" value={pane} onChange={setPane} options={[{ value: 'edit', label: 'Edit' }, { value: 'canvas', label: 'Preview' }, { value: 'insights', label: 'Insights' }]} /></div>
+      </div>
+
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[320px_minmax(0,1fr)_360px]">
+        {/* Left: sections + properties */}
+        <aside aria-label="Edit design" className={cx('min-h-0 flex-col border-r border-ink-200 bg-surface', pane === 'edit' ? 'flex' : 'hidden lg:flex')}>
+          <nav aria-label="Sections" data-tour="sections" className="grid grid-cols-3 gap-1 border-b border-ink-200 p-2">
+            {SECTIONS.map((s) => {
+              const issues = e.decisions.filter((d) => d.polarity === 'negative' && sectionOf(d.area) === s.id).length;
+              return (
+                <button key={s.id} type="button" aria-current={section === s.id ? 'true' : undefined} onClick={() => setSection(s.id)} title={s.hint}
+                  className={cx('relative flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', section === s.id ? 'bg-accent-100 text-accent-700' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900')}>
+                  <Icon d={s.icon} size={16} />{s.label.replace('Headline & copy', 'Copy').replace('Comparison table', 'Table')}
+                  {issues > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-amber-500 px-1 text-[9px] font-bold text-black" aria-label={`${issues} issues`}>{issues}</span>}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="min-h-0 flex-1 overflow-y-auto p-3" data-tour="properties">
+            <h2 className="mb-0.5 text-[14px] font-semibold">{SECTIONS.find((s) => s.id === section)!.label}</h2>
+            <p className="mb-3 text-[11px] text-ink-500">{SECTIONS.find((s) => s.id === section)!.hint}</p>
+            <SectionPanel id={section} p={p} up={st.update} />
+          </div>
+        </aside>
+
+        {/* Canvas */}
+        <main ref={canvasRef} data-tour="canvas" aria-label="Preview" className={cx('studio-canvas relative min-h-0 min-w-0 overflow-auto', pane === 'canvas' ? 'block' : 'hidden lg:block')}>
+          <div className="sticky top-0 z-10 flex items-center gap-2 px-4 py-2 text-[11px] text-ink-500">
+            <span className="rounded-full bg-surface/80 px-2 py-0.5 backdrop-blur">Interactive prototype · {device} {DEVICE_WIDTH[device]}px{scale < 1 ? ` · ${Math.round(scale * 100)}%` : ''}</span>
+            {p.activeSegment !== 'base' && <span className="rounded-full bg-accent-100 px-2 py-0.5 text-accent-700">Variation: {p.segments.find((s) => s.id === p.activeSegment)?.name}</span>}
+            {log.length > 0 && <span className="ml-auto hidden truncate rounded-full bg-surface/80 px-2 py-0.5 md:inline" title="Your clicks in the prototype">Last action: {log[0]}</span>}
+          </div>
+          <div className="flex justify-center px-6 pb-10 pt-2">
+            <div style={{ width: DEVICE_WIDTH[device] * scale, height: 'auto' }}>
+              <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: DEVICE_WIDTH[device] }} className={cx('shadow-[0_30px_80px_-30px_rgba(0,0,0,.7)]', device === 'mobile' && 'rounded-[34px] border-[6px] border-ink-300')}>
+                <PaywallPreview key={p.id} paywall={p} device={device} annotate={annotate} onEvent={(ev) => setLog((l) => [ev, ...l].slice(0, 20))} />
+              </div>
+            </div>
+          </div>
+        </main>
+
+        {/* Insights */}
+        <aside aria-label="Insights" data-tour="insights" className={cx('min-h-0 border-l border-ink-200 bg-surface', pane === 'insights' ? 'block' : 'hidden lg:block')}>
+          <PaywallInsights p={p} e={e} up={st.update} flash={flash} tab={insight} setTab={setInsight} />
+        </aside>
+      </div>
+
+      {modal === 'export' && (
+        <Modal title="Export" onClose={() => setModal(null)}>
+          <ul className="space-y-2">
+            {exports.map((x) => (
+              <li key={x.id} className="flex items-start gap-3 rounded-lg border border-ink-200 p-2.5">
+                <div className="flex-1"><div className="text-[13px] font-medium text-ink-900">{x.title}</div><p className="text-[11.5px] leading-relaxed text-ink-500">{x.desc}</p><code className="text-[10.5px] text-ink-400">{x.file}</code></div>
+                <Btn size="sm" onClick={x.run}><Icon d={I.download} size={12} /> Save</Btn>
+              </li>
+            ))}
+          </ul>
+          {e.ethics.length > 0 && <p className="mt-3 rounded-md bg-red-50 p-2 text-[12px] text-red-900">This design still has {e.ethics.length} deceptive pattern{e.ethics.length > 1 ? 's' : ''}. Fix them in the Ethics tab before shipping.</p>}
+        </Modal>
+      )}
+      {modal === 'new' && (
+        <Modal title="Start a new design" onClose={() => setModal(null)}>
+          <ul className="space-y-2">
+            {PAYWALL_TEMPLATES.map((t) => (
+              <li key={t.id}><button type="button" onClick={() => { st.create(t.id); setModal(null); setSection('plans'); flash(`Created “${t.name}”`); }} className="w-full rounded-lg border border-ink-200 p-2.5 text-left hover:border-accent-400 hover:bg-accent-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+                <div className="text-[13px] font-medium text-ink-900">{t.name}</div><div className="text-[12px] text-ink-500">{t.description}</div>
+              </button></li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[11px] text-ink-500">Templates include placeholder testimonials and numbers. They’re flagged until you replace them with real ones.</p>
+        </Modal>
+      )}
+      {modal === 'rename' && (
+        <Modal title="Rename design" onClose={() => setModal(null)} footer={<Btn variant="primary" onClick={() => setModal(null)}>Done</Btn>}>
+          <label className="block text-[12px]">Name<input autoFocus className="mt-1 w-full rounded border border-ink-200 bg-surface px-2 py-1.5" defaultValue={p.name} onBlur={(ev) => ev.target.value.trim() && st.update((x) => ({ ...x, name: ev.target.value.trim() }))} /></label>
+        </Modal>
+      )}
+      {modal === 'delete' && (
+        <Modal title={`Delete “${p.name}”?`} onClose={() => setModal(null)} footer={<><Btn onClick={() => setModal(null)}>Cancel</Btn><Btn variant="danger" onClick={() => { st.remove(); setModal(null); flash('Design deleted'); }}>Delete</Btn></>}>
+          This removes the design from this browser. Export the design file first if you want a backup.
+        </Modal>
+      )}
+      {modal === 'import' && (
+        <Modal title="Open design file" onClose={() => setModal(null)}>
+          <input type="file" accept=".json,application/json" className="block text-[12px]" onChange={(ev) => { const f = ev.target.files?.[0]; if (!f) return; f.text().then((txt) => { try { const d = JSON.parse(txt); if (validatePaywall(d)) { st.importOne(d); setModal(null); flash('Design opened'); } else setImportErr('This isn’t a paywall design file.'); } catch { setImportErr('Invalid JSON.'); } }); }} />
+          {importErr && <p className="mt-2 text-[12px] text-red-700" role="alert">{importErr}</p>}
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function sectionOf(area: string): SectionId {
+  return ({ Plans: 'plans', Pricing: 'pricing', Copy: 'copy', Trust: 'trust', CTA: 'copy', Checkout: 'checkout', Style: 'style', Audience: 'audience' } as Record<string, SectionId>)[area] ?? 'basics';
+}

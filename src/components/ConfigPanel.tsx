@@ -130,7 +130,7 @@ export function ConfigPanel({ config: c, onChange, advanced, locale, onLocale }:
             <p className="mb-1 text-[11px] text-ink-500">Suggested labels for {ctx.purpose} (hypotheses, so A/B test them):</p>
             <div className="flex flex-wrap gap-1">{copy.alternatives.map((a) => {
               const delta = evaluate(mergeCTA(c, { copy: { label: a } })).overall - evaluate(c).overall;
-              return <button key={a} type="button" onClick={() => setC({ label: a })} className="rounded-full border border-ink-200 bg-white px-2 py-0.5 text-[11px] text-ink-700 hover:border-accent-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">{a}{delta !== 0 && <span className={delta > 0 ? 'ml-1 text-green-700' : 'ml-1 text-red-700'}>{delta > 0 ? '+' : ''}{delta}</span>}</button>;
+              return <button key={a} type="button" onClick={() => setC({ label: a })} className="rounded-full border border-ink-200 bg-surface px-2 py-0.5 text-[11px] text-ink-700 hover:border-accent-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">{a}{delta !== 0 && <span className={delta > 0 ? 'ml-1 text-green-700' : 'ml-1 text-red-700'}>{delta > 0 ? '+' : ''}{delta}</span>}</button>;
             })}</div>
           </div>
         )}
@@ -194,18 +194,18 @@ export function ConfigPanel({ config: c, onChange, advanced, locale, onLocale }:
               <li key={r.id} className="flex items-center gap-1 rounded-md border border-ink-100 bg-ink-50 p-1.5">
                 {i > 0 && <span className="w-7 text-[10px] font-bold text-ink-400">{tr.combinator}</span>}
                 <label className="sr-only" htmlFor={`tt-${r.id}`}>Condition type</label>
-                <select id={`tt-${r.id}`} className="min-w-0 flex-1 rounded border border-ink-200 bg-white px-1 py-1 text-[11px]" value={r.type} onChange={(e) => { const t = e.target.value as TriggerType; upd({ type: t, value: TRIGGER_META[t].default, op: TRIGGER_META[t].op }); }}>
+                <select id={`tt-${r.id}`} className="min-w-0 flex-1 rounded border border-ink-200 bg-surface px-1 py-1 text-[11px]" value={r.type} onChange={(e) => { const t = e.target.value as TriggerType; upd({ type: t, value: TRIGGER_META[t].default, op: TRIGGER_META[t].op }); }}>
                   {Object.entries(TRIGGER_META).map(([k, mm]) => <option key={k} value={k}>{mm.label}</option>)}
                 </select>
                 {m.kind === 'number' && <>
                   <label className="sr-only" htmlFor={`to-${r.id}`}>Operator</label>
-                  <select id={`to-${r.id}`} className="rounded border border-ink-200 bg-white px-0.5 py-1 text-[11px]" value={r.op} onChange={(e) => upd({ op: e.target.value as any })}><option value="gte">≥</option><option value="lte">≤</option><option value="eq">=</option></select>
+                  <select id={`to-${r.id}`} className="rounded border border-ink-200 bg-surface px-0.5 py-1 text-[11px]" value={r.op} onChange={(e) => upd({ op: e.target.value as any })}><option value="gte">≥</option><option value="lte">≤</option><option value="eq">=</option></select>
                   <input aria-label="Value" type="number" className="w-14 rounded border border-ink-200 px-1 py-1 text-[11px]" value={Number(r.value)} onChange={(e) => upd({ value: Number(e.target.value) })} />
                   <span className="text-[10px] text-ink-400">{m.unit}</span>
                 </>}
-                {m.kind === 'bool' && <select aria-label="Value" className="rounded border border-ink-200 bg-white px-1 py-1 text-[11px]" value={String(r.value)} onChange={(e) => upd({ value: e.target.value === 'true' })}><option value="true">true</option><option value="false">false</option></select>}
+                {m.kind === 'bool' && <select aria-label="Value" className="rounded border border-ink-200 bg-surface px-1 py-1 text-[11px]" value={String(r.value)} onChange={(e) => upd({ value: e.target.value === 'true' })}><option value="true">true</option><option value="false">false</option></select>}
                 {m.kind === 'text' && <input aria-label="Value" className="w-24 rounded border border-ink-200 px-1 py-1 font-mono text-[11px]" value={String(r.value)} onChange={(e) => upd({ value: e.target.value })} />}
-                {m.kind === 'auth' && <select aria-label="Value" className="rounded border border-ink-200 bg-white px-1 py-1 text-[11px]" value={String(r.value)} onChange={(e) => upd({ value: e.target.value })}><option value="anonymous">anonymous</option><option value="authenticated">signed in</option></select>}
+                {m.kind === 'auth' && <select aria-label="Value" className="rounded border border-ink-200 bg-surface px-1 py-1 text-[11px]" value={String(r.value)} onChange={(e) => upd({ value: e.target.value })}><option value="anonymous">anonymous</option><option value="authenticated">signed in</option></select>}
                 <button type="button" aria-label={`Remove condition ${m.label}`} onClick={() => setT({ rules: tr.rules.filter((x) => x.id !== r.id) })} className="rounded p-1 text-ink-400 hover:bg-ink-200 hover:text-ink-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"><Icon d={I.trash} size={12} /></button>
               </li>
             );

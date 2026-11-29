@@ -32,7 +32,7 @@ export function ParticipantRunner({ study, variants, sessions, onSave, onExit }:
     if (idx + 1 < queue.length) { setIdx(idx + 1); setPhase('task'); } else setPhase('thanks');
   };
   const card = (children: ReactNode) => (
-    <div className="grid min-h-full place-items-center bg-ink-100 p-4"><div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">{children}</div></div>
+    <div className="grid min-h-full place-items-center bg-ink-100 p-4"><div className="w-full max-w-lg rounded-2xl bg-surface p-6 shadow-xl">{children}</div></div>
   );
   useEffect(() => {
     // Hide the design tool from assistive tech and keyboard while the participant view is open.
@@ -44,13 +44,13 @@ export function ParticipantRunner({ study, variants, sessions, onSave, onExit }:
   const big = 'inline-flex min-h-[44px] items-center justify-center rounded-lg px-5 text-[15px] font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/40';
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] overflow-auto bg-white font-sans text-ink-900" role="main" aria-label="Participant test">
+    <div className="theme-light fixed inset-0 z-[60] overflow-auto bg-surface font-sans text-ink-900" role="main" aria-label="Participant test">
       {phase === 'consent' && card(<>
         <h1 ref={titleRef} tabIndex={-1} className="mb-3 text-[20px] font-bold outline-none">Before you start</h1>
         <div className="whitespace-pre-line text-[14px] leading-relaxed text-ink-700">{study.consent}</div>
         <p className="mt-3 text-[12px] text-ink-500">Anonymous participant code: <span className="font-mono">{participant}</span> · Data kept for {study.retentionDays} days</p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <button type="button" className={`${big} bg-ink-900 text-white`} onClick={() => setPhase('task')}>I agree, start</button>
+          <button type="button" className={`${big} bg-ink-900 text-ink-50`} onClick={() => setPhase('task')}>I agree, start</button>
           <button type="button" className={`${big} border border-ink-300`} onClick={() => setPhase('declined')}>No thanks</button>
         </div>
       </>)}
@@ -63,14 +63,14 @@ export function ParticipantRunner({ study, variants, sessions, onSave, onExit }:
         <p className="text-[12px] font-medium uppercase tracking-wide text-ink-500">Task {queue.length > 1 ? `${idx + 1} of ${queue.length}` : ''}</p>
         <h1 ref={titleRef} tabIndex={-1} className="mb-3 mt-1 text-[20px] font-bold outline-none">{study.task}</h1>
         <p className="text-[13px] text-ink-600">There are no right or wrong answers. Behave as you normally would. If you would leave the page, use “I’d leave this page” at the top.</p>
-        <button type="button" className={`${big} mt-5 bg-ink-900 text-white`} onClick={() => setPhase('stage')}>Start task</button>
+        <button type="button" className={`${big} mt-5 bg-ink-900 text-ink-50`} onClick={() => setPhase('stage')}>Start task</button>
       </>)}
       {phase === 'stage' && queue[idx] && <Stage key={idx} study={study} config={queue[idx]} order={idx} participant={participant} onDone={finishTask} />}
       {phase === 'survey' && pending && <Survey titleRef={titleRef} onSubmit={(a) => { onSave({ ...pending, survey: a }); setPending(null); next(); }} />}
       {phase === 'thanks' && card(<>
         <h1 ref={titleRef} tabIndex={-1} className="mb-2 text-[20px] font-bold outline-none">Thank you!</h1>
         <p className="text-[14px] text-ink-700">Your anonymous responses were saved on this device.</p>
-        <button type="button" className={`${big} mt-4 bg-ink-900 text-white`} onClick={onExit}>Finish</button>
+        <button type="button" className={`${big} mt-4 bg-ink-900 text-ink-50`} onClick={onExit}>Finish</button>
       </>)}
       {queue.length === 0 && phase !== 'consent' && phase !== 'declined' && card(<p>No variants are selected for this study.</p>)}
     </div>,
@@ -149,7 +149,7 @@ function Stage({ study, config: c, order, participant, onDone }: { study: Study;
     <div className="flex h-full flex-col">
       <div data-participant-chrome className="flex flex-none items-center justify-between gap-3 border-b border-ink-200 bg-ink-50 px-4 py-2 text-[13px]">
         <span className="min-w-0 truncate text-ink-700"><strong>Task:</strong> {study.task}</span>
-        <button type="button" onClick={() => end('abandoned')} className="min-h-[40px] flex-none rounded-lg border border-ink-300 bg-white px-3 font-medium focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/40">I’d leave this page</button>
+        <button type="button" onClick={() => end('abandoned')} className="min-h-[40px] flex-none rounded-lg border border-ink-300 bg-surface px-3 font-medium focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/40">I’d leave this page</button>
       </div>
       <div ref={outerRef} className="relative min-h-0 flex-1">
         <div ref={stageRef} className="absolute inset-0 overflow-y-auto overflow-x-hidden" style={{ background: th.page, color: th.text, fontFamily: 'Inter, system-ui, sans-serif' }}>
@@ -163,7 +163,7 @@ function Stage({ study, config: c, order, participant, onDone }: { study: Study;
         </div>
         {overlay && visible && effective === 'modal' && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40 p-4" onKeyDown={(e) => { if (e.key === 'Escape' && c.trigger.dismissible) { setDisplay((d) => dismiss(d, c.trigger, rec.now() / 1000)); } }}>
-            <div role="dialog" aria-modal="true" aria-label={c.copy.valueProp || 'Offer'} className="relative grid w-full max-w-sm gap-3 rounded-2xl bg-white p-6 shadow-2xl">
+            <div role="dialog" aria-modal="true" aria-label={c.copy.valueProp || 'Offer'} className="relative grid w-full max-w-sm gap-3 rounded-2xl bg-surface p-6 shadow-2xl">
               {c.trigger.dismissible && <button type="button" data-dismiss aria-label="Close" className="absolute right-2 top-2 h-10 w-10 rounded-lg text-[20px] text-ink-500" onClick={() => setDisplay((d) => dismiss(d, c.trigger, rec.now() / 1000))}>×</button>}
               <strong className="pr-8 text-[18px]">{c.copy.valueProp || scenario.defaults.headline}</strong>
               {cta(true)}
@@ -172,7 +172,7 @@ function Stage({ study, config: c, order, participant, onDone }: { study: Study;
           </div>
         )}
         {overlay && visible && effective === 'notification' && (
-          <div role="region" aria-label="Notification" className="absolute right-3 top-3 z-10 grid w-[min(380px,calc(100%-24px))] gap-2 rounded-xl border border-ink-200 bg-white p-4 shadow-xl">
+          <div role="region" aria-label="Notification" className="absolute right-3 top-3 z-10 grid w-[min(380px,calc(100%-24px))] gap-2 rounded-xl border border-ink-200 bg-surface p-4 shadow-xl">
             <div className="flex justify-between gap-2"><strong className="text-[14px]">{c.copy.valueProp || scenario.defaults.headline}</strong>{c.trigger.dismissible && <button type="button" data-dismiss aria-label="Dismiss" className="h-8 w-8" onClick={() => setDisplay((d) => dismiss(d, c.trigger, rec.now() / 1000))}>×</button>}</div>
             {cta()}
           </div>
@@ -218,7 +218,7 @@ function CompletionFlow({ study, config: c, rec, onComplete, onCancel }: { study
 
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 p-4" data-flow>
-      <form ref={formRef} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} className="grid w-full max-w-md gap-3 rounded-2xl bg-white p-6 shadow-2xl" autoComplete="off">
+      <form ref={formRef} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} className="grid w-full max-w-md gap-3 rounded-2xl bg-surface p-6 shadow-2xl" autoComplete="off">
         <p className="text-[12px] text-ink-500">Step {step + 1} of {steps}</p>
         <h2 id={`${id}-t`} className="text-[18px] font-bold">{isAccount ? 'Create an account' : last ? 'Review and confirm' : c.copy.label}</h2>
         {last && !fields.length && <p className="text-[14px] text-ink-700">Everything looks good. Confirm to finish “{c.copy.label}”.</p>}
@@ -235,7 +235,7 @@ function CompletionFlow({ study, config: c, rec, onComplete, onCancel }: { study
             <button type="button" className="min-h-[44px] rounded-lg border border-ink-300 px-4 text-[14px]" onClick={() => { rec.push('flow-cancel'); onCancel(); }}>Cancel</button>
             {step > 0 && <button type="button" className="min-h-[44px] rounded-lg border border-ink-300 px-4 text-[14px]" onClick={() => { rec.push('flow-back', { d: step }); setStep(step - 1); }}>Back</button>}
           </div>
-          <button type="submit" className="min-h-[44px] rounded-lg bg-ink-900 px-5 text-[14px] font-semibold text-white">{last ? 'Confirm' : 'Continue'}</button>
+          <button type="submit" className="min-h-[44px] rounded-lg bg-ink-900 px-5 text-[14px] font-semibold text-ink-50">{last ? 'Confirm' : 'Continue'}</button>
         </div>
       </form>
     </div>
@@ -254,7 +254,7 @@ function Survey({ onSubmit, titleRef }: { onSubmit: (a: SurveyAnswers) => void; 
   const [a, setA] = useState<SurveyAnswers>({});
   return (
     <div className="grid min-h-full place-items-center bg-ink-100 p-4">
-      <form className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl" onSubmit={(e) => { e.preventDefault(); onSubmit(a); }}>
+      <form className="w-full max-w-xl rounded-2xl bg-surface p-6 shadow-xl" onSubmit={(e) => { e.preventDefault(); onSubmit(a); }}>
         <h1 ref={titleRef} tabIndex={-1} className="text-[20px] font-bold outline-none">A few quick questions</h1>
         <p className="mb-4 text-[13px] text-ink-600">All optional. Skip any you prefer not to answer.</p>
         {QUESTIONS.map((q) => (
@@ -265,7 +265,7 @@ function Survey({ onSubmit, titleRef }: { onSubmit: (a: SurveyAnswers) => void; 
               {[1, 2, 3, 4, 5, 6, 7].map((v) => (
                 <label key={v} className="grid cursor-pointer place-items-center">
                   <input type="radio" name={q.k} value={v} checked={a[q.k] === v} onChange={() => setA({ ...a, [q.k]: v })} className="peer sr-only" />
-                  <span className="grid h-10 w-10 place-items-center rounded-lg border border-ink-300 text-[14px] peer-checked:border-ink-900 peer-checked:bg-ink-900 peer-checked:text-white peer-focus-visible:ring-4 peer-focus-visible:ring-accent-500/40">{v}</span>
+                  <span className="grid h-10 w-10 place-items-center rounded-lg border border-ink-300 text-[14px] peer-checked:border-ink-900 peer-checked:bg-ink-900 peer-checked:text-ink-50 peer-focus-visible:ring-4 peer-focus-visible:ring-accent-500/40">{v}</span>
                 </label>
               ))}
               <span className="w-20 text-[11px] text-ink-500">{q.hi}</span>
@@ -276,7 +276,7 @@ function Survey({ onSubmit, titleRef }: { onSubmit: (a: SurveyAnswers) => void; 
           <textarea maxLength={500} rows={3} className="mt-1 w-full rounded-lg border border-ink-300 p-2 text-[14px] font-normal" value={a.hesitation ?? ''} onChange={(e) => setA({ ...a, hesitation: e.target.value })} />
         </label>
         <div className="mt-4 flex gap-2">
-          <button type="submit" className="min-h-[44px] rounded-lg bg-ink-900 px-5 text-[15px] font-semibold text-white">Submit</button>
+          <button type="submit" className="min-h-[44px] rounded-lg bg-ink-900 px-5 text-[15px] font-semibold text-ink-50">Submit</button>
           <button type="button" className="min-h-[44px] rounded-lg border border-ink-300 px-5 text-[15px]" onClick={() => onSubmit({})}>Skip</button>
         </div>
       </form>

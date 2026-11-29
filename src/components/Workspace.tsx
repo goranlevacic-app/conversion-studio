@@ -17,7 +17,7 @@ export function PreviewToolbar({ s, set, onTheme, onUpload }: { s: SimSettings; 
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor="scn">Scenario</label>
-        <select id="scn" value={s.scenario} onChange={(e) => set({ scenario: e.target.value })} className="h-7 rounded-md border border-ink-200 bg-white px-2 text-[12px] font-medium focus:outline-none focus:ring-2 focus:ring-accent-500/30">
+        <select id="scn" value={s.scenario} onChange={(e) => set({ scenario: e.target.value })} className="h-7 rounded-md border border-ink-200 bg-surface px-2 text-[12px] font-medium focus:outline-none focus:ring-2 focus:ring-accent-500/30">
           {SCENARIOS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           <option value="custom">Custom screenshot…</option>
         </select>
@@ -32,7 +32,7 @@ export function PreviewToolbar({ s, set, onTheme, onUpload }: { s: SimSettings; 
         </div>
       </div>
       {edit && (
-        <div className="grid gap-2 rounded-md border border-ink-200 bg-white p-2 md:grid-cols-2">
+        <div className="grid gap-2 rounded-md border border-ink-200 bg-surface p-2 md:grid-cols-2">
           <label className="text-[11px] font-medium text-ink-500">Headline<input className="mt-0.5 w-full rounded border border-ink-200 px-2 py-1 text-[12px] text-ink-900" value={s.headline} onChange={(e) => set({ headline: e.target.value })} /></label>
           <label className="text-[11px] font-medium text-ink-500">Body text<input className="mt-0.5 w-full rounded border border-ink-200 px-2 py-1 text-[12px] text-ink-900" value={s.body} onChange={(e) => set({ body: e.target.value })} /></label>
           <div className="md:col-span-2"><Toggle label="Show placeholder where a hidden CTA would appear" checked={s.showHidden} onChange={(showHidden) => set({ showHidden })} /></div>
@@ -56,12 +56,12 @@ export function StatesGallery({ config, locale, reducedMotion }: { config: CTACo
   const surfaces = [{ n: 'Configured surface', bg: config.visual.surfaceBg, fg: config.visual.surfaceBg === THEMES.dark.page ? THEMES.dark.text : '#1a1d24' }, { n: 'Light', bg: THEMES.light.page, fg: THEMES.light.text }, { n: 'Dark', bg: THEMES.dark.page, fg: THEMES.dark.text }].filter((sf, i) => i === 0 || sf.bg.toLowerCase() !== config.visual.surfaceBg.toLowerCase());
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-ink-200 bg-white p-4">
+      <div className="rounded-lg border border-ink-200 bg-surface p-4">
         <p className="mb-2 text-[12px] font-semibold text-ink-800">Interactive: click, Tab to focus, Enter/Space to activate</p>
         <div className="rounded-md p-6" style={{ background: config.visual.surfaceBg }}><CTAButton config={config} locale={locale} simulateReducedMotion={reducedMotion} /></div>
       </div>
       {surfaces.map((sf) => (
-        <div key={sf.n} className="rounded-lg border border-ink-200 bg-white">
+        <div key={sf.n} className="rounded-lg border border-ink-200 bg-surface">
           <p className="border-b border-ink-100 px-3 py-1.5 text-[11px] font-semibold text-ink-600">{sf.n} <span className="font-mono font-normal text-ink-400">{sf.bg}</span></p>
           <div className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-4" style={{ background: sf.bg, color: sf.fg }}>
             {STATES.map((st) => (
@@ -92,13 +92,13 @@ export function CompareView({ variants, activeId, settings, weights, onSelect, o
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[12px] font-medium text-ink-600">Compare (up to 3):</span>
         {variants.map((v) => { const on = ids.includes(v.id); return (
-          <button key={v.id} type="button" aria-pressed={on} onClick={() => setIds(on ? ids.filter((x) => x !== v.id) : [...ids, v.id].slice(-3))} className={cx('rounded-full border px-2.5 py-0.5 text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', on ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-ink-200 bg-white text-ink-600')}>{v.name}</button>); })}
+          <button key={v.id} type="button" aria-pressed={on} onClick={() => setIds(on ? ids.filter((x) => x !== v.id) : [...ids, v.id].slice(-3))} className={cx('rounded-full border px-2.5 py-0.5 text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', on ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-ink-200 bg-surface text-ink-600')}>{v.name}</button>); })}
         <Btn size="xs" className="ml-auto" onClick={() => { const nv = placementAlts.map((p) => { const x = mergeCTA(active, { name: `${active.name} @ ${PLACEMENT_LABEL[p]}`, context: { placement: p }, trigger: p === 'modal' ? { dismissible: true, frequencyCap: 1, rules: [{ id: uid(), type: 'scroll-depth', op: 'gte', value: 50 }] } : {} }); x.id = uid(); return x; }); onAdd(nv); setIds([active.id, ...nv.map((x) => x.id)]); }}>Compare placements of {active.name}</Btn>
       </div>
       <div className="rounded-md bg-amber-50 px-3 py-1.5 text-[11px] text-amber-900">Simulated heuristic comparison. These scores are <strong>not</strong> experiment results. Use the Experiment tab to plan a test and analyse real data.</div>
       <div className={cx('grid gap-3', shown.length === 3 ? 'lg:grid-cols-3' : shown.length === 2 ? 'md:grid-cols-2' : '')}>
         {shown.map((v, i) => (
-          <div key={v.id} className={cx('rounded-lg border bg-white p-2', v.id === activeId ? 'border-accent-500' : 'border-ink-200')}>
+          <div key={v.id} className={cx('rounded-lg border bg-surface p-2', v.id === activeId ? 'border-accent-500' : 'border-ink-200')}>
             <div className="mb-2 flex items-center justify-between gap-2">
               <button type="button" className="truncate text-[12px] font-semibold text-ink-900 hover:underline" onClick={() => onSelect(v.id)} title="Edit this variant">{v.name}</button>
               <span className={cx('rounded px-1.5 py-0.5 text-[12px] font-bold tabular-nums', scores[i].overall === best ? 'bg-green-100 text-green-800' : 'bg-ink-100 text-ink-700')}>{scores[i].overall}</span>
