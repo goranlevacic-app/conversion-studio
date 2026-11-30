@@ -1,6 +1,7 @@
 // Properties panels for the paywall studio. One section is shown at a time.
-import { useId, useState, type ReactNode } from 'react';
-import type { Paywall, Plan, BadgeKind, PaymentMethod, StepKind, Segment, Channel, ExperienceKind, PricingModel } from '../../paywall/types';
+import { lazy, Suspense, useId, useState, type ReactNode } from 'react';
+const ButtonEditor = lazy(() => import('./ButtonEditor').then((m) => ({ default: m.ButtonEditor })));
+import { MARKET_LABEL, type Paywall, type Plan, type BadgeKind, type PaymentMethod, type StepKind, type Segment, type Channel, type ExperienceKind, type PricingModel, type Market } from '../../paywall/types';
 import { Text, Select, Range, Color, Toggle, Segmented, Btn, Icon, I, cx } from '../ui';
 import { uid, mergeCTA } from '../../engine/defaults';
 import { segmentLabel } from '../../paywall/model';
@@ -88,6 +89,7 @@ function Basics({ p, up }: { p: Paywall; up: Up }) {
       <Select label="What are you designing?" value={p.kind} onChange={(v) => up((x) => ({ ...x, kind: v }))} options={KIND} />
       <Select label="Where does it appear?" value={p.platform} onChange={(v) => up((x) => ({ ...x, platform: v, cta: mergeCTA(x.cta, { context: { platform: v } }) }))} options={[{ value: 'saas', label: 'Web app (SaaS)' }, { value: 'desktop-web', label: 'Website (desktop)' }, { value: 'mobile-web', label: 'Website (mobile)' }, { value: 'native-mobile', label: 'Mobile app' }, { value: 'ecommerce', label: 'Online shop' }, { value: 'tablet', label: 'Tablet' }]} />
       <Select label="Pricing model" value={p.pricing.model} onChange={(v) => up((x) => ({ ...x, pricing: { ...x.pricing, model: v } }))} options={MODEL} />
+      <Select label="Where do you sell?" value={p.market ?? 'global'} onChange={(v: Market) => up((x) => ({ ...x, market: v }))} options={(Object.keys(MARKET_LABEL) as Market[]).map((m) => ({ value: m, label: MARKET_LABEL[m] }))} hint="The ethics check then cites that market’s consumer rules" />
       <Segmented label="Currency" value={p.pricing.currency} onChange={(v) => up((x) => ({ ...x, pricing: { ...x.pricing, currency: v } }))} options={[{ value: '€', label: '€ EUR' }, { value: '$', label: '$ USD' }, { value: '£', label: '£ GBP' }]} />
       <Note>The platform affects mobile checks and which layouts are recommended. Use the device switch above the canvas to preview other screen sizes.</Note>
     </div>
@@ -192,6 +194,7 @@ function Pricing({ p, up }: { p: Paywall; up: Up }) {
 }
 
 function CopyPanel({ p, up }: { p: Paywall; up: Up }) {
+  const [full, setFull] = useState(false);
   const set = (patch: Partial<Paywall['copy']>, key: string) => up((x) => ({ ...x, copy: { ...x.copy, ...patch } }), key);
   return (
     <div className="space-y-3">
@@ -204,7 +207,10 @@ function CopyPanel({ p, up }: { p: Paywall; up: Up }) {
       <Group title="Main button">
         <Text label="Fallback label" value={p.cta.copy.label} onChange={(v) => up((x) => ({ ...x, cta: mergeCTA(x.cta, { copy: { label: v } }) }), 'ctal')} hint="Plan buttons use each plan’s own label" />
         <Text label="Text under the button" value={p.cta.copy.supporting} onChange={(v) => up((x) => ({ ...x, cta: mergeCTA(x.cta, { copy: { supporting: v } }) }), 'ctas')} />
+        <Btn size="sm" onClick={() => setFull(true)}><Icon d={I.wand} size={12} /> Edit button in detail</Btn>
+        <p className="text-[11px] text-ink-400">Size, shape, states, loading and success feedback, accessibility and copy checks: the full CTA studio editor.</p>
       </Group>
+      {full && <Suspense fallback={null}><ButtonEditor p={p} up={up} onClose={() => setFull(false)} /></Suspense>}
     </div>
   );
 }
@@ -296,6 +302,7 @@ function CheckoutPanel({ p, up }: { p: Paywall; up: Up }) {
         <Toggle label="Allow guest checkout" checked={c.guestCheckout} onChange={(v) => set({ guestCheckout: v, accountRequired: v ? false : c.accountRequired })} />
         <Toggle label="Require an account to buy" checked={c.accountRequired} onChange={(v) => set({ accountRequired: v, guestCheckout: v ? false : c.guestCheckout })} />
         <Toggle label="Progress indicator" checked={c.progressIndicator} onChange={(v) => set({ progressIndicator: v })} />
+        {p.market === 'eu' && <Toggle label="Online withdrawal function (EU)" hint="Required since 19 June 2026 where the 14-day right applies" checked={!!c.withdrawalButton} onChange={(v) => set({ withdrawalButton: v })} />}
       </Group>
       <Group title="Payment">
         {PAYS.map((m) => <Toggle key={m.id} label={m.label} checked={c.payments.includes(m.id)} onChange={(v) => { const n = toggleIn(c.payments, m.id, v); if (n.length) set({ payments: n }); }} />)}

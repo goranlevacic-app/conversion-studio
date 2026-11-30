@@ -27,9 +27,9 @@ export function Text({ label, value, onChange, placeholder, hint, multiline }: {
   );
 }
 
-export function Select<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: readonly (T | { value: T; label: string })[] }) {
+export function Select<T extends string>({ label, value, onChange, options, hint }: { label: string; value: T; onChange: (v: T) => void; options: readonly (T | { value: T; label: string })[]; hint?: string }) {
   return (
-    <Field label={label}>
+    <Field label={label} hint={hint}>
       {(id) => (
         <select id={id} className={inputCls} value={value} onChange={(e) => onChange(e.target.value as T)}>
           {options.map((o) => {
@@ -163,11 +163,11 @@ export function Tabs<T extends string>({ value, onChange, tabs, label }: { value
   );
 }
 
-export function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+export function Modal({ title, onClose, children, footer, size = 'md' }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; size?: 'md' | 'xl' }) {
   const id = useId();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby={id} className="w-full max-w-md rounded-xl bg-surface shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby={id} className={cx('w-full rounded-xl bg-surface shadow-2xl', size === 'xl' ? 'max-w-5xl' : 'max-w-md')}>
         <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
           <h2 id={id} className="text-[14px] font-semibold">{title}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-ink-500 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" autoFocus>

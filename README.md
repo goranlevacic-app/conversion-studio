@@ -18,8 +18,9 @@ Three workspaces (left rail):
 ```bash
 npm install
 npm run dev        # local dev server
-npm test           # 76 unit + component tests (vitest)
-npm run build      # type-check + single-file production build → dist/index.html
+npm test           # 87 unit + component tests (vitest)
+npm run build      # type-check + code-split web build → dist/ (what GitHub Pages serves)
+npm run build:single  # everything inlined into one file → dist-single/index.html (offline / artifact)
 ```
 
 Stack: React 18 · TypeScript (strict) · Tailwind CSS 3 · Vite · Vitest + Testing Library. No runtime dependencies besides React.
@@ -61,7 +62,25 @@ Stack: React 18 · TypeScript (strict) · Tailwind CSS 3 · Vite · Vitest + Tes
 
 **Audience variations** use behaviour and channel only (traffic source, new/returning, intent from behaviour, device). Demographic targeting is intentionally not supported, and prices stay the same for everyone.
 
-**Not in this release (planned next):** marketing-intelligence tools and paywall behavioural testing / A/B experiments. Today, test paywall variations by exporting the prototype or use the CTA studio's experiment planner.
+### Workspaces: Design · Compare · Test
+
+- **Compare** (`components/paywall/CompareView.tsx`): two versions side by side as live prototypes, every dimension with its B − A difference, and the decisions that only one version triggers.
+- **Test with people** (`components/paywall/TestLab.tsx`, `paywall/testing.ts`): consent → task → the real prototype → Single Ease Question and a confidence rating. Balanced assignment between two versions; completion (Wilson interval, Fisher exact), time (bootstrap median, Mann–Whitney), errors, declines, plan choice. Never declares a winner on speed alone. CSV export. Stored in this browser only.
+- **Live results**: type in or import a CSV (GA4, Stripe, RevenueCat or any export) with column mapping and aggregation. Shows the real conversion rate with a 95% interval next to the estimate, Spearman rank agreement between estimates and reality once 3+ designs have data, a two-proportion test between two designs, and a sample-size planner.
+
+### Share links
+
+`lib/share.ts` compresses a design (deflate-raw + base64url) into the URL fragment (`#share=…`), which browsers never send to the server. Opening the link asks before adding a **copy**. Real results and participant data are never included. Works for paywall designs and CTA projects.
+
+### Market-aware ethics check
+
+Choose the market (Global, EU, UK, US federal, US-California) under Experience or on the Ethics tab. Ethics issues then cite that market's rules and sources (checked November 2026), for example UK drip-pricing and fake-review bans (DMCC Act, 6 April 2025), California SB 478 and the amended Automatic Renewal Law (AB 2863), the FTC reviews rule (16 CFR 465), and the EU withdrawal function (Directive 2023/2673, from 19 June 2026). Not legal advice.
+
+### Full button editor
+
+Copy → Main button → *Edit button in detail* opens the complete CTA studio editor for the paywall's button, with live preview and one-click fixes.
+
+**Not in this release (planned next):** pricing per country, auditing an existing paywall, automated accessibility checks across checkout, and the Figma plugin.
 
 ## Behaviour lab (Decision Intelligence & Behavioural Testing)
 

@@ -1,3 +1,4 @@
+import { contrast } from '../engine/color';
 // Starting templates. Testimonials and social-proof numbers are deliberately placeholders:
 // the scoring engine treats them as "not yet real" until the user marks them verified.
 import type { Paywall, Plan, ExperienceKind } from './types';
@@ -101,7 +102,14 @@ export const PAYWALL_TEMPLATES: PaywallTemplate[] = [
 ];
 
 export function newPaywall(templateId = 'saas-3tier'): Paywall {
-  return (PAYWALL_TEMPLATES.find((t) => t.id === templateId) ?? PAYWALL_TEMPLATES[0]).build();
+  const p = (PAYWALL_TEMPLATES.find((t) => t.id === templateId) ?? PAYWALL_TEMPLATES[0]).build();
+  return syncButtonToAccent(p);
+}
+
+/** Make the main button use the design's accent colour (with readable text). */
+export function syncButtonToAccent(p: Paywall): Paywall {
+  const fg = contrast('#ffffff', p.style.accent) >= contrast('#111111', p.style.accent) ? '#ffffff' : '#111111';
+  return { ...p, cta: mergeCTA(p.cta, { visual: { bg: p.style.accent, borderColor: p.style.accent, fg, focusColor: p.style.accent, surfaceBg: p.style.surface } }) };
 }
 
 export function blankPaywall(): Paywall {

@@ -42,22 +42,22 @@ describe('CTAButton lifecycle', () => {
 });
 
 describe('App', () => {
-  it('renders, edits the label, scores update, and undo restores', () => {
+  it('renders, edits the label, scores update, and undo restores', async () => {
     localStorage.clear();
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /CTA studio/ }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Full workspace' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Full workspace' }, { timeout: 4000 }));
     const input = screen.getByLabelText('Button label') as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'Submit' } });
     expect(screen.getAllByText(/is generic/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect((screen.getByLabelText('Button label') as HTMLInputElement).value).toBe('Start my free trial');
   });
-  it('guided mode walks from start to review with fixes', () => {
+  it('guided mode walks from start to review with fixes', async () => {
     localStorage.clear();
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /CTA studio/ }));
-    expect(screen.getByText('What are you making?')).toBeTruthy();
+    expect(await screen.findByText('What are you making?', undefined, { timeout: 4000 })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Describe your button'), { target: { value: 'Book a table on a restaurant mobile website' } });
     fireEvent.click(screen.getByRole('button', { name: /Create my button/ }));
     expect(screen.getByText('Design your button')).toBeTruthy();
@@ -74,6 +74,7 @@ describe('App', () => {
     localStorage.clear();
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /CTA studio/ }));
+    await screen.findByText('What are you making?', undefined, { timeout: 4000 });
     await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
     const saved = JSON.parse(localStorage.getItem('cta-lab/projects/v1') || '[]');
     expect(saved.length).toBe(1);

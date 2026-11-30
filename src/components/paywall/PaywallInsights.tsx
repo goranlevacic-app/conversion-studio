@@ -1,11 +1,11 @@
 // Right-hand insights: 14-dimension score + decision cards, ethics check, psychology explorer.
 import { useMemo, useState, type ReactNode } from 'react';
-import type { Paywall } from '../../paywall/types';
+import { MARKET_LABEL, type Paywall, type Market } from '../../paywall/types';
 import { DIMS, band, ethicsChecklist, fixAll, type Decision, type PaywallEvaluation } from '../../paywall/scoring';
 import { PRINCIPLES } from '../../paywall/principles';
 import { explore, inputsFrom, INPUT_META, FORMULAS, type ExploreInputs } from '../../paywall/explorer';
 import { sourceById, shortName } from '../../data/sources';
-import { Btn, EvidenceBadge, Tabs, Range, Toggle, Icon, I, cx } from '../ui';
+import { Btn, EvidenceBadge, Tabs, Range, Toggle, Select, Icon, I, cx } from '../ui';
 import { InfoTip } from '../onboarding/InfoTip';
 
 type Up = (fn: (p: Paywall) => Paywall, key?: string) => void;
@@ -109,15 +109,16 @@ function ScoreTab({ p, e, up, flash }: { p: Paywall; e: PaywallEvaluation; up: U
   );
 }
 
-function EthicsTab({ e, up, flash }: { e: PaywallEvaluation; up: Up; flash: (m: string) => void }) {
+function EthicsTab({ p, e, up, flash }: { p: Paywall; e: PaywallEvaluation; up: Up; flash: (m: string) => void }) {
   const list = ethicsChecklist(e);
   const fails = list.filter((x) => !x.pass).length;
   return (
     <div className="space-y-3 p-3" data-tour="ethics">
       <div className={cx('rounded-lg p-3', fails ? 'bg-red-50 text-red-900' : 'bg-green-50 text-green-900')}>
         <div className="text-[13px] font-semibold">{fails ? `${fails} deceptive pattern${fails > 1 ? 's' : ''} found` : 'No deceptive patterns found'}</div>
-        <p className="mt-1 text-[11px] leading-relaxed opacity-80">Checks are based on the FTC dark-patterns report, Mathur et al. (2019), EU price-indication rules and Baymard checkout research. They help, but aren’t legal advice. Check local consumer law before launch.</p>
+        <p className="mt-1 text-[11px] leading-relaxed opacity-80">Checks are based on the FTC dark-patterns report, Mathur et al. (2019), consumer law for the selected market and Baymard checkout research. They help, but aren’t legal advice. Check with counsel before launch.</p>
       </div>
+      <Select label="Market" value={p.market ?? 'global'} onChange={(v: Market) => up((x) => ({ ...x, market: v }))} options={(Object.keys(MARKET_LABEL) as Market[]).map((m) => ({ value: m, label: MARKET_LABEL[m] }))} hint={(p.market ?? 'global') === 'global' ? 'Pick a market to see which specific rules apply.' : 'Issues below include this market’s rules and sources (checked November 2026).'} />
       <ul className="space-y-1.5">
         {list.map((c) => (
           <li key={c.id} className={cx('rounded-lg border px-2.5 py-2', c.pass ? 'border-ink-200' : 'border-red-300')}>
@@ -225,7 +226,7 @@ export function PaywallInsights({ p, e, up, flash, tab, setTab }: { p: Paywall; 
       <div className="border-b border-ink-200 px-2"><Tabs label="Insights" value={tab} onChange={setTab} tabs={[{ id: 'score', label: 'Score' }, { id: 'ethics', label: <span>Ethics{e.ethics.length > 0 && <span className="ml-1 rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{e.ethics.length}</span>}</span> }, { id: 'psychology', label: 'Psychology' }]} /></div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === 'score' && <ScoreTab p={p} e={e} up={up} flash={flash} />}
-        {tab === 'ethics' && <EthicsTab e={e} up={up} flash={flash} />}
+        {tab === 'ethics' && <EthicsTab p={p} e={e} up={up} flash={flash} />}
         {tab === 'psychology' && <PsychologyTab p={p} e={e} />}
       </div>
     </div>

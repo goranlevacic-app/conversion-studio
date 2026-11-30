@@ -64,6 +64,8 @@ export interface Checkout {
   autofill: boolean;
   extraFields: number; // optional fields beyond the essentials (e.g. phone, company, how did you hear)
   cancelFlow: 'one-click' | 'contact-support' | 'multi-step';
+  /** EU: electronic withdrawal function (Art. 11a CRD) offered after purchase. */
+  withdrawalButton?: boolean;
 }
 
 export interface Copy {
@@ -115,4 +117,20 @@ export interface Paywall {
   cta: CTAConfig;
   segments: Segment[];
   activeSegment: string; // segment id or 'base'
+  /** Where the experience is sold; selects which consumer rules the ethics check cites. */
+  market?: Market;
+  /** Real-world results entered or imported by the user. Never generated. */
+  measured?: Measured;
+}
+
+export type Market = 'global' | 'eu' | 'uk' | 'us' | 'us-ca';
+export const MARKET_LABEL: Record<Market, string> = { global: 'Global (no specific market)', eu: 'European Union', uk: 'United Kingdom', us: 'United States (federal)', 'us-ca': 'United States: California' };
+
+export interface Measured {
+  visitors: number;
+  conversions: number; // purchases or trial starts, as defined by `metric`
+  metric: string; // e.g. "Trial starts", "Purchases"
+  source: string; // e.g. "Stripe export", "GA4", "Manual"
+  period: string; // free text, e.g. "1–30 Nov 2026"
+  updatedAt: number;
 }

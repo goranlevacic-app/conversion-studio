@@ -4,6 +4,8 @@ import { clone, mergeCTA, uid, type DeepPartial } from './engine/defaults';
 import { BUILT_IN_PRESETS, fromPreset, type Preset } from './engine/presets';
 import { evaluate } from './engine/scoring';
 import { THEMES } from './scenarios/scenarios';
+import { ShareDialog } from './components/ShareDialog';
+import { makeShareLink } from './lib/share';
 import { loadProjects, saveProjects, loadActiveId, saveActiveId, newProject, loadPresets, savePresets, validateProject, type Project } from './lib/storage';
 import { ConfigPanel } from './components/ConfigPanel';
 import { AnalysisPanel } from './components/AnalysisPanel';
@@ -28,7 +30,7 @@ function useProjects() {
   return { projects, setProjects, project, activeId, setActiveId };
 }
 
-export function CtaStudio({ flash: shellFlash }: { flash?: (m: string) => void } = {}) {
+export function CtaStudio({ flash: shellFlash, incoming }: { flash?: (m: string) => void; incoming?: { design: unknown; nonce: number } | null } = {}) {
   const { projects, setProjects, project, setActiveId } = useProjects();
   const [past, setPast] = useState<Project[]>([]);
   const [future, setFuture] = useState<Project[]>([]);
@@ -40,7 +42,7 @@ export function CtaStudio({ flash: shellFlash }: { flash?: (m: string) => void }
   const [advanced, setAdvanced] = useState(false);
   const [sim, setSim] = useDefaultSim();
   const [userPresets, setUserPresets] = useState<Preset[]>(loadPresets);
-  const [modal, setModal] = useState<null | 'rename' | 'delete' | 'preset' | 'import' | 'about'>(null);
+  const [modal, setModal] = useState<null | 'rename' | 'delete' | 'preset' | 'import' | 'about' | 'share'>(null);
   const [draftName, setDraftName] = useState('');
   const [importErr, setImportErr] = useState('');
   const [customImage, setCustomImage] = useState<string | null>(null);
@@ -115,6 +117,13 @@ export function CtaStudio({ flash: shellFlash }: { flash?: (m: string) => void }
     } catch { setImportErr('Invalid JSON.'); }
   };
 
+  useEffect(() => {
+    if (!incoming) return;
+    const d = incoming.design as Project;
+    if (validateProject(d)) { const p = { ...d, id: uid(), name: `${d.name} (shared)` }; setProjects((ps) => [...ps, p]); switchProject(p.id); flash('Opened a copy of the shared project'); }
+    else flash('That link doesn’t contain a valid CTA project');
+  }, [incoming?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const applyPreset = (p: Preset) => { const c = fromPreset(p); replaceActive({ ...c, id: active.id, name: active.name }, `Preset “${p.name}” applied`); };
   const saveAsPreset = () => {
     const name = draftName.trim() || `${active.copy.label} preset`;
@@ -147,6 +156,7 @@ export function CtaStudio({ flash: shellFlash }: { flash?: (m: string) => void }
           'sep',
           { label: 'Save to file', hint: 'Back up or move to another device', onSelect: async () => flash(await download(`${project.name.replace(/\W+/g, '-').toLowerCase()}.ctalab.json`, JSON.stringify(project, null, 2), 'application/json')) },
           { label: 'Open from file…', onSelect: () => { setImportErr(''); setModal('import'); } },
+          { label: 'Share link…', hint: 'Anyone with the link gets a copy', onSelect: () => setModal('share') },
           'sep',
           { label: 'Delete project…', danger: true, onSelect: () => setModal('delete') },
         ]} />
@@ -241,6 +251,7 @@ export function CtaStudio({ flash: shellFlash }: { flash?: (m: string) => void }
           {userPresets.length > 0 && <div className="mt-3"><p className="text-[11px] font-medium text-ink-500">Your components</p><ul className="mt-1 space-y-1">{userPresets.map((p) => <li key={p.id} className="flex items-center justify-between text-[12px]"><span>{p.name}</span><Btn size="xs" variant="ghost" onClick={() => { const n = userPresets.filter((x) => x.id !== p.id); setUserPresets(n); savePresets(n); }}>Remove</Btn></li>)}</ul></div>}
         </Modal>
       )}
+      {modal === 'share' && <ShareDialog title={`Share “${project.name}”`} what="this CTA project (all versions)" onClose={() => setModal(null)} makeLink={() => makeShareLink('cta', { ...project, results: [] })} />}
       {modal === 'import' && (
         <Modal title="Import project or CTA configuration" onClose={() => setModal(null)}>
           <input ref={fileRef} type="file" accept=".json,application/json" className="block text-[12px]" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; f.text().then(importProject); }} />

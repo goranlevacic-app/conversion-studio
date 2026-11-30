@@ -1,33 +1,52 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { CompareView } from './CompareView';
+const TestLab = lazy(() => import('./TestLab').then((m) => ({ default: m.TestLab })));
 import { usePaywalls, validatePaywall } from '../../lib/paywallStore';
 import { PAYWALL_TEMPLATES } from '../../paywall/templates';
 import { evaluatePaywall, band } from '../../paywall/scoring';
-import { htmlPrototype, paywallTokens, paywallSpec, paywallReport, paywallFileName } from '../../paywall/export';
-import { markdownToPdf } from '../../behavior/report';
-import { download } from '../ExportPanel';
+import { paywallFileName } from '../../paywall/naming';
+import { download } from '../../lib/download';
 import { PaywallPreview, DEVICE_WIDTH, type Device } from './PaywallPreview';
 import { SECTIONS, SectionPanel, type SectionId } from './PaywallEditor';
 import { PaywallInsights, ScoreRing, type InsightTab } from './PaywallInsights';
 import { Btn, Icon, I, Menu, Modal, Segmented, cx } from '../ui';
+import { ShareDialog } from '../ShareDialog';
+import { makeShareLink } from '../../lib/share';
+import type { Paywall } from '../../paywall/types';
+
+const ex = () => import('../../paywall/export');
 
 export interface StudioHandle { setSection: (s: SectionId) => void; setInsight: (t: InsightTab) => void; openExport: () => void }
 
-export function PaywallStudio({ flash, register }: { flash: (m: string) => void; register?: (h: StudioHandle) => void }) {
+export function PaywallStudio({ flash, register, incoming }: { flash: (m: string) => void; register?: (h: StudioHandle) => void; incoming?: { design: Paywall; nonce: number } | null }) {
   const st = usePaywalls();
   const p = st.active;
   const [section, setSection] = useState<SectionId>('plans');
   const [device, setDevice] = useState<Device>(p.platform === 'native-mobile' || p.platform === 'mobile-web' ? 'mobile' : 'desktop');
   const [insight, setInsight] = useState<InsightTab>('score');
   const [pane, setPane] = useState<'edit' | 'canvas' | 'insights'>('canvas');
-  const [modal, setModal] = useState<null | 'export' | 'rename' | 'delete' | 'import' | 'new'>(null);
+  const [modal, setModal] = useState<null | 'export' | 'rename' | 'delete' | 'import' | 'new' | 'share'>(null);
   const [annotate, setAnnotate] = useState(true);
+  const [mode, setMode] = useState<'edit' | 'compare' | 'test'>('edit');
   const [importErr, setImportErr] = useState('');
   const [log, setLog] = useState<string[]>([]);
   const e = useMemo(() => evaluatePaywall(p), [p]);
   const canvasRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [innerH, setInnerH] = useState(0);
+  useEffect(() => {
+    const el = innerRef.current; if (!el) return;
+    const ro = new ResizeObserver(() => setInnerH(el.offsetHeight));
+    ro.observe(el); return () => ro.disconnect();
+  }, [mode, device, p.id]);
 
   useEffect(() => { register?.({ setSection, setInsight, openExport: () => setModal('export') }); });
+  useEffect(() => {
+    if (!incoming) return;
+    if (validatePaywall(incoming.design)) { st.importOne({ ...incoming.design, name: incoming.design.name.replace(/ \(imported\)$/, '') + ' (shared)' }); flash('Opened a copy of the shared design'); }
+    else flash('That link doesn’t contain a valid paywall design');
+  }, [incoming?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setDevice(p.platform === 'native-mobile' || p.platform === 'mobile-web' ? 'mobile' : 'desktop'); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const el = canvasRef.current; if (!el) return;
@@ -46,11 +65,11 @@ export function PaywallStudio({ flash, register }: { flash: (m: string) => void;
   const save = async (name: string, content: string | Blob, mime: string) => flash(await download(name, content, mime));
   const b = band(e.overall);
   const exports = [
-    { id: 'html', title: 'Interactive prototype', desc: 'One HTML file with CSS and a little JavaScript. Plan choice, billing toggle, checkout steps, validation and success all work. Open it in any browser or hand it to developers.', file: paywallFileName(p, 'html'), run: () => save(paywallFileName(p, 'html'), htmlPrototype(p), 'text/html') },
-    { id: 'tokens', title: 'Design tokens (DTCG)', desc: 'Colours, radii, spacing, type and motion in the W3C Design Tokens format. Import into Figma with Tokens Studio or a variables-import plugin.', file: paywallFileName(p, 'tokens.json'), run: () => save(paywallFileName(p, 'tokens.json'), paywallTokens(p), 'application/json') },
-    { id: 'spec', title: 'Developer & design spec', desc: 'Plans, pricing rules, copy, checkout behaviour, responsive rules and accessibility requirements.', file: paywallFileName(p, 'spec.md'), run: () => save(paywallFileName(p, 'spec.md'), paywallSpec(p), 'text/markdown') },
-    { id: 'report', title: 'Evaluation report (PDF)', desc: 'Scores, every decision with reasoning, trade-offs, ethics check and sources. For stakeholders.', file: paywallFileName(p, 'report.pdf'), run: async () => save(paywallFileName(p, 'report.pdf'), await markdownToPdf(paywallReport(p), `Paywall evaluation: ${p.name}`), 'application/pdf') },
-    { id: 'md', title: 'Evaluation report (Markdown)', desc: 'The same report as editable text.', file: paywallFileName(p, 'report.md'), run: () => save(paywallFileName(p, 'report.md'), paywallReport(p), 'text/markdown') },
+    { id: 'html', title: 'Interactive prototype', desc: 'One HTML file with CSS and a little JavaScript. Plan choice, billing toggle, checkout steps, validation and success all work. Open it in any browser or hand it to developers.', file: paywallFileName(p, 'html'), run: async () => save(paywallFileName(p, 'html'), (await ex()).htmlPrototype(p), 'text/html') },
+    { id: 'tokens', title: 'Design tokens (DTCG)', desc: 'Colours, radii, spacing, type and motion in the W3C Design Tokens format. Import into Figma with Tokens Studio or a variables-import plugin.', file: paywallFileName(p, 'tokens.json'), run: async () => save(paywallFileName(p, 'tokens.json'), (await ex()).paywallTokens(p), 'application/json') },
+    { id: 'spec', title: 'Developer & design spec', desc: 'Plans, pricing rules, copy, checkout behaviour, responsive rules and accessibility requirements.', file: paywallFileName(p, 'spec.md'), run: async () => save(paywallFileName(p, 'spec.md'), (await ex()).paywallSpec(p), 'text/markdown') },
+    { id: 'report', title: 'Evaluation report (PDF)', desc: 'Scores, every decision with reasoning, trade-offs, ethics check and sources. For stakeholders.', file: paywallFileName(p, 'report.pdf'), run: async () => { const [m, r] = await Promise.all([ex(), import('../../behavior/report')]); save(paywallFileName(p, 'report.pdf'), await r.markdownToPdf(m.paywallReport(p), `Paywall evaluation: ${p.name}`), 'application/pdf'); } },
+    { id: 'md', title: 'Evaluation report (Markdown)', desc: 'The same report as editable text.', file: paywallFileName(p, 'report.md'), run: async () => save(paywallFileName(p, 'report.md'), (await ex()).paywallReport(p), 'text/markdown') },
     { id: 'json', title: 'Design file (JSON)', desc: 'Back up this design or open it on another device.', file: paywallFileName(p, 'paywall.json'), run: () => save(paywallFileName(p, 'paywall.json'), JSON.stringify(p, null, 2), 'application/json') },
   ];
 
@@ -64,6 +83,7 @@ export function PaywallStudio({ flash, register }: { flash: (m: string) => void;
           { label: 'New from template…', onSelect: () => setModal('new') },
           { label: 'Rename…', onSelect: () => setModal('rename') },
           { label: 'Duplicate', hint: 'Make a version to compare', onSelect: () => { st.duplicate(); flash('Duplicated'); } },
+          { label: 'Share link…', hint: 'Anyone with the link gets a copy', onSelect: () => setModal('share') },
           'sep',
           { label: 'Open from file…', onSelect: () => { setImportErr(''); setModal('import'); } },
           { label: 'Delete design…', danger: true, onSelect: () => setModal('delete') },
@@ -72,18 +92,22 @@ export function PaywallStudio({ flash, register }: { flash: (m: string) => void;
           <Btn size="sm" variant="ghost" onClick={st.undo} disabled={!st.canUndo} aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><Icon d={I.undo} size={15} /></Btn>
           <Btn size="sm" variant="ghost" onClick={st.redo} disabled={!st.canRedo} aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><Icon d={I.redo} size={15} /></Btn>
         </div>
-        <div data-tour="device"><Segmented label="Device" value={device} onChange={setDevice} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'tablet', label: 'Tablet' }, { value: 'mobile', label: 'Mobile' }]} /></div>
-        <label className="hidden items-center gap-1.5 text-[12px] text-ink-600 md:flex"><input type="checkbox" checked={annotate} onChange={(ev) => setAnnotate(ev.target.checked)} className="accent-accent-600" />Show issue flags</label>
+        <div data-tour="modes"><Segmented label="Workspace" value={mode} onChange={setMode} options={[{ value: 'edit', label: 'Design' }, { value: 'compare', label: 'Compare' }, { value: 'test', label: 'Test' }]} /></div>
+        {mode === 'edit' && <div data-tour="device"><Segmented label="Device" value={device} onChange={setDevice} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'tablet', label: 'Tablet' }, { value: 'mobile', label: 'Mobile' }]} /></div>}
+        {mode === 'edit' && <label className="hidden items-center gap-1.5 text-[12px] text-ink-600 md:flex"><input type="checkbox" checked={annotate} onChange={(ev) => setAnnotate(ev.target.checked)} className="accent-accent-600" />Show issue flags</label>}
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={() => { setInsight('score'); setPane('insights'); }} className="flex items-center gap-2 rounded-md px-1.5 py-0.5 hover:bg-ink-100" aria-label={`Score ${e.overall}, ${b.label}. Open insights`}>
             <ScoreRing value={e.overall} size={30} /><span className="hidden text-[12px] font-medium text-ink-700 sm:inline">{b.label}</span>
           </button>
+          <Btn onClick={() => setModal('share')}>Share</Btn>
           <span data-tour="export"><Btn variant="primary" onClick={() => setModal('export')}><Icon d={I.download} size={13} /> Export</Btn></span>
         </div>
-        <div className="w-full lg:hidden"><Segmented label="Pane" size="xs" value={pane} onChange={setPane} options={[{ value: 'edit', label: 'Edit' }, { value: 'canvas', label: 'Preview' }, { value: 'insights', label: 'Insights' }]} /></div>
+        {mode === 'edit' && <div className="w-full lg:hidden"><Segmented label="Pane" size="xs" value={pane} onChange={setPane} options={[{ value: 'edit', label: 'Edit' }, { value: 'canvas', label: 'Preview' }, { value: 'insights', label: 'Insights' }]} /></div>}
       </div>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[320px_minmax(0,1fr)_360px]">
+      {mode === 'compare' && <CompareView items={st.items} initialA={p.id} onClose={() => setMode('edit')} />}
+      {mode === 'test' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><TestLab items={st.items} active={p} updateById={st.updateById} flash={flash} /></Suspense>}
+      {mode === 'edit' && <div className="grid min-h-0 flex-1 lg:grid-cols-[320px_minmax(0,1fr)_360px]">
         {/* Left: sections + properties */}
         <aside aria-label="Edit design" className={cx('min-h-0 flex-col border-r border-ink-200 bg-surface', pane === 'edit' ? 'flex' : 'hidden lg:flex')}>
           <nav aria-label="Sections" data-tour="sections" className="grid grid-cols-3 gap-1 border-b border-ink-200 p-2">
@@ -113,8 +137,8 @@ export function PaywallStudio({ flash, register }: { flash: (m: string) => void;
             {log.length > 0 && <span className="ml-auto hidden truncate rounded-full bg-surface/80 px-2 py-0.5 md:inline" title="Your clicks in the prototype">Last action: {log[0]}</span>}
           </div>
           <div className="flex justify-center px-6 pb-10 pt-2">
-            <div style={{ width: DEVICE_WIDTH[device] * scale, height: 'auto' }}>
-              <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: DEVICE_WIDTH[device] }} className={cx('shadow-[0_30px_80px_-30px_rgba(0,0,0,.7)]', device === 'mobile' && 'rounded-[34px] border-[6px] border-ink-300')}>
+            <div style={{ width: DEVICE_WIDTH[device] * scale, height: innerH ? innerH * scale : undefined }}>
+              <div ref={innerRef} style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: DEVICE_WIDTH[device] }} className={cx('shadow-[0_30px_80px_-30px_rgba(0,0,0,.7)]', device === 'mobile' && 'rounded-[34px] border-[6px] border-ink-300')}>
                 <PaywallPreview key={p.id} paywall={p} device={device} annotate={annotate} onEvent={(ev) => setLog((l) => [ev, ...l].slice(0, 20))} />
               </div>
             </div>
@@ -125,7 +149,7 @@ export function PaywallStudio({ flash, register }: { flash: (m: string) => void;
         <aside aria-label="Insights" data-tour="insights" className={cx('min-h-0 border-l border-ink-200 bg-surface', pane === 'insights' ? 'block' : 'hidden lg:block')}>
           <PaywallInsights p={p} e={e} up={st.update} flash={flash} tab={insight} setTab={setInsight} />
         </aside>
-      </div>
+      </div>}
 
       {modal === 'export' && (
         <Modal title="Export" onClose={() => setModal(null)}>
@@ -140,6 +164,7 @@ export function PaywallStudio({ flash, register }: { flash: (m: string) => void;
           {e.ethics.length > 0 && <p className="mt-3 rounded-md bg-red-50 p-2 text-[12px] text-red-900">This design still has {e.ethics.length} deceptive pattern{e.ethics.length > 1 ? 's' : ''}. Fix them in the Ethics tab before shipping.</p>}
         </Modal>
       )}
+      {modal === 'share' && <ShareDialog title={`Share “${p.name}”`} what="this paywall design" onClose={() => setModal(null)} makeLink={() => { const { measured: _m, ...rest } = p; return makeShareLink('paywall', rest); }} />}
       {modal === 'new' && (
         <Modal title="Start a new design" onClose={() => setModal(null)}>
           <ul className="space-y-2">

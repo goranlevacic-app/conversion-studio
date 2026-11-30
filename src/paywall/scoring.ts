@@ -200,7 +200,12 @@ export function decisions(p: Paywall): Decision[] {
 
   // ---------------- Audience
   if (p.segments.length) out.push(pos({ area: 'Audience', impacts: { emotion: 3, value: 2 }, title: `${p.segments.length} audience variation(s) defined`, why: 'Tailoring the message to channel, intent or device can improve relevance.', principles: ['Perceived value'], sources: ['trustmary'], improvement: 'Test each variation against the base experience.', tradeoffs: 'More variants to maintain and test; keep prices consistent across segments.', confidence: 'low', evidence: 'hypothesis' }));
-  return out.map((x, i) => ({ ...x, id: `${x.area}-${i}-${uid().slice(0, 4)}` }));
+  // ---------------- Market-specific obligations
+  if (p.market === 'eu' && paid.length) {
+    if (p.checkout.withdrawalButton) out.push(pos({ area: 'Checkout', impacts: { trust: 4 }, title: 'EU withdrawal function offered', why: 'Since 19 June 2026, online contracts with an EU statutory withdrawal right need an electronic withdrawal function, and withdrawing must be no harder than signing up.', principles: ['Risk perception & trust'], sources: ['eu-withdrawal'], improvement: 'Label it clearly (for example “Withdraw from contract”) and keep it available for the whole 14 days.', tradeoffs: 'None; it is a legal requirement where the right applies.', confidence: 'high', evidence: 'standard' }));
+    else out.push(neg({ area: 'Checkout', impacts: { trust: -8 }, title: 'No EU withdrawal function', why: 'Since 19 June 2026, traders selling online to EU consumers must offer an electronic withdrawal function where a statutory right of withdrawal applies (new Art. 11a of the Consumer Rights Directive).', principles: ['Risk perception & trust'], sources: ['eu-withdrawal', 'eu-crd'], improvement: 'Add a clearly labelled withdrawal function in the account area and confirmation email, as easy to use as the purchase itself.', tradeoffs: 'Some exceptions apply (e.g. digital content started with consent); check with counsel.', confidence: 'medium', evidence: 'standard', fixLabel: 'Mark withdrawal function as added', fix: (x) => ({ ...x, checkout: { ...x.checkout, withdrawalButton: true } }) }));
+  }
+  return applyMarket(out, p).map((x, i) => ({ ...x, id: `${x.area}-${i}-${uid().slice(0, 4)}` }));
 }
 
 const WEIGHTS: Record<Exclude<Dim, 'conversion'>, number> = { hierarchy: 1, cognitive: 1, complexity: 1, accessibility: 1.2, trust: 1.3, pricing: 1, value: 1.2, cta: 1, emotion: 0.7, friction: 1, mobile: 0.9, checkout: 1, abandonment: 1.1 };
@@ -248,4 +253,50 @@ export const ETHICS_CHECKS: { id: string; label: string; match: RegExp; explain:
 
 export function ethicsChecklist(e: PaywallEvaluation) {
   return ETHICS_CHECKS.map((c) => { const hit = e.ethics.find((d) => c.match.test(d.title)); return { ...c, pass: !hit, decision: hit }; });
+}
+
+
+// ---------------------------------------------------------------- market-specific legal context
+// Each note is factual context for the selected market, with its source. Not legal advice.
+type MarketKey = 'global' | 'eu' | 'uk' | 'us' | 'us-ca';
+const MARKET_NOTES: Record<string, Partial<Record<MarketKey, { text: string; sources: string[] }>>> = {
+  reference: {
+    eu: { text: 'EU: for goods, an announced price reduction must use the lowest price of the prior 30 days as the reference (Price Indication Directive Art. 6a).', sources: ['eu-pid-6a'] },
+    uk: { text: 'UK: misleading price comparisons can be a misleading action under the DMCC Act, enforced directly by the CMA since 6 April 2025.', sources: ['uk-dmcc-ucp'] },
+    us: { text: 'US: the FTC Guides Against Deceptive Pricing expect a former price to be one the item was genuinely offered at for a reasonably substantial period.', sources: ['ftc-233'] },
+    'us-ca': { text: 'US: the FTC Guides Against Deceptive Pricing expect a former price to be one the item was genuinely offered at for a reasonably substantial period.', sources: ['ftc-233'] },
+  },
+  drip: {
+    uk: { text: 'UK: drip pricing of mandatory fees is banned under the DMCC Act since 6 April 2025.', sources: ['uk-dmcc-banned'] },
+    'us-ca': { text: 'California: SB 478 (since 1 July 2024) requires listed prices to include all mandatory fees, except government taxes and reasonable shipping costs for physical goods.', sources: ['ca-sb478'] },
+    eu: { text: 'EU: consumers must be told the total price, including taxes and any extra charges, before they are bound (Consumer Rights Directive).', sources: ['eu-crd'] },
+  },
+  renewal: {
+    'us-ca': { text: 'California: the Automatic Renewal Law, as amended by AB 2863 (in effect 1 July 2025), covers free-to-pay conversions and requires clear terms and express affirmative consent.', sources: ['ca-arl'] },
+    uk: { text: 'UK: the DMCC subscription regime, expected in force January 2027, adds key pre-contract information and renewal reminders.', sources: ['uk-dmcc-subs'] },
+    eu: { text: 'EU: price, duration and termination conditions are required pre-contract information under the Consumer Rights Directive.', sources: ['eu-crd'] },
+  },
+  cancel: {
+    'us-ca': { text: 'California: the amended Automatic Renewal Law requires an easy online way to cancel when people signed up online.', sources: ['ca-arl'] },
+    eu: { text: 'EU: since 19 June 2026 an electronic withdrawal function is required for the 14-day withdrawal right, and withdrawing must be no harder than signing up.', sources: ['eu-withdrawal'] },
+    uk: { text: 'UK: the DMCC subscription regime, expected in force January 2027, requires a straightforward way to end a subscription.', sources: ['uk-dmcc-subs'] },
+  },
+  reviews: {
+    uk: { text: 'UK: fake reviews, and reviews hiding that they were incentivised, are banned under the DMCC Act since 6 April 2025.', sources: ['uk-dmcc-banned'] },
+    us: { text: 'US: the FTC rule on consumer reviews and testimonials (16 CFR 465, since 21 October 2024) bans fake or false testimonials.', sources: ['ftc-465'] },
+    'us-ca': { text: 'US: the FTC rule on consumer reviews and testimonials (16 CFR 465, since 21 October 2024) bans fake or false testimonials.', sources: ['ftc-465'] },
+    eu: { text: 'EU: the Unfair Commercial Practices blacklist, as amended by Directive 2019/2161, bans fake consumer reviews.', sources: ['eu-pid-6a'] },
+  },
+};
+
+export function applyMarket(ds: Decision[], p: Paywall): Decision[] {
+  const m = (p.market ?? 'global') as MarketKey;
+  if (m === 'global') return ds;
+  return ds.map((d) => {
+    if (!d.ethics) return d;
+    const check = ETHICS_CHECKS.find((c) => c.match.test(d.title));
+    const note = check && MARKET_NOTES[check.id]?.[m];
+    if (!note) return d;
+    return { ...d, why: `${d.why} ${note.text}`, sources: [...new Set([...note.sources, ...d.sources])], confidence: 'high' as const };
+  });
 }

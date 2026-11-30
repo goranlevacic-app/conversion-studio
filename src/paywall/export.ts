@@ -9,8 +9,7 @@ import { mix, contrast } from '../engine/color';
 import { tokens as ctaTokens } from '../engine/style';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'paywall';
-export const paywallFileName = (p: Paywall, ext: string) => `${slug(p.name)}.${ext}`;
+export { paywallFileName } from './naming';
 
 function priceData(p: Paywall, pl: Plan) {
   const one = (per: Period) => {

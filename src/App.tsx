@@ -1,9 +1,12 @@
 // Conversion Studio shell: left rail navigation between the paywall studio, the CTA studio
 // (guided + full workspace, unchanged) and the learning hub. Onboarding lives here.
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { readShareFromLocation, clearShareFromLocation, type SharePayload } from './lib/share';
+import type { Paywall } from './paywall/types';
 import { PaywallStudio, type StudioHandle } from './components/paywall/PaywallStudio';
-import { CtaStudio } from './CtaStudio';
-import { LearnHub } from './components/LearnHub';
+// Loaded on demand: they pull in the behaviour lab, charts and exercises.
+const CtaStudio = lazy(() => import('./CtaStudio').then((m) => ({ default: m.CtaStudio })));
+const LearnHub = lazy(() => import('./components/LearnHub').then((m) => ({ default: m.LearnHub })));
 import { Welcome, type Role } from './components/onboarding/Welcome';
 import { Tour, type TourStep } from './components/onboarding/Tour';
 import { Modal, Icon, cx } from './components/ui';
@@ -30,14 +33,30 @@ export default function App() {
   const studio = useRef<StudioHandle | null>(null);
   const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2400); };
 
+  // Shared links: #share=… holds a compressed design. Ask before adding it.
+  const [shared, setShared] = useState<SharePayload | null>(null);
+  const [incomingPaywall, setIncomingPaywall] = useState<{ design: Paywall; nonce: number } | null>(null);
+  const [incomingCta, setIncomingCta] = useState<{ design: unknown; nonce: number } | null>(null);
+  useEffect(() => {
+    const check = () => { if (/share=/.test(window.location.hash)) readShareFromLocation().then((p) => { if (p) { setShared(p); setWelcome(false); } else { flash('This share link is damaged or incomplete'); clearShareFromLocation(); } }); };
+    check(); window.addEventListener('hashchange', check); return () => window.removeEventListener('hashchange', check);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const openShared = () => {
+    if (!shared) return;
+    if (shared.k === 'paywall') { setView('paywall'); setIncomingPaywall({ design: shared.d as Paywall, nonce: Date.now() }); }
+    else { setView('cta'); setIncomingCta({ design: shared.d, nonce: Date.now() }); }
+    setShared(null); clearShareFromLocation();
+  };
+
   const steps: TourStep[] = [
     { anchor: 'rail', title: 'Three workspaces', body: 'Design paywalls and checkouts here, fine-tune individual buttons in the CTA studio, and learn the principles in Learn.', before: () => setView('paywall') },
     { anchor: 'sections', title: 'Edit one thing at a time', body: 'Pick a section: plans, pricing, copy, trust, checkout, style or audience. A number shows how many issues each section has.' },
     { anchor: 'canvas', title: 'A working prototype', body: 'Click plans, switch billing, go through checkout. Dashed amber flags mark problems such as placeholder reviews or fake timers.' },
+    { anchor: 'modes', title: 'Design, compare, test', body: 'Compare puts two versions side by side with every score difference. Test lets you run sessions with real people and bring in live results from your analytics.' },
     { anchor: 'device', title: 'Check every screen size', body: 'Switch between desktop, tablet and mobile. Mobile checks are part of the score.' },
     { anchor: 'insights', title: 'Every decision explained', body: 'The score covers 13 dimensions. Open any decision to see why it matters, what to change, the trade-offs, the evidence and its sources. Apply fixes in one click.', before: () => studio.current?.setInsight('score') },
     { anchor: 'insights', title: 'Ethics and psychology', body: 'The Ethics tab checks for deceptive patterns. Psychology lets you explore what-ifs (fewer plans, a trial, a guarantee) with transparent heuristic formulas.', before: () => studio.current?.setInsight('ethics') },
-    { anchor: 'export', title: 'Ship it', body: 'Export an interactive HTML prototype, design tokens, a developer spec or a PDF report for stakeholders.', before: () => studio.current?.setInsight('score') },
+    { anchor: 'export', title: 'Share and ship', body: 'Share sends a link that opens a copy of your design for anyone. Export gives you an interactive HTML prototype, design tokens, a developer spec or a PDF report.', before: () => studio.current?.setInsight('score') },
   ];
 
   const onWelcome = (role: Role, takeTour: boolean) => {
@@ -64,19 +83,26 @@ export default function App() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <h1 className="sr-only">Conversion Studio: {NAV.find((n) => n.id === view)!.label}</h1>
-        {view === 'paywall' && <PaywallStudio flash={flash} register={(h) => { studio.current = h; }} />}
-        {view === 'cta' && <CtaStudio flash={flash} />}
-        {view === 'learn' && <LearnHub onOpenStudio={() => setView('paywall')} />}
+        {view === 'paywall' && <PaywallStudio flash={flash} incoming={incomingPaywall} register={(h) => { studio.current = h; }} />}
+        <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}>
+          {view === 'cta' && <CtaStudio flash={flash} incoming={incomingCta} />}
+          {view === 'learn' && <LearnHub onOpenStudio={() => setView('paywall')} />}
+        </Suspense>
       </div>
 
       <div role="status" aria-live="polite" className={cx('pointer-events-none fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 rounded-full border border-ink-200 bg-surface-2 px-3.5 py-1.5 text-[12px] text-ink-900 shadow-xl transition-opacity', toast ? 'opacity-100' : 'opacity-0')}>{toast}</div>
 
       {welcome && <Welcome onDone={onWelcome} />}
+      {shared && (
+        <Modal title="Open a shared design?" onClose={() => { setShared(null); clearShareFromLocation(); }} footer={<><button type="button" className="h-8 rounded-md border border-ink-200 px-3 text-[12px] font-medium hover:bg-ink-100" onClick={() => { setShared(null); clearShareFromLocation(); }}>Not now</button><button type="button" autoFocus className="h-8 rounded-md bg-accent-600 px-3 text-[12px] font-semibold text-white hover:bg-accent-500" onClick={openShared}>Open a copy</button></>}>
+          <p className="text-[13px] leading-relaxed">Someone shared {shared.k === 'paywall' ? 'a paywall design' : 'a CTA project'} with you: <strong>{String((shared.d as { name?: unknown })?.name ?? 'Untitled')}</strong>. A copy will be added to the designs saved in this browser. Nothing of yours is changed or sent anywhere.</p>
+        </Modal>
+      )}
       {tour && <Tour steps={steps} onClose={() => setTour(false)} />}
       {help && (
         <Modal title="Help" onClose={() => setHelp(false)}>
           <div className="space-y-3 text-[13px] leading-relaxed">
-            <p><strong>Paywall &amp; checkout</strong>: design pricing pages, app paywalls, upgrade prompts and checkouts. Edit on the left, click through the live prototype in the middle, read the scoring on the right.</p>
+            <p><strong>Paywall &amp; checkout</strong>: design pricing pages, app paywalls, upgrade prompts and checkouts. <em>Design</em> to edit and score, <em>Compare</em> to see two versions side by side, <em>Test</em> to run sessions with real people and add live results. <em>Share</em> creates a link that opens a copy of your design.</p>
             <p><strong>CTA studio</strong>: design and test individual buttons, with a step-by-step guided mode, a full workspace, behaviour testing with real participants, and experiment planning.</p>
             <p><strong>Learn</strong>: the principles behind buying decisions, with their limits, plus hands-on self-experiments.</p>
             <p className="rounded-md bg-ink-100 p-2 text-[12px]">Scores are design assessments based on WCAG 2.2, platform guidelines and published research. They are not measured conversion rates. Only tests with real people show real impact.</p>

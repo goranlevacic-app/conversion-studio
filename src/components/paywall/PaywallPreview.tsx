@@ -116,8 +116,8 @@ export function PaywallPreview({ paywall: raw, device, segmentId, onEvent, annot
   const choose = (pl: Plan) => { setPlanId(pl.id); emit(`select:${pl.name}`); };
   const go = (pl: Plan) => {
     setPlanId(pl.id); emit(`cta:${pl.name}`);
-    if (!isPaid(pl) || /sales|contact/i.test(pl.ctaLabel)) { setStage('success'); return; }
-    if (!steps.length) { setStage('success'); return; }
+    if (!isPaid(pl) || /sales|contact/i.test(pl.ctaLabel)) { setStage('success'); emit(`complete:${pl.name}`); return; }
+    if (!steps.length) { setStage('success'); emit(`complete:${pl.name}`); return; }
     setStep(0); setStage('checkout');
   };
 
@@ -368,7 +368,7 @@ export function PaywallPreview({ paywall: raw, device, segmentId, onEvent, annot
           <h3 style={{ margin: 0, fontSize: 20 }}>{narrow && p.checkout.progressIndicator && steps.length > 1 ? `Step ${step + 1} of ${steps.length}: ` : ''}{STEP_LABEL[k]}</h3>
           {k === 'account' && p.checkout.guestCheckout && <div style={{ fontSize: 13, color: muted }}>Or <button style={{ ...linkBtn, padding: 0, minHeight: 0 }} onClick={() => setStep(step + 1)}>continue as guest</button></div>}
           {stepBody(k)}
-          <button style={primary()} onClick={() => { if (!stepValid(k)) { touchAll(); emit(`error:${k}`); return; } emit(`step:${k}`); if (last) setStage('success'); else setStep(step + 1); }}>
+          <button style={primary()} onClick={() => { if (!stepValid(k)) { touchAll(); emit(`error:${k}`); return; } emit(`step:${k}`); if (last) { setStage('success'); emit(`complete:${plan.name}`); } else setStep(step + 1); }}>
             {last ? (plan.trialDays > 0 ? `Start ${plan.trialDays}-day free trial` : `Pay ${money(tot!.dueToday, p.pricing.currency)}`) : 'Continue'}
           </button>
           {!stepValid(k) && !p.checkout.inlineValidation && Object.keys(touched).length > 0 && <div role="alert" style={{ color: dark ? '#fca5a5' : '#b42318', fontSize: 13 }}>Some fields need attention.</div>}
