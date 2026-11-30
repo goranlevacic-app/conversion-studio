@@ -1,6 +1,7 @@
 // "Audit an existing paywall": answer quick questions about a live page and get it scored.
 import { useState, type ReactNode } from 'react';
 import { DEFAULT_ANSWERS, answersToPaywall, parsePlans, type AuditAnswers } from '../../paywall/audit';
+import type { Evidence } from '../../live/analyze';
 import { MARKET_LABEL, type Market, type Paywall, type PaymentMethod, type ExperienceKind } from '../../paywall/types';
 import { Btn, Modal, Select, Text, Toggle, Segmented } from '../ui';
 
@@ -20,14 +21,18 @@ function Count({ label, value, onChange, max = 30, hint }: { label: string; valu
 }
 const PAYS: { id: PaymentMethod; label: string }[] = [{ id: 'card', label: 'Card' }, { id: 'paypal', label: 'PayPal' }, { id: 'apple-pay', label: 'Apple Pay' }, { id: 'google-pay', label: 'Google Pay' }, { id: 'sepa', label: 'SEPA' }, { id: 'klarna', label: 'Klarna' }];
 
-export function AuditWizard({ onClose, onCreate, initial }: { onClose: () => void; onCreate: (p: Paywall) => void; initial?: Partial<AuditAnswers> }) {
+export function AuditWizard({ onClose, onCreate, initial, evidence, title = 'Audit an existing paywall', intro }: { onClose: () => void; onCreate: (p: Paywall) => void; initial?: Partial<AuditAnswers>; evidence?: Evidence[]; title?: string; intro?: string }) {
   const [a, setA] = useState<AuditAnswers>({ ...DEFAULT_ANSWERS, ...initial });
   const set = <K extends keyof AuditAnswers>(k: K, v: AuditAnswers[K]) => setA((x) => ({ ...x, [k]: v }));
   const plans = parsePlans(a.plans);
   const yesNo = (k: keyof AuditAnswers, label: string, hint?: string) => <Toggle label={label} hint={hint} checked={a[k] as boolean} onChange={(v) => set(k, v as never)} />;
   return (
-    <Modal size="xl" title="Audit an existing paywall" onClose={onClose} footer={<><Btn onClick={onClose}>Cancel</Btn><Btn variant="primary" onClick={() => onCreate(answersToPaywall(a))}>Score it</Btn></>}>
-      <p className="mb-3 text-[12.5px] leading-relaxed text-ink-600">Open the paywall you want to check (yours or a competitor’s) and answer what you see. The app rebuilds it as a design and scores every decision. The result is only as accurate as your answers; anything you skip uses a neutral default.</p>
+    <Modal size="xl" title={title} onClose={onClose} footer={<><Btn onClick={onClose}>Cancel</Btn><Btn variant="primary" onClick={() => onCreate(answersToPaywall(a))}>Score it</Btn></>}>
+      <p className="mb-3 text-[12.5px] leading-relaxed text-ink-600">{intro ?? 'Open the paywall you want to check (yours or a competitor’s) and answer what you see. The app rebuilds it as a design and scores every decision. The result is only as accurate as your answers; anything you skip uses a neutral default.'}</p>
+      {evidence && (() => {
+        const check = evidence.filter((e) => e.status !== 'found');
+        return check.length ? <p className="mb-3 rounded-md bg-amber-50 p-2 text-[12px] text-amber-950"><strong>Check these against the page:</strong> {check.map((e) => e.label).join(', ')}.</p> : null;
+      })()}
       <div className="grid max-h-[62vh] gap-3 overflow-y-auto pr-1 md:grid-cols-2">
         <Sec n={1} title="The page">
           <Text label="Name" value={a.name} onChange={(v) => set('name', v)} placeholder="e.g. Competitor X pricing" />

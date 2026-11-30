@@ -7,6 +7,7 @@ import { explore, inputsFrom, INPUT_META, FORMULAS, type ExploreInputs } from '.
 import { sourceById, shortName } from '../../data/sources';
 import { Btn, EvidenceBadge, Tabs, Range, Toggle, Select, Icon, I, cx } from '../ui';
 import { InfoTip } from '../onboarding/InfoTip';
+import { LiveReportCard } from './LiveChecks';
 
 type Up = (fn: (p: Paywall) => Paywall, key?: string) => void;
 export type InsightTab = 'score' | 'ethics' | 'psychology';
@@ -113,6 +114,8 @@ function ScoreTab({ p, e, up, flash, onA11y }: { p: Paywall; e: PaywallEvaluatio
         <div className="mt-1 h-1.5 rounded-full bg-ink-100" aria-hidden><div className={cx('h-1.5 rounded-full', barCls(e.scores.conversion))} style={{ width: `${e.scores.conversion}%` }} /></div>
         <p className="mt-1 text-[11px] text-ink-500">Heuristic index · not a conversion rate · validate with an A/B test</p>
       </div>
+
+      {p.live && <LiveReportCard report={p.live} />}
 
       {/* 2. The weakest areas, always visible; the other ten on request */}
       <section aria-labelledby="dim-h">

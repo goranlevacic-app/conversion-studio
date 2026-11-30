@@ -327,11 +327,11 @@ function Benchmark({ p, items, st, set, onAudit }: Sub & { items: Paywall[]; onA
   ];
   return (
     <>
-      <Card title="Compare with" right={onAudit && <Btn size="xs" variant="primary" onClick={onAudit}><Icon d={I.plus} size={12} /> Audit a competitor…</Btn>}>
+      <Card title="Compare with" right={onAudit && <Btn size="xs" variant="primary" onClick={onAudit}><Icon d={I.plus} size={12} /> Analyze a competitor…</Btn>}>
         {others.length ? (
           <div className="flex flex-wrap gap-x-4 gap-y-1">{others.map((x) => <label key={x.id} className="flex items-center gap-2 text-[12.5px]"><input type="checkbox" className="accent-accent-600" checked={chosen.includes(x.id)} onChange={(ev) => toggle(x.id, ev.target.checked)} />{x.name}</label>)}</div>
         ) : null}
-        <p className="mt-2 text-[12px] text-ink-600">{others.length ? 'Tick designs to compare, or audit a competitor’s live page' : 'Audit a competitor’s live page'}: answer quick questions about what you can see and it’s added here as a design. Only record what’s actually on their page.</p>
+        <p className="mt-2 text-[12px] text-ink-600">{others.length ? 'Tick designs to compare, or analyze a competitor’s page' : 'Analyze a competitor’s page'}: read it from its link, a Figma file or its HTML (or answer questions about it), and it’s added here as a design. Only use what’s actually on their page.</p>
       </Card>
       {rows.length > 1 && (
         <>

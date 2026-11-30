@@ -17,6 +17,7 @@ import { DataBackup, SaveFailedBanner } from './components/DataBackup';
 import { MainSwitch, BottomTabs, MODES, NAV_EVENT, readMode, toPaywallMode, fromPaywallMode, type Mode, type Slots } from './components/shell/Nav';
 import { useTheme, type ThemePref } from './lib/theme';
 import { readConfig as readSyncConfig } from './lib/sync';
+import { decodeFacts, readFactsFromHash, type PageFacts } from './live/facts';
 
 const VIEW_KEY = 'conversion-studio/view/v1';
 const ONBOARD_KEY = 'conversion-studio/onboarded/v1';
@@ -62,6 +63,16 @@ export default function App() {
   const [shared, setShared] = useState<SharePayload | null>(null);
   const [incomingPaywall, setIncomingPaywall] = useState<{ design: Paywall; nonce: number } | null>(null);
   const [incomingCta, setIncomingCta] = useState<{ design: unknown; nonce: number } | null>(null);
+  // Page data from the bookmarklet: #analyze=… (untrusted; validated in decodeFacts).
+  const [incomingFacts, setIncomingFacts] = useState<{ facts: PageFacts; nonce: number } | null>(null);
+  useEffect(() => {
+    const check = () => {
+      const raw = readFactsFromHash(window.location.hash); if (!raw) return;
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      decodeFacts(raw).then((facts) => { setWelcome(false); setMode('design'); setIncomingFacts({ facts, nonce: Date.now() }); }, (e) => flash(`Couldn’t read the page data: ${(e as Error).message}`));
+    };
+    check(); window.addEventListener('hashchange', check); return () => window.removeEventListener('hashchange', check);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const check = () => { if (/share=/.test(window.location.hash)) readShareFromLocation().then((p) => { if (p) { setShared(p); setWelcome(false); } else { flash('This share link is damaged or incomplete'); clearShareFromLocation(); } }); };
     check(); window.addEventListener('hashchange', check); return () => window.removeEventListener('hashchange', check);
@@ -111,7 +122,7 @@ export default function App() {
 
       <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col focus:outline-none">
         <h1 className="sr-only">Conversion Studio: {label}</h1>
-        {pm && <PaywallStudio flash={flash} incoming={incomingPaywall} register={(h) => { studio.current = h; }} mode={pm} onMode={(m) => setMode(fromPaywallMode(m))} slots={slots} />}
+        {pm && <PaywallStudio flash={flash} incoming={incomingPaywall} incomingFacts={incomingFacts} register={(h) => { studio.current = h; }} mode={pm} onMode={(m) => setMode(fromPaywallMode(m))} slots={slots} />}
         <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}>
           {mode === 'buttons' && <CtaStudio flash={flash} incoming={incomingCta} slots={slots} />}
           {mode === 'learn' && <LearnHub tab={learnTab} onTab={setLearnTab} onOpenStudio={() => { setMode('design'); window.setTimeout(() => studio.current?.setInsight('psychology'), 50); }} />}

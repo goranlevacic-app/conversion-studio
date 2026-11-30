@@ -125,6 +125,8 @@ export interface Paywall {
   regions?: Region[];
   /** Marketing strategy notes: personas, value proposition, economics, funnel counts. Typed by the user. */
   strategy?: import('./strategy').Strategy;
+  /** Set when the design was created by analysing a live page, pasted HTML or a Figma frame. */
+  live?: import('../live/analyze').LiveReport;
 }
 
 export type Rounding = 'charm' | 'round' | 'exact';

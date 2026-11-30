@@ -121,7 +121,7 @@ describe('studio entry points', () => {
     localStorage.clear();
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /SaaS pricing/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Audit an existing paywall/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Audit by answering questions/ }));
     const dlg = screen.getByRole('dialog', { name: 'Audit an existing paywall' });
     fireEvent.change(within(dlg).getByLabelText('Name'), { target: { value: 'Competitor X' } });
     fireEvent.click(screen.getByRole('button', { name: 'Score it' }));

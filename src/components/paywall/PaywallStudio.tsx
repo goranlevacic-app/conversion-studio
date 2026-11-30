@@ -4,6 +4,8 @@ import { VersionHistory } from './VersionHistory';
 import { autoSnapshot, forgetDesign } from '../../lib/history';
 import { TopBarSlot, type PaywallMode, type Slots } from '../shell/Nav';
 import { AuditWizard } from './AuditWizard';
+import { LiveAnalysis } from './LiveAnalysis';
+import type { PageFacts } from '../../live/facts';
 const A11yAudit = lazy(() => import('./A11yAudit').then((m) => ({ default: m.A11yAudit })));
 const TestLab = lazy(() => import('./TestLab').then((m) => ({ default: m.TestLab })));
 const StrategyView = lazy(() => import('./StrategyView').then((m) => ({ default: m.StrategyView })));
@@ -26,14 +28,15 @@ const ex = () => import('../../paywall/export');
 
 export interface StudioHandle { setSection: (s: SectionId) => void; setInsight: (t: InsightTab) => void; openExport: () => void }
 
-export function PaywallStudio({ flash, register, incoming, mode: modeProp, onMode, slots }: { flash: (m: string) => void; register?: (h: StudioHandle) => void; incoming?: { design: Paywall; nonce: number } | null; mode?: PaywallMode; onMode?: (m: PaywallMode) => void; slots?: Slots }) {
+export function PaywallStudio({ flash, register, incoming, incomingFacts, mode: modeProp, onMode, slots }: { flash: (m: string) => void; register?: (h: StudioHandle) => void; incoming?: { design: Paywall; nonce: number } | null; incomingFacts?: { facts: PageFacts; nonce: number } | null; mode?: PaywallMode; onMode?: (m: PaywallMode) => void; slots?: Slots }) {
   const st = usePaywalls();
   const p = st.active;
   const [section, setSection] = useState<SectionId>('plans');
   const [device, setDevice] = useState<Device>(p.platform === 'native-mobile' || p.platform === 'mobile-web' ? 'mobile' : 'desktop');
   const [insight, setInsight] = useState<InsightTab>('score');
   const [pane, setPane] = useState<'edit' | 'canvas' | 'insights'>('canvas');
-  const [modal, setModal] = useState<null | 'export' | 'rename' | 'delete' | 'import' | 'new' | 'share' | 'audit' | 'a11y' | 'history' | 'save-version'>(null);
+  const [modal, setModal] = useState<null | 'export' | 'rename' | 'delete' | 'import' | 'new' | 'share' | 'audit' | 'a11y' | 'history' | 'save-version' | 'live'>(null);
+  const [liveFacts, setLiveFacts] = useState<PageFacts | null>(null);
   const [annotate, setAnnotate] = useState(true);
   // Controlled by the app's main switch; falls back to local state when rendered on its own (tests).
   const [localMode, setLocalMode] = useState<PaywallMode>('edit');
@@ -46,6 +49,15 @@ export function PaywallStudio({ flash, register, incoming, mode: modeProp, onMod
   const canvasRef = useRef<HTMLDivElement>(null);
   // Autosave a version 2 s after edits settle (the history module keeps at most one per 10 minutes).
   useEffect(() => { const t = window.setTimeout(() => autoSnapshot(p), 2000); return () => window.clearTimeout(t); }, [p]);
+  /** A design rebuilt from an audit or a live analysis: into the benchmark when in Strategy, else opened in Design. */
+  const createAudited = (np: Paywall) => {
+    if (mode === 'strategy') {
+      const id = st.addInBackground(np);
+      st.updateById(p.id, (x) => ({ ...x, strategy: { ...strategyOf(x), benchmark: [...strategyOf(x).benchmark, id] } }));
+      setModal(null); flash(`“${np.name}” added to the benchmark`); return;
+    }
+    st.importOne(np, true); setModal(null); setMode('edit'); setInsight('score'); flash(np.live ? 'Analysis created. Measurements and decisions are on the right.' : 'Audit created. Read the decisions on the right.');
+  };
   /** Copies a design to use as another version, without leaving the current workspace. */
   const dupAsB = (id: string, suffix = 'B') => { const src = st.items.find((x) => x.id === id) ?? p; const nid = st.addInBackground({ ...src, name: `${src.name.replace(/ \([A-D]\)$/, '')} (${suffix})` }); flash(`Copy “${src.name} (${suffix})” created`); return nid; };
   const [scale, setScale] = useState(1);
@@ -63,6 +75,7 @@ export function PaywallStudio({ flash, register, incoming, mode: modeProp, onMod
     if (validatePaywall(incoming.design)) { st.importOne({ ...incoming.design, name: incoming.design.name.replace(/ \(imported\)$/, '') + ' (shared)' }); flash('Opened a copy of the shared design'); }
     else flash('That link doesn’t contain a valid paywall design');
   }, [incoming?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (incomingFacts) { setLiveFacts(incomingFacts.facts); setModal('live'); } }, [incomingFacts?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   // On a phone, preview the mobile layout at full size by default.
   useEffect(() => { setDevice(p.platform === 'native-mobile' || p.platform === 'mobile-web' || window.innerWidth < 640 ? 'mobile' : 'desktop'); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // The canvas element is re-created when you come back to Design from another workspace,
@@ -107,7 +120,8 @@ export function PaywallStudio({ flash, register, incoming, mode: modeProp, onMod
           ...st.items.filter((x) => x.id !== p.id).map((x) => ({ label: `Open “${x.name}”`, onSelect: () => st.open(x.id) })),
           ...(st.items.length > 1 ? ['sep' as const] : []),
           { label: 'New from template…', onSelect: () => setModal('new') },
-          { label: 'Audit an existing paywall…', hint: 'Score a live page from quick answers', onSelect: () => setModal('audit') },
+          { label: 'Analyze a live page or Figma file…', hint: 'Read and score an existing design', onSelect: () => { setLiveFacts(null); setModal('live'); } },
+          { label: 'Audit by answering questions…', hint: 'Score a page from quick answers', onSelect: () => setModal('audit') },
           { label: 'Rename…', onSelect: () => setModal('rename') },
           { label: 'Duplicate', hint: 'Make a version to compare', onSelect: () => { st.duplicate(); flash('Duplicated'); } },
           { label: 'Save version…', hint: 'Name this state to come back to', onSelect: () => setModal('save-version') },
@@ -132,7 +146,7 @@ export function PaywallStudio({ flash, register, incoming, mode: modeProp, onMod
         </>} />
       {mode === 'edit' && <div className="flex-none border-b border-ink-200 bg-surface px-3 py-1.5 lg:hidden"><Segmented label="Pane" size="xs" value={pane} onChange={setPane} options={[{ value: 'edit', label: 'Edit' }, { value: 'canvas', label: 'Preview' }, { value: 'insights', label: 'Insights' }]} /></div>}
       {mode === 'compare' && <CompareView items={st.items} initialA={p.id} onClose={() => setMode('edit')} onDuplicate={dupAsB} onEdit={(id) => { st.open(id); setMode('edit'); flash('Editing version B'); }} />}
-      {mode === 'strategy' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><StrategyView items={st.items} active={p} updateById={st.updateById} flash={flash} onAudit={() => setModal('audit')} /></Suspense>}
+      {mode === 'strategy' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><StrategyView items={st.items} active={p} updateById={st.updateById} flash={flash} onAudit={() => { setLiveFacts(null); setModal('live'); }} /></Suspense>}
       {mode === 'test' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><TestLab items={st.items} active={p} updateById={st.updateById} flash={flash} onDuplicate={dupAsB} /></Suspense>}
       {mode === 'edit' && <div className="grid min-h-0 flex-1 lg:grid-cols-[320px_minmax(0,1fr)_360px]">
         {/* Left: sections + properties */}
@@ -205,14 +219,8 @@ export function PaywallStudio({ flash, register, incoming, mode: modeProp, onMod
       )}
       {modal === 'share' && <ShareDialog title={`Share “${p.name}”`} what="this paywall design" onClose={() => setModal(null)} makeLink={() => { const { measured: _m, ...rest } = p; return makeShareLink('paywall', rest); }} />}
       {modal === 'a11y' && <Suspense fallback={null}><A11yAudit p={applyRegion(p, region)} onClose={() => setModal(null)} /></Suspense>}
-      {modal === 'audit' && <AuditWizard onClose={() => setModal(null)} onCreate={(np) => {
-        if (mode === 'strategy') {
-          const id = st.addInBackground(np);
-          st.updateById(p.id, (x) => ({ ...x, strategy: { ...strategyOf(x), benchmark: [...strategyOf(x).benchmark, id] } }));
-          setModal(null); flash(`“${np.name}” added to the benchmark`); return;
-        }
-        st.importOne(np, true); setModal(null); setMode('edit'); setInsight('score'); flash('Audit created. Read the decisions on the right.');
-      }} />}
+      {modal === 'audit' && <AuditWizard onClose={() => setModal(null)} onCreate={createAudited} />}
+      {modal === 'live' && <LiveAnalysis initialFacts={liveFacts} onClose={() => { setModal(null); setLiveFacts(null); }} onManual={() => setModal('audit')} onCreate={(np) => { setLiveFacts(null); createAudited(np); }} />}
       {modal === 'new' && (
         <Modal title="Start a new design" onClose={() => setModal(null)}>
           <ul className="space-y-2">
@@ -222,7 +230,7 @@ export function PaywallStudio({ flash, register, incoming, mode: modeProp, onMod
               </button></li>
             ))}
           </ul>
-          <button type="button" onClick={() => setModal('audit')} className="mt-2 w-full rounded-lg border border-dashed border-ink-300 p-2.5 text-left hover:border-accent-400"><div className="text-[13px] font-medium text-ink-900">Audit an existing paywall</div><div className="text-[12px] text-ink-500">Answer quick questions about a live page and get it scored.</div></button>
+          <button type="button" onClick={() => { setLiveFacts(null); setModal('live'); }} className="mt-2 w-full rounded-lg border border-dashed border-ink-300 p-2.5 text-left hover:border-accent-400"><div className="text-[13px] font-medium text-ink-900">Analyze a live design</div><div className="text-[12px] text-ink-500">Read an existing page (link), Figma frame or HTML, measure it and score it.</div></button>
           <p className="mt-3 text-[11px] text-ink-500">Templates include placeholder testimonials and numbers. They’re flagged until you replace them with real ones.</p>
         </Modal>
       )}
