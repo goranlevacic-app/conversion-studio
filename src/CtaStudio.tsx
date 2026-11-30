@@ -182,7 +182,7 @@ export function CtaStudio({ flash: shellFlash, incoming }: { flash?: (m: string)
         {project.variants.map((v, i) => (
           <button key={v.id} type="button" aria-pressed={v.id === active.id} onClick={() => commit({ ...project, activeId: v.id }, 'select')}
             className={cx('flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', v.id === active.id ? 'bg-ink-900 text-ink-50' : 'text-ink-700 hover:bg-ink-100')}>
-            {v.name}<span className={cx('rounded px-1 text-[10px] font-bold tabular-nums', v.id === active.id ? 'bg-ink-50/20' : 'bg-ink-100')}>{scoreBadge[i]}</span>
+            {v.name}<span className={cx('rounded px-1 text-[11px] font-bold tabular-nums', v.id === active.id ? 'bg-ink-50/20' : 'bg-ink-100')}>{scoreBadge[i]}</span>
           </button>
         ))}
         <Menu label="Version" buttonClass="inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-ink-700 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" items={[
@@ -210,7 +210,7 @@ export function CtaStudio({ flash: shellFlash, incoming }: { flash?: (m: string)
         </aside>
 
         {/* Center: workspace */}
-        <main className={cx('min-h-0 min-w-0 flex-col', mobilePane === 'work' ? 'flex' : 'hidden lg:flex')}>
+        <section aria-label="Workspace" className={cx('min-h-0 min-w-0 flex-col', mobilePane === 'work' ? 'flex' : 'hidden lg:flex')}>
           <div className="border-b border-ink-200 bg-surface px-3"><Tabs label="Workspace" value={tab} onChange={setTab} tabs={[{ id: 'preview', label: 'Scenario preview' }, { id: 'states', label: 'States' }, { id: 'compare', label: 'A/B compare' }, { id: 'experiment', label: 'Experiment' }, { id: 'behavior', label: 'Behaviour lab' }, { id: 'generate', label: 'Smart generator' }, { id: 'export', label: 'Export' }]} /></div>
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {tab === 'preview' && <div className="space-y-2"><PreviewToolbar s={sim} set={setSim} onTheme={onTheme} onUpload={setCustomImage} /><Simulator config={active} settings={sim} customImage={customImage} customPos={customPos} onCustomPos={setCustomPos} /></div>}
@@ -221,7 +221,7 @@ export function CtaStudio({ flash: shellFlash, incoming }: { flash?: (m: string)
             {tab === 'behavior' && <BehaviorWorkspace projectId={project.id} projectName={project.name} variants={project.variants} active={active} onApply={replaceActive} />}
             {tab === 'export' && <ExportPanel config={active} variants={project.variants} weights={project.weights} plan={project.plan} projectId={project.id} />}
           </div>
-        </main>
+        </section>
 
         {/* Right: analysis */}
         <aside aria-label="Analysis" className={cx('min-h-0 border-l border-ink-200 bg-surface', mobilePane === 'analysis' ? 'block' : 'hidden lg:block')}>

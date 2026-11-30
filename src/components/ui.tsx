@@ -51,7 +51,7 @@ export function Range({ label, value, onChange, min, max, step = 1, unit = '' }:
         <label htmlFor={id} className="text-[11px] font-medium text-ink-500">{label}</label>
         <span className="flex items-center gap-0.5">
           <input aria-label={`${label} value`} type="number" className="w-14 rounded border border-ink-200 px-1 py-0.5 text-right text-[11px] tabular-nums focus:outline-none focus:ring-2 focus:ring-accent-500/30" value={value} min={min} max={max} step={step} onChange={(e) => onChange(Number(e.target.value))} />
-          {unit && <span className="text-[10px] text-ink-400">{unit}</span>}
+          {unit && <span className="text-[11px] text-ink-400">{unit}</span>}
         </span>
       </div>
       <input id={id} type="range" className="w-full accent-accent-600" value={value} min={min} max={max} step={step} onChange={(e) => onChange(Number(e.target.value))} />
@@ -83,8 +83,8 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
         {hint && <span className="block text-[11px] text-ink-400">{hint}</span>}
       </label>
       <button id={id} type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
-        className={cx('relative mt-0.5 h-5 w-9 flex-none rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-1', checked ? 'bg-accent-600' : 'bg-ink-300')}>
-        <span className={cx('absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-surface shadow transition-transform', checked ? 'translate-x-4' : 'translate-x-0')} />
+        className={cx('relative h-6 w-11 flex-none rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-1', checked ? 'bg-accent-600' : 'bg-ink-300')}>
+        <span className={cx('absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-surface shadow transition-transform', checked ? 'translate-x-5' : 'translate-x-0')} />
       </button>
     </div>
   );
@@ -142,12 +142,12 @@ const EVIDENCE: Record<Evidence, { label: string; cls: string; title: string }> 
 };
 export function EvidenceBadge({ e }: { e: Evidence }) {
   const m = EVIDENCE[e];
-  return <span title={m.title} className={cx('inline-flex items-center rounded px-1.5 py-px text-[10px] font-medium ring-1 ring-inset', m.cls)}>{m.label}</span>;
+  return <span title={m.title} className={cx('inline-flex items-center rounded px-1.5 py-px text-[11px] font-medium ring-1 ring-inset', m.cls)}>{m.label}</span>;
 }
 
 const SEV: Record<Severity, string> = { critical: 'bg-red-600 text-white', high: 'bg-orange-100 text-orange-800', medium: 'bg-yellow-100 text-yellow-800', low: 'bg-ink-100 text-ink-600' };
 export function SeverityBadge({ s }: { s: Severity }) {
-  return <span className={cx('inline-flex items-center rounded px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide', SEV[s])}>{s}</span>;
+  return <span className={cx('inline-flex items-center rounded px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide', SEV[s])}>{s}</span>;
 }
 
 export function Tabs<T extends string>({ value, onChange, tabs, label }: { value: T; onChange: (v: T) => void; tabs: { id: T; label: ReactNode }[]; label: string }) {

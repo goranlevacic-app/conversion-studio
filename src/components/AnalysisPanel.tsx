@@ -25,7 +25,7 @@ export function AnalysisPanel({ config, weights, onWeights, onReplace, onAddVari
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-ink-200 px-2"><Tabs label="Analysis" value={tab} onChange={setTab} tabs={[{ id: 'score', label: 'Score' }, { id: 'a11y', label: <>Accessibility{a11yFails > 0 && <span className="ml-1 rounded-full bg-red-600 px-1.5 text-[10px] text-white">{a11yFails}</span>}</> }, { id: 'advice', label: 'Advisor' }, { id: 'method', label: 'Method' }, { id: 'sources', label: 'Sources' }]} /></div>
+      <div className="border-b border-ink-200 px-2"><Tabs label="Analysis" value={tab} onChange={setTab} tabs={[{ id: 'score', label: 'Score' }, { id: 'a11y', label: <>Accessibility{a11yFails > 0 && <span className="ml-1 rounded-full bg-red-600 px-1.5 text-[11px] text-white">{a11yFails}</span>}</> }, { id: 'advice', label: 'Advisor' }, { id: 'method', label: 'Method' }, { id: 'sources', label: 'Sources' }]} /></div>
       <div className="flex-1 overflow-y-auto">
         {tab === 'score' && (
           <div className="space-y-4 p-3">
@@ -80,10 +80,10 @@ export function AnalysisPanel({ config, weights, onWeights, onReplace, onAddVari
               {a11y.map((ch) => (
                 <li key={ch.id} className="p-2">
                   <div className="flex items-center gap-2">
-                    <span aria-hidden="true" className={cx('grid h-4 w-4 flex-none place-items-center rounded-full text-[10px] font-bold text-white', ch.status === 'pass' ? 'bg-green-600' : ch.status === 'fail' ? 'bg-red-600' : ch.status === 'warn' ? 'bg-amber-500' : 'bg-ink-400')}>{ch.status === 'pass' ? '✓' : ch.status === 'fail' ? '✕' : ch.status === 'warn' ? '!' : 'i'}</span>
+                    <span aria-hidden="true" className={cx('grid h-4 w-4 flex-none place-items-center rounded-full text-[11px] font-bold text-white', ch.status === 'pass' ? 'bg-green-600' : ch.status === 'fail' ? 'bg-red-600' : ch.status === 'warn' ? 'bg-amber-500' : 'bg-ink-400')}>{ch.status === 'pass' ? '✓' : ch.status === 'fail' ? '✕' : ch.status === 'warn' ? '!' : 'i'}</span>
                     <span className="sr-only">{ch.status}:</span>
                     <span className="flex-1 text-[12px] font-medium text-ink-800">{ch.name}</span>
-                    <span className="font-mono text-[10px] text-ink-400">{ch.wcag}</span>
+                    <span className="font-mono text-[11px] text-ink-400">{ch.wcag}</span>
                   </div>
                   {ch.value && <p className="ml-6 text-[11px] text-ink-500">{ch.value}</p>}
                   {ch.finding && <div className="ml-6 mt-1 space-y-1"><p className="text-[11px] text-ink-700">{ch.finding.detail}</p><p className="text-[11px] text-ink-600">→ {ch.finding.suggestion}</p>
@@ -125,7 +125,7 @@ export function AnalysisPanel({ config, weights, onWeights, onReplace, onAddVari
 function FindingCard({ f, onFix }: { f: Finding; onFix?: () => void }) {
   return (
     <li className="rounded-lg border border-ink-200 p-2">
-      <div className="flex flex-wrap items-center gap-1"><SeverityBadge s={f.severity} /><EvidenceBadge e={f.evidence} /><span className="text-[10px] text-ink-400">{CATEGORIES.find((c) => c.id === f.category)!.label.split(' ')[0]} · −{f.deduction}{f.wcag ? ` · WCAG ${f.wcag}` : ''}</span></div>
+      <div className="flex flex-wrap items-center gap-1"><SeverityBadge s={f.severity} /><EvidenceBadge e={f.evidence} /><span className="text-[11px] text-ink-400">{CATEGORIES.find((c) => c.id === f.category)!.label.split(' ')[0]} · −{f.deduction}{f.wcag ? ` · WCAG ${f.wcag}` : ''}</span></div>
       <p className="mt-1 text-[12px] font-semibold leading-snug text-ink-900">{f.title}</p>
       <p className="text-[11px] leading-snug text-ink-600">{f.detail}</p>
       <p className="mt-0.5 text-[11px] leading-snug text-ink-800">→ {f.suggestion}</p>
@@ -135,7 +135,7 @@ function FindingCard({ f, onFix }: { f: Finding; onFix?: () => void }) {
 }
 
 export function SourceLinks({ ids }: { ids: string[] }) {
-  return <>{ids.map((id) => { const s = sourceById(id); return s ? <a key={id} href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-[10px] text-accent-700 underline-offset-2 hover:underline" title={`${s.org}: ${s.title}`}>{shortName(s)}<Icon d={I.external} size={9} /></a> : null; })}</>;
+  return <>{ids.map((id) => { const s = sourceById(id); return s ? <a key={id} href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-[11px] text-accent-700 underline-offset-2 hover:underline" title={`${s.org}: ${s.title}`}>{shortName(s)}<Icon d={I.external} size={9} /></a> : null; })}</>;
 }
 
 function Ring({ value, tone }: { value: number; tone: 'good' | 'ok' | 'warn' | 'bad' }) {
@@ -157,7 +157,7 @@ function CopyAlternatives({ config, weights, onReplace }: { config: CTAConfig; w
     <div><h3 className="mb-1 text-[12px] font-semibold text-ink-800">Alternative labels</h3>
       <ul className="space-y-1">{alts.map((a) => { const s = evaluate(mergeCTA(config, { copy: { label: a } }), weights).overall; return (
         <li key={a} className="flex items-center justify-between gap-2 rounded border border-ink-100 px-2 py-1 text-[12px]"><span>“{a}”</span><span className="flex items-center gap-2"><span className={cx('tabular-nums text-[11px]', s > base ? 'text-green-700' : s < base ? 'text-red-700' : 'text-ink-400')}>{s}</span><Btn size="xs" onClick={() => onReplace(mergeCTA(config, { copy: { label: a } }), `Label → ${a}`)}>Use</Btn></span></li>); })}</ul>
-      <p className="mt-1 text-[10px] text-ink-400">Heuristic copy score only. Real preference must be tested.</p>
+      <p className="mt-1 text-[11px] text-ink-400">Heuristic copy score only. Real preference must be tested.</p>
     </div>
   );
 }

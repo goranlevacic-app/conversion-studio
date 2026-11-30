@@ -25,14 +25,14 @@ function useStudies() {
   return [studies, setStudies] as const;
 }
 
-export function TestLab({ items, active, updateById, flash }: { items: Paywall[]; active: Paywall; updateById: (id: string, fn: (p: Paywall) => Paywall) => void; flash: (m: string) => void }) {
+export function TestLab({ items, active, updateById, flash, onDuplicate }: { items: Paywall[]; active: Paywall; updateById: (id: string, fn: (p: Paywall) => Paywall) => void; flash: (m: string) => void; onDuplicate?: (id: string, suffix?: string) => string }) {
   const [tab, setTab] = useState<'people' | 'live'>('people');
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b border-ink-200 bg-surface px-3"><Tabs label="Test type" value={tab} onChange={setTab} tabs={[{ id: 'people', label: 'Test with people' }, { id: 'live', label: 'Live results' }]} /></div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-5xl p-4">
-          {tab === 'people' ? <PeopleTab items={items} active={active} flash={flash} /> : <LiveTab items={items} active={active} updateById={updateById} flash={flash} />}
+          {tab === 'people' ? <PeopleTab items={items} active={active} flash={flash} onDuplicate={onDuplicate} /> : <LiveTab items={items} active={active} updateById={updateById} flash={flash} />}
         </div>
       </div>
     </div>
@@ -41,7 +41,7 @@ export function TestLab({ items, active, updateById, flash }: { items: Paywall[]
 
 // ====================================================================== people
 
-function PeopleTab({ items, active, flash }: { items: Paywall[]; active: Paywall; flash: (m: string) => void }) {
+function PeopleTab({ items, active, flash, onDuplicate }: { items: Paywall[]; active: Paywall; flash: (m: string) => void; onDuplicate?: (id: string, suffix?: string) => string }) {
   const [studies, setStudies] = useStudies();
   const [sel, setSel] = useState<string>(studies[0]?.id ?? '');
   const [creating, setCreating] = useState(!studies.length);
@@ -74,7 +74,7 @@ function PeopleTab({ items, active, flash }: { items: Paywall[]; active: Paywall
       {creating && (
         <section className="space-y-3 rounded-xl border border-ink-200 bg-surface p-4">
           <h3 className="text-[14px] font-semibold">New study</h3>
-          {items.length < 2 && <p className="rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">You have one design. Duplicate it in the Design workspace and change something, so you have two versions to test.</p>}
+          {items.length < 2 && <p className="rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">You have one design. Make a copy for each version below, then change one thing in each copy in Design.</p>}
           <Text label="Study name" value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} />
           <div className="grid gap-3 md:grid-cols-4">
             {draft.ids.map((id, i) => (
@@ -86,7 +86,12 @@ function PeopleTab({ items, active, flash }: { items: Paywall[]; active: Paywall
             {draft.ids.length < 4 && <div className="flex items-end"><Btn onClick={() => setDraft({ ...draft, ids: [...draft.ids, items.find((x) => !draft.ids.includes(x.id))?.id ?? active.id] })}><Icon d={I.plus} size={12} /> Add version</Btn></div>}
           </div>
           {draft.ids.length > 2 && <p className="text-[11.5px] text-ink-500">Multivariate study: each version is compared with A, with a Bonferroni correction so testing several versions doesn’t inflate false positives. You need more participants: at least 5 per version.</p>}
-          {dupes && <p className="text-[12px] text-amber-800">Each version must be a different design.</p>}
+          {dupes && (
+            <div role="status" className="flex flex-wrap items-center gap-2 rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">
+              <span className="flex-1">Each version must be a different design.</span>
+              {onDuplicate && <Btn size="xs" variant="primary" onClick={() => { const ids = draft.ids.map((id, i) => (i > 0 && draft.ids.indexOf(id) < i ? onDuplicate(id, ARM_LETTERS[i]) : id)); setDraft({ ...draft, ids }); }}>Make copies for the repeated versions</Btn>}
+            </div>
+          )}
           <Text label="Task shown to the participant" multiline value={draft.task} onChange={(v) => setDraft({ ...draft, task: v })} hint="Describe a goal, not the steps. Don’t mention button labels or which plan to pick." />
           <fieldset className="space-y-2 rounded-lg border border-ink-200 p-3">
             <legend className="px-1 text-[12px] font-semibold text-ink-700">Hypothesis (optional, write it before testing)</legend>
@@ -445,7 +450,7 @@ function LiveTab({ items, active, updateById, flash }: { items: Paywall[]; activ
             return (
               <tr key={p.id} className="border-t border-ink-100">
                 <th scope="row" className="px-3 py-2 text-left font-medium">{p.name}</th>
-                <td><span className="tabular-nums">{est[p.id]}</span> <span className="text-[10px] text-ink-400">index</span></td>
+                <td><span className="tabular-nums">{est[p.id]}</span> <span className="text-[11px] text-ink-400">index</span></td>
                 <td className="tabular-nums">{m ? m.visitors.toLocaleString() : '—'}</td>
                 <td className="tabular-nums">{m ? `${m.conversions.toLocaleString()} ${m.metric.toLowerCase()}` : '—'}</td>
                 <td className="tabular-nums">{w ? <>{pct(w.est, 2)} <span className="text-ink-400">({pct(w.lo, 2)}–{pct(w.hi, 2)})</span></> : '—'}</td>

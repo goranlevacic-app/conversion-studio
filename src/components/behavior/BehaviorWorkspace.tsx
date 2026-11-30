@@ -67,7 +67,7 @@ export function BehaviorWorkspace({ projectId, projectName, variants, active, on
             <Btn className="w-full justify-start" onClick={async () => flash(await download(`${slug}-behaviour-data.json`, studyJSON(study, studySessions, variants), 'application/json'))}><Icon d={I.download} size={12} />Study + sessions (JSON, re-importable)</Btn>
             <Btn className="w-full justify-start" variant="ghost" onClick={async () => { try { await navigator.clipboard.writeText(report()); flash('Report copied'); } catch { flash('Copy blocked by the browser'); } }}><Icon d={I.copy} size={12} />Copy report</Btn>
             <p role="status" aria-live="polite" className="text-[11px] text-green-700">{msg}</p>
-            <p className="text-[10.5px] text-ink-500">The report covers behavioural results, the A/B comparison, participant feedback, decision-factor assessments, accessibility, recommendations, references, and methodology & limitations. The developer spec export (Export tab) also includes the design rationale.</p>
+            <p className="text-[11px] text-ink-500">The report covers behavioural results, the A/B comparison, participant feedback, decision-factor assessments, accessibility, recommendations, references, and methodology & limitations. The developer spec export (Export tab) also includes the design rationale.</p>
           </div>
           <pre className="max-h-[70vh] overflow-auto rounded-lg border border-ink-200 bg-surface p-3 font-mono text-[11px] leading-relaxed text-ink-800">{report()}</pre>
         </div>

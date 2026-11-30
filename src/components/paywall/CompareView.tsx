@@ -45,7 +45,7 @@ function OnlyList({ title, list }: { title: string; list: Decision[] }) {
   );
 }
 
-export function CompareView({ items, initialA, onClose }: { items: Paywall[]; initialA: string; onClose: () => void }) {
+export function CompareView({ items, initialA, onClose, onDuplicate, onEdit }: { items: Paywall[]; initialA: string; onClose: () => void; onDuplicate?: (id: string) => string; onEdit?: (id: string) => void }) {
   const [aId, setA] = useState(initialA);
   const [bId, setB] = useState(items.find((x) => x.id !== initialA)?.id ?? initialA);
   const [device, setDevice] = useState<Device>('desktop');
@@ -68,7 +68,18 @@ export function CompareView({ items, initialA, onClose }: { items: Paywall[]; in
         <div className="ml-auto"><Btn onClick={onClose}>Back to editing</Btn></div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {A.id === B.id && <p className="m-3 rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">Both sides show the same design. Duplicate it, change something, then compare.</p>}
+        {A.id === B.id && (
+          <div role="status" className="m-3 flex flex-wrap items-center gap-2 rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">
+            <span className="flex-1">Both sides show the same design. Make a copy as version B, change one thing, then compare.</span>
+            {onDuplicate && <Btn size="xs" variant="primary" onClick={() => setB(onDuplicate(A.id))}>Duplicate as version B</Btn>}
+          </div>
+        )}
+        {A.id !== B.id && onEdit && /\(B\)$/.test(B.name) && JSON.stringify({ ...A, id: '', name: '' }) === JSON.stringify({ ...B, id: '', name: '' }) && (
+          <div role="status" className="m-3 flex flex-wrap items-center gap-2 rounded-md bg-sky-50 p-2 text-[12px] text-sky-900">
+            <span className="flex-1">“{B.name}” is an exact copy of A. Change the one thing you want to compare.</span>
+            <Btn size="xs" onClick={() => onEdit(B.id)}>Edit version B</Btn>
+          </div>
+        )}
         <div className="grid gap-4 p-4 lg:grid-cols-2">
           {[{ p: A, e: ea, l: 'A' }, { p: B, e: eb, l: 'B' }].map(({ p, e, l }) => (
             <section key={l} aria-label={`Version ${l}`} className="studio-canvas min-w-0 rounded-xl border border-ink-200 p-3">

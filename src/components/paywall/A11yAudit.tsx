@@ -138,7 +138,7 @@ export function A11yAudit({ p, onClose }: { p: Paywall; onClose: () => void }) {
                 <div className="space-y-2 border-t border-ink-100 px-3 py-2 text-[12px]">
                   {r.violations.map((v) => (
                     <div key={v.id} className="rounded-md bg-red-50/60 p-2">
-                      <div className="font-medium text-ink-900">{v.help} <span className="text-[10.5px] font-normal uppercase text-red-700">{v.impact}</span></div>
+                      <div className="font-medium text-ink-900">{v.help} <span className="text-[11px] font-normal uppercase text-red-700">{v.impact}</span></div>
                       <div className="text-[11px] text-ink-500">{v.tags.join(', ')} · <a className="underline" href={v.helpUrl} target="_blank" rel="noreferrer">How to fix ↗</a></div>
                       <ul className="mt-1 list-disc pl-4 text-[11px] text-ink-600">{v.nodes.map((n, k) => <li key={k}><code>{n.target}</code>{n.summary && `: ${n.summary}`}</li>)}</ul>
                     </div>

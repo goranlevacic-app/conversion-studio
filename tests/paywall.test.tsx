@@ -57,6 +57,9 @@ describe('paywall scoring', () => {
     p.checkout.addOns = [{ id: 'a', label: 'Insurance', price: 3, preselected: true }];
     p.trust.badges.push('cancel-anytime'); p.checkout.cancelFlow = 'contact-support';
     p.plans[1].compareAt = 30; p.plans[1].priorLowest30d = 14;
+    // Edited but unverified proof is deceptive (untouched template placeholders are only "to fill in").
+    p.trust.testimonials[0] = { ...p.trust.testimonials[0], quote: 'Doubled our sales in a week.', author: 'Ana K.' };
+    p.trust.socialProof = { ...p.trust.socialProof, text: 'Used by 50,000 teams' };
     const e = evaluatePaywall(p);
     const failed = ethicsChecklist(e).filter((c) => !c.pass).map((c) => c.id);
     expect(failed).toEqual(expect.arrayContaining(['urgency', 'renewal', 'sneak', 'cancel', 'reference', 'reviews', 'proof']));
@@ -127,10 +130,22 @@ describe('paywall preview', () => {
     fireEvent.click(within(prev).getByRole('button', { name: /Start 14-day free trial/ }));
     expect(within(prev).getByText('Your trial has started')).toBeTruthy();
   });
-  it('marks placeholders and unverified claims on the canvas', () => {
-    render(<PaywallPreview paywall={newPaywall('saas-3tier')} device="mobile" />);
-    expect(screen.getByText('Placeholder')).toBeTruthy();
+  it('marks template placeholders as "to fill in" and edited, unverified claims as "not verified"', () => {
+    const p = newPaywall('saas-3tier');
+    const { unmount } = render(<PaywallPreview paywall={p} device="mobile" />);
+    expect(screen.getAllByText('To fill in')).toHaveLength(2);
+    expect(screen.queryByText('Not verified')).toBeNull();
+    unmount();
+    render(<PaywallPreview paywall={{ ...p, trust: { ...p.trust, socialProof: { ...p.trust.socialProof, text: 'Used by 50,000 teams' } } }} device="mobile" />);
     expect(screen.getByText('Not verified')).toBeTruthy();
+  });
+  it('the starter template is not penalised for placeholders, but lists them to fill in', () => {
+    const e = evaluatePaywall(newPaywall('saas-3tier'));
+    expect(e.ethics).toHaveLength(0);
+    expect(e.overall).toBeGreaterThan(59);
+    expect(e.decisions.filter((d) => d.title.startsWith('To fill in'))).toHaveLength(2);
+    const reviews = ethicsChecklist(e).find((c) => c.id === 'reviews')!;
+    expect(reviews.pass && reviews.pending).toBe(true);
   });
 });
 
@@ -142,11 +157,13 @@ describe('paywall studio', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Copy/ }));
     fireEvent.change(screen.getByLabelText('Headline'), { target: { value: 'Pick a plan' } });
     expect(screen.getByTestId('paywall-preview').textContent).toContain('Pick a plan');
+    expect(screen.getByRole('tab', { name: /^Ethics$/ })).toBeTruthy();
+    expect(screen.getAllByText('To fill in').length).toBe(2);
     const fix = screen.getByRole('button', { name: /Apply \d+ safe fix/ });
     fireEvent.click(fix);
-    expect(screen.getByRole('tab', { name: /^Ethics$/ })).toBeTruthy();
+    expect(screen.queryAllByText('To fill in').length).toBe(0);
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(screen.getByRole('tab', { name: /Ethics\s*2/ })).toBeTruthy();
+    expect(screen.getAllByText('To fill in').length).toBe(2);
     await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
     expect(JSON.parse(localStorage.getItem('conversion-studio/paywalls/v1')!).items.length).toBe(1);
   });

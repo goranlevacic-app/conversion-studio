@@ -49,7 +49,7 @@ export function ExportPanel({ config, variants, weights, plan, projectId }: { co
     <div className="grid gap-3 lg:grid-cols-[240px_1fr]">
       <nav aria-label="Export formats" className="space-y-3">
         {(['Code', 'Design', 'Reports'] as const).map((g) => (
-          <div key={g}><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-ink-400">{g}</p>
+          <div key={g}><p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-400">{g}</p>
             <ul className="space-y-0.5">{formats.filter((x) => x.group === g).map((x) => <li key={x.id}><button type="button" aria-current={sel === x.id} onClick={() => setSel(x.id)} className={cx('w-full rounded px-2 py-1 text-left text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', sel === x.id ? 'bg-accent-50 font-medium text-accent-700' : 'text-ink-700 hover:bg-ink-100')}>{x.label}</button></li>)}
               {g === 'Design' && <li><button type="button" onClick={async () => { try { flash(await download(fileName(config, 'png'), await svgToPng(svgPreview(config)), 'image/png')); } catch (e) { flash(String(e)); } }} className="w-full rounded px-2 py-1 text-left text-[12px] text-ink-700 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">PNG preview (2×) ↓</button></li>}
             </ul></div>

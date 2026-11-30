@@ -134,10 +134,16 @@ export function decisions(p: Paywall): Decision[] {
   }
   if (paid.length && p.trust.badges.includes('secure-payment')) out.push(pos({ area: 'Trust', impacts: { trust: 5, abandonment: 3 }, title: 'Secure-payment reassurance', why: 'Payment security concerns are a common checkout hesitation.', principles: ['Risk perception & trust'], sources: ['baymard-reduce'], improvement: 'Place it next to the payment fields, not only in the footer.', tradeoffs: 'Too many badges add clutter.', confidence: 'medium', evidence: 'research' }));
   if (p.trust.badges.length > 5) out.push(neg({ area: 'Trust', impacts: { cognitive: -5, hierarchy: -3 }, title: `${p.trust.badges.length} trust badges`, why: 'Too many badges compete for attention and can look defensive.', principles: ['Cognitive load'], sources: ['sweller-1988'], improvement: 'Keep the 2–3 most relevant to the moment.', tradeoffs: 'None significant.', confidence: 'low', evidence: 'hypothesis' }));
-  const fakeT = p.trust.testimonials.filter((t) => !t.verified);
+  // Untouched template placeholders are drafts: exports leave out anything unverified, so they can't be
+  // published. They're listed as "To fill in" with no score penalty. Edited-but-unverified text is an ethics issue.
+  const draftT = p.trust.testimonials.filter(isPlaceholderQuote);
+  if (draftT.length) out.push(neg({ area: 'Trust', impacts: {}, title: `To fill in: ${draftT.length} placeholder testimonial${draftT.length === 1 ? '' : 's'}`, why: 'Template text, shown with a “To fill in” tag in the preview and left out of every export until you replace it with a real quote and mark it verified.', principles: ['Social proof'], sources: ['ftc-465'], improvement: 'Add a real quote from a customer who agreed to be featured and mark it verified, or remove it.', tradeoffs: 'None.', confidence: 'high', evidence: 'standard', fixLabel: 'Remove placeholder', fix: (x) => ({ ...x, trust: { ...x.trust, testimonials: x.trust.testimonials.filter((t) => !isPlaceholderQuote(t)) } }) }));
+  const fakeT = p.trust.testimonials.filter((t) => !t.verified && !isPlaceholderQuote(t));
   if (fakeT.length) out.push(neg({ area: 'Trust', ethics: true, impacts: { trust: -14 }, title: `${fakeT.length} testimonial(s) not verified`, why: 'Placeholder or unverified testimonials must not be published. Fake reviews are deceptive and illegal in many markets.', principles: ['Social proof (misuse)'], sources: ['ftc-dark-patterns', 'deceptive-design'], improvement: 'Replace with real quotes from customers who agreed to be featured, then mark them verified.', tradeoffs: 'None.', confidence: 'high', evidence: 'standard', fixLabel: 'Remove unverified', fix: (x) => ({ ...x, trust: { ...x.trust, testimonials: x.trust.testimonials.filter((t) => t.verified) } }) }));
   if (p.trust.testimonials.some((t) => t.verified)) out.push(pos({ area: 'Trust', impacts: { trust: 8, emotion: 6 }, title: 'Real customer testimonials', why: 'Attributable quotes from similar customers reduce uncertainty.', principles: ['Social proof'], sources: ['goldstein-2008'], improvement: 'Pick quotes that address the main objection (price, effort, results).', tradeoffs: 'Testimonials add length; keep one or two.', confidence: 'medium', evidence: 'research' }));
-  if (p.trust.socialProof.enabled && !p.trust.socialProof.verified) out.push(neg({ area: 'Trust', ethics: true, impacts: { trust: -12 }, title: 'Social-proof claim not verified', why: `“${p.trust.socialProof.text}” must be a real, current figure.`, principles: ['Social proof (misuse)'], sources: ['ftc-dark-patterns'], improvement: 'Enter your real number and mark it verified, or turn it off.', tradeoffs: 'None.', confidence: 'high', evidence: 'standard', fixLabel: 'Turn off claim', fix: (x) => ({ ...x, trust: { ...x.trust, socialProof: { ...x.trust.socialProof, enabled: false } } }) }));
+  const draftProof = p.trust.socialProof.enabled && isPlaceholderProof(p.trust.socialProof);
+  if (draftProof) out.push(neg({ area: 'Trust', impacts: {}, title: 'To fill in: social-proof number', why: `“${p.trust.socialProof.text}” is template text. It’s left out of every export until you enter a real, current figure and mark it verified.`, principles: ['Social proof'], sources: ['ftc-465'], improvement: 'Enter your real number and mark it verified, or turn it off.', tradeoffs: 'None.', confidence: 'high', evidence: 'standard', fixLabel: 'Turn off claim', fix: (x) => ({ ...x, trust: { ...x.trust, socialProof: { ...x.trust.socialProof, enabled: false } } }) }));
+  if (p.trust.socialProof.enabled && !p.trust.socialProof.verified && !draftProof) out.push(neg({ area: 'Trust', ethics: true, impacts: { trust: -12 }, title: 'Social-proof claim not verified', why: `“${p.trust.socialProof.text}” must be a real, current figure.`, principles: ['Social proof (misuse)'], sources: ['ftc-dark-patterns'], improvement: 'Enter your real number and mark it verified, or turn it off.', tradeoffs: 'None.', confidence: 'high', evidence: 'standard', fixLabel: 'Turn off claim', fix: (x) => ({ ...x, trust: { ...x.trust, socialProof: { ...x.trust.socialProof, enabled: false } } }) }));
   if (p.trust.socialProof.enabled && p.trust.socialProof.verified) out.push(pos({ area: 'Trust', impacts: { trust: 6, emotion: 3 }, title: 'Verified social proof', why: 'Knowing others like you use it reduces uncertainty.', principles: ['Social proof'], sources: ['goldstein-2008'], improvement: 'Make the reference group specific (“2,300 design teams”).', tradeoffs: 'Small numbers can backfire for new products.', confidence: 'medium', evidence: 'research' }));
 
   // ---------------- Copy
@@ -257,22 +263,31 @@ export function fixAll(p: Paywall): { paywall: Paywall; applied: number } {
 
 export const band = (v: number) => (v >= 80 ? { label: 'Strong', tone: 'good' as const } : v >= 65 ? { label: 'Good, with gaps', tone: 'ok' as const } : v >= 50 ? { label: 'Needs work', tone: 'warn' as const } : { label: 'Significant issues', tone: 'bad' as const });
 
-/** The deceptive-pattern checks run on every evaluation. A check fails when a matching ethics decision exists. */
-export const ETHICS_CHECKS: { id: string; label: string; match: RegExp; explain: string }[] = [
+/** Template placeholders: never published (exports drop unverified items), so treated as "to fill in". */
+export const isPlaceholderQuote = (t: { quote: string; author: string; verified: boolean }) => !t.verified && (/^replace with/i.test(t.quote.trim()) || t.author.trim() === 'Customer name');
+export const isPlaceholderProof = (sp: { text: string; verified: boolean }) => !sp.verified && /\[[^\]]+\]/.test(sp.text);
+
+/** The deceptive-pattern checks run on every evaluation. A check fails when a matching ethics decision exists;
+ *  it is "to fill in" when only a template placeholder matches `pending`. */
+export const ETHICS_CHECKS: { id: string; label: string; match: RegExp; explain: string; pending?: RegExp }[] = [
   { id: 'urgency', label: 'No fake urgency', match: /Countdown without a real deadline/, explain: 'Timers and deadlines are real and enforced.' },
   { id: 'reference', label: 'Honest reference prices', match: /reference price above|“savings” claimed/, explain: 'Struck-through prices and savings are truthful (EU: lowest price in prior 30 days).' },
   { id: 'drip', label: 'No hidden costs', match: /fees appear late/, explain: 'All fees are visible before checkout.' },
   { id: 'renewal', label: 'Clear renewal terms', match: /trial without renewal terms/, explain: 'Trials state the price and renewal date.' },
   { id: 'cancel', label: 'Easy cancellation', match: /cancelling is hard/, explain: '“Cancel anytime” is backed by an easy cancel flow.' },
-  { id: 'reviews', label: 'Real testimonials', match: /testimonial\(s\) not verified/, explain: 'Every quote is from a real, consenting customer.' },
-  { id: 'proof', label: 'Verified social proof', match: /Social-proof claim not verified/, explain: 'Numbers are current and true.' },
+  { id: 'reviews', label: 'Real testimonials', match: /testimonial\(s\) not verified/, pending: /^To fill in: .*testimonial/, explain: 'Every quote is from a real, consenting customer.' },
+  { id: 'proof', label: 'Verified social proof', match: /Social-proof claim not verified/, pending: /^To fill in: social-proof/, explain: 'Numbers are current and true.' },
   { id: 'shame', label: 'Neutral decline option', match: /confirmshaming|No way to decline/, explain: 'People can say no without guilt-tripping.' },
   { id: 'pressure', label: 'No loss threats', match: /Pressure through loss threats/, explain: 'No threats of losing access, work or data to force a decision.' },
   { id: 'sneak', label: 'Opt-in extras only', match: /add-on pre-selected/, explain: 'Paid extras are never pre-selected.' },
 ];
 
 export function ethicsChecklist(e: PaywallEvaluation) {
-  return ETHICS_CHECKS.map((c) => { const hit = e.ethics.find((d) => c.match.test(d.title)); return { ...c, pass: !hit, decision: hit }; });
+  return ETHICS_CHECKS.map((c) => {
+    const hit = e.ethics.find((d) => c.match.test(d.title));
+    const todo = !hit && c.pending ? e.decisions.find((d) => c.pending!.test(d.title)) : undefined;
+    return { ...c, pass: !hit, decision: hit ?? todo, pending: !!todo };
+  });
 }
 
 

@@ -216,7 +216,7 @@ export const SCENARIOS: Scenario[] = [
     render: ({ slot, th, headline, body, mobile }) => (
       <div style={{ display: 'grid', gridTemplateColumns: mobile ? '1fr' : '220px 1fr', minHeight: 760 }}>
         {!mobile && <aside style={{ borderRight: `1px solid ${th.border}`, padding: 18, display: 'grid', alignContent: 'start', gap: 6, background: th.card }}><strong style={{ marginBottom: 14 }}>◆ Relay</strong>{['Overview', 'Projects', 'Reports', 'Team', 'Settings'].map((x, i) => <span key={x} style={{ padding: '8px 10px', borderRadius: 6, background: i === 0 ? th.soft : 'transparent', fontSize: 14 }}>{x}</span>)}<div style={{ marginTop: 24 }}>{slot('sidebar')}</div></aside>}
-        <main style={{ padding: mobile ? 16 : 28, display: 'grid', alignContent: 'start', gap: 18 }}>
+        <div style={{ padding: mobile ? 16 : 28, display: 'grid', alignContent: 'start', gap: 18 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}><h1 style={{ fontSize: 22, margin: 0 }}>{headline}</h1>{slot('header')}</div>
           <p style={{ margin: 0, color: th.muted }}>{body}</p>
           <div style={{ display: 'grid', gridTemplateColumns: mobile ? '1fr 1fr' : 'repeat(4,1fr)', gap: 14 }}>{['€48.2k', '1,284', '3.9%', '22 min'].map((v, i) => <div key={i} style={{ border: `1px solid ${th.border}`, borderRadius: 10, padding: 14 }}><span style={{ fontSize: 12, color: th.muted }}>{['Revenue', 'Active users', 'Conversion', 'Avg. session'][i]}</span><div style={{ fontSize: 22, fontWeight: 700 }}>{v}</div></div>)}</div>
@@ -225,7 +225,7 @@ export const SCENARIOS: Scenario[] = [
           <div style={{ border: `1px dashed ${th.border}`, borderRadius: 10, padding: 24, textAlign: 'center' }}>{slot('empty-state') ?? <Lines n={2} th={th} w={[50, 30]} />}</div>
           {mobile && slot('sidebar')}
           <Lines n={5} th={th} />
-        </main>
+        </div>
       </div>
     ),
   },

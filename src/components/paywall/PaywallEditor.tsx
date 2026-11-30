@@ -111,9 +111,9 @@ function Plans({ p, up }: { p: Paywall; up: Up }) {
       {p.plans.map((pl, i) => (
         <div key={pl.id} className={cx('rounded-lg border', open === pl.id ? 'border-accent-400' : 'border-ink-200')}>
           <div className="flex items-center gap-1 px-2 py-1.5">
-            <button type="button" aria-expanded={open === pl.id} onClick={() => setOpen(open === pl.id ? null : pl.id)} className="flex flex-1 items-center gap-2 rounded text-left text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+            <button type="button" aria-expanded={open === pl.id} onClick={() => setOpen(open === pl.id ? null : pl.id)} className="flex min-h-[28px] flex-1 items-center gap-2 rounded text-left text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
               <span>{pl.name || 'Untitled'}</span>
-              {pl.highlight && <span className="rounded bg-accent-100 px-1.5 text-[10px] font-semibold text-accent-700">Recommended</span>}
+              {pl.highlight && <span className="rounded bg-accent-100 px-1.5 text-[11px] font-semibold text-accent-700">Recommended</span>}
               <span className="ml-auto font-normal tabular-nums text-ink-500">{lifetime ? `${p.pricing.currency}${pl.lifetime}` : pl.monthly || pl.annual ? `${p.pricing.currency}${pl.monthly || (pl.annual / 12).toFixed(2)}/mo` : 'Free'}</span>
             </button>
             <Btn size="xs" variant="ghost" aria-label={`Move ${pl.name} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</Btn>
@@ -238,7 +238,7 @@ function Features({ p, up }: { p: Paywall; up: Up }) {
               {p.plans.map((pl) => {
                 const v = r.values[pl.id];
                 return (
-                  <label key={pl.id} className="text-[10px] text-ink-500">{pl.name}
+                  <label key={pl.id} className="text-[11px] text-ink-500">{pl.name}
                     <input className="mt-0.5 w-full rounded border border-ink-200 bg-surface px-1.5 py-1 text-[12px] text-ink-900" defaultValue={v === true ? 'yes' : v === false || v === undefined ? 'no' : v}
                       onBlur={(e) => setRows(f.rows.map((y) => (y.id === r.id ? { ...y, values: { ...y.values, [pl.id]: parse(e.target.value) } } : y)))} />
                   </label>

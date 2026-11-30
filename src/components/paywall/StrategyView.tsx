@@ -20,7 +20,7 @@ const BASIS_STYLE: Record<Basis, string> = { research: 'bg-emerald-100 text-emer
 
 function Sources({ ids }: { ids?: string[] }) {
   if (!ids?.length) return null;
-  return <>{ids.map((id) => { const s = sourceById(id); return s ? <a key={id} href={s.url} target="_blank" rel="noreferrer" title={`${s.title} (${s.org})`} className="ml-1 rounded bg-ink-100 px-1.5 py-px text-[10px] text-ink-600 hover:bg-ink-200 hover:text-ink-900">{shortName(s)} ↗</a> : null; })}</>;
+  return <>{ids.map((id) => { const s = sourceById(id); return s ? <a key={id} href={s.url} target="_blank" rel="noreferrer" title={`${s.title} (${s.org})`} className="ml-1 rounded bg-ink-100 px-1.5 py-px text-[11px] text-ink-600 hover:bg-ink-200 hover:text-ink-900">{shortName(s)} ↗</a> : null; })}</>;
 }
 
 function Insights({ list }: { list: Insight[] }) {
@@ -31,7 +31,7 @@ function Insights({ list }: { list: Insight[] }) {
           <span aria-hidden className={cx('mt-1.5 h-2 w-2 flex-none rounded-full', x.tone === 'good' ? 'bg-emerald-500' : x.tone === 'warn' ? 'bg-amber-500' : 'bg-sky-500')} />
           <span className="min-w-0">
             <span className="sr-only">{x.tone === 'good' ? 'Good: ' : x.tone === 'warn' ? 'Issue: ' : 'Note: '}</span>{x.text}
-            <span className={cx('ml-1.5 whitespace-nowrap rounded px-1.5 py-px text-[10px] font-medium', BASIS_STYLE[x.basis])}>{x.basis}</span>
+            <span className={cx('ml-1.5 whitespace-nowrap rounded px-1.5 py-px text-[11px] font-medium', BASIS_STYLE[x.basis])}>{x.basis}</span>
             <Sources ids={x.sources} />
           </span>
         </li>

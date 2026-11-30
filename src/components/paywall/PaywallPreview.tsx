@@ -6,6 +6,7 @@ import type { Paywall, Period, Plan, PaymentMethod, StepKind, BadgeKind } from '
 import { money, priceFor, totals, renewalText, isPaid, enabledSteps, resolve } from '../../paywall/model';
 import { tokens } from '../../engine/style';
 import { mix, contrast } from '../../engine/color';
+import { isPlaceholderQuote, isPlaceholderProof } from '../../paywall/scoring';
 
 export type Device = 'desktop' | 'tablet' | 'mobile';
 export const DEVICE_WIDTH: Record<Device, number> = { desktop: 1040, tablet: 720, mobile: 380 };
@@ -213,13 +214,13 @@ export function PaywallPreview({ paywall: raw, device, segmentId, onEvent, annot
           {p.trust.badges.filter((b) => !(b === 'money-back' && p.trust.guaranteeDays > 0)).map((b) => <span key={b} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Svg d={BADGE[b].icon} />{BADGE[b].label}{b === 'cancel-anytime' && p.checkout.cancelFlow !== 'one-click' && <Flag>Cancel isn’t easy</Flag>}</span>)}
         </div>
       )}
-      {p.trust.socialProof.enabled && <div style={{ textAlign: 'center', fontSize: 14, fontWeight: 600 }}>{p.trust.socialProof.text}{!p.trust.socialProof.verified && <Flag>Not verified</Flag>}</div>}
+      {p.trust.socialProof.enabled && <div style={{ textAlign: 'center', fontSize: 14, fontWeight: 600 }}>{p.trust.socialProof.text}{!p.trust.socialProof.verified && <Flag>{isPlaceholderProof(p.trust.socialProof) ? 'To fill in' : 'Not verified'}</Flag>}</div>}
       {p.trust.testimonials.length > 0 && (
         <div style={{ display: 'grid', gap: 12, gridTemplateColumns: narrow ? '1fr' : `repeat(${Math.min(2, p.trust.testimonials.length)}, 1fr)`, maxWidth: 760, margin: '0 auto', width: '100%' }}>
           {p.trust.testimonials.map((q) => (
             <figure key={q.id} style={{ ...card, margin: 0, borderStyle: q.verified ? 'solid' : 'dashed' }}>
               <blockquote style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>“{q.quote}”</blockquote>
-              <figcaption style={{ marginTop: 8, fontSize: 13, color: muted }}>{q.author}{q.role && `, ${q.role}`}{!q.verified && <Flag>Placeholder</Flag>}</figcaption>
+              <figcaption style={{ marginTop: 8, fontSize: 13, color: muted }}>{q.author}{q.role && `, ${q.role}`}{!q.verified && <Flag>{isPlaceholderQuote(q) ? 'To fill in' : 'Not verified'}</Flag>}</figcaption>
             </figure>
           ))}
         </div>

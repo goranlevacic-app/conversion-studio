@@ -49,7 +49,7 @@ export function StudyPanel({ study, onStudy, variants, sessions, onStart, onImpo
           </div>
           <Toggle label="Require account creation step" checked={study.flow.requireAccount} onChange={(requireAccount) => set({ flow: { ...study.flow, requireAccount } })} />
           <Toggle label="Validate fields (records validation errors)" checked={study.flow.validation} onChange={(validation) => set({ flow: { ...study.flow, validation } })} />
-          <p className="text-[10.5px] text-ink-500">Field contents are never stored. Only focus, first input and validation events are recorded.</p>
+          <p className="text-[11px] text-ink-500">Field contents are never stored. Only focus, first input and validation events are recorded.</p>
         </fieldset>
         <Toggle label="Ask the post-task questions" checked={study.survey} onChange={(survey) => set({ survey })} />
         <Toggle label="Record pointer path (for replay)" checked={study.recordPointer} onChange={(recordPointer) => set({ recordPointer })} hint="Sampled every 100 ms inside the test page only" />

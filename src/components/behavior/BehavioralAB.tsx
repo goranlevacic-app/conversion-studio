@@ -15,7 +15,7 @@ export function BehavioralAB({ variants, sessions, overrides, weights, studyVari
   const rows = useMemo(() => compareVariants(list, sessions), [list, sessions]);
   const verdict = behaviorVerdict(rows, minN);
   const tone = { 'no-data': 'border-ink-200 bg-ink-50', insufficient: 'border-amber-200 bg-amber-50', 'no-difference': 'border-ink-200 bg-ink-50', better: 'border-green-200 bg-green-50', worse: 'border-orange-200 bg-orange-50', 'faster-only': 'border-sky-200 bg-sky-50' }[verdict.status];
-  const ci = (c: CI, f: (x: number) => string) => (isFinite(c.est) ? <>{f(c.est)}{isFinite(c.lo) && <span className="block text-[10px] text-ink-400">{f(c.lo)}–{f(c.hi)}</span>}</> : '—');
+  const ci = (c: CI, f: (x: number) => string) => (isFinite(c.est) ? <>{f(c.est)}{isFinite(c.lo) && <span className="block text-[11px] text-ink-400">{f(c.lo)}–{f(c.hi)}</span>}</> : '—');
   const sv = (x: { mean: number; n: number }) => (x.n ? `${x.mean.toFixed(1)} (n=${x.n})` : '—');
   const p = (x?: number) => (x === undefined || !isFinite(x) ? '—' : x < 0.001 ? '<0.001' : x.toFixed(3));
 
@@ -28,14 +28,14 @@ export function BehavioralAB({ variants, sessions, overrides, weights, studyVari
       <p className="text-[11px] text-ink-500">Primary outcome is <strong>completing the intended action</strong> (Fisher’s exact test vs. the first variant, Bonferroni-corrected). Time to activation uses the Mann–Whitney U test. A variant is never declared better just for faster clicks. Times shown as {sessions.length < 25 ? 'geometric mean' : 'median'} with 95% CI.</p>
       <div className="overflow-x-auto rounded-lg border border-ink-200 bg-surface">
         <table className="w-full min-w-[860px] text-[11.5px]">
-          <thead><tr className="border-b border-ink-100 text-left text-[10.5px] text-ink-500">
+          <thead><tr className="border-b border-ink-100 text-left text-[11px] text-ink-500">
             <th className="px-2 py-1.5 font-medium">Variant</th><th className="font-medium">n</th><th className="font-medium">Time to activation</th><th className="font-medium">p (vs 1st)</th><th className="font-medium">Time to completion</th><th className="font-medium">Completion</th><th className="font-medium">p (vs 1st)</th><th className="font-medium">Abandonment</th><th className="font-medium">Errors/session</th><th className="font-medium">Confidence</th><th className="font-medium">Clarity</th><th className="font-medium" title="Heuristic">DFI</th><th className="font-medium" title="Heuristic">A11y</th>
           </tr></thead>
           <tbody>{rows.map((r, i) => {
             const f = resolveFactors(r.variant, overrides[r.variant.id]);
             return (
               <tr key={r.variant.id} className="border-b border-ink-50 align-top">
-                <td className="px-2 py-1.5"><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: colorOf(i) }} />{r.variant.name}<span className="block text-[10px] text-ink-400">“{r.variant.copy.label}”</span></td>
+                <td className="px-2 py-1.5"><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: colorOf(i) }} />{r.variant.name}<span className="block text-[11px] text-ink-400">“{r.variant.copy.label}”</span></td>
                 <td className="tabular-nums">{r.agg.n}</td>
                 <td className="tabular-nums">{ci(r.agg.timeToActivate, fmtMs)}</td>
                 <td className="tabular-nums">{i === 0 ? '—' : p(r.vsControl?.activateP)}</td>
@@ -53,7 +53,7 @@ export function BehavioralAB({ variants, sessions, overrides, weights, studyVari
           })}</tbody>
         </table>
       </div>
-      <p className="text-[10.5px] text-ink-500">Columns from n to Clarity are measured or participant-reported. DFI and A11y are heuristic design assessments shown for context.</p>
+      <p className="text-[11px] text-ink-500">Columns from n to Clarity are measured or participant-reported. DFI and A11y are heuristic design assessments shown for context.</p>
       {rows.some((r) => r.agg.n) && (
         <div className="grid gap-3 lg:grid-cols-2">
           <section className="rounded-lg border border-ink-200 bg-surface p-3"><h3 className="mb-2 text-[12px] font-semibold">Time to activation</h3><TimeStrip label="Time to activation" groups={rows.filter((r) => r.agg.n).map((r) => ({ name: r.variant.name, values: r.agg.raw.timeToActivate, ci: r.agg.timeToActivate }))} /></section>

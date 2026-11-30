@@ -25,6 +25,14 @@ const NAV: { id: View; label: string; icon: string }[] = [
   { id: 'learn', label: 'Learn', icon: 'M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4zM20 5h-4a3 3 0 0 0-3 3' },
 ];
 
+/** Moves keyboard focus to a landmark; falls back to the main region if the target isn't on screen. */
+function skipTo(id: string) {
+  const el = document.getElementById(id);
+  const target = el && el.offsetParent !== null ? el : document.getElementById('main');
+  target?.focus();
+  target?.scrollIntoView?.({ block: 'start' });
+}
+
 export default function App() {
   const [view, setViewState] = useState<View>(() => (read(VIEW_KEY) as View) || 'paywall');
   const setView = (v: View) => { setViewState(v); write(VIEW_KEY, v); };
@@ -70,27 +78,30 @@ export default function App() {
 
   return (
     <div className="flex h-screen bg-canvas font-sans text-ink-900">
+      <div className="contents">
+        <a href="#main" onClick={(e) => { e.preventDefault(); skipTo('main'); }} className="skip-link">Skip to content</a>
+      </div>
       <nav aria-label="Workspaces" data-tour="rail" className="flex w-[68px] flex-none flex-col items-center gap-1 border-r border-ink-200 bg-surface py-3">
         <div aria-hidden className="mb-3 grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent-400 to-accent-600 font-display text-[19px] italic leading-none text-white shadow-[0_6px_20px_-6px_rgb(var(--accent-500))]">C</div>
         {NAV.map((n) => (
           <button key={n.id} type="button" aria-current={view === n.id ? 'page' : undefined} onClick={() => setView(n.id)}
-            className={cx('flex w-[58px] flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', view === n.id ? 'bg-accent-100 text-accent-700' : 'text-ink-500 hover:bg-ink-100 hover:text-ink-900')}>
+            className={cx('flex w-[58px] flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', view === n.id ? 'bg-accent-100 text-accent-700' : 'text-ink-500 hover:bg-ink-100 hover:text-ink-900')}>
             <Icon d={n.icon} size={18} /><span className="text-center">{n.label.replace(' & checkout', '')}</span>
           </button>
         ))}
-        <button type="button" onClick={() => setHelp(true)} className="mt-auto flex w-[58px] flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-ink-500 hover:bg-ink-100 hover:text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+        <button type="button" onClick={() => setHelp(true)} className="mt-auto flex w-[58px] flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-ink-500 hover:bg-ink-100 hover:text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
           <Icon d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" size={18} />Help
         </button>
       </nav>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col focus:outline-none">
         <h1 className="sr-only">Conversion Studio: {NAV.find((n) => n.id === view)!.label}</h1>
         {view === 'paywall' && <PaywallStudio flash={flash} incoming={incomingPaywall} register={(h) => { studio.current = h; }} />}
         <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}>
           {view === 'cta' && <CtaStudio flash={flash} incoming={incomingCta} />}
           {view === 'learn' && <LearnHub onOpenStudio={() => setView('paywall')} />}
         </Suspense>
-      </div>
+      </main>
 
       <div role="status" aria-live="polite" className={cx('pointer-events-none fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 rounded-full border border-ink-200 bg-surface-2 px-3.5 py-1.5 text-[12px] text-ink-900 shadow-xl transition-opacity', toast ? 'opacity-100' : 'opacity-0')}>{toast}</div>
 

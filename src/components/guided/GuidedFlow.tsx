@@ -122,10 +122,13 @@ function StartStep({ api, onDone }: { api: GuidedApi; onDone: () => void }) {
           <h3 className="text-[15px] font-semibold">…or start from a template</h3>
           <ul className="mt-2 space-y-2">
             {BUILT_IN_PRESETS.filter((p) => p.id !== 'dark-pattern').map((p) => { const c = fromPreset(p); return (
-              <li key={p.id}><button type="button" onClick={() => { api.replace({ ...c, id: api.active.id, name: api.active.name }, `Template: ${p.name}`); onDone(); }} className="flex w-full items-center gap-3 rounded-lg border border-ink-200 p-2.5 text-left hover:border-accent-500 hover:bg-accent-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
-                <span className="pointer-events-none w-[150px] flex-none overflow-hidden" aria-hidden="true"><span className="block origin-left scale-75"><CTAButton config={c} showSupporting={false} tabIndex={-1} /></span></span>
-                <span className="min-w-0"><span className="block text-[13px] font-medium">{p.name}</span><span className="block text-[12px] text-ink-500">{p.description}</span></span>
-              </button></li>); })}
+              <li key={p.id} className="relative flex items-center gap-3 rounded-lg border border-ink-200 p-2.5 hover:border-accent-500 hover:bg-accent-50/40 focus-within:ring-2 focus-within:ring-accent-500">
+                {/* The live button preview is decoration: kept outside the real button and inert, so no control sits inside another. */}
+                <span className="pointer-events-none w-[150px] flex-none overflow-hidden" aria-hidden="true" {...{ inert: '' }}><span className="block origin-left scale-75"><CTAButton config={c} showSupporting={false} tabIndex={-1} /></span></span>
+                <button type="button" onClick={() => { api.replace({ ...c, id: api.active.id, name: api.active.name }, `Template: ${p.name}`); onDone(); }} className="min-w-0 text-left after:absolute after:inset-0 after:rounded-lg after:content-[''] focus:outline-none">
+                  <span className="block text-[13px] font-medium">{p.name}</span><span className="block text-[12px] text-ink-500">{p.description}</span>
+                </button>
+              </li>); })}
           </ul>
         </Card>
       </div>

@@ -25,8 +25,8 @@ export function FactorControl({ def, value, derived, overridden, onChange, onRes
   const head = (
     <div className="flex items-center justify-between gap-2">
       <span className="text-[11px] font-medium text-ink-700" title={def.hint}>{def.label}</span>
-      {overridden ? <button type="button" onClick={onReset} className="rounded bg-amber-100 px-1.5 text-[10px] text-amber-900 hover:bg-amber-200" title={`Derived value: ${String(derived)}`}>edited · reset</button>
-        : def.derivedFrom ? <span className="text-[10px] text-ink-400" title={`Derived from ${def.derivedFrom}`}>linked</span> : <span className="text-[10px] text-ink-400" title="Designer estimate, adjust to your situation">estimate</span>}
+      {overridden ? <button type="button" onClick={onReset} className="rounded bg-amber-100 px-1.5 text-[11px] text-amber-900 hover:bg-amber-200" title={`Derived value: ${String(derived)}`}>edited · reset</button>
+        : def.derivedFrom ? <span className="text-[11px] text-ink-400" title={`Derived from ${def.derivedFrom}`}>linked</span> : <span className="text-[11px] text-ink-400" title="Designer estimate, adjust to your situation">estimate</span>}
     </div>
   );
   return (
@@ -35,10 +35,10 @@ export function FactorControl({ def, value, derived, overridden, onChange, onRes
         : def.kind === 'enum' ? <>{head}<Segmented size="xs" label={def.label} value={String(value)} onChange={onChange} options={def.options!.map((o) => ({ value: o, label: o }))} /></>
         : <>
           {def.kind === 'scale'
-            ? <>{head}<input aria-label={def.label} type="range" min={0} max={100} value={Number(value)} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-accent-600" /><div className="flex justify-between text-[10px] text-ink-400"><span>{def.low}</span><span className="tabular-nums text-ink-700">{Number(value)}</span><span>{def.high}</span></div></>
+            ? <>{head}<input aria-label={def.label} type="range" min={0} max={100} value={Number(value)} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-accent-600" /><div className="flex justify-between text-[11px] text-ink-400"><span>{def.low}</span><span className="tabular-nums text-ink-700">{Number(value)}</span><span>{def.high}</span></div></>
             : <Range label={def.label} value={Number(value)} min={def.min!} max={def.max!} step={def.step ?? 1} unit={def.unit} onChange={onChange} />}
         </>}
-      {!compact && def.kind !== 'bool' && <p className="text-[10px] leading-snug text-ink-400">{def.hint}</p>}
+      {!compact && def.kind !== 'bool' && <p className="text-[11px] leading-snug text-ink-400">{def.hint}</p>}
     </div>
   );
 }
@@ -136,13 +136,13 @@ export function FactorLab({ config, overrides, onOverrides, weights, onWeights, 
             <span className="text-[28px] font-bold leading-none tabular-nums">{r.dfi}</span>
           </div>
           <div className="mt-1"><KindBadge k="heuristic" /></div>
-          <p className="mt-2 text-[10.5px] leading-snug text-ink-500">Transparent heuristic, not a validated psychological measure. Each dimension = 70% mean + 30% worst of its factor contributions; DFI = weighted mean of dimensions.</p>
+          <p className="mt-2 text-[11px] leading-snug text-ink-500">Transparent heuristic, not a validated psychological measure. Each dimension = 70% mean + 30% worst of its factor contributions; DFI = weighted mean of dimensions.</p>
           <div className="mt-3 space-y-1.5">
             {DIMS.map((d) => (
               <div key={d.id}>
                 <button type="button" className="w-full text-left" aria-expanded={openDim === d.id} onClick={() => setOpenDim(openDim === d.id ? null : d.id)}><FrictionBar label={d.label} value={r.dims[d.id].score} title={d.blurb} /></button>
                 {openDim === d.id && (
-                  <ul className="mb-2 ml-2 mt-1 space-y-0.5 border-l-2 border-ink-100 pl-2 text-[10.5px]">
+                  <ul className="mb-2 ml-2 mt-1 space-y-0.5 border-l-2 border-ink-100 pl-2 text-[11px]">
                     <li className="text-ink-500">{d.blurb}</li>
                     {r.dims[d.id].contributions.map((c) => <li key={c.factor} className="flex justify-between gap-2"><span className="truncate">{c.label} <span className="text-ink-400">({String(c.value)})</span></span><span className="tabular-nums">{c.friction}</span></li>)}
                   </ul>

@@ -62,6 +62,13 @@ Stack: React 18 · TypeScript (strict) · Tailwind CSS 3 · Vite · Vitest + Tes
 
 **Audience variations** use behaviour and channel only (traffic source, new/returning, intent from behaviour, device). Demographic targeting is intentionally not supported, and prices stay the same for everyone.
 
+### Accessibility & data safety
+
+- One `main` region per screen, “Skip to content” and (in Design) “Skip to preview” links; axe-core reports no WCAG 2.2 A/AA or best-practice issues on any screen (desktop and 390 px).
+- Controls are at least 24 × 24 px (WCAG 2.5.8); interface text is at least 11 px.
+- Template testimonials and social-proof numbers are **to fill in**: no score penalty, tagged in the preview, and left out of every export until replaced and marked verified. Edited-but-unverified claims remain ethics issues.
+- Saving problems (storage full or blocked) show a persistent banner. Help → *Back up everything* / *Restore from backup…* (validated, all-or-nothing).
+
 ### Workspaces: Design · Strategy · Compare · Test
 
 - **Strategy** (`components/paywall/StrategyView.tsx`, `paywall/strategy.ts`): marketing intelligence saved with each design. Every point is labelled *research*, *benchmark*, *convention* or *your data*.

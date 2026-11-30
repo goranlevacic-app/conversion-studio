@@ -192,7 +192,7 @@ export function ConfigPanel({ config: c, onChange, advanced, locale, onLocale }:
             const upd = (p: Partial<typeof r>) => setT({ rules: tr.rules.map((x) => (x.id === r.id ? { ...x, ...p } : x)) });
             return (
               <li key={r.id} className="flex items-center gap-1 rounded-md border border-ink-100 bg-ink-50 p-1.5">
-                {i > 0 && <span className="w-7 text-[10px] font-bold text-ink-400">{tr.combinator}</span>}
+                {i > 0 && <span className="w-7 text-[11px] font-bold text-ink-400">{tr.combinator}</span>}
                 <label className="sr-only" htmlFor={`tt-${r.id}`}>Condition type</label>
                 <select id={`tt-${r.id}`} className="min-w-0 flex-1 rounded border border-ink-200 bg-surface px-1 py-1 text-[11px]" value={r.type} onChange={(e) => { const t = e.target.value as TriggerType; upd({ type: t, value: TRIGGER_META[t].default, op: TRIGGER_META[t].op }); }}>
                   {Object.entries(TRIGGER_META).map(([k, mm]) => <option key={k} value={k}>{mm.label}</option>)}
@@ -201,7 +201,7 @@ export function ConfigPanel({ config: c, onChange, advanced, locale, onLocale }:
                   <label className="sr-only" htmlFor={`to-${r.id}`}>Operator</label>
                   <select id={`to-${r.id}`} className="rounded border border-ink-200 bg-surface px-0.5 py-1 text-[11px]" value={r.op} onChange={(e) => upd({ op: e.target.value as any })}><option value="gte">≥</option><option value="lte">≤</option><option value="eq">=</option></select>
                   <input aria-label="Value" type="number" className="w-14 rounded border border-ink-200 px-1 py-1 text-[11px]" value={Number(r.value)} onChange={(e) => upd({ value: Number(e.target.value) })} />
-                  <span className="text-[10px] text-ink-400">{m.unit}</span>
+                  <span className="text-[11px] text-ink-400">{m.unit}</span>
                 </>}
                 {m.kind === 'bool' && <select aria-label="Value" className="rounded border border-ink-200 bg-surface px-1 py-1 text-[11px]" value={String(r.value)} onChange={(e) => upd({ value: e.target.value === 'true' })}><option value="true">true</option><option value="false">false</option></select>}
                 {m.kind === 'text' && <input aria-label="Value" className="w-24 rounded border border-ink-200 px-1 py-1 font-mono text-[11px]" value={String(r.value)} onChange={(e) => upd({ value: e.target.value })} />}
@@ -247,7 +247,7 @@ function Localization({ config: c, onChange, locale, onLocale }: { config: CTACo
         <div key={l} className="flex items-center gap-1">
           <span className="w-6 font-mono text-[11px] text-ink-500">{l}</span>
           <input aria-label={`Translation ${l}`} className="min-w-0 flex-1 rounded border border-ink-200 px-1.5 py-1 text-[12px]" value={t} onChange={(e) => onChange({ copy: { translations: { ...c.copy.translations, [l]: e.target.value } } })} />
-          <span className={cx('text-[10px] tabular-nums', t.length > c.copy.label.length * 1.3 ? 'text-amber-700' : 'text-ink-400')} title="Length vs. source">{c.copy.label.length ? Math.round((t.length / c.copy.label.length) * 100) : 0}%</span>
+          <span className={cx('text-[11px] tabular-nums', t.length > c.copy.label.length * 1.3 ? 'text-amber-700' : 'text-ink-400')} title="Length vs. source">{c.copy.label.length ? Math.round((t.length / c.copy.label.length) * 100) : 0}%</span>
           <button type="button" aria-label={`Remove ${l}`} className="rounded p-0.5 text-ink-400 hover:text-ink-800" onClick={() => { const n = { ...c.copy.translations }; delete n[l]; onChange({ copy: { translations: n } }); if (locale === l) onLocale(c.copy.locale); }}><Icon d={I.trash} size={11} /></button>
         </div>
       ))}
@@ -255,7 +255,7 @@ function Localization({ config: c, onChange, locale, onLocale }: { config: CTACo
         <input aria-label="New locale code" placeholder="locale e.g. it" className="w-24 rounded border border-ink-200 px-1.5 py-1 text-[11px]" value={newLoc} onChange={(e) => setNewLoc(e.target.value)} />
         <Btn size="xs" type="submit">Add</Btn>
       </form>
-      <p className="text-[10px] text-ink-400">Translations are entered by you. Labels over 130% of the source length are highlighted.</p>
+      <p className="text-[11px] text-ink-400">Translations are entered by you. Labels over 130% of the source length are highlighted.</p>
     </fieldset>
   );
 }

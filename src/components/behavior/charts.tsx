@@ -22,7 +22,7 @@ const KIND: Record<DataKind, { label: string; cls: string; title: string }> = {
 };
 export function KindBadge({ k }: { k: DataKind }) {
   const m = KIND[k];
-  return <span title={m.title} className={cx('inline-flex items-center whitespace-nowrap rounded px-1.5 py-px text-[10px] font-medium ring-1 ring-inset', m.cls)}>{m.label}</span>;
+  return <span title={m.title} className={cx('inline-flex items-center whitespace-nowrap rounded px-1.5 py-px text-[11px] font-medium ring-1 ring-inset', m.cls)}>{m.label}</span>;
 }
 
 export function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] {

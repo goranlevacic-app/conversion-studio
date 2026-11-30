@@ -30,7 +30,7 @@ export function Generator({ active, onApply, onAddVariants }: { active: CTAConfi
         <p className="text-[11px] text-ink-500">Runs a transparent, rule-based parser locally. No text is sent to any external service. See README → “AI provider” to connect an LLM through the same interface.</p>
         {res && (
           <div className="space-y-2 border-t border-ink-100 pt-3">
-            <p className="text-[11px] text-ink-500">Detected: {res.detected.map((d) => <span key={d} className="mr-1 inline-block rounded bg-ink-100 px-1.5 py-px font-mono text-[10px] text-ink-700">{d}</span>)}</p>
+            <p className="text-[11px] text-ink-500">Detected: {res.detected.map((d) => <span key={d} className="mr-1 inline-block rounded bg-ink-100 px-1.5 py-px font-mono text-[11px] text-ink-700">{d}</span>)}</p>
             <table className="w-full text-[12px]"><tbody>{res.decisions.map((d) => <tr key={d.area} className="border-t border-ink-100 align-top"><th className="w-24 py-1 pr-2 text-left font-medium text-ink-600">{d.area}</th><td className="py-1"><span className="font-medium text-ink-900">{d.decision}</span><br /><span className="text-[11px] text-ink-500">{d.why}</span></td></tr>)}</tbody></table>
             <div className="rounded-md bg-ink-50 p-2 text-[12px]"><strong className="text-[11px] uppercase tracking-wide text-ink-500">Suggested testing hypothesis</strong><br />{res.hypothesis}</div>
           </div>

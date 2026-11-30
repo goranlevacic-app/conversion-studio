@@ -66,7 +66,7 @@ export function StatesGallery({ config, locale, reducedMotion }: { config: CTACo
           <div className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-4" style={{ background: sf.bg, color: sf.fg }}>
             {STATES.map((st) => (
               <div key={st} className="flex min-w-0 flex-col items-start gap-2">
-                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-60">{st}</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide opacity-60">{st}</span>
                 <CTAButton config={sf.n === 'Configured surface' ? config : mergeCTA(config, { visual: { surfaceBg: sf.bg } })} forced={st} locale={locale} showSupporting={false} tabIndex={-1} simulateReducedMotion={reducedMotion} />
               </div>
             ))}

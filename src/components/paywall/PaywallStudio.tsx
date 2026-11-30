@@ -38,6 +38,8 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
   const [log, setLog] = useState<string[]>([]);
   const e = useMemo(() => evaluatePaywall(p), [p]);
   const canvasRef = useRef<HTMLDivElement>(null);
+  /** Copies a design to use as another version, without leaving the current workspace. */
+  const dupAsB = (id: string, suffix = 'B') => { const src = st.items.find((x) => x.id === id) ?? p; const nid = st.addInBackground({ ...src, name: `${src.name.replace(/ \([A-D]\)$/, '')} (${suffix})` }); flash(`Copy “${src.name} (${suffix})” created`); return nid; };
   const [scale, setScale] = useState(1);
   const innerRef = useRef<HTMLDivElement>(null);
   const [innerH, setInnerH] = useState(0);
@@ -88,6 +90,8 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {/* Inside the main region, and only when the preview is on screen (otherwise it would lead nowhere). */}
+      {mode === 'edit' && <a href="#preview" className="skip-link" onClick={(ev) => { ev.preventDefault(); setPane('canvas'); const el = document.getElementById('preview'); el?.focus(); el?.scrollIntoView?.({ block: 'start' }); }}>Skip to preview</a>}
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b border-ink-200 bg-surface px-3 py-1.5">
         <Menu label={<span className="max-w-[220px] truncate font-semibold">{p.name}</span>} items={[
@@ -116,10 +120,11 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
             </select>
           </label>
         )}
-        {mode === 'edit' && <label className="hidden items-center gap-1.5 text-[12px] text-ink-600 md:flex"><input type="checkbox" checked={annotate} onChange={(ev) => setAnnotate(ev.target.checked)} className="accent-accent-600" />Show issue flags</label>}
+        {mode === 'edit' && <label className="hidden min-h-[28px] cursor-pointer items-center gap-2 rounded-md px-1.5 text-[12px] text-ink-600 hover:bg-ink-100 md:flex"><input type="checkbox" checked={annotate} onChange={(ev) => setAnnotate(ev.target.checked)} className="h-[18px] w-[18px] accent-accent-600" />Show issue flags</label>}
         <div className="ml-auto flex items-center gap-2">
-          <button type="button" onClick={() => { setInsight('score'); setPane('insights'); }} className="flex items-center gap-2 rounded-md px-1.5 py-0.5 hover:bg-ink-100" aria-label={`Score ${e.overall}, ${b.label}. Open insights`}>
-            <ScoreRing value={e.overall} size={30} /><span className="hidden text-[12px] font-medium text-ink-700 sm:inline">{b.label}</span>
+          {/* Name is built from the visible text (plus hidden words), so speech-input users can say what they see. */}
+          <button type="button" onClick={() => { setInsight('score'); setPane('insights'); }} className="flex min-h-[32px] items-center gap-2 rounded-md px-1.5 py-0.5 hover:bg-ink-100">
+            <span className="sr-only">Score {e.overall},</span>{' '}<ScoreRing value={e.overall} size={30} decorative /><span className="text-[12px] font-medium text-ink-700 max-sm:sr-only">{b.label}</span><span className="sr-only">. Open insights</span>
           </button>
           <Btn onClick={() => setModal('share')}>Share</Btn>
           <span data-tour="export"><Btn variant="primary" onClick={() => setModal('export')}><Icon d={I.download} size={13} /> Export</Btn></span>
@@ -127,9 +132,9 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
         {mode === 'edit' && <div className="w-full lg:hidden"><Segmented label="Pane" size="xs" value={pane} onChange={setPane} options={[{ value: 'edit', label: 'Edit' }, { value: 'canvas', label: 'Preview' }, { value: 'insights', label: 'Insights' }]} /></div>}
       </div>
 
-      {mode === 'compare' && <CompareView items={st.items} initialA={p.id} onClose={() => setMode('edit')} />}
+      {mode === 'compare' && <CompareView items={st.items} initialA={p.id} onClose={() => setMode('edit')} onDuplicate={dupAsB} onEdit={(id) => { st.open(id); setMode('edit'); flash('Editing version B'); }} />}
       {mode === 'strategy' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><StrategyView items={st.items} active={p} updateById={st.updateById} flash={flash} onAudit={() => setModal('audit')} /></Suspense>}
-      {mode === 'test' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><TestLab items={st.items} active={p} updateById={st.updateById} flash={flash} /></Suspense>}
+      {mode === 'test' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><TestLab items={st.items} active={p} updateById={st.updateById} flash={flash} onDuplicate={dupAsB} /></Suspense>}
       {mode === 'edit' && <div className="grid min-h-0 flex-1 lg:grid-cols-[320px_minmax(0,1fr)_360px]">
         {/* Left: sections + properties */}
         <aside aria-label="Edit design" className={cx('min-h-0 flex-col border-r border-ink-200 bg-surface', pane === 'edit' ? 'flex' : 'hidden lg:flex')}>
@@ -140,7 +145,7 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
                 <button key={s.id} type="button" aria-current={section === s.id ? 'true' : undefined} onClick={() => setSection(s.id)} title={s.hint}
                   className={cx('relative flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', section === s.id ? 'bg-accent-100 text-accent-700' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900')}>
                   <Icon d={s.icon} size={16} />{s.label.replace('Headline & copy', 'Copy').replace('Comparison table', 'Table')}
-                  {issues > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-amber-500 px-1 text-[9px] font-bold text-black" aria-label={`${issues} issues`}>{issues}</span>}
+                  {issues > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-amber-500 px-1 text-[11px] font-bold text-black" aria-label={`${issues} issues`}>{issues}</span>}
                 </button>
               );
             })}
@@ -153,7 +158,7 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
         </aside>
 
         {/* Canvas */}
-        <main ref={canvasRef} data-tour="canvas" aria-label="Preview" className={cx('studio-canvas relative min-h-0 min-w-0 overflow-auto', pane === 'canvas' ? 'block' : 'hidden lg:block')}>
+        <section ref={canvasRef} id="preview" tabIndex={-1} data-tour="canvas" aria-label="Preview" className={cx('studio-canvas relative min-h-0 min-w-0 overflow-auto', pane === 'canvas' ? 'block' : 'hidden lg:block')}>
           <div className="sticky top-0 z-10 flex items-center gap-2 px-4 py-2 text-[11px] text-ink-500">
             <span className="rounded-full bg-surface/80 px-2 py-0.5 backdrop-blur">Interactive prototype · {device} {DEVICE_WIDTH[device]}px{scale < 1 ? ` · ${Math.round(scale * 100)}%` : ''}</span>
             {p.activeSegment !== 'base' && <span className="rounded-full bg-accent-100 px-2 py-0.5 text-accent-700">Variation: {p.segments.find((s) => s.id === p.activeSegment)?.name}</span>}
@@ -166,7 +171,7 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
               </div>
             </div>
           </div>
-        </main>
+        </section>
 
         {/* Insights */}
         <aside aria-label="Insights" data-tour="insights" className={cx('min-h-0 border-l border-ink-200 bg-surface', pane === 'insights' ? 'block' : 'hidden lg:block')}>
@@ -179,7 +184,7 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
           <ul className="space-y-2">
             {exports.map((x) => (
               <li key={x.id} className="flex items-start gap-3 rounded-lg border border-ink-200 p-2.5">
-                <div className="flex-1"><div className="text-[13px] font-medium text-ink-900">{x.title}</div><p className="text-[11.5px] leading-relaxed text-ink-500">{x.desc}</p><code className="text-[10.5px] text-ink-400">{x.file}</code></div>
+                <div className="flex-1"><div className="text-[13px] font-medium text-ink-900">{x.title}</div><p className="text-[11.5px] leading-relaxed text-ink-500">{x.desc}</p><code className="text-[11px] text-ink-400">{x.file}</code></div>
                 <Btn size="sm" onClick={x.run}><Icon d={I.download} size={12} /> Save</Btn>
               </li>
             ))}

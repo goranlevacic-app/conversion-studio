@@ -28,7 +28,7 @@ function Metric({ label, value, sub, kind, hint }: { label: string; value: React
     <div className="rounded-lg border border-ink-200 bg-surface p-2.5" title={hint}>
       <div className="flex items-start justify-between gap-1"><span className="text-[11px] text-ink-500">{label}</span><KindBadge k={kind} /></div>
       <div className="mt-1 text-[18px] font-bold tabular-nums leading-tight">{value}</div>
-      {sub && <div className="text-[10.5px] text-ink-500">{sub}</div>}
+      {sub && <div className="text-[11px] text-ink-500">{sub}</div>}
     </div>
   );
 }
@@ -83,7 +83,7 @@ export function Dashboard({ variants, active, sessions, overrides, weights, onAp
             <section className="rounded-lg border border-ink-200 bg-surface p-3">
               <div className="mb-2 flex items-center justify-between"><h3 className="text-[12px] font-semibold">Time to click per variant</h3><KindBadge k="measured" /></div>
               <TimeStrip label="Time to click" groups={varAgg.filter((x) => x.a.n).map((x) => ({ name: x.v.name, values: x.a.raw.timeToActivate, ci: x.a.timeToActivate }))} />
-              <p className="text-[10.5px] text-ink-500">Dots = sessions; bar = {timeLabel}; line = 95% CI.</p>
+              <p className="text-[11px] text-ink-500">Dots = sessions; bar = {timeLabel}; line = 95% CI.</p>
             </section>
             <section className="rounded-lg border border-ink-200 bg-surface p-3">
               <div className="mb-2 flex items-center justify-between"><h3 className="text-[12px] font-semibold">Completion rate per variant</h3><KindBadge k="measured" /></div>
@@ -99,7 +99,7 @@ export function Dashboard({ variants, active, sessions, overrides, weights, onAp
         <div className="mb-2 flex flex-wrap items-center gap-2"><h3 className="text-[12px] font-semibold">Design assessments: {target.name}</h3><KindBadge k="heuristic" /><span className="text-[11px] text-ink-500">From the decision-factor model. Not measured.</span></div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
           {[['Cognitive friction', as.cognitiveFriction, true], ['Visual discoverability', as.discoverability, false], ['Message clarity', as.clarity, false], ['Perceived risk', as.perceivedRisk, true], ['Interaction difficulty', as.interactionDifficulty, true], ['Contextual relevance', as.contextualRelevance, false]].map(([l, v, bad]) => (
-            <div key={String(l)} className="rounded-md bg-ink-50 p-2"><p className="text-[10.5px] text-ink-500">{l}</p><p className={cx('text-[16px] font-bold tabular-nums', (bad ? Number(v) > 55 : Number(v) < 45) ? 'text-red-700' : 'text-ink-900')}>{Number(v)}<span className="text-[10px] font-normal text-ink-400">/100</span></p></div>
+            <div key={String(l)} className="rounded-md bg-ink-50 p-2"><p className="text-[11px] text-ink-500">{l}</p><p className={cx('text-[16px] font-bold tabular-nums', (bad ? Number(v) > 55 : Number(v) < 45) ? 'text-red-700' : 'text-ink-900')}>{Number(v)}<span className="text-[11px] font-normal text-ink-400">/100</span></p></div>
           ))}
         </div>
       </section>
@@ -149,9 +149,9 @@ function SessionDetail({ s, onDelete }: { s: Session; onDelete: () => void }) {
         <Btn size="xs" variant="danger" className="ml-auto" onClick={onDelete}>Delete session</Btn>
       </div>
       <SessionTimeline s={s} cursor={t} onCursor={(x) => { setPlaying(false); setT(x); }} onSelect={(e) => { setEv(e); setT(e.t); }} selected={ev} />
-      <p className="text-[10.5px] text-ink-500">Stages: exposure → exploration & consideration → activation → completion. The middle stage is conceptual: it marks elapsed time, not what the participant was thinking.</p>
+      <p className="text-[11px] text-ink-500">Stages: exposure → exploration & consideration → activation → completion. The middle stage is conceptual: it marks elapsed time, not what the participant was thinking.</p>
       <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px]">
-        <div><ReplayView s={s} t={t} /><p className="mt-1 text-[10.5px] text-ink-500">Purple = pointer path (proxy, not gaze), green = presses on the CTA, red = misses or other clicks.</p></div>
+        <div><ReplayView s={s} t={t} /><p className="mt-1 text-[11px] text-ink-500">Purple = pointer path (proxy, not gaze), green = presses on the CTA, red = misses or other clicks.</p></div>
         <dl className="space-y-1 text-[11px]">
           {ev && <div className="mb-2 rounded bg-accent-50 p-2"><dt className="font-semibold">Selected event</dt><dd>{fmtMs(ev.t)} · {ev.type}{ev.d !== undefined ? ` · ${ev.type === 'idle' ? fmtMs(ev.d) : ev.d}` : ''}{ev.note ? ` · ${ev.note}` : ''}</dd></div>}
           {([['Time to visibility', fmtMs(m.timeToVisible)], ['First interaction', fmtMs(m.timeToFirstInteraction)], ['Time to hover', fmtMs(m.timeToHover)], ['Time to click', fmtMs(m.timeToActivate)], ['Press duration', fmtMs(m.interactionDuration)], ['Hesitation (pauses)', `${fmtMs(m.hesitationMs)} · ${m.hesitationEpisodes} approach/leave`], ['Time to completion', fmtMs(m.timeToComplete)], ['Abandoned after', fmtMs(m.abandonTime)], ['Errors', `${m.errors.total} (miss ${m.errors.nearMiss}, repeat ${m.errors.repeat}, other ${m.errors.other}, validation ${m.errors.validation})`], ['Reversals', String(m.reversals)], ['Hidden-tab time', fmtMs(s.hiddenMs)]] as [string, string][]).map(([k, v]) => <div key={k} className="flex justify-between gap-2"><dt className="text-ink-500">{k}</dt><dd className="text-right tabular-nums">{v}</dd></div>)}
@@ -174,7 +174,7 @@ export function Recommendations({ target, recs, onApply, onOverride }: { target:
           return (
             <li key={r.id} className="border-b border-ink-50 last:border-0">
               <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-ink-50 focus:outline-none focus-visible:bg-accent-50">
-                <span className={cx('rounded px-1.5 text-[10px] font-semibold uppercase', r.confidence === 'high' ? 'bg-green-100 text-green-800' : r.confidence === 'medium' ? 'bg-yellow-100 text-yellow-800' : 'bg-ink-100 text-ink-600')} title="Confidence level">{r.confidence}</span>
+                <span className={cx('rounded px-1.5 text-[11px] font-semibold uppercase', r.confidence === 'high' ? 'bg-green-100 text-green-800' : r.confidence === 'medium' ? 'bg-yellow-100 text-yellow-800' : 'bg-ink-100 text-ink-600')} title="Confidence level">{r.confidence}</span>
                 <span className="text-[12.5px] font-medium">{r.problem}</span>
                 <span className="ml-auto flex gap-1">{[...new Set(r.evidence.map((e) => e.kind))].map((k) => <KindBadge key={k} k={k} />)}</span>
               </button>
@@ -193,7 +193,7 @@ export function Recommendations({ target, recs, onApply, onOverride }: { target:
                       <>
                         <p className="text-[11px] font-semibold text-ink-700">Before / after preview (interactive)</p>
                         <div className="grid grid-cols-2 gap-2">
-                          {[['Before', target], ['After', after]].map(([l, c]) => <div key={String(l)} className="min-w-0 rounded-md border border-ink-100 p-2" style={{ background: (c as CTAConfig).visual.surfaceBg }}><p className="mb-1 text-[10px] font-semibold uppercase text-ink-500">{String(l)}</p><div className="origin-top-left scale-[0.85]"><CTAButton config={c as CTAConfig} /></div></div>)}
+                          {[['Before', target], ['After', after]].map(([l, c]) => <div key={String(l)} className="min-w-0 rounded-md border border-ink-100 p-2" style={{ background: (c as CTAConfig).visual.surfaceBg }}><p className="mb-1 text-[11px] font-semibold uppercase text-ink-500">{String(l)}</p><div className="origin-top-left scale-[0.85]"><CTAButton config={c as CTAConfig} /></div></div>)}
                         </div>
                         <Btn size="xs" variant="primary" onClick={() => onApply(after, `Applied: ${r.improvement.slice(0, 40)}…`)}>Apply to {target.name}</Btn>
                       </>

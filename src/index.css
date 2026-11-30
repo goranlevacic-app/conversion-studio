@@ -21,3 +21,7 @@ select, input, textarea { color-scheme: inherit; }
   background-image: radial-gradient(rgb(var(--ink-200)) 1px, transparent 1px);
   background-size: 22px 22px;
 }
+
+/* Skip links: hidden until focused, then shown top-left above everything. */
+.skip-link { position: absolute; left: 8px; top: -60px; z-index: 100; padding: 8px 14px; border-radius: 8px; background: rgb(var(--accent-600)); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; }
+.skip-link:focus { top: 8px; outline: 3px solid rgb(var(--accent-300)); outline-offset: 2px; }

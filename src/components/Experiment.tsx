@@ -40,9 +40,9 @@ export function Experiment({ variants, plan, onPlan, results, onResults }: Props
           <Range label="Traffic allocated to test" value={Math.round(plan.allocation * 100)} min={1} max={100} unit="%" onChange={(x) => onPlan({ allocation: x / 100 })} />
         </div>
         <dl className="grid grid-cols-3 gap-2 rounded-md bg-ink-50 p-2.5 text-center">
-          <div><dt className="text-[10px] uppercase tracking-wide text-ink-500">Per variant</dt><dd className="text-[16px] font-bold tabular-nums">{isFinite(ss.perVariant) ? ss.perVariant.toLocaleString() : '—'}</dd></div>
-          <div><dt className="text-[10px] uppercase tracking-wide text-ink-500">Total ({variants.length} arms)</dt><dd className="text-[16px] font-bold tabular-nums">{isFinite(ss.total) ? ss.total.toLocaleString() : '—'}</dd></div>
-          <div><dt className="text-[10px] uppercase tracking-wide text-ink-500">Duration</dt><dd className="text-[16px] font-bold tabular-nums">{isFinite(ss.days) ? `${ss.days} d` : '—'}</dd></div>
+          <div><dt className="text-[11px] uppercase tracking-wide text-ink-500">Per variant</dt><dd className="text-[16px] font-bold tabular-nums">{isFinite(ss.perVariant) ? ss.perVariant.toLocaleString() : '—'}</dd></div>
+          <div><dt className="text-[11px] uppercase tracking-wide text-ink-500">Total ({variants.length} arms)</dt><dd className="text-[16px] font-bold tabular-nums">{isFinite(ss.total) ? ss.total.toLocaleString() : '—'}</dd></div>
+          <div><dt className="text-[11px] uppercase tracking-wide text-ink-500">Duration</dt><dd className="text-[16px] font-bold tabular-nums">{isFinite(ss.days) ? `${ss.days} d` : '—'}</dd></div>
         </dl>
         <p className="text-[11px] text-ink-500">Two-sided two-proportion z-test. Detects {(plan.baseline * 100).toFixed(2)}% → {(plan.baseline * (1 + plan.mde) * 100).toFixed(2)}%.{variants.length > 2 && ` Bonferroni-corrected α = ${ss.alphaAdj.toFixed(4)} for ${variants.length - 1} comparisons.`}{isFinite(ss.days) && ss.days < 7 && ' Run at least 7 days to cover weekly cycles.'}{isFinite(ss.days) && ss.days > 60 && ' Over 60 days: consider a larger MDE, more traffic, or a higher-traffic page.'}</p>
       </section>
@@ -54,7 +54,7 @@ export function Experiment({ variants, plan, onPlan, results, onResults }: Props
           <thead><tr className="text-left text-[11px] text-ink-500"><th className="py-1 font-medium">Arm</th><th className="font-medium">Visitors</th><th className="font-medium">Conversions</th><th className="text-right font-medium">Rate</th></tr></thead>
           <tbody>{arms.map((a, i) => (
             <tr key={i} className="border-t border-ink-100">
-              <td className="py-1 pr-2 font-medium">{a.name}{i === 0 && <span className="ml-1 text-[10px] text-ink-400">control</span>}</td>
+              <td className="py-1 pr-2 font-medium">{a.name}{i === 0 && <span className="ml-1 text-[11px] text-ink-400">control</span>}</td>
               <td><input aria-label={`${a.name} visitors`} type="number" min={0} className="w-24 rounded border border-ink-200 px-1.5 py-1 tabular-nums" value={a.visitors || ''} onChange={(e) => setArm(i, { visitors: Math.max(0, Number(e.target.value)) })} /></td>
               <td><input aria-label={`${a.name} conversions`} type="number" min={0} className="w-24 rounded border border-ink-200 px-1.5 py-1 tabular-nums" value={a.conversions || ''} onChange={(e) => setArm(i, { conversions: Math.max(0, Number(e.target.value)) })} /></td>
               <td className="text-right tabular-nums">{a.visitors ? `${((a.conversions / a.visitors) * 100).toFixed(2)}%` : '—'}</td>
