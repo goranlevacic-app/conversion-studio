@@ -26,9 +26,15 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
     return r.width > 0 && r.height > 0;
   };
   const transparent = (c: string) => !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c);
+  // The colour behind an element. Unknown (undefined) when an image or gradient is in the way,
+  // because then the real contrast can't be computed from colours alone.
   const bgOf = (el: Element | null): string | undefined => {
     if (!win) return undefined;
-    for (let e = el; e; e = e.parentElement) { const c = styleOf(e)!.backgroundColor; if (!transparent(c)) return c; }
+    for (let e = el; e; e = e.parentElement) {
+      const st = styleOf(e)!;
+      if (st.backgroundImage && st.backgroundImage !== 'none') return undefined;
+      if (!transparent(st.backgroundColor)) return st.backgroundColor;
+    }
     return 'rgb(255, 255, 255)';
   };
   const box = (el: Element) => { if (!win) return null; const r = el.getBoundingClientRect(); return { y: Math.round(r.top + win.scrollY), h: Math.round(r.height), w: Math.round(r.width) }; };
@@ -80,7 +86,9 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
     if (win && !visible(el) && type !== 'checkbox') return;
     if (type === 'checkbox' || el.getAttribute('role') === 'checkbox') {
       const checked = el.getAttribute('role') === 'checkbox' ? el.getAttribute('aria-checked') === 'true' : win ? (el as HTMLInputElement).checked : el.hasAttribute('checked');
-      if (checkboxes.length < 60) checkboxes.push({ label: labelOf(el), checked });
+      // Unlabelled hidden inputs are usually parts of custom controls (billing switches), not real choices.
+      const label = labelOf(el);
+      if (checkboxes.length < 60 && label && (visible(el) || !win || label.length > 2)) checkboxes.push({ label, checked });
       return;
     }
     if (type === 'radio') return;

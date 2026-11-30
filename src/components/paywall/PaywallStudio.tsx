@@ -220,7 +220,7 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, mode: 
       {modal === 'share' && <ShareDialog title={`Share “${p.name}”`} what="this paywall design" onClose={() => setModal(null)} makeLink={() => { const { measured: _m, ...rest } = p; return makeShareLink('paywall', rest); }} />}
       {modal === 'a11y' && <Suspense fallback={null}><A11yAudit p={applyRegion(p, region)} onClose={() => setModal(null)} /></Suspense>}
       {modal === 'audit' && <AuditWizard onClose={() => setModal(null)} onCreate={createAudited} />}
-      {modal === 'live' && <LiveAnalysis initialFacts={liveFacts} onClose={() => { setModal(null); setLiveFacts(null); }} onManual={() => setModal('audit')} onCreate={(np) => { setLiveFacts(null); createAudited(np); }} />}
+      {modal === 'live' && <LiveAnalysis key={liveFacts?.capturedAt ?? 'new'} initialFacts={liveFacts} onClose={() => { setModal(null); setLiveFacts(null); }} onManual={() => setModal('audit')} onCreate={(np) => { setLiveFacts(null); createAudited(np); }} />}
       {modal === 'new' && (
         <Modal title="Start a new design" onClose={() => setModal(null)}>
           <ul className="space-y-2">

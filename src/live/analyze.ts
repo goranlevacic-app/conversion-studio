@@ -33,6 +33,9 @@ export function textContrast(color?: string, bg?: string): number | null {
   return contrast(toHex(over(f, b)), toHex(b));
 }
 const isLarge = (t: FactText) => (t.size ?? 16) >= 24 || ((t.size ?? 16) >= 18.66 && (t.weight ?? 400) >= 700);
+/** Contrast we trust: below 1.25:1 the text would be practically invisible, which on a live page almost
+ *  always means its real background is a pseudo-element, image or overlay we can't see. */
+const measurable = (t: FactText) => { const c = textContrast(t.color, t.bg); return c === null || c < 1.25 ? null : c; };
 
 // ---------------------------------------------------------------- answers
 
@@ -65,6 +68,7 @@ export function inferAnswers(f: PageFacts): { answers: AuditAnswers; evidence: E
   else add('headline', 'Headline', 'not-found', 'No heading found');
 
   // Plans
+  let ctaFound = false;
   if (f.cards.length) {
     a.plans = f.cards.map((c) => `${c.name}: ${c.price || 'Free'}`).join(', ');
     a.currency = f.cards.find((c) => c.currency)?.currency.replace(/^(US)?\$$/, '$').replace(/^EUR$/, '€').replace(/^USD$/, '$').replace(/^GBP$/, '£') || a.currency;
@@ -74,13 +78,13 @@ export function inferAnswers(f: PageFacts): { answers: AuditAnswers; evidence: E
     add('plans', 'Plans and prices', 'found', `${f.cards.length} plan card(s): ${a.plans}`);
     add('recommended', 'Recommended plan', a.recommended >= 0 ? 'found' : 'guess', a.recommended >= 0 ? `“${f.cards[a.recommended].name}” is highlighted` : 'No plan is highlighted');
     const cta = (f.cards[a.recommended >= 0 ? a.recommended : 0]?.cta) || '';
-    if (cta) { a.ctaLabel = cta; add('ctaLabel', 'Main button', 'found', `In the ${a.recommended >= 0 ? 'recommended' : 'first'} plan: “${cta}”`); }
+    if (cta) { a.ctaLabel = cta; ctaFound = true; add('ctaLabel', 'Main button', 'found', `In the ${a.recommended >= 0 ? 'recommended' : 'first'} plan: “${cta}”`); }
   } else {
     const prices = all.filter((t) => /(R\$|A\$|CHF|[€$£¥₹])\s?\d|\d\s?(€|zł|kr)/.test(t) && t.length < 40);
     if (prices.length) { a.plans = prices.slice(0, 4).map((p, i) => `Price ${i + 1}: ${p.replace(/[^\d.,]/g, '')}`).join(', '); add('plans', 'Plans and prices', 'guess', `No plan cards; prices seen: ${prices.slice(0, 4).join(', ')}`); }
     else add('plans', 'Plans and prices', 'not-found', 'No prices found. Enter the plans by hand.');
   }
-  if (a.ctaLabel === DEFAULT_ANSWERS.ctaLabel) {
+  if (!ctaFound) {
     const main = [...f.buttons].sort((x, y) => (y.w ?? 0) * (y.h ?? 0) - (x.w ?? 0) * (x.h ?? 0)).find((b) => b.label.length < 40 && !/menu|close|log ?in|sign ?in|cookie|accept|reject/i.test(b.label));
     if (main) { a.ctaLabel = main.label; add('ctaLabel', 'Main button', 'guess', `Largest button: “${main.label}”`); }
   }
@@ -113,7 +117,8 @@ export function inferAnswers(f: PageFacts): { answers: AuditAnswers; evidence: E
   const named = all.filter((t) => /^[—–-]\s?[A-Z][a-z]+ [A-Z]/.test(t) || /^[A-Z][a-z]+ [A-Z][a-z.]+,\s/.test(t)).length;
   a.testimonials = quotes.length ? (named ? 'real' : 'unverified') : 'none';
   add('testimonials', 'Testimonials', quotes.length ? 'guess' : 'guess', quotes.length ? `${quotes.length} quote(s)${named ? ', with names' : ', no names'}. Whether they’re real can’t be seen from the page.` : 'None found');
-  const sp = /(used|trusted|loved|chosen) by\s+(over\s+|more than\s+)?[\d,.]+\s?(k|m|million|\+)?|[\d,.]+\s?(k|m|\+)?\s+(happy\s+)?(customers|teams|users|companies|businesses|members)/i.exec(body);
+  // A usage claim: "used/trusted by …" wording, or a big number (1,000+, 10k, 2M+) of customers/teams/…
+  const sp = /(used|trusted|loved|chosen|relied on) by\s+(over\s+|more than\s+)?[\d,.]+\s?(k|m|million|\+)?\s*\w*|\b(\d{1,3}([,.]\d{3})+|\d{4,}|\d+(\.\d)?\s?[km])\+?\s+(happy\s+)?(customers|teams|users|companies|businesses|members|developers|people)/i.exec(body);
   a.socialProof = sp ? (/\d{1,3}([,.]\d{3})+|\d{2,}/.test(sp[0]) ? 'verified' : 'unverified') : 'none';
   add('socialProof', 'Usage claim', sp ? 'guess' : 'guess', sp ? `“${sp[0]}”: specific numbers look believable, but only the company can verify them` : 'None found');
   const g = /(\d+)[- ]?day (money[- ]back|refund|guarantee)/.exec(lower);
@@ -153,9 +158,9 @@ export function inferAnswers(f: PageFacts): { answers: AuditAnswers; evidence: E
   add('market', 'Sold in', 'guess', `From the currency (${a.currency})${f.lang ? ` and page language (${f.lang})` : ''}. Change it if you sell elsewhere.`);
 
   // Contrast (feeds the answer, details in checks)
-  const low = f.texts.filter((t) => { const c = textContrast(t.color, t.bg); return c !== null && c < (isLarge(t) ? 3 : 4.5); });
+  const low = f.texts.filter((t) => { const c = measurable(t); return c !== null && c < (isLarge(t) ? 3 : 4.5); });
   a.lowContrast = low.length >= 2;
-  add('lowContrast', 'Hard-to-read text', f.texts.some((t) => t.color && t.bg) ? 'found' : 'not-found', f.texts.some((t) => t.color && t.bg) ? `${low.length} text(s) below WCAG contrast` : 'No colour information (pasted HTML)');
+  add('lowContrast', 'Hard-to-read text', f.texts.some((t) => t.color && t.bg) ? 'found' : 'not-found', f.texts.some((t) => t.color && t.bg) ? `${new Set(low.map((t) => t.t)).size} text(s) below WCAG contrast` : 'No colour information (pasted HTML)');
   return { answers: a, evidence: ev };
 }
 
@@ -166,11 +171,12 @@ export function liveChecks(f: PageFacts): LiveCheck[] {
   const layout = !!f.viewport;
   const mobile = !!f.viewport && f.viewport.w < 600;
   // Contrast
-  const measured = f.texts.filter((t) => textContrast(t.color, t.bg) !== null);
+  const measured = f.texts.filter((t) => measurable(t) !== null);
   if (measured.length) {
-    const low = measured.map((t) => ({ t, c: textContrast(t.color, t.bg)! })).filter(({ t, c }) => c < (isLarge(t) ? 3 : 4.5)).sort((x, y) => x.c - y.c);
+    const seenT = new Set<string>();
+    const low = measured.map((t) => ({ t, c: measurable(t)! })).filter(({ t, c }) => c < (isLarge(t) ? 3 : 4.5)).sort((x, y) => x.c - y.c).filter(({ t }) => (seenT.has(t.t) ? false : (seenT.add(t.t), true)));
     out.push(low.length
-      ? { id: 'contrast', tone: 'bad', title: `${low.length} text${low.length === 1 ? '' : 's'} below WCAG AA contrast`, detail: `Of ${measured.length} texts measured against their actual backgrounds. Normal text needs 4.5:1, large text 3:1. Overlapping images aren’t taken into account.`, examples: low.slice(0, 5).map(({ t, c }) => `“${t.t.slice(0, 50)}” ${c.toFixed(2)}:1`), standard: 'WCAG 2.2 1.4.3' }
+      ? { id: 'contrast', tone: 'bad', title: `${low.length} text${low.length === 1 ? '' : 's'} below WCAG AA contrast`, detail: `Of ${measured.length} texts measured against their actual background colours (texts over images or gradients are skipped). Normal text needs 4.5:1, large text 3:1.`, examples: low.slice(0, 5).map(({ t, c }) => `“${t.t.slice(0, 50)}” ${c.toFixed(2)}:1`), standard: 'WCAG 2.2 1.4.3' }
       : { id: 'contrast', tone: 'good', title: 'All measured text meets WCAG AA contrast', detail: `${measured.length} texts measured against their actual backgrounds.`, standard: 'WCAG 2.2 1.4.3' });
   }
   // Text size

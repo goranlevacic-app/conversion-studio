@@ -110,6 +110,33 @@ describe('measured checks with layout', () => {
   });
 });
 
+describe('lessons from real pages (linear.app)', () => {
+  const base: PageFacts = { v: 1, source: { kind: 'web', title: 'x' }, capturedAt: '', viewport: { w: 1280, h: 900 }, texts: [], buttons: [], inputs: [], checkboxes: [], cards: [], tables: 0, images: 0, iframes: 0 };
+  it('ignores impossible contrast (text over gradients or pseudo-element backgrounds) and lists each text once', () => {
+    const f: PageFacts = { ...base, texts: [
+      { t: 'Get started', size: 14, color: 'rgb(8, 9, 10)', bg: 'rgb(10, 11, 12)' }, { t: 'Get started', size: 14, color: 'rgb(8, 9, 10)', bg: 'rgb(10, 11, 12)' },
+      { t: 'Muted note', size: 14, color: 'rgb(160, 160, 160)', bg: 'rgb(255, 255, 255)' }, { t: 'Muted note', size: 14, color: 'rgb(160, 160, 160)', bg: 'rgb(255, 255, 255)' },
+    ] };
+    const c = liveChecks(f).find((x) => x.id === 'contrast')!;
+    expect(c.title).toMatch(/^1 text below/);
+    expect(c.examples).toEqual(['“Muted note” 2.61:1']);
+  });
+  it('the reader skips backgrounds it can’t see, and unlabelled hidden checkboxes', () => {
+    const doc = new DOMParser().parseFromString('<body><label><input type="checkbox" checked hidden></label><label><input type="checkbox" checked> Newsletter</label></body>', 'text/html');
+    expect(collectPage(doc, null, '').checkboxes).toEqual([{ label: 'Newsletter', checked: true }]);
+  });
+  it('“2 teams” isn’t a usage claim; “trusted by 10,000 teams” is', () => {
+    const t = (x: string): PageFacts => ({ ...base, texts: [{ t: x }] });
+    expect(inferAnswers(t('Up to 2 teams')).answers.socialProof).toBe('none');
+    expect(inferAnswers(t('Trusted by 10,000 teams')).answers.socialProof).toBe('verified');
+    expect(inferAnswers(t('Join 25k developers')).answers.socialProof).toBe('verified');
+  });
+  it('lists the main button once', () => {
+    const f = collectFromHtml(PRICING);
+    expect(inferAnswers(f).evidence.filter((e) => e.field === 'ctaLabel')).toHaveLength(1);
+  });
+});
+
 describe('transport and validation', () => {
   it('round-trips through #analyze= and rejects anything else', async () => {
     const f = collectFromHtml(PRICING, 'https://acme.test/pricing');
