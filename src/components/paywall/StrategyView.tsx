@@ -58,10 +58,11 @@ function Num({ label, value, onChange, step = 1, suffix, placeholder }: { label:
   );
 }
 
-export function StrategyView({ items, active, updateById, flash, onAudit }: { items: Paywall[]; active: Paywall; updateById: (id: string, fn: (p: Paywall) => Paywall) => void; flash: (m: string) => void; onAudit?: () => void }) {
+export function StrategyView({ items, active, updateById, flash, onAudit }: { items: Paywall[]; active: Paywall; updateById: (id: string, fn: (p: Paywall) => Paywall, key?: string) => void; flash: (m: string) => void; onAudit?: () => void }) {
   const [tab, setTab] = useState<Tab>('audience');
   const st = strategyOf(active);
-  const set = (fn: (s: Strategy) => Strategy) => updateById(active.id, (p) => ({ ...p, strategy: fn(strategyOf(p)) }));
+  // Each action is its own undo step; typing in one field (same key) coalesces into one.
+  const set = (fn: (s: Strategy) => Strategy, key?: string) => updateById(active.id, (p) => ({ ...p, strategy: fn(strategyOf(p)) }), key);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b border-ink-200 bg-surface px-3">
@@ -85,12 +86,12 @@ export function StrategyView({ items, active, updateById, flash, onAudit }: { it
   );
 }
 
-type Sub = { p: Paywall; st: Strategy; set: (fn: (s: Strategy) => Strategy) => void };
+type Sub = { p: Paywall; st: Strategy; set: (fn: (s: Strategy) => Strategy, key?: string) => void };
 
 // ---------------------------------------------------------------- audience
 
 function Audience({ p, st, set, updateById, flash }: Sub & { updateById: (id: string, fn: (p: Paywall) => Paywall) => void; flash: (m: string) => void }) {
-  const up = (id: string, patch: Partial<Persona>) => set((s) => ({ ...s, personas: s.personas.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+  const up = (id: string, patch: Partial<Persona>) => set((s) => ({ ...s, personas: s.personas.map((x) => (x.id === id ? { ...x, ...patch } : x)) }), `persona:${id}:${Object.keys(patch).join()}`);
   return (
     <>
       <p className="rounded-lg bg-ink-100 p-3 text-[12.5px] leading-relaxed text-ink-700">Personas here describe <strong>situations and behaviour</strong>: the job people want done, what brought them, how they arrived and what holds them back. No age, gender or other demographics: they don’t explain why people buy, and targeting on them risks discrimination. Base personas on interviews, support tickets or reviews, not guesses.</p>
@@ -148,7 +149,7 @@ function CopyScore({ text, kind }: { text: string; kind: CopyOption['kind'] }) {
 
 function ValueCopy({ p, st, set, updateById, flash }: Sub & { updateById: (id: string, fn: (p: Paywall) => Paywall) => void; flash: (m: string) => void }) {
   const v = st.value;
-  const upv = (patch: Partial<typeof v>) => set((s) => ({ ...s, value: { ...s.value, ...patch } }));
+  const upv = (patch: Partial<typeof v>) => set((s) => ({ ...s, value: { ...s.value, ...patch } }), `value:${Object.keys(patch).join()}`);
   const [personaId, setPersonaId] = useState('');
   const persona = st.personas.find((x) => x.id === personaId);
   const options = generateCopy(v, p, persona);
@@ -207,7 +208,7 @@ function ValueCopy({ p, st, set, updateById, flash }: Sub & { updateById: (id: s
 
 function Pricing({ p, st, set }: Sub) {
   const e = st.economics;
-  const upe = (patch: Partial<typeof e>) => set((s) => ({ ...s, economics: { ...s.economics, ...patch } }));
+  const upe = (patch: Partial<typeof e>) => set((s) => ({ ...s, economics: { ...s.economics, ...patch } }), `econ:${Object.keys(patch).join()}`);
   const u = unitEconomics(p, e);
   const cur = p.pricing.currency;
   const fmt = (n: number) => (isFinite(n) ? money(Math.round(n * 100) / 100, cur) : '—');
@@ -249,7 +250,7 @@ function Pricing({ p, st, set }: Sub) {
 
 function Funnel({ p, st, set }: Sub) {
   const rows = st.funnel.length ? st.funnel : DEFAULT_FUNNEL();
-  const upRow = (id: string, patch: Partial<(typeof rows)[number]>) => set((s) => ({ ...s, funnel: (s.funnel.length ? s.funnel : DEFAULT_FUNNEL()).map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
+  const upRow = (id: string, patch: Partial<(typeof rows)[number]>) => set((s) => ({ ...s, funnel: (s.funnel.length ? s.funnel : DEFAULT_FUNNEL()).map((r) => (r.id === id ? { ...r, ...patch } : r)) }), `funnel:${id}:${Object.keys(patch).join()}`);
   const r = analyseFunnel(p, rows);
   const top = r.steps[0]?.count || 1;
   return (

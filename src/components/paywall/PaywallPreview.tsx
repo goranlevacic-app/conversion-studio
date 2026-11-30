@@ -199,7 +199,7 @@ export function PaywallPreview({ paywall: raw, device, segmentId, onEvent, annot
         <thead><tr><th scope="col" style={{ textAlign: 'left', padding: '10px 16px', color: muted, fontWeight: 600 }}>Feature</th>{p.plans.map((pl) => <th key={pl.id} scope="col" style={{ padding: '10px 12px', color: pl.highlight ? s.accent : s.text }}>{pl.name}</th>)}</tr></thead>
         <tbody>{p.features.rows.map((r) => (
           <tr key={r.id} style={{ borderTop: `1px solid ${line}` }}><th scope="row" style={{ textAlign: 'left', padding: '10px 16px', fontWeight: 500 }}>{r.label}</th>
-            {p.plans.map((pl) => { const v = r.values[pl.id]; return <td key={pl.id} style={{ textAlign: 'center', padding: '10px 12px' }}>{v === true ? <span style={{ color: s.accent }} role="img" aria-label="Included"><Svg d="M5 12l5 5L20 7" /></span> : v === false || v === undefined || v === '' ? <span style={{ color: muted }} role="img" aria-label="Not included">—</span> : v}</td>; })}</tr>
+            {p.plans.map((pl) => { const v = r.values[pl.id]; return <td key={pl.id} style={{ textAlign: 'center', padding: '10px 12px' }}>{v === true ? <span style={{ color: s.accent, display: 'inline-flex', verticalAlign: 'middle' }} role="img" aria-label="Included"><Svg d="M5 12l5 5L20 7" /></span> : v === false || v === undefined || v === '' ? <span style={{ color: muted }} role="img" aria-label="Not included">—</span> : v}</td>; })}</tr>
         ))}</tbody>
       </table>
     </div>

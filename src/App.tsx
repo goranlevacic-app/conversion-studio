@@ -10,12 +10,14 @@ const LearnHub = lazy(() => import('./components/LearnHub').then((m) => ({ defau
 import { Welcome, type Role } from './components/onboarding/Welcome';
 import { Tour, type TourStep } from './components/onboarding/Tour';
 import { Modal, Icon, cx } from './components/ui';
+import { persist } from './lib/persist';
+import { DataBackup, SaveFailedBanner } from './components/DataBackup';
 
 type View = 'paywall' | 'cta' | 'learn';
 const VIEW_KEY = 'conversion-studio/view/v1';
 const ONBOARD_KEY = 'conversion-studio/onboarded/v1';
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
-const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
+const write = (k: string, v: string) => { persist(k, v); };
 
 const NAV: { id: View; label: string; icon: string }[] = [
   { id: 'paywall', label: 'Paywall & checkout', icon: 'M3 6h18v12H3zM3 10h18M7 15h4' },
@@ -92,6 +94,7 @@ export default function App() {
 
       <div role="status" aria-live="polite" className={cx('pointer-events-none fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 rounded-full border border-ink-200 bg-surface-2 px-3.5 py-1.5 text-[12px] text-ink-900 shadow-xl transition-opacity', toast ? 'opacity-100' : 'opacity-0')}>{toast}</div>
 
+      <SaveFailedBanner flash={flash} onHelp={() => setHelp(true)} />
       {welcome && <Welcome onDone={onWelcome} />}
       {shared && (
         <Modal title="Open a shared design?" onClose={() => { setShared(null); clearShareFromLocation(); }} footer={<><button type="button" className="h-8 rounded-md border border-ink-200 px-3 text-[12px] font-medium hover:bg-ink-100" onClick={() => { setShared(null); clearShareFromLocation(); }}>Not now</button><button type="button" autoFocus className="h-8 rounded-md bg-accent-600 px-3 text-[12px] font-semibold text-white hover:bg-accent-500" onClick={openShared}>Open a copy</button></>}>
@@ -110,7 +113,8 @@ export default function App() {
               <button type="button" className="h-8 rounded-md bg-accent-600 px-3 text-[12px] font-semibold text-white hover:bg-accent-500" onClick={() => { setHelp(false); setView('paywall'); window.setTimeout(() => setTour(true), 60); }}>Take the tour</button>
               <button type="button" className="h-8 rounded-md border border-ink-200 px-3 text-[12px] font-medium hover:bg-ink-100" onClick={() => { setHelp(false); setWelcome(true); }}>Show welcome screen</button>
             </div>
-            <p className="text-[12px] text-ink-500">Everything is saved in this browser only. Shortcuts: Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo.</p>
+            <DataBackup flash={flash} />
+            <p className="text-[12px] text-ink-500">Shortcuts in Design and Strategy: Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo.</p>
             <p className="text-[12px] text-ink-500">Source code and the Figma plugin: <a className="font-medium text-accent-700 underline" href="https://github.com/goranlevacic-app/conversion-studio" target="_blank" rel="noreferrer">github.com/goranlevacic-app/conversion-studio</a> (plugin in <a className="font-medium text-accent-700 underline" href="https://github.com/goranlevacic-app/conversion-studio/tree/main/figma-plugin" target="_blank" rel="noreferrer">figma-plugin/</a>).</p>
           </div>
         </Modal>

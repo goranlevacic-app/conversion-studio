@@ -18,6 +18,7 @@ import { BehaviorWorkspace } from './components/behavior/BehaviorWorkspace';
 import { Btn, Icon, I, Modal, Tabs, Segmented, Toggle, Menu, cx } from './components/ui';
 import { GuidedFlow } from './components/guided/GuidedFlow';
 import { bestTextOn, contrast } from './engine/color';
+import { persist } from './lib/persist';
 
 type WTab = 'preview' | 'states' | 'compare' | 'experiment' | 'behavior' | 'generate' | 'export';
 
@@ -37,7 +38,7 @@ export function CtaStudio({ flash: shellFlash, incoming }: { flash?: (m: string)
   const last = useRef<{ key: string; t: number }>({ key: '', t: 0 });
   const [tab, setTab] = useState<WTab>('preview');
   const [mode, setModeState] = useState<'guided' | 'full'>(() => { try { return (localStorage.getItem('cta-lab/mode/v1') as 'guided' | 'full') || 'guided'; } catch { return 'guided'; } });
-  const setMode = (m: 'guided' | 'full') => { setModeState(m); try { localStorage.setItem('cta-lab/mode/v1', m); } catch { /* ignore */ } };
+  const setMode = (m: 'guided' | 'full') => { setModeState(m); persist('cta-lab/mode/v1', m); };
   const [mobilePane, setMobilePane] = useState<'config' | 'work' | 'analysis'>('work');
   const [advanced, setAdvanced] = useState(false);
   const [sim, setSim] = useDefaultSim();

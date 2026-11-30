@@ -6,6 +6,7 @@ import type { Factors, DimWeights } from '../behavior/factors';
 import { DEFAULT_DIM_WEIGHTS } from '../behavior/factors';
 import { purgeExpired } from '../behavior/study';
 import type { Calibration } from '../behavior/principles';
+import { persist } from './persist';
 
 export interface BehaviorData {
   studies: Study[];
@@ -35,7 +36,7 @@ function read<T>(k: string, fb: T): T {
   try { const r = localStorage.getItem(k); return r ? { ...fb, ...JSON.parse(r) } : fb; } catch { return fb; }
 }
 function write(k: string, v: unknown): boolean {
-  try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; }
+  return persist(k, JSON.stringify(v));
 }
 
 export function useBehavior(projectId: string): [BehaviorData, (fn: (d: BehaviorData) => BehaviorData) => void, boolean] {

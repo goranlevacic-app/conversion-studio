@@ -12,6 +12,7 @@ import { compare, sampleSize } from '../../engine/stats';
 import { uid } from '../../engine/defaults';
 import { download } from '../../lib/download';
 import { Btn, Modal, Select, Text, Tabs, Icon, I, cx } from '../ui';
+import { persist } from '../../lib/persist';
 
 const KEY = 'conversion-studio/studies/v1';
 const loadStudies = (): Study[] => { try { const s = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(s) ? s : []; } catch { return []; } };
@@ -20,7 +21,7 @@ const DEFAULT_TASK = 'Your team of 5 people wants to use this product. Choose th
 
 function useStudies() {
   const [studies, setStudies] = useState<Study[]>(loadStudies);
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(studies)); } catch { /* ignore */ } }, [studies]);
+  useEffect(() => { persist(KEY, JSON.stringify(studies)); }, [studies]);
   return [studies, setStudies] as const;
 }
 

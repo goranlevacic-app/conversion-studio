@@ -4,6 +4,7 @@ import type { ExperimentPlan } from '../engine/export';
 import type { ArmResult } from '../engine/stats';
 import type { Preset } from '../engine/presets';
 import { DEFAULT_WEIGHTS, defaultCTA, uid } from '../engine/defaults';
+import { persist } from './persist';
 
 export interface Project {
   id: string;
@@ -40,7 +41,7 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 function write(key: string, v: unknown) {
-  try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch { return false; }
+  return persist(key, JSON.stringify(v));
 }
 
 export const loadProjects = (): Project[] => read<Project[]>(KEY, []);

@@ -54,15 +54,20 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
     else flash('That link doesn’t contain a valid paywall design');
   }, [incoming?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setDevice(p.platform === 'native-mobile' || p.platform === 'mobile-web' ? 'mobile' : 'desktop'); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The canvas element is re-created when you come back to Design from another workspace,
+  // so re-attach on mode changes too. Ignore zero widths from detached/hidden canvases.
   useEffect(() => {
     const el = canvasRef.current; if (!el) return;
-    const ro = new ResizeObserver(() => setScale(Math.min(1, (el.clientWidth - 48) / DEVICE_WIDTH[device])));
-    ro.observe(el); return () => ro.disconnect();
-  }, [device]);
+    const fit = () => { if (el.clientWidth > 48) setScale(Math.min(1, (el.clientWidth - 48) / DEVICE_WIDTH[device])); };
+    const ro = new ResizeObserver(fit);
+    ro.observe(el); fit(); return () => ro.disconnect();
+  }, [device, mode]);
   useEffect(() => {
     const h = (ev: KeyboardEvent) => {
       const tag = (ev.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      // Undo applies to the design, so only where the design is being edited (not in Compare or Test).
+      if (mode !== 'edit' && mode !== 'strategy') return;
       if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); ev.shiftKey ? st.redo() : st.undo(); }
     };
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
@@ -97,7 +102,7 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
           { label: 'Open from file…', onSelect: () => { setImportErr(''); setModal('import'); } },
           { label: 'Delete design…', danger: true, onSelect: () => setModal('delete') },
         ]} />
-        <div className="flex items-center gap-0.5">
+        <div className={cx('flex items-center gap-0.5', mode !== 'edit' && mode !== 'strategy' && 'invisible')} aria-hidden={mode !== 'edit' && mode !== 'strategy' ? true : undefined}>
           <Btn size="sm" variant="ghost" onClick={st.undo} disabled={!st.canUndo} aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><Icon d={I.undo} size={15} /></Btn>
           <Btn size="sm" variant="ghost" onClick={st.redo} disabled={!st.canRedo} aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><Icon d={I.redo} size={15} /></Btn>
         </div>
