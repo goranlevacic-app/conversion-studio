@@ -127,7 +127,7 @@ export function figmaToFacts(root: FNode, meta: { fileName: string; url: string;
       const c = p.anc[i], k = containsPrice(c);
       if (k > 1) break;
       const bb = c.absoluteBoundingBox;
-      if (bb && bb.height > 140 && bb.width < 700) { found = c; }
+      if (bb && bb.height > 120 && bb.height < Math.max(1400, rb.height * 0.9)) { found = c; }
     }
     if (!found || used.has(found) || cards.length >= 8) continue;
     if (isFreeWord(p) && priceNodes.some((q) => q !== p && !isFreeWord(q) && q.anc.includes(found!))) continue;
@@ -135,7 +135,7 @@ export function figmaToFacts(root: FNode, meta: { fileName: string; url: string;
     const inside = textNodes.filter((x) => x.anc.includes(found!)).sort((a, b) => (a.n.absoluteBoundingBox?.y ?? 0) - (b.n.absoluteBoundingBox?.y ?? 0)).map((x) => clean(x.n.characters));
     const pt = clean(p.n.characters), m = PRICE.exec(pt);
     const price = /^free$/i.test(pt) || !m ? 0 : Number((m[2] || m[3] || '0').replace(/[.,](\d{3})(?!\d)/g, '$1').replace(',', '.'));
-    const name = inside.find((t) => t !== pt && !PRICE.test(t) && t.length < 30 && !/popular|recommended|best value|save|month|year/i.test(t)) ?? `Plan ${cards.length + 1}`;
+    const name = (inside.find((t) => t !== pt && !PRICE.test(t) && t.length < 30 && !/popular|recommended|best value|save|month|year/i.test(t)) ?? `Plan ${cards.length + 1}`).replace(/[*†‡¹²³]+$/, '');
     const strokeOn = found.strokes?.some((s) => s.visible !== false) && (found.strokeWeight ?? 0) >= 2;
     const btn = buttonNodes.find((x) => x.anc.includes(found!));
     cards.push({ name, price, currency: m ? (m[1] || m[4] || '') : '', texts: inside.slice(0, 60), highlighted: !!strokeOn || inside.some((t) => /most popular|recommended|best value|most chosen/i.test(t)), cta: btn?.label ?? '' });

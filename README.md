@@ -110,7 +110,17 @@ Pricing → *Countries & currencies*: add a price book per region (US, Californi
 
 ### Audit an existing paywall
 
-Design menu → *Audit an existing paywall…*: answer ~30 quick questions about a live page (yours or a competitor's) and it's rebuilt as a design and scored. `paywall/audit.ts` is shared with the Figma plugin.
+Design menu → *Audit by answering questions…*: answer ~30 quick questions about a live page (yours or a competitor's) and it's rebuilt as a design and scored. `paywall/audit.ts` is shared with the Figma plugin.
+
+### Analyze a live design (web page, Figma frame or HTML)
+
+Design menu → *Analyze a live page or Figma file…* (also in the new-design dialog and Strategy → *Analyze a competitor…*).
+
+- **Web page:** drag the *Analyze with Conversion Studio* button to your bookmarks bar once, open the pricing or checkout page and click it. It reads the page as rendered in your browser (texts with colours and sizes, buttons, plan cards, form fields, checkboxes, a 1.2 s check for ticking timers) and opens the analysis here. The data travels in the link's `#fragment`, which browsers never send to a server. Sites can't be read directly from the app because browsers block cross-site reads (CORS); *Try reading directly* works only for the few that allow it. Content inside iframes (often the payment form) isn't readable and is reported as such.
+- **Figma:** paste a file or frame link and a personal access token with the `file_content:read` scope; pick a frame. The token is sent only to api.figma.com and kept only if you tick *Remember*. Buttons, checkboxes and inputs are recognised by layer names.
+- **HTML:** paste or upload saved HTML. Without layout, contrast, sizes and tap targets can't be measured; the report says so.
+
+The review shows **measured checks** (text contrast, small print, tap targets 44/24 px, pre-ticked boxes, ticking timers, competing main buttons, iframes) and an **evidence table**: every audit answer is marked *found on the page*, *guessed* or *not found*, with the text it came from. Check and edit the answers, then the page is rebuilt as a design with its real plan names, prices, features and button labels, scored, and the live report stays on the Score tab. Code: `src/live/` (`collect.ts` is self-contained so the bookmarklet can carry it). Tested on linear.app and notion.com pricing pages.
 
 ### Automated accessibility check
 

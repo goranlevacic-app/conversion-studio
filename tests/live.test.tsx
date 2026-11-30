@@ -137,6 +137,17 @@ describe('lessons from real pages (linear.app)', () => {
   });
 });
 
+describe('lessons from real pages (notion.com)', () => {
+  it('plan names drop footnote marks, and each plan is read once when prices repeat', () => {
+    const html = `<main>${['Free*|€0', 'Plus†|€9.50', 'Business|€19.50'].map((x) => {
+      const [n, pr] = x.split('|');
+      return `<article><h3>${n}</h3><p>For teams</p><span>${pr}</span><ul><li>One</li><li>Two</li></ul><a class="btn">Get started</a></article>`;
+    }).join('')}</main>`;
+    const f = collectFromHtml(html);
+    expect(f.cards.map((c) => [c.name, c.price])).toEqual([['Free', 0], ['Plus', 9.5], ['Business', 19.5]]);
+  });
+});
+
 describe('transport and validation', () => {
   it('round-trips through #analyze= and rejects anything else', async () => {
     const f = collectFromHtml(PRICING, 'https://acme.test/pricing');

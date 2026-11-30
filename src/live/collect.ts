@@ -112,7 +112,8 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
       if (n > 1) break;
       const b = box(c);
       const textCount = c.querySelectorAll('*').length;
-      if ((b ? b.h > 140 && b.w < 700 : textCount >= 6) && n === 1) found = c;
+      // Card-sized: taller than a line of text, smaller than a page section. Any width (cards stack on narrow screens).
+      if ((b ? b.h > 120 && b.h < Math.max(1400, (win ? win.innerHeight : 900) * 1.6) : textCount >= 6) && n === 1) found = c;
       c = c.parentElement;
     }
     if (!found || used.has(found) || cards.length >= 8) continue;
@@ -122,7 +123,7 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
     texts.forEach((t, i) => { if (found!.contains(textEls[i])) own.push(t.t); });
     const pt = clean(pe.textContent, 60), m = PRICE.exec(pt);
     const price = /^free$/i.test(pt) || !m ? 0 : Number((m[2] || m[3] || '0').replace(/[.,](\d{3})(?!\d)/g, '$1').replace(',', '.'));
-    const name = own.find((t) => t !== pt && !PRICE.test(t) && t.length < 30 && !/popular|recommended|best value|save|month|year/i.test(t)) || `Plan ${cards.length + 1}`;
+    const name = (own.find((t) => t !== pt && !PRICE.test(t) && t.length < 30 && !/popular|recommended|best value|save|month|year/i.test(t)) || `Plan ${cards.length + 1}`).replace(/[*†‡¹²³]+$/, '');
     const st = styleOf(found);
     const highlighted = own.some((t) => /most popular|recommended|best value|most chosen/i.test(t)) || (st ? parseFloat(st.borderTopWidth) >= 2 && !transparent(st.borderTopColor) : false);
     const btn = found.querySelector('button,[role=button],a');
