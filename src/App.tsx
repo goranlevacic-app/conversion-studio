@@ -52,7 +52,7 @@ export default function App() {
     { anchor: 'rail', title: 'Three workspaces', body: 'Design paywalls and checkouts here, fine-tune individual buttons in the CTA studio, and learn the principles in Learn.', before: () => setView('paywall') },
     { anchor: 'sections', title: 'Edit one thing at a time', body: 'Pick a section: plans, pricing, copy, trust, checkout, style or audience. A number shows how many issues each section has.' },
     { anchor: 'canvas', title: 'A working prototype', body: 'Click plans, switch billing, go through checkout. Dashed amber flags mark problems such as placeholder reviews or fake timers.' },
-    { anchor: 'modes', title: 'Design, compare, test', body: 'Compare puts two versions side by side with every score difference. Test lets you run sessions with real people and bring in live results from your analytics.' },
+    { anchor: 'modes', title: 'Design, strategy, compare, test', body: 'Strategy covers personas, value proposition and copy, unit economics, your funnel, upsells and competitor benchmarks. Compare puts two versions side by side. Test runs sessions with real people on 2–4 versions, with click maps and drop-off, and brings in live results.' },
     { anchor: 'device', title: 'Check every screen size', body: 'Switch between desktop, tablet and mobile. Mobile checks are part of the score.' },
     { anchor: 'insights', title: 'Every decision explained', body: 'The score covers 13 dimensions. Open any decision to see why it matters, what to change, the trade-offs, the evidence and its sources. Apply fixes in one click.', before: () => studio.current?.setInsight('score') },
     { anchor: 'insights', title: 'Ethics and psychology', body: 'The Ethics tab checks for deceptive patterns. Psychology lets you explore what-ifs (fewer plans, a trial, a guarantee) with transparent heuristic formulas.', before: () => studio.current?.setInsight('ethics') },
@@ -102,7 +102,7 @@ export default function App() {
       {help && (
         <Modal title="Help" onClose={() => setHelp(false)}>
           <div className="space-y-3 text-[13px] leading-relaxed">
-            <p><strong>Paywall &amp; checkout</strong>: design pricing pages, app paywalls, upgrade prompts and checkouts. <em>Design</em> to edit and score, <em>Compare</em> to see two versions side by side, <em>Test</em> to run sessions with real people and add live results. <em>Share</em> creates a link that opens a copy of your design.</p>
+            <p><strong>Paywall &amp; checkout</strong>: design pricing pages, app paywalls, upgrade prompts and checkouts. <em>Design</em> to edit and score, <em>Strategy</em> for personas, copy, pricing economics, funnel, upsells and competitor benchmarks, <em>Compare</em> to see two versions side by side, <em>Test</em> to run sessions with real people on 2–4 versions (with hypotheses, click maps and drop-off) and add live results. <em>Share</em> creates a link that opens a copy of your design.</p>
             <p><strong>CTA studio</strong>: design and test individual buttons, with a step-by-step guided mode, a full workspace, behaviour testing with real participants, and experiment planning.</p>
             <p><strong>Learn</strong>: the principles behind buying decisions, with their limits, plus hands-on self-experiments.</p>
             <p className="rounded-md bg-ink-100 p-2 text-[12px]">Scores are design assessments based on WCAG 2.2, platform guidelines and published research. They are not measured conversion rates. Only tests with real people show real impact.</p>

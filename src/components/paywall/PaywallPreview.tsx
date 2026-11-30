@@ -390,7 +390,7 @@ export function PaywallPreview({ paywall: raw, device, segmentId, onEvent, annot
   );
 
   return (
-    <div style={root} data-testid="paywall-preview" lang="en">
+    <div style={root} data-testid="paywall-preview" data-stage={stage} data-step={step} lang="en">
       {stage === 'paywall' && paywallStage}
       {stage === 'checkout' && checkoutStage}
       {stage === 'success' && plan && end(isPaid(plan) ? (plan.trialDays > 0 ? 'Your trial has started' : 'Payment complete') : /sales|contact/i.test(plan.ctaLabel) ? 'Thanks, we’ll be in touch' : 'You’re all set', isPaid(plan) ? `${plan.name} is active. A confirmation email would be sent to ${form.email || 'you'}.${plan.trialDays > 0 && p.trust.showRenewalTerms ? ` We’ll remind you before your trial ends.` : ''}` : 'This ends the prototype flow.')}

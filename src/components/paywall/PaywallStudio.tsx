@@ -3,6 +3,7 @@ import { CompareView } from './CompareView';
 import { AuditWizard } from './AuditWizard';
 const A11yAudit = lazy(() => import('./A11yAudit').then((m) => ({ default: m.A11yAudit })));
 const TestLab = lazy(() => import('./TestLab').then((m) => ({ default: m.TestLab })));
+const StrategyView = lazy(() => import('./StrategyView').then((m) => ({ default: m.StrategyView })));
 import { usePaywalls, validatePaywall } from '../../lib/paywallStore';
 import { PAYWALL_TEMPLATES } from '../../paywall/templates';
 import { evaluatePaywall, band } from '../../paywall/scoring';
@@ -16,6 +17,7 @@ import { ShareDialog } from '../ShareDialog';
 import { makeShareLink } from '../../lib/share';
 import type { Paywall } from '../../paywall/types';
 import { applyRegion } from '../../paywall/regions';
+import { strategyOf } from '../../paywall/strategy';
 
 const ex = () => import('../../paywall/export');
 
@@ -30,7 +32,7 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
   const [pane, setPane] = useState<'edit' | 'canvas' | 'insights'>('canvas');
   const [modal, setModal] = useState<null | 'export' | 'rename' | 'delete' | 'import' | 'new' | 'share' | 'audit' | 'a11y'>(null);
   const [annotate, setAnnotate] = useState(true);
-  const [mode, setMode] = useState<'edit' | 'compare' | 'test'>('edit');
+  const [mode, setMode] = useState<'edit' | 'compare' | 'test' | 'strategy'>('edit');
   const [region, setRegion] = useState<string>('base');
   const [importErr, setImportErr] = useState('');
   const [log, setLog] = useState<string[]>([]);
@@ -74,6 +76,7 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
     { id: 'spec', title: 'Developer & design spec', desc: 'Plans, pricing rules, copy, checkout behaviour, responsive rules and accessibility requirements.', file: paywallFileName(p, 'spec.md'), run: async () => save(paywallFileName(p, 'spec.md'), (await ex()).paywallSpec(p), 'text/markdown') },
     { id: 'report', title: 'Evaluation report (PDF)', desc: 'Scores, every decision with reasoning, trade-offs, ethics check and sources. For stakeholders.', file: paywallFileName(p, 'report.pdf'), run: async () => { const [m, r] = await Promise.all([ex(), import('../../behavior/report')]); save(paywallFileName(p, 'report.pdf'), await r.markdownToPdf(m.paywallReport(p), `Paywall evaluation: ${p.name}`), 'application/pdf'); } },
     { id: 'md', title: 'Evaluation report (Markdown)', desc: 'The same report as editable text.', file: paywallFileName(p, 'report.md'), run: async () => save(paywallFileName(p, 'report.md'), (await ex()).paywallReport(p), 'text/markdown') },
+    { id: 'react', title: 'React component library (TSX)', desc: 'Typed, dependency-free components (Button with states, BillingToggle, PriceTag, PlanCard, FeatureTable, TrustRow, Paywall) with this design’s data and CSS custom properties that match the tokens. Responsive and reduced-motion aware.', file: paywallFileName(p, 'components.tsx'), run: async () => { const m = await import('../../paywall/reactExport'); save(paywallFileName(p, 'components.tsx'), m.reactLibrary(p), 'text/plain'); } },
     { id: 'figma', title: 'Figma plugin file', desc: 'Open the Conversion Studio Figma plugin and import this file: it builds editable variables, text styles, components, desktop and mobile screens, every checkout step and a clickable prototype, with each decision as a Dev Mode annotation.', file: paywallFileName(p, 'figma.json'), run: async () => { const m = await import('../../paywall/figmaExport'); save(paywallFileName(p, 'figma.json'), JSON.stringify(m.figmaExport(p), null, 2), 'application/json'); } },
     { id: 'json', title: 'Design file (JSON)', desc: 'Back up this design or open it on another device.', file: paywallFileName(p, 'paywall.json'), run: () => save(paywallFileName(p, 'paywall.json'), JSON.stringify(p, null, 2), 'application/json') },
   ];
@@ -98,7 +101,7 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
           <Btn size="sm" variant="ghost" onClick={st.undo} disabled={!st.canUndo} aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><Icon d={I.undo} size={15} /></Btn>
           <Btn size="sm" variant="ghost" onClick={st.redo} disabled={!st.canRedo} aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><Icon d={I.redo} size={15} /></Btn>
         </div>
-        <div data-tour="modes"><Segmented label="Workspace" value={mode} onChange={setMode} options={[{ value: 'edit', label: 'Design' }, { value: 'compare', label: 'Compare' }, { value: 'test', label: 'Test' }]} /></div>
+        <div data-tour="modes"><Segmented label="Workspace" value={mode} onChange={setMode} options={[{ value: 'edit', label: 'Design' }, { value: 'strategy', label: 'Strategy' }, { value: 'compare', label: 'Compare' }, { value: 'test', label: 'Test' }]} /></div>
         {mode === 'edit' && <div data-tour="device"><Segmented label="Device" value={device} onChange={setDevice} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'tablet', label: 'Tablet' }, { value: 'mobile', label: 'Mobile' }]} /></div>}
         {mode === 'edit' && (p.regions?.length ?? 0) > 0 && (
           <label className="flex items-center gap-1.5 text-[12px] text-ink-600"><span aria-hidden>Region</span>
@@ -120,6 +123,7 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
       </div>
 
       {mode === 'compare' && <CompareView items={st.items} initialA={p.id} onClose={() => setMode('edit')} />}
+      {mode === 'strategy' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><StrategyView items={st.items} active={p} updateById={st.updateById} flash={flash} onAudit={() => setModal('audit')} /></Suspense>}
       {mode === 'test' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><TestLab items={st.items} active={p} updateById={st.updateById} flash={flash} /></Suspense>}
       {mode === 'edit' && <div className="grid min-h-0 flex-1 lg:grid-cols-[320px_minmax(0,1fr)_360px]">
         {/* Left: sections + properties */}
@@ -180,7 +184,14 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
       )}
       {modal === 'share' && <ShareDialog title={`Share “${p.name}”`} what="this paywall design" onClose={() => setModal(null)} makeLink={() => { const { measured: _m, ...rest } = p; return makeShareLink('paywall', rest); }} />}
       {modal === 'a11y' && <Suspense fallback={null}><A11yAudit p={applyRegion(p, region)} onClose={() => setModal(null)} /></Suspense>}
-      {modal === 'audit' && <AuditWizard onClose={() => setModal(null)} onCreate={(np) => { st.importOne(np, true); setModal(null); setMode('edit'); setInsight('score'); flash('Audit created. Read the decisions on the right.'); }} />}
+      {modal === 'audit' && <AuditWizard onClose={() => setModal(null)} onCreate={(np) => {
+        if (mode === 'strategy') {
+          const id = st.addInBackground(np);
+          st.updateById(p.id, (x) => ({ ...x, strategy: { ...strategyOf(x), benchmark: [...strategyOf(x).benchmark, id] } }));
+          setModal(null); flash(`“${np.name}” added to the benchmark`); return;
+        }
+        st.importOne(np, true); setModal(null); setMode('edit'); setInsight('score'); flash('Audit created. Read the decisions on the right.');
+      }} />}
       {modal === 'new' && (
         <Modal title="Start a new design" onClose={() => setModal(null)}>
           <ul className="space-y-2">

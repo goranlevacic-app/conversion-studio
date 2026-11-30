@@ -55,17 +55,25 @@ Stack: React 18 · TypeScript (strict) · Tailwind CSS 3 · Vite · Vitest + Tes
 | Ethics checklist (fake urgency, fake reference prices, drip pricing, hidden renewal, hard cancellation, fake reviews, unverified social proof, confirmshaming, loss threats, pre-selected add-ons) | `paywall/scoring.ts` → `ETHICS_CHECKS` |
 | 12 behavioural principles (Hick, Fitts, loss aversion, anchoring, choice overload, decoy, social proof, price framing, perceived value, decision fatigue, risk & trust, defaults), each with ethical use, misuse and evidence limits | `paywall/principles.ts` |
 | What-if psychology explorer (transparent heuristic formulas, shown in the UI) | `paywall/explorer.ts` |
-| Exports: interactive HTML/CSS prototype, W3C DTCG tokens, developer spec, evaluation report (PDF/MD), design JSON | `paywall/export.ts` |
+| Exports: interactive HTML/CSS prototype, React component library (TSX), W3C DTCG tokens, developer spec, evaluation report (PDF/MD), Figma plugin file, design JSON; study reports from Test | `paywall/export.ts`, `paywall/reactExport.ts` |
 | Onboarding: welcome + role picker, coachmark tour (data-tour anchors), info tips | `components/onboarding/*` |
 
 **How scoring works.** Each dimension starts at 65 and each decision adds or subtracts a signed impact (clamped 0–100; higher = better handled, e.g. *Abandonment* 90 = low risk). The overall score is a weighted mean of 13 dimensions. Any deceptive pattern caps the overall score at 59 and the estimated conversion potential at 60. *Estimated conversion potential* is a heuristic composite, never a predicted rate.
 
 **Audience variations** use behaviour and channel only (traffic source, new/returning, intent from behaviour, device). Demographic targeting is intentionally not supported, and prices stay the same for everyone.
 
-### Workspaces: Design · Compare · Test
+### Workspaces: Design · Strategy · Compare · Test
+
+- **Strategy** (`components/paywall/StrategyView.tsx`, `paywall/strategy.ts`): marketing intelligence saved with each design. Every point is labelled *research*, *benchmark*, *convention* or *your data*.
+  - **Audience**: behaviour-based personas (job to be done, trigger, channel, intent, device, objections; no demographics). Each persona checks the design against its objections and can become an audience variation in one click.
+  - **Value & copy**: value proposition fields → headline, subheadline and button options built only from your words (never invented proof), each with a copy check (length, buzzwords, pressure wording, reader focus, Flesch reading ease); *Use* applies it.
+  - **Pricing & economics**: tier gaps, annual discount, trial length and freemium vs hard paywall (RevenueCat 2025–26 benchmarks, with scope); LTV, LTV:CAC and CAC payback from your numbers (Skok's rules of thumb, labelled as conventions).
+  - **Funnel**: your analytics counts per step → step conversion, biggest leak, and the design decisions most likely involved.
+  - **Upsell & cross-sell**: upgrade messages computed from plans and the comparison table, annual-switch savings, add-on checks.
+  - **Benchmark**: your design next to competitors (added via *Audit an existing paywall*), with key terms, all 14 dimensions and where you're 10+ points behind.
 
 - **Compare** (`components/paywall/CompareView.tsx`): two versions side by side as live prototypes, every dimension with its B − A difference, and the decisions that only one version triggers.
-- **Test with people** (`components/paywall/TestLab.tsx`, `paywall/testing.ts`): consent → task → the real prototype → Single Ease Question and a confidence rating. Balanced assignment between two versions; completion (Wilson interval, Fisher exact), time (bootstrap median, Mann–Whitney), errors, declines, plan choice. Never declares a winner on speed alone. CSV export. Stored in this browser only.
+- **Test with people** (`components/paywall/TestLab.tsx`, `paywall/testing.ts`): consent → task → the real prototype → Single Ease Question and a confidence rating. 2–4 versions (multivariate: each compared with A, Bonferroni-corrected) with balanced assignment; an optional pre-registered hypothesis checked as supported / contradicted / inconclusive; click & tap map per screen and device; funnel, stop points and most common paths per version; recommendations and a Markdown report; completion (Wilson interval, Fisher exact), time (bootstrap median, Mann–Whitney), errors, declines, plan choice. Never declares a winner on speed alone. CSV export. Stored in this browser only.
 - **Live results**: type in or import a CSV (GA4, Stripe, RevenueCat or any export) with column mapping and aggregation. Shows the real conversion rate with a 95% interval next to the estimate, Spearman rank agreement between estimates and reality once 3+ designs have data, a two-proportion test between two designs, and a sample-size planner.
 
 ### Share links

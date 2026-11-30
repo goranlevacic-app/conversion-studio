@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import type { Paywall, Measured } from '../../paywall/types';
 import { evaluatePaywall } from '../../paywall/scoring';
 import { PaywallPreview, DEVICE_WIDTH } from './PaywallPreview';
-import { nextArm, summarizeArm, readStudy, sessionsCSV, parseCSV, aggregate, guessMapping, spearman, type Study, type StudySession, type Arm, type Outcome, type Mapping } from '../../paywall/testing';
+import { nextArm, summarizeArm, readStudy, sessionsCSV, parseCSV, aggregate, guessMapping, spearman, studyDesigns, studyArms, checkHypothesis, studyFunnel, whereStopped, topPaths, tapTargets, studyReport, studyRecommendations, HYP_METRIC_LABEL, ARM_LETTERS, type Study, type StudySession, type Arm, type Outcome, type Mapping, type Tap, type Hypothesis, type HypMetric } from '../../paywall/testing';
 import { wilson, fmtMs } from '../../behavior/bstats';
 import { compare, sampleSize } from '../../engine/stats';
 import { uid } from '../../engine/defaults';
@@ -48,11 +48,13 @@ function PeopleTab({ items, active, flash }: { items: Paywall[]; active: Paywall
   const [confirm, setConfirm] = useState<null | 'delete-study' | string>(null);
   const study = studies.find((s) => s.id === sel) ?? null;
   const opts = items.map((x) => ({ value: x.id, label: x.name }));
-  const [draft, setDraft] = useState({ name: 'Plan choice study', aId: active.id, bId: items.find((x) => x.id !== active.id)?.id ?? active.id, task: DEFAULT_TASK });
+  const [draft, setDraft] = useState({ name: 'Plan choice study', ids: [active.id, items.find((x) => x.id !== active.id)?.id ?? active.id], task: DEFAULT_TASK });
+  const [hyp, setHyp] = useState<Hypothesis>({ change: '', arm: 'B', metric: 'completion', direction: 'higher', reason: '' });
+  const dupes = new Set(draft.ids).size !== draft.ids.length;
 
   const save = (s: Study) => setStudies((all) => all.map((x) => (x.id === s.id ? s : x)));
   const create = () => {
-    const s: Study = { id: uid(), name: draft.name.trim() || 'Study', aId: draft.aId, bId: draft.bId, task: draft.task.trim() || DEFAULT_TASK, createdAt: Date.now(), sessions: [] };
+    const s: Study = { id: uid(), name: draft.name.trim() || 'Study', aId: draft.ids[0], bId: draft.ids[1], designIds: draft.ids, task: draft.task.trim() || DEFAULT_TASK, hypothesis: hyp.change.trim() ? { ...hyp, arm: draft.ids.length > ARM_LETTERS.indexOf(hyp.arm as 'A') ? hyp.arm : 'B' } : undefined, createdAt: Date.now(), sessions: [] };
     setStudies((all) => [...all, s]); setSel(s.id); setCreating(false); flash('Study created');
   };
 
@@ -60,7 +62,7 @@ function PeopleTab({ items, active, flash }: { items: Paywall[]; active: Paywall
     <div className="space-y-4">
       <header>
         <h2 className="font-display text-[30px] leading-tight text-ink-950">Test with people</h2>
-        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-600">Hand this device to a participant (or share your screen). Each person sees one version of the working prototype, chosen to keep both versions balanced, and gets a realistic task. The app records what they do, how long it takes, which plan they pick, and how easy and confident it felt. Results stay in this browser.</p>
+        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-600">Hand this device to a participant (or share your screen). Each person sees one version of the working prototype, chosen to keep all versions balanced, and gets a realistic task. The app records what they do, how long it takes, which plan they pick, and how easy and confident it felt. Results stay in this browser.</p>
       </header>
 
       <div className="flex flex-wrap items-end gap-2">
@@ -72,18 +74,36 @@ function PeopleTab({ items, active, flash }: { items: Paywall[]; active: Paywall
         <section className="space-y-3 rounded-xl border border-ink-200 bg-surface p-4">
           <h3 className="text-[14px] font-semibold">New study</h3>
           {items.length < 2 && <p className="rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">You have one design. Duplicate it in the Design workspace and change something, so you have two versions to test.</p>}
-          <div className="grid gap-3 md:grid-cols-3">
-            <Text label="Study name" value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} />
-            <Select label="Version A" value={draft.aId} onChange={(v) => setDraft({ ...draft, aId: v })} options={opts} />
-            <Select label="Version B" value={draft.bId} onChange={(v) => setDraft({ ...draft, bId: v })} options={opts} />
+          <Text label="Study name" value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} />
+          <div className="grid gap-3 md:grid-cols-4">
+            {draft.ids.map((id, i) => (
+              <div key={i} className="flex items-end gap-1">
+                <div className="min-w-0 flex-1"><Select label={`Version ${ARM_LETTERS[i]}${i === 0 ? ' (control)' : ''}`} value={id} onChange={(v) => setDraft({ ...draft, ids: draft.ids.map((x, j) => (j === i ? v : x)) })} options={opts} /></div>
+                {i >= 2 && <Btn variant="ghost" size="xs" aria-label={`Remove version ${ARM_LETTERS[i]}`} onClick={() => setDraft({ ...draft, ids: draft.ids.filter((_, j) => j !== i) })}><Icon d={I.trash} size={12} /></Btn>}
+              </div>
+            ))}
+            {draft.ids.length < 4 && <div className="flex items-end"><Btn onClick={() => setDraft({ ...draft, ids: [...draft.ids, items.find((x) => !draft.ids.includes(x.id))?.id ?? active.id] })}><Icon d={I.plus} size={12} /> Add version</Btn></div>}
           </div>
+          {draft.ids.length > 2 && <p className="text-[11.5px] text-ink-500">Multivariate study: each version is compared with A, with a Bonferroni correction so testing several versions doesn’t inflate false positives. You need more participants: at least 5 per version.</p>}
+          {dupes && <p className="text-[12px] text-amber-800">Each version must be a different design.</p>}
           <Text label="Task shown to the participant" multiline value={draft.task} onChange={(v) => setDraft({ ...draft, task: v })} hint="Describe a goal, not the steps. Don’t mention button labels or which plan to pick." />
-          <div className="flex gap-2"><Btn variant="primary" onClick={create} disabled={draft.aId === draft.bId}>Create study</Btn>{studies.length > 0 && <Btn variant="ghost" onClick={() => setCreating(false)}>Cancel</Btn>}</div>
+          <fieldset className="space-y-2 rounded-lg border border-ink-200 p-3">
+            <legend className="px-1 text-[12px] font-semibold text-ink-700">Hypothesis (optional, write it before testing)</legend>
+            <div className="grid gap-2 md:grid-cols-[1fr_auto_auto_auto]">
+              <Text label="If we…" value={hyp.change} onChange={(v) => setHyp({ ...hyp, change: v })} placeholder="show the annual price per month" />
+              <Select label="in version" value={hyp.arm} onChange={(v) => setHyp({ ...hyp, arm: v })} options={draft.ids.slice(1).map((_, i) => ({ value: ARM_LETTERS[i + 1], label: ARM_LETTERS[i + 1] }))} />
+              <Select label="then" value={hyp.metric} onChange={(v) => setHyp({ ...hyp, metric: v as HypMetric })} options={(Object.keys(HYP_METRIC_LABEL) as HypMetric[]).map((m) => ({ value: m, label: HYP_METRIC_LABEL[m] }))} />
+              <Select label="will be" value={hyp.direction} onChange={(v) => setHyp({ ...hyp, direction: v as 'higher' | 'lower' })} options={[{ value: 'higher', label: 'higher than A' }, { value: 'lower', label: 'lower than A' }]} />
+            </div>
+            <Text label="because…" value={hyp.reason} onChange={(v) => setHyp({ ...hyp, reason: v })} placeholder="the yearly total feels expensive at first glance" />
+            <p className="text-[11px] text-ink-500">Writing the expected result first keeps you honest: the app checks it against the sessions and says whether it was supported, contradicted or inconclusive.</p>
+          </fieldset>
+          <div className="flex gap-2"><Btn variant="primary" onClick={create} disabled={dupes}>Create study</Btn>{studies.length > 0 && <Btn variant="ghost" onClick={() => setCreating(false)}>Cancel</Btn>}</div>
         </section>
       )}
 
       {study && !creating && (
-        <StudyView study={study} items={items} onRun={() => setRunning(true)} onExport={async () => flash(await download(`${study.name.replace(/\W+/g, '-').toLowerCase()}-sessions.csv`, sessionsCSV(study), 'text/csv'))} onDeleteSession={(id) => setConfirm(id)} onDeleteStudy={() => setConfirm('delete-study')} />
+        <StudyView study={study} items={items} onRun={() => setRunning(true)} onExport={async () => flash(await download(`${study.name.replace(/\W+/g, '-').toLowerCase()}-sessions.csv`, sessionsCSV(study), 'text/csv'))} onReport={async () => flash(await download(`${study.name.replace(/\W+/g, '-').toLowerCase()}-report.md`, studyReport(study, (id) => items.find((x) => x.id === id)?.name ?? 'Deleted design'), 'text/markdown'))} onDeleteSession={(id) => setConfirm(id)} onDeleteStudy={() => setConfirm('delete-study')} />
       )}
 
       {running && study && (
@@ -102,33 +122,46 @@ function PeopleTab({ items, active, flash }: { items: Paywall[]; active: Paywall
   );
 }
 
-function StudyView({ study, items, onRun, onExport, onDeleteSession, onDeleteStudy }: { study: Study; items: Paywall[]; onRun: () => void; onExport: () => void; onDeleteSession: (id: string) => void; onDeleteStudy: () => void }) {
-  const A = summarizeArm(study, 'A'), B = summarizeArm(study, 'B');
+function StudyView({ study, items, onRun, onExport, onReport, onDeleteSession, onDeleteStudy }: { study: Study; items: Paywall[]; onRun: () => void; onExport: () => void; onReport: () => void; onDeleteSession: (id: string) => void; onDeleteStudy: () => void }) {
+  const arms = studyArms(study), ids = studyDesigns(study);
+  const S = arms.map((a) => summarizeArm(study, a));
   const v = readStudy(study);
+  const h = checkHypothesis(study);
   const name = (id: string) => items.find((x) => x.id === id)?.name ?? 'Deleted design';
-  const missing = !items.some((x) => x.id === study.aId) || !items.some((x) => x.id === study.bId);
+  const missing = ids.some((id) => !items.some((x) => x.id === id));
+  const [view, setView] = useState<'summary' | 'journeys' | 'heatmap'>('summary');
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-surface p-3">
         <div className="min-w-0 flex-1">
           <div className="text-[14px] font-semibold">{study.name}</div>
-          <div className="text-[12px] text-ink-500">A: {name(study.aId)} · B: {name(study.bId)} · {study.sessions.length} session{study.sessions.length === 1 ? '' : 's'}</div>
+          <div className="text-[12px] text-ink-500">{arms.map((a, i) => `${a}: ${name(ids[i])}`).join(' · ')} · {study.sessions.length} session{study.sessions.length === 1 ? '' : 's'}</div>
           <div className="mt-1 text-[12px] text-ink-600">Task: “{study.task}”</div>
         </div>
         <Btn variant="primary" onClick={onRun} disabled={missing}><Icon d="M8 5v14l11-7z" size={12} /> Run a session</Btn>
+        <Btn onClick={onReport} disabled={!study.sessions.length}><Icon d={I.download} size={12} /> Report</Btn>
         <Btn onClick={onExport} disabled={!study.sessions.length}><Icon d={I.download} size={12} /> CSV</Btn>
         <Btn variant="ghost" onClick={onDeleteStudy} aria-label="Delete study"><Icon d={I.trash} size={13} /></Btn>
       </div>
       {missing && <p className="rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">One of this study’s designs was deleted, so no new sessions can be run.</p>}
+      {study.hypothesis?.change && (
+        <div className="rounded-xl border border-ink-200 bg-surface p-3 text-[12.5px]">
+          <div className="flex flex-wrap items-center gap-2"><h3 className="text-[13px] font-semibold">Hypothesis</h3>{h && <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', h.status === 'supported' ? 'bg-emerald-100 text-emerald-900' : h.status === 'contradicted' ? 'bg-red-100 text-red-900' : 'bg-ink-100 text-ink-700')}>{h.status === 'not-enough' ? 'Not enough data' : h.status[0].toUpperCase() + h.status.slice(1)}</span>}</div>
+          <p className="mt-1 text-ink-700">If we {study.hypothesis.change} (version {study.hypothesis.arm}), then {HYP_METRIC_LABEL[study.hypothesis.metric]} will be {study.hypothesis.direction} than A{study.hypothesis.reason ? `, because ${study.hypothesis.reason}` : ''}.</p>
+          {h && <p className="mt-1 text-ink-600">{h.text}</p>}
+        </div>
+      )}
 
       {!study.sessions.length ? (
         <div className="rounded-xl border border-dashed border-ink-300 p-6 text-center text-[13px] text-ink-500">No sessions yet. Press <strong>Run a session</strong> with your first participant. 5 people per version usually reveal the biggest problems.</div>
       ) : (
         <>
-          <div className="grid gap-3 md:grid-cols-2">
-            {[A, B].map((s) => (
+          <Tabs label="Results view" value={view} onChange={setView} tabs={[{ id: 'summary', label: 'Summary' }, { id: 'journeys', label: 'Journeys & drop-off' }, { id: 'heatmap', label: 'Click & tap map' }]} />
+          {view === 'summary' && <>
+          <div className={cx('grid gap-3', arms.length > 2 ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-2')}>
+            {S.map((s, i) => (
               <div key={s.arm} className="rounded-xl border border-ink-200 bg-surface p-3">
-                <div className="mb-2 flex items-baseline justify-between"><h3 className="text-[13px] font-semibold">Version {s.arm}: {name(s.arm === 'A' ? study.aId : study.bId)}</h3><span className="text-[11px] text-ink-500">n = {s.n}</span></div>
+                <div className="mb-2 flex items-baseline justify-between gap-2"><h3 className="text-[13px] font-semibold">Version {s.arm}: {name(ids[i])}</h3><span className="text-[11px] text-ink-500">n = {s.n}</span></div>
                 {s.n === 0 ? <p className="text-[12px] text-ink-500">No sessions on this version yet. The next participant will see it.</p> : <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
                   <dt className="text-ink-500">Completed</dt><dd>{s.completed}/{s.n} · {pct(s.completion.est)} <span className="text-ink-400">({pct(s.completion.lo)}–{pct(s.completion.hi)})</span></dd>
                   <dt className="text-ink-500">Median time</dt><dd>{fmtMs(s.time.est)}{isFinite(s.time.lo) && <span className="text-ink-400"> ({fmtMs(s.time.lo)}–{fmtMs(s.time.hi)})</span>}</dd>
@@ -144,7 +177,9 @@ function StudyView({ study, items, onRun, onExport, onDeleteSession, onDeleteStu
           <div className="rounded-xl border border-ink-200 bg-surface p-3">
             <h3 className="mb-1.5 text-[13px] font-semibold">What the sessions say</h3>
             <ul className="list-disc space-y-1 pl-5 text-[12.5px] leading-relaxed text-ink-700">{v.lines.map((l) => <li key={l}>{l}</li>)}</ul>
-            <p className="mt-2 text-[11px] text-ink-500">Ranges are 95% intervals (Wilson for rates, bootstrap for medians). Tests: Fisher exact for completion, Mann–Whitney for time and ease. Measured with real participants in this browser.</p>
+            <h3 className="mb-1.5 mt-3 text-[13px] font-semibold">What to do next</h3>
+            <ul className="list-disc space-y-1 pl-5 text-[12.5px] leading-relaxed text-ink-700">{studyRecommendations(study).map((l) => <li key={l}>{l}</li>)}</ul>
+            <p className="mt-2 text-[11px] text-ink-500">Ranges are 95% intervals (Wilson for rates, bootstrap for medians). Tests: Fisher exact for completion, Mann–Whitney for time and ease{arms.length > 2 ? ', each version against A with a Bonferroni correction' : ''}. Measured with real participants in this browser.</p>
           </div>
           <details className="rounded-xl border border-ink-200 bg-surface p-3">
             <summary className="cursor-pointer text-[13px] font-semibold">All sessions ({study.sessions.length})</summary>
@@ -158,9 +193,101 @@ function StudyView({ study, items, onRun, onExport, onDeleteSession, onDeleteStu
               ))}</tbody>
             </table>
           </details>
+          </>}
+          {view === 'journeys' && <Journeys study={study} arms={arms} />}
+          {view === 'heatmap' && <Heatmap study={study} items={items} />}
         </>
       )}
     </section>
+  );
+}
+
+function Journeys({ study, arms }: { study: Study; arms: Arm[] }) {
+  return (
+    <div className={cx('grid gap-3', arms.length > 2 ? 'md:grid-cols-2' : 'md:grid-cols-2')}>
+      {arms.map((a) => {
+        const f = studyFunnel(study, a), w = whereStopped(study, a), paths = topPaths(study, a);
+        const top = f[0]?.n || 1;
+        return (
+          <section key={a} className="space-y-3 rounded-xl border border-ink-200 bg-surface p-3" aria-label={`Journeys for version ${a}`}>
+            <h3 className="text-[13px] font-semibold">Version {a}</h3>
+            <div>
+              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">Funnel</div>
+              <ol className="space-y-1">{f.map((r, i) => {
+                const drop = i > 0 && f[i - 1].n ? (f[i - 1].n - r.n) / f[i - 1].n : 0;
+                return (
+                  <li key={r.label} className="text-[12px]">
+                    <div className="flex justify-between gap-2"><span>{r.label}</span><span className="tabular-nums text-ink-600">{r.n}{i > 0 && drop > 0 && <span className={cx('ml-1.5', drop >= 0.3 ? 'font-semibold text-red-700' : 'text-ink-400')}>−{Math.round(drop * 100)}%</span>}</span></div>
+                    <div className="mt-0.5 h-2 rounded bg-ink-100"><div className="h-2 rounded bg-accent-600" style={{ width: `${(r.n / top) * 100}%` }} /></div>
+                  </li>
+                );
+              })}</ol>
+            </div>
+            <div>
+              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">Where people stopped</div>
+              {w.length ? <ul className="space-y-0.5 text-[12px]">{w.map((r) => <li key={r.label} className="flex justify-between gap-2"><span>{r.label}</span><span className="tabular-nums">{r.n}</span></li>)}</ul> : <p className="text-[12px] text-ink-500">Everyone completed.</p>}
+            </div>
+            <div>
+              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">Most common paths</div>
+              <ul className="space-y-1 text-[11.5px] leading-snug text-ink-700">{paths.map((p) => <li key={p.path}><span className="font-semibold tabular-nums">{p.n}×</span> {p.path}</li>)}</ul>
+            </div>
+          </section>
+        );
+      })}
+      <p className="text-[11px] text-ink-500 md:col-span-2">Built from the clicks recorded in each session. Steps appear in the order participants reached them. With small numbers, read drop-off as “where to look”, not as a rate.</p>
+    </div>
+  );
+}
+
+function Heatmap({ study, items }: { study: Study; items: Paywall[] }) {
+  const arms = studyArms(study), ids = studyDesigns(study);
+  const [arm, setArm] = useState<Arm>('A');
+  const [device, setDevice] = useState<'desktop' | 'mobile'>(() => (study.sessions.some((x) => x.device === 'desktop') ? 'desktop' : 'mobile'));
+  const [stageKey, setStageKey] = useState('paywall:0');
+  const [stage, stepStr] = stageKey.split(':') as [Tap['stage'], string];
+  const step = Number(stepStr);
+  const design = items.find((x) => x.id === ids[arms.indexOf(arm)]);
+  const sessions = study.sessions.filter((x) => x.arm === arm && x.device === device);
+  const all = sessions.flatMap((x) => x.taps ?? []);
+  const taps = all.filter((t) => t.stage === stage && (stage !== 'checkout' || t.step === step));
+  const stages = [...new Set(all.map((t) => `${t.stage}:${t.stage === 'checkout' ? t.step : 0}`))].sort();
+  const targets = tapTargets({ ...study, sessions }, arm, stage, step).slice(0, 8);
+  const box = useRef<HTMLDivElement>(null);
+  const [bw, setBw] = useState(600);
+  useEffect(() => { const el = box.current; if (!el || typeof ResizeObserver === 'undefined') return; const ro = new ResizeObserver(() => setBw(el.clientWidth)); ro.observe(el); return () => ro.disconnect(); }, []);
+  const W = DEVICE_WIDTH[device];
+  const scale = Math.min(1, bw / W);
+  const label = (k: string) => { const [st, n] = k.split(':'); return st === 'checkout' ? `Checkout step ${Number(n) + 1}` : st === 'paywall' ? 'Paywall' : st === 'success' ? 'Confirmation' : 'Dismissed'; };
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="w-48"><Select label="Version" value={arm} onChange={setArm} options={arms.map((a, i) => ({ value: a, label: `${a}: ${items.find((x) => x.id === ids[i])?.name ?? 'Deleted'}` }))} /></div>
+        <div className="w-36"><Select label="Device" value={device} onChange={(v) => setDevice(v as 'desktop' | 'mobile')} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'mobile', label: 'Mobile' }]} /></div>
+        <div className="w-48"><Select label="Screen" value={stageKey} onChange={setStageKey} options={(stages.length ? stages : ['paywall:0']).map((k) => ({ value: k, label: label(k) }))} /></div>
+        <span className="pb-2 text-[12px] text-ink-500">{taps.length} click{taps.length === 1 ? '' : 's'} from {sessions.length} session{sessions.length === 1 ? '' : 's'}</span>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-[1fr_240px]">
+        <div ref={box} className="min-w-0 overflow-hidden rounded-xl border border-ink-200 bg-ink-100 p-0">
+          {design ? (
+            <div style={{ width: W * scale }} className="mx-auto">
+              <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: W, position: 'relative' }}>
+                <div aria-hidden style={{ pointerEvents: 'none' }}><PaywallPreview key={`${design.id}${stageKey}${device}`} paywall={design} device={device} annotate={false} initial={{ stage: stage === 'declined' ? 'declined' : stage, step }} /></div>
+                <svg role="img" aria-label={`Click map: ${taps.length} clicks`} width={W} height="100%" style={{ position: 'absolute', inset: 0, height: '100%', overflow: 'visible' }}>
+                  <defs><radialGradient id="hm"><stop offset="0" stopColor="#ef4444" stopOpacity="0.55" /><stop offset="1" stopColor="#ef4444" stopOpacity="0" /></radialGradient></defs>
+                  {taps.map((t, i) => <circle key={i} cx={t.x} cy={t.y} r={28} fill="url(#hm)" />)}
+                  {taps.map((t, i) => <circle key={`d${i}`} cx={t.x} cy={t.y} r={3} fill="#b91c1c" />)}
+                </svg>
+              </div>
+            </div>
+          ) : <p className="p-6 text-[12px] text-ink-500">This version’s design was deleted.</p>}
+        </div>
+        <div className="rounded-xl border border-ink-200 bg-surface p-3">
+          <h3 className="mb-1.5 text-[13px] font-semibold">Most clicked</h3>
+          {targets.length ? <ol className="space-y-1 text-[12px]">{targets.map((t) => <li key={t.target} className="flex justify-between gap-2"><span className="min-w-0 truncate">{t.target}</span><span className="tabular-nums">{t.n}</span></li>)}</ol> : <p className="text-[12px] text-ink-500">No clicks recorded on this screen. Sessions run before this feature have no click positions.</p>}
+          <p className="mt-2 text-[11px] text-ink-500">Clicks on non-interactive areas (text, prices, images) often mean people expected them to do something.</p>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -184,8 +311,8 @@ function ParticipantRun({ study, items, onSave, onClose }: { study: Study; items
   const [arm, setArm] = useState<Arm>(() => nextArm(study));
   const [ease, setEase] = useState<number>();
   const [conf, setConf] = useState<number>();
-  const rec = useRef({ start: 0, hidden: 0, hiddenAt: 0, events: [] as { t: number; e: string }[], outcome: 'gave-up' as Outcome, plan: undefined as string | undefined, end: 0 });
-  const design = items.find((x) => x.id === (arm === 'A' ? study.aId : study.bId));
+  const rec = useRef({ start: 0, hidden: 0, hiddenAt: 0, events: [] as { t: number; e: string }[], taps: [] as Tap[], outcome: 'gave-up' as Outcome, plan: undefined as string | undefined, end: 0 });
+  const design = items.find((x) => x.id === studyDesigns(study)[studyArms(study).indexOf(arm)]);
   const device: 'desktop' | 'mobile' = window.innerWidth < 760 ? 'mobile' : 'desktop';
   const [w, setW] = useState(window.innerWidth);
 
@@ -213,12 +340,22 @@ function ParticipantRun({ study, items, onSave, onClose }: { study: Study; items
   };
   const saveAndThank = () => {
     const r = rec.current;
-    onSave({ id: uid(), arm, designId: design!.id, designName: design!.name, startedAt: Date.now() - (r.end - r.start), durationMs: Math.max(0, r.end - r.start - r.hidden), outcome: r.outcome, plan: r.plan, errors: r.events.filter((x) => x.e.startsWith('error:')).length, steps: r.events.filter((x) => x.e.startsWith('step:')).length, events: r.events, ease, confidence: conf, device });
+    onSave({ id: uid(), arm, designId: design!.id, designName: design!.name, startedAt: Date.now() - (r.end - r.start), durationMs: Math.max(0, r.end - r.start - r.hidden), outcome: r.outcome, plan: r.plan, errors: r.events.filter((x) => x.e.startsWith('error:')).length, steps: r.events.filter((x) => x.e.startsWith('step:')).length, events: r.events, taps: r.taps, ease, confidence: conf, device });
     setPhase('done');
   };
-  const again = () => { rec.current = { start: 0, hidden: 0, hiddenAt: 0, events: [], outcome: 'gave-up', plan: undefined, end: 0 }; setEase(undefined); setConf(undefined); setArm(nextArm({ ...study, sessions: [...study.sessions] })); setPhase('consent'); };
+  const again = () => { rec.current = { start: 0, hidden: 0, hiddenAt: 0, events: [], taps: [], outcome: 'gave-up', plan: undefined, end: 0 }; setEase(undefined); setConf(undefined); setArm(nextArm({ ...study, sessions: [...study.sessions] })); setPhase('consent'); };
 
   const scale = Math.min(1, (w - 24) / DEVICE_WIDTH[device]);
+  /** Record where the participant clicked, in unscaled prototype pixels, and what they clicked. */
+  const onTap = (ev: React.PointerEvent<HTMLDivElement>) => {
+    const r = rec.current; if (r.end || !r.start) return;
+    const root = ev.currentTarget.querySelector<HTMLElement>('[data-stage]'); if (!root) return;
+    const b = root.getBoundingClientRect();
+    const hit = (ev.target as HTMLElement).closest('button,a,input,select,label,[role]') as HTMLElement | null;
+    const el = hit && root.contains(hit) ? hit : null;
+    const target = el ? (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.tagName.toLowerCase()).replace(/\s+/g, ' ').trim().slice(0, 48) : '';
+    r.taps.push({ x: Math.round((ev.clientX - b.left) / scale), y: Math.round((ev.clientY - b.top) / scale), stage: (root.dataset.stage as Tap['stage']) ?? 'paywall', step: Number(root.dataset.step ?? 0), target, t: Math.round(performance.now() - r.start - r.hidden) });
+  };
   const card = 'mx-auto mt-[10vh] max-w-lg rounded-2xl bg-white p-7 text-ink-900 shadow-2xl';
   return createPortal(
     <div className="theme-light fixed inset-0 z-[80] overflow-y-auto bg-[#eceef3] font-sans" role="dialog" aria-modal="true" aria-label="Participant session">
@@ -228,7 +365,7 @@ function ParticipantRun({ study, items, onSave, onClose }: { study: Study; items
           <h2 className="text-[22px] font-semibold">Thanks for helping</h2>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-700">We’re testing a design, not you. You’ll get a short task on a prototype, then two quick questions. It takes about two minutes.</p>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-ink-700">
-            <li>We record your clicks inside the prototype, timings and your answers.</li>
+            <li>We record where you click inside the prototype, timings and your answers.</li>
             <li>We don’t record your name, your screen outside the prototype, audio or video.</li>
             <li>The prototype takes no real payment. Any details you type are not stored.</li>
             <li>You can stop at any time.</li>
@@ -251,7 +388,7 @@ function ParticipantRun({ study, items, onSave, onClose }: { study: Study; items
             <button type="button" className="h-8 flex-none rounded-md border border-ink-300 px-3 text-[12px]" onClick={() => finish('gave-up')}>I’d stop here</button>
           </div>
           <div className="mt-4 flex justify-center">
-            <div style={{ width: DEVICE_WIDTH[device] * scale }}><div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: DEVICE_WIDTH[device] }} className="shadow-xl"><PaywallPreview paywall={design} device={device} annotate={false} onEvent={onEvent} /></div></div>
+            <div style={{ width: DEVICE_WIDTH[device] * scale }}><div onPointerDownCapture={onTap} style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: DEVICE_WIDTH[device] }} className="shadow-xl"><PaywallPreview paywall={design} device={device} annotate={false} onEvent={onEvent} /></div></div>
           </div>
         </div>
       )}

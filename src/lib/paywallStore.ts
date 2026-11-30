@@ -51,7 +51,9 @@ export function usePaywalls() {
     setState({ items, activeId: items[0].id }); setPast([]); setFuture([]);
   };
   const importOne = (p: Paywall, keepName = false) => add({ ...p, id: uid(), name: keepName ? p.name : `${p.name} (imported)` });
+  /** Adds a design without switching to it (e.g. a competitor audited from Strategy). Returns its id. */
+  const addInBackground = (p: Paywall) => { const id = uid(); setState((s) => ({ ...s, items: [...s.items, { ...p, id }] })); return id; };
   /** Update any design without touching undo history (used for measured results). */
   const updateById = (id: string, fn: (p: Paywall) => Paywall) => setState((s) => ({ ...s, items: s.items.map((x) => (x.id === id ? fn(x) : x)) }));
-  return { items: state.items, active, update, updateById, undo, redo, canUndo: past.length > 0, canRedo: future.length > 0, open, create, duplicate, remove, importOne };
+  return { items: state.items, active, update, updateById, undo, redo, canUndo: past.length > 0, canRedo: future.length > 0, open, create, duplicate, remove, importOne, addInBackground };
 }

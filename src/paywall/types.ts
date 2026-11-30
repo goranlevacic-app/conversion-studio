@@ -123,6 +123,8 @@ export interface Paywall {
   measured?: Measured;
   /** Extra price books per country/region. The base price book is `plans` + `pricing`. */
   regions?: Region[];
+  /** Marketing strategy notes: personas, value proposition, economics, funnel counts. Typed by the user. */
+  strategy?: import('./strategy').Strategy;
 }
 
 export type Rounding = 'charm' | 'round' | 'exact';
