@@ -92,10 +92,10 @@ describe('saving failures are reported, and data can be backed up', () => {
     expect(() => parseBackup('{"format":"x"}')).toThrow(/isn’t a Conversion Studio backup/);
     expect(() => parseBackup(JSON.stringify({ format: 'conversion-studio/backup', version: 1, createdAt: '', data: { 'evil-key': 'x' } }))).toThrow(/unexpected data/);
   });
-  it('Help offers backup and restore', () => {
+  it('Settings offers backup and restore', async () => {
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(screen.getByRole('button', { name: 'Back up everything' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Restore from backup…' })).toBeTruthy();
   });

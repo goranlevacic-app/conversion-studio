@@ -1,5 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { CompareView } from './CompareView';
+import { VersionHistory } from './VersionHistory';
+import { autoSnapshot, forgetDesign } from '../../lib/history';
+import { TopBarSlot, type PaywallMode, type Slots } from '../shell/Nav';
 import { AuditWizard } from './AuditWizard';
 const A11yAudit = lazy(() => import('./A11yAudit').then((m) => ({ default: m.A11yAudit })));
 const TestLab = lazy(() => import('./TestLab').then((m) => ({ default: m.TestLab })));
@@ -23,21 +26,26 @@ const ex = () => import('../../paywall/export');
 
 export interface StudioHandle { setSection: (s: SectionId) => void; setInsight: (t: InsightTab) => void; openExport: () => void }
 
-export function PaywallStudio({ flash, register, incoming }: { flash: (m: string) => void; register?: (h: StudioHandle) => void; incoming?: { design: Paywall; nonce: number } | null }) {
+export function PaywallStudio({ flash, register, incoming, mode: modeProp, onMode, slots }: { flash: (m: string) => void; register?: (h: StudioHandle) => void; incoming?: { design: Paywall; nonce: number } | null; mode?: PaywallMode; onMode?: (m: PaywallMode) => void; slots?: Slots }) {
   const st = usePaywalls();
   const p = st.active;
   const [section, setSection] = useState<SectionId>('plans');
   const [device, setDevice] = useState<Device>(p.platform === 'native-mobile' || p.platform === 'mobile-web' ? 'mobile' : 'desktop');
   const [insight, setInsight] = useState<InsightTab>('score');
   const [pane, setPane] = useState<'edit' | 'canvas' | 'insights'>('canvas');
-  const [modal, setModal] = useState<null | 'export' | 'rename' | 'delete' | 'import' | 'new' | 'share' | 'audit' | 'a11y'>(null);
+  const [modal, setModal] = useState<null | 'export' | 'rename' | 'delete' | 'import' | 'new' | 'share' | 'audit' | 'a11y' | 'history' | 'save-version'>(null);
   const [annotate, setAnnotate] = useState(true);
-  const [mode, setMode] = useState<'edit' | 'compare' | 'test' | 'strategy'>('edit');
+  // Controlled by the app's main switch; falls back to local state when rendered on its own (tests).
+  const [localMode, setLocalMode] = useState<PaywallMode>('edit');
+  const mode = modeProp ?? localMode;
+  const setMode = (m: PaywallMode) => (onMode ? onMode(m) : setLocalMode(m));
   const [region, setRegion] = useState<string>('base');
   const [importErr, setImportErr] = useState('');
   const [log, setLog] = useState<string[]>([]);
   const e = useMemo(() => evaluatePaywall(p), [p]);
   const canvasRef = useRef<HTMLDivElement>(null);
+  // Autosave a version 2 s after edits settle (the history module keeps at most one per 10 minutes).
+  useEffect(() => { const t = window.setTimeout(() => autoSnapshot(p), 2000); return () => window.clearTimeout(t); }, [p]);
   /** Copies a design to use as another version, without leaving the current workspace. */
   const dupAsB = (id: string, suffix = 'B') => { const src = st.items.find((x) => x.id === id) ?? p; const nid = st.addInBackground({ ...src, name: `${src.name.replace(/ \([A-D]\)$/, '')} (${suffix})` }); flash(`Copy “${src.name} (${suffix})” created`); return nid; };
   const [scale, setScale] = useState(1);
@@ -55,7 +63,8 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
     if (validatePaywall(incoming.design)) { st.importOne({ ...incoming.design, name: incoming.design.name.replace(/ \(imported\)$/, '') + ' (shared)' }); flash('Opened a copy of the shared design'); }
     else flash('That link doesn’t contain a valid paywall design');
   }, [incoming?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setDevice(p.platform === 'native-mobile' || p.platform === 'mobile-web' ? 'mobile' : 'desktop'); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // On a phone, preview the mobile layout at full size by default.
+  useEffect(() => { setDevice(p.platform === 'native-mobile' || p.platform === 'mobile-web' || window.innerWidth < 640 ? 'mobile' : 'desktop'); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // The canvas element is re-created when you come back to Design from another workspace,
   // so re-attach on mode changes too. Ignore zero widths from detached/hidden canvases.
   useEffect(() => {
@@ -92,46 +101,36 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Inside the main region, and only when the preview is on screen (otherwise it would lead nowhere). */}
       {mode === 'edit' && <a href="#preview" className="skip-link" onClick={(ev) => { ev.preventDefault(); setPane('canvas'); const el = document.getElementById('preview'); el?.focus(); el?.scrollIntoView?.({ block: 'start' }); }}>Skip to preview</a>}
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-ink-200 bg-surface px-3 py-1.5">
-        <Menu label={<span className="max-w-[220px] truncate font-semibold">{p.name}</span>} items={[
+      <TopBarSlot slots={slots}
+        left={<>
+        <Menu label={<span className="max-w-[110px] sm:max-w-[200px] truncate font-semibold">{p.name}</span>} items={[
           ...st.items.filter((x) => x.id !== p.id).map((x) => ({ label: `Open “${x.name}”`, onSelect: () => st.open(x.id) })),
           ...(st.items.length > 1 ? ['sep' as const] : []),
           { label: 'New from template…', onSelect: () => setModal('new') },
           { label: 'Audit an existing paywall…', hint: 'Score a live page from quick answers', onSelect: () => setModal('audit') },
           { label: 'Rename…', onSelect: () => setModal('rename') },
           { label: 'Duplicate', hint: 'Make a version to compare', onSelect: () => { st.duplicate(); flash('Duplicated'); } },
+          { label: 'Save version…', hint: 'Name this state to come back to', onSelect: () => setModal('save-version') },
+          { label: 'Version history…', hint: 'Autosaves and named versions', onSelect: () => setModal('history') },
           { label: 'Share link…', hint: 'Anyone with the link gets a copy', onSelect: () => setModal('share') },
           'sep',
           { label: 'Open from file…', onSelect: () => { setImportErr(''); setModal('import'); } },
           { label: 'Delete design…', danger: true, onSelect: () => setModal('delete') },
         ]} />
-        <div className={cx('flex items-center gap-0.5', mode !== 'edit' && mode !== 'strategy' && 'invisible')} aria-hidden={mode !== 'edit' && mode !== 'strategy' ? true : undefined}>
+        <div className={cx('flex items-center gap-0.5 max-sm:hidden', mode !== 'edit' && mode !== 'strategy' && 'invisible')} aria-hidden={mode !== 'edit' && mode !== 'strategy' ? true : undefined}>
           <Btn size="sm" variant="ghost" onClick={st.undo} disabled={!st.canUndo} aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><Icon d={I.undo} size={15} /></Btn>
           <Btn size="sm" variant="ghost" onClick={st.redo} disabled={!st.canRedo} aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><Icon d={I.redo} size={15} /></Btn>
         </div>
-        <div data-tour="modes"><Segmented label="Workspace" value={mode} onChange={setMode} options={[{ value: 'edit', label: 'Design' }, { value: 'strategy', label: 'Strategy' }, { value: 'compare', label: 'Compare' }, { value: 'test', label: 'Test' }]} /></div>
-        {mode === 'edit' && <div data-tour="device"><Segmented label="Device" value={device} onChange={setDevice} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'tablet', label: 'Tablet' }, { value: 'mobile', label: 'Mobile' }]} /></div>}
-        {mode === 'edit' && (p.regions?.length ?? 0) > 0 && (
-          <label className="flex items-center gap-1.5 text-[12px] text-ink-600"><span aria-hidden>Region</span>
-            <select aria-label="Preview region" value={p.regions!.some((r) => r.id === region) ? region : 'base'} onChange={(ev) => setRegion(ev.target.value)} className="rounded-md border border-ink-200 bg-surface px-1.5 py-1 text-[12px] text-ink-900">
-              <option value="base">Base ({p.pricing.currency})</option>
-              {p.regions!.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.symbol.trim()})</option>)}
-            </select>
-          </label>
-        )}
-        {mode === 'edit' && <label className="hidden min-h-[28px] cursor-pointer items-center gap-2 rounded-md px-1.5 text-[12px] text-ink-600 hover:bg-ink-100 md:flex"><input type="checkbox" checked={annotate} onChange={(ev) => setAnnotate(ev.target.checked)} className="h-[18px] w-[18px] accent-accent-600" />Show issue flags</label>}
-        <div className="ml-auto flex items-center gap-2">
+        </>}
+        right={<>
           {/* Name is built from the visible text (plus hidden words), so speech-input users can say what they see. */}
           <button type="button" onClick={() => { setInsight('score'); setPane('insights'); }} className="flex min-h-[32px] items-center gap-2 rounded-md px-1.5 py-0.5 hover:bg-ink-100">
-            <span className="sr-only">Score {e.overall},</span>{' '}<ScoreRing value={e.overall} size={30} decorative /><span className="text-[12px] font-medium text-ink-700 max-sm:sr-only">{b.label}</span><span className="sr-only">. Open insights</span>
+            <span className="sr-only">Score {e.overall},</span>{' '}<ScoreRing value={e.overall} size={30} decorative /><span className="text-[12px] font-medium text-ink-700 max-xl:sr-only">{b.label}</span><span className="sr-only">. Open insights</span>
           </button>
-          <Btn onClick={() => setModal('share')}>Share</Btn>
-          <span data-tour="export"><Btn variant="primary" onClick={() => setModal('export')}><Icon d={I.download} size={13} /> Export</Btn></span>
-        </div>
-        {mode === 'edit' && <div className="w-full lg:hidden"><Segmented label="Pane" size="xs" value={pane} onChange={setPane} options={[{ value: 'edit', label: 'Edit' }, { value: 'canvas', label: 'Preview' }, { value: 'insights', label: 'Insights' }]} /></div>}
-      </div>
-
+          <span className="max-sm:hidden"><Btn onClick={() => setModal('share')}>Share</Btn></span>
+          <span data-tour="export"><Btn variant="primary" onClick={() => setModal('export')}><Icon d={I.download} size={13} /><span className="max-sm:sr-only">Export</span></Btn></span>
+        </>} />
+      {mode === 'edit' && <div className="flex-none border-b border-ink-200 bg-surface px-3 py-1.5 lg:hidden"><Segmented label="Pane" size="xs" value={pane} onChange={setPane} options={[{ value: 'edit', label: 'Edit' }, { value: 'canvas', label: 'Preview' }, { value: 'insights', label: 'Insights' }]} /></div>}
       {mode === 'compare' && <CompareView items={st.items} initialA={p.id} onClose={() => setMode('edit')} onDuplicate={dupAsB} onEdit={(id) => { st.open(id); setMode('edit'); flash('Editing version B'); }} />}
       {mode === 'strategy' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><StrategyView items={st.items} active={p} updateById={st.updateById} flash={flash} onAudit={() => setModal('audit')} /></Suspense>}
       {mode === 'test' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><TestLab items={st.items} active={p} updateById={st.updateById} flash={flash} onDuplicate={dupAsB} /></Suspense>}
@@ -159,7 +158,19 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
 
         {/* Canvas */}
         <section ref={canvasRef} id="preview" tabIndex={-1} data-tour="canvas" aria-label="Preview" className={cx('studio-canvas relative min-h-0 min-w-0 overflow-auto', pane === 'canvas' ? 'block' : 'hidden lg:block')}>
-          <div className="sticky top-0 z-10 flex items-center gap-2 px-4 py-2 text-[11px] text-ink-500">
+          <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-canvas/85 px-4 py-2 text-[11px] text-ink-500 backdrop-blur">
+            
+            {<div data-tour="device"><Segmented label="Device" value={device} onChange={setDevice} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'tablet', label: 'Tablet' }, { value: 'mobile', label: 'Mobile' }]} /></div>}
+            {(p.regions?.length ?? 0) > 0 && (
+          <label className="flex items-center gap-1.5 text-[12px] text-ink-600"><span aria-hidden>Region</span>
+            <select aria-label="Preview region" value={p.regions!.some((r) => r.id === region) ? region : 'base'} onChange={(ev) => setRegion(ev.target.value)} className="rounded-md border border-ink-200 bg-surface px-1.5 py-1 text-[12px] text-ink-900">
+              <option value="base">Base ({p.pricing.currency})</option>
+              {p.regions!.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.symbol.trim()})</option>)}
+            </select>
+          </label>
+        )}
+            {<label className="flex min-h-[28px] cursor-pointer items-center gap-2 rounded-md px-1.5 text-[12px] text-ink-600 max-md:hidden hover:bg-ink-100"><input type="checkbox" checked={annotate} onChange={(ev) => setAnnotate(ev.target.checked)} className="h-[18px] w-[18px] accent-accent-600" />Show issue flags</label>}
+           
             <span className="rounded-full bg-surface/80 px-2 py-0.5 backdrop-blur">Interactive prototype · {device} {DEVICE_WIDTH[device]}px{scale < 1 ? ` · ${Math.round(scale * 100)}%` : ''}</span>
             {p.activeSegment !== 'base' && <span className="rounded-full bg-accent-100 px-2 py-0.5 text-accent-700">Variation: {p.segments.find((s) => s.id === p.activeSegment)?.name}</span>}
             {log.length > 0 && <span className="ml-auto hidden truncate rounded-full bg-surface/80 px-2 py-0.5 md:inline" title="Your clicks in the prototype">Last action: {log[0]}</span>}
@@ -220,8 +231,13 @@ export function PaywallStudio({ flash, register, incoming }: { flash: (m: string
           <label className="block text-[12px]">Name<input autoFocus className="mt-1 w-full rounded border border-ink-200 bg-surface px-2 py-1.5" defaultValue={p.name} onBlur={(ev) => ev.target.value.trim() && st.update((x) => ({ ...x, name: ev.target.value.trim() }))} /></label>
         </Modal>
       )}
+      {(modal === 'history' || modal === 'save-version') && (
+        <VersionHistory p={p} focusSave={modal === 'save-version'} flash={flash} onClose={() => setModal(null)}
+          onRestore={(s) => { st.update(() => ({ ...s.design, id: p.id })); flash(`Restored “${s.label}” (undo available)`); }}
+          onRestoreCopy={(s) => { st.importOne({ ...s.design, name: `${s.design.name} (${new Date(s.at).toLocaleDateString()})` }, true); setModal(null); flash('Opened the version as a new design'); }} />
+      )}
       {modal === 'delete' && (
-        <Modal title={`Delete “${p.name}”?`} onClose={() => setModal(null)} footer={<><Btn onClick={() => setModal(null)}>Cancel</Btn><Btn variant="danger" onClick={() => { st.remove(); setModal(null); flash('Design deleted'); }}>Delete</Btn></>}>
+        <Modal title={`Delete “${p.name}”?`} onClose={() => setModal(null)} footer={<><Btn onClick={() => setModal(null)}>Cancel</Btn><Btn variant="danger" onClick={() => { forgetDesign(p.id); st.remove(); setModal(null); flash('Design deleted'); }}>Delete</Btn></>}>
           This removes the design from this browser. Export the design file first if you want a backup.
         </Modal>
       )}

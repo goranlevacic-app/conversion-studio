@@ -7,19 +7,19 @@ import { FactorLab } from './FactorLab';
 import { Dashboard } from './Dashboard';
 import { StudyPanel } from './StudyPanel';
 import { BehavioralAB } from './BehavioralAB';
-import { Learn } from './Learn';
+import { navigate } from '../shell/Nav';
 import { ParticipantRunner } from './ParticipantRunner';
 import { behaviorReport, sessionsCSV, eventsCSV, studyJSON, markdownToPdf } from '../../behavior/report';
 import { download } from '../ExportPanel';
 import { Btn, Icon, I, Segmented } from '../ui';
 
-type Sub = 'factors' | 'study' | 'dashboard' | 'ab' | 'learn' | 'reports';
+type Sub = 'factors' | 'study' | 'dashboard' | 'ab' | 'reports';
 
 interface Props { projectId: string; projectName: string; variants: CTAConfig[]; active: CTAConfig; onApply: (c: CTAConfig, label: string) => void; initialSub?: Sub; sections?: Sub[] }
 
 export function BehaviorWorkspace({ projectId, projectName, variants, active, onApply, initialSub = 'factors', sections }: Props) {
   const [data, setData, saveOk] = useBehavior(projectId);
-  const [learn, setLearn] = useLearn();
+  const [learn] = useLearn();
   const [sub, setSub] = useState<Sub>(initialSub);
   const [running, setRunning] = useState(false);
   const [msg, setMsg] = useState('');
@@ -39,7 +39,8 @@ export function BehaviorWorkspace({ projectId, projectName, variants, active, on
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Segmented label="Behaviour section" value={sub} onChange={(v) => { if (v === 'study') ensureStudy(); setSub(v); }} options={([{ value: 'factors', label: 'Decision factors' }, { value: 'study', label: 'Participant testing' }, { value: 'dashboard', label: 'Dashboard' }, { value: 'ab', label: 'Behavioural A/B' }, { value: 'learn', label: 'Learn' }, { value: 'reports', label: 'Reports' }] as { value: Sub; label: string }[]).filter((o) => !sections || sections.includes(o.value)).map((o) => (sections && o.value === 'study' ? { ...o, label: '1 · Set up & run' } : sections && o.value === 'dashboard' ? { ...o, label: '2 · Results' } : sections && o.value === 'reports' ? { ...o, label: '3 · Report' } : o))} />
+        <Segmented label="Behaviour section" value={sub} onChange={(v) => { if (v === 'study') ensureStudy(); setSub(v); }} options={([{ value: 'factors', label: 'Decision factors' }, { value: 'study', label: 'Participant testing' }, { value: 'dashboard', label: 'Dashboard' }, { value: 'ab', label: 'Behavioural A/B' }, { value: 'reports', label: 'Reports' }] as { value: Sub; label: string }[]).filter((o) => !sections || sections.includes(o.value)).map((o) => (sections && o.value === 'study' ? { ...o, label: '1 · Set up & run' } : sections && o.value === 'dashboard' ? { ...o, label: '2 · Results' } : sections && o.value === 'reports' ? { ...o, label: '3 · Report' } : o))} />
+        {!sections && <button type="button" onClick={() => navigate('learn', 'exercises')} className="min-h-[28px] rounded px-1.5 text-[12px] font-medium text-accent-700 underline">Self-experiments are in Learn →</button>}
         <span className="text-[11px] text-ink-500">{data.sessions.length} recorded session(s){!saveOk && <span className="ml-1 text-red-700">· storage full, export your data</span>}</span>
         {data.studies.length > 1 && (
           <select aria-label="Active study" className="ml-auto h-7 rounded-md border border-ink-200 bg-surface px-2 text-[12px]" value={data.activeStudyId ?? ''} onChange={(e) => setData((d) => ({ ...d, activeStudyId: e.target.value }))}>
@@ -55,7 +56,7 @@ export function BehaviorWorkspace({ projectId, projectName, variants, active, on
       {sub === 'dashboard' && <Dashboard variants={study ? variants.filter((v) => study.variantIds.includes(v.id)) : variants} active={active} sessions={studySessions} overrides={data.overrides} weights={data.weights} onApplyRec={onApply}
         onOverride={(vid, f) => { setData((d) => ({ ...d, overrides: { ...d.overrides, [vid]: f } })); setSub('factors'); }} onDeleteSession={(id) => setData((d) => ({ ...d, sessions: d.sessions.filter((s) => s.id !== id) }))} onRunTest={() => { ensureStudy(); setSub('study'); }} />}
       {sub === 'ab' && <BehavioralAB variants={variants} sessions={studySessions} overrides={data.overrides} weights={data.weights} studyVariantIds={study?.variantIds ?? variants.map((v) => v.id)} />}
-      {sub === 'learn' && <Learn data={learn} set={setLearn} />}
+
       {sub === 'reports' && (
         <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)]">
           <div className="space-y-2 rounded-lg border border-ink-200 bg-surface p-3">

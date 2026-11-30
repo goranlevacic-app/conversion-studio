@@ -17,12 +17,12 @@ export function Field({ label, children, hint, inline }: { label: string; childr
 
 const inputCls = 'w-full rounded-md border border-ink-200 bg-surface px-2 py-1.5 text-[12px] text-ink-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30';
 
-export function Text({ label, value, onChange, placeholder, hint, multiline }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; hint?: string; multiline?: boolean }) {
+export function Text({ label, value, onChange, placeholder, hint, multiline, autoFocus }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; hint?: string; multiline?: boolean; autoFocus?: boolean }) {
   return (
     <Field label={label} hint={hint}>
       {(id) => multiline
         ? <textarea id={id} rows={2} className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-        : <input id={id} className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}
+        : <input id={id} className={inputCls} value={value} placeholder={placeholder} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} />}
     </Field>
   );
 }

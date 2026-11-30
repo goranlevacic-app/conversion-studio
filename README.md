@@ -62,6 +62,15 @@ Stack: React 18 · TypeScript (strict) · Tailwind CSS 3 · Vite · Vitest + Tes
 
 **Audience variations** use behaviour and channel only (traffic source, new/returning, intent from behaviour, device). Demographic targeting is intentionally not supported, and prices stay the same for everyone.
 
+### Navigation, history, sync and themes
+
+- **One main switch**: Design · Strategy · Compare · Test (paywall designs) | Buttons (the CTA studio) · Learn. It sits in the single top bar on desktop and becomes a bottom tab bar under 1024 px. Each workspace puts its own controls (file menu, undo, share, export) into the top bar (`components/shell/Nav.tsx`). Device, region and issue-flag controls sit above the prototype.
+- **One Learn area**: the behaviour lab links to Learn's exercises instead of duplicating them.
+- **Version history** (`lib/history.ts`): an autosave at most every 10 minutes while the design changes (last 25), plus named versions (up to 30). Restore (the current state is saved first, and undo works) or open a version as a copy. The list shows which areas changed between versions.
+- **Cloud sync** (`lib/sync.ts`, Settings): a secret gist in the user's own GitHub account, using a fine-grained token with only *Gists: read and write*. Two-way sync: upload when only this device changed, download when only the cloud changed, and ask when both did. The token is kept only in this browser, never in backups or the gist. Secret gists are unlisted, not encrypted.
+- **Themes**: Match system / Light / Dark (Settings), applied before first paint.
+- **Phone participant sessions**: the prototype is full width, controls are at least 44 px, the 1–7 scales fit a 360 px screen, and the layout respects safe areas.
+
 ### Accessibility & data safety
 
 - One `main` region per screen, “Skip to content” and (in Design) “Skip to preview” links; axe-core reports no WCAG 2.2 A/AA or best-practice issues on any screen (desktop and 390 px).

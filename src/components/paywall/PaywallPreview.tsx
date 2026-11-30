@@ -194,7 +194,8 @@ export function PaywallPreview({ paywall: raw, device, segmentId, onEvent, annot
   );
 
   const table = p.features.enabled && p.features.rows.length > 0 && p.kind !== 'ecommerce-checkout' && (
-    <div style={{ ...card, marginTop: 20, padding: 0, overflowX: 'auto' }}>
+    // On narrow screens the table can scroll sideways, so keyboard users must be able to focus it to scroll.
+    <div style={{ ...card, marginTop: 20, padding: 0, overflowX: 'auto' }} {...(narrow ? { tabIndex: 0, role: 'region', 'aria-label': 'Plan comparison (scrolls sideways)' } : {})}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, minWidth: narrow ? 120 + p.plans.length * 90 : undefined }}>
         <caption style={{ textAlign: 'left', padding: `${pad / 1.5}px ${pad}px`, fontWeight: 700 }}>Compare plans</caption>
         <thead><tr><th scope="col" style={{ textAlign: 'left', padding: '10px 16px', color: muted, fontWeight: 600 }}>Feature</th>{p.plans.map((pl) => <th key={pl.id} scope="col" style={{ padding: '10px 12px', color: pl.highlight ? s.accent : s.text }}>{pl.name}</th>)}</tr></thead>

@@ -19,6 +19,7 @@ import { Btn, Icon, I, Modal, Tabs, Segmented, Toggle, Menu, cx } from './compon
 import { GuidedFlow } from './components/guided/GuidedFlow';
 import { bestTextOn, contrast } from './engine/color';
 import { persist } from './lib/persist';
+import { TopBarSlot, type Slots } from './components/shell/Nav';
 
 type WTab = 'preview' | 'states' | 'compare' | 'experiment' | 'behavior' | 'generate' | 'export';
 
@@ -31,7 +32,7 @@ function useProjects() {
   return { projects, setProjects, project, activeId, setActiveId };
 }
 
-export function CtaStudio({ flash: shellFlash, incoming }: { flash?: (m: string) => void; incoming?: { design: unknown; nonce: number } | null } = {}) {
+export function CtaStudio({ flash: shellFlash, incoming, slots }: { flash?: (m: string) => void; incoming?: { design: unknown; nonce: number } | null; slots?: Slots } = {}) {
   const { projects, setProjects, project, setActiveId } = useProjects();
   const [past, setPast] = useState<Project[]>([]);
   const [future, setFuture] = useState<Project[]>([]);
@@ -147,8 +148,7 @@ export function CtaStudio({ flash: shellFlash, incoming }: { flash?: (m: string)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Top bar: kept deliberately small */}
-      <header className="flex flex-wrap items-center gap-2 border-b border-ink-200 bg-surface px-3 py-1.5">
-        <Menu label={<span className="max-w-[200px] truncate">{project.name}</span>} items={[
+      <TopBarSlot slots={slots} left={<><Menu label={<span className="font-semibold max-w-[110px] sm:max-w-[200px] truncate">{project.name}</span>} items={[
           ...projects.filter((p) => p.id !== project.id).map((p) => ({ label: `Open “${p.name}”`, onSelect: () => switchProject(p.id) })),
           ...(projects.length > 1 ? ['sep' as const] : []),
           { label: 'New project', onSelect: createProject },
@@ -159,17 +159,14 @@ export function CtaStudio({ flash: shellFlash, incoming }: { flash?: (m: string)
           { label: 'Open from file…', onSelect: () => { setImportErr(''); setModal('import'); } },
           { label: 'Share link…', hint: 'Anyone with the link gets a copy', onSelect: () => setModal('share') },
           'sep',
+          { label: 'How the CTA studio works', onSelect: () => setModal('about') },
+          'sep',
           { label: 'Delete project…', danger: true, onSelect: () => setModal('delete') },
-        ]} />
-        <div className="flex items-center gap-0.5">
+        ]} /><div className="flex items-center gap-0.5 max-sm:hidden">
           <Btn size="sm" variant="ghost" onClick={undo} disabled={!past.length} aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><Icon d={I.undo} size={15} /></Btn>
           <Btn size="sm" variant="ghost" onClick={redo} disabled={!future.length} aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><Icon d={I.redo} size={15} /></Btn>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          <Segmented label="Mode" value={mode} onChange={setMode} options={[{ value: 'guided', label: 'Guided', title: 'Step-by-step, essentials only' }, { value: 'full', label: 'Full workspace', title: 'Every setting and tool' }]} />
-          <Btn size="sm" variant="ghost" onClick={() => setModal('about')}>How it works</Btn>
-        </div>
-      </header>
+        </div></>} right={<><Segmented label="Mode" value={mode} onChange={setMode} options={[{ value: 'guided', label: 'Guided', title: 'Step-by-step, essentials only' }, { value: 'full', label: <>Full{' '}<span className="max-sm:hidden">workspace</span></>, title: 'Every setting and tool' }]} />
+          <span className="max-md:hidden"><Btn size="sm" variant="ghost" onClick={() => setModal('about')}>How it works</Btn></span></>} />
 
       {mode === 'guided' ? (
         <GuidedFlow project={project} active={active} weights={project.weights} update={updateActive} replace={replaceActive} addVariants={addVariants}
@@ -202,6 +199,7 @@ export function CtaStudio({ flash: shellFlash, incoming }: { flash?: (m: string)
       <div className="grid min-h-0 flex-1 lg:grid-cols-[300px_minmax(0,1fr)_340px]">
         {/* Left: configuration */}
         <aside aria-label="Configuration" className={cx('min-h-0 overflow-y-auto border-r border-ink-200 bg-surface', mobilePane === 'config' ? 'block' : 'hidden lg:block')}>
+          <h2 className="sr-only">Configuration</h2>
           <div className="sticky top-0 z-10 flex items-center justify-between border-b border-ink-100 bg-surface px-3 py-2">
             <span className="text-[12px] font-semibold">Configure <span className="font-normal text-ink-500">· {active.name}</span></span>
             <Toggle label="Advanced" checked={advanced} onChange={setAdvanced} />
@@ -225,6 +223,7 @@ export function CtaStudio({ flash: shellFlash, incoming }: { flash?: (m: string)
 
         {/* Right: analysis */}
         <aside aria-label="Analysis" className={cx('min-h-0 border-l border-ink-200 bg-surface', mobilePane === 'analysis' ? 'block' : 'hidden lg:block')}>
+          <h2 className="sr-only">Analysis</h2>
           <AnalysisPanel config={active} weights={project.weights} onWeights={setWeights} onReplace={replaceActive} onAddVariant={(c) => addVariants([c])} />
         </aside>
       </div>

@@ -2,12 +2,15 @@
 // is reported to the app shell via a window event instead of being swallowed silently.
 export const SAVE_FAILED = 'cs:save-failed';
 export const SAVE_OK = 'cs:save-ok';
+/** Fired after every successful write (used by auto-sync to know there's something to upload). */
+export const SAVED = 'cs:saved';
 let failing = false;
 
 export function persist(key: string, value: string): boolean {
   try {
     localStorage.setItem(key, value);
     if (failing) { failing = false; window.dispatchEvent(new CustomEvent(SAVE_OK)); }
+    window.dispatchEvent(new CustomEvent(SAVED, { detail: { key } }));
     return true;
   } catch (e) {
     failing = true;

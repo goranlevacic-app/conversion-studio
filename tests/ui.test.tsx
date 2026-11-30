@@ -45,7 +45,7 @@ describe('App', () => {
   it('renders, edits the label, scores update, and undo restores', async () => {
     localStorage.clear();
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /CTA studio/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Buttons' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Full workspace' }, { timeout: 4000 }));
     const input = screen.getByLabelText('Button label') as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'Submit' } });
@@ -56,7 +56,7 @@ describe('App', () => {
   it('guided mode walks from start to review with fixes', async () => {
     localStorage.clear();
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /CTA studio/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Buttons' }));
     expect(await screen.findByText('What are you making?', undefined, { timeout: 4000 })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Describe your button'), { target: { value: 'Book a table on a restaurant mobile website' } });
     fireEvent.click(screen.getByRole('button', { name: /Create my button/ }));
@@ -73,7 +73,7 @@ describe('App', () => {
   it('persists projects to localStorage', async () => {
     localStorage.clear();
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /CTA studio/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Buttons' }));
     await screen.findByText('What are you making?', undefined, { timeout: 4000 });
     await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
     const saved = JSON.parse(localStorage.getItem('cta-lab/projects/v1') || '[]');

@@ -301,12 +301,12 @@ function Scale({ label, value, onChange, low, high }: { label: string; value?: n
   return (
     <fieldset className="space-y-2">
       <legend className="text-[15px] font-semibold text-ink-900">{label}</legend>
-      <div role="radiogroup" className="flex gap-1.5">
+      <div role="radiogroup" className="grid w-full max-w-[344px] grid-cols-7 gap-1.5">
         {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={value === n} onClick={() => onChange(n)} className={cx('h-11 w-11 rounded-lg border text-[15px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', value === n ? 'border-accent-600 bg-accent-600 text-white' : 'border-ink-300 bg-white text-ink-800 hover:bg-ink-100')}>{n}</button>
+          <button key={n} type="button" role="radio" aria-checked={value === n} onClick={() => onChange(n)} className={cx('aspect-square min-h-[44px] w-full rounded-lg border text-[15px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', value === n ? 'border-accent-600 bg-accent-600 text-white' : 'border-ink-300 bg-white text-ink-800 hover:bg-ink-100')}>{n}</button>
         ))}
       </div>
-      <div className="flex justify-between text-[12px] text-ink-500" style={{ width: 7 * 44 + 6 * 6 }}><span>{low}</span><span>{high}</span></div>
+      <div className="flex w-full max-w-[344px] justify-between text-[12px] text-ink-500"><span>{low}</span><span>{high}</span></div>
     </fieldset>
   );
 }
@@ -351,7 +351,8 @@ function ParticipantRun({ study, items, onSave, onClose }: { study: Study; items
   };
   const again = () => { rec.current = { start: 0, hidden: 0, hiddenAt: 0, events: [], taps: [], outcome: 'gave-up', plan: undefined, end: 0 }; setEase(undefined); setConf(undefined); setArm(nextArm({ ...study, sessions: [...study.sessions] })); setPhase('consent'); };
 
-  const scale = Math.min(1, (w - 24) / DEVICE_WIDTH[device]);
+  // On a phone the prototype fills the screen edge to edge; on larger screens it sits centred with a margin.
+  const scale = device === 'mobile' ? Math.min(1, w / DEVICE_WIDTH.mobile) : Math.min(1, (w - 24) / DEVICE_WIDTH[device]);
   /** Record where the participant clicked, in unscaled prototype pixels, and what they clicked. */
   const onTap = (ev: React.PointerEvent<HTMLDivElement>) => {
     const r = rec.current; if (r.end || !r.start) return;
@@ -362,10 +363,11 @@ function ParticipantRun({ study, items, onSave, onClose }: { study: Study; items
     const target = el ? (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.tagName.toLowerCase()).replace(/\s+/g, ' ').trim().slice(0, 48) : '';
     r.taps.push({ x: Math.round((ev.clientX - b.left) / scale), y: Math.round((ev.clientY - b.top) / scale), stage: (root.dataset.stage as Tap['stage']) ?? 'paywall', step: Number(root.dataset.step ?? 0), target, t: Math.round(performance.now() - r.start - r.hidden) });
   };
-  const card = 'mx-auto mt-[10vh] max-w-lg rounded-2xl bg-white p-7 text-ink-900 shadow-2xl';
+  const card = 'mx-3 mt-[8vh] max-w-lg rounded-2xl bg-white p-5 text-ink-900 shadow-2xl sm:mx-auto sm:p-7';
+  const stopBtn = <button type="button" onClick={onClose} aria-label="Stop session (facilitator)" title="Stop session (facilitator)" className="grid h-11 w-11 flex-none place-items-center rounded-md text-ink-400 hover:bg-ink-100 hover:text-ink-900"><Icon d="M6 6l12 12M18 6L6 18" size={16} /></button>;
   return createPortal(
-    <div className="theme-light fixed inset-0 z-[80] overflow-y-auto bg-[#eceef3] font-sans" role="dialog" aria-modal="true" aria-label="Participant session">
-      <button type="button" onClick={onClose} className="fixed right-3 top-3 z-10 rounded-md bg-white/90 px-2.5 py-1 text-[12px] text-ink-600 shadow hover:text-ink-900">Stop session (facilitator)</button>
+    <div className="theme-light fixed inset-0 z-[80] overflow-y-auto overscroll-contain bg-[#eceef3] pb-[env(safe-area-inset-bottom)] font-sans" role="dialog" aria-modal="true" aria-label="Participant session">
+      {phase !== 'run' && <div className="fixed right-2 top-[max(8px,env(safe-area-inset-top))] z-10">{stopBtn}</div>}
       {phase === 'consent' && (
         <div className={card}>
           <h2 className="text-[22px] font-semibold">Thanks for helping</h2>
@@ -389,12 +391,16 @@ function ParticipantRun({ study, items, onSave, onClose }: { study: Study; items
       )}
       {phase === 'run' && design && (
         <div className="pb-10">
-          <div className="sticky top-0 z-[5] flex items-center gap-3 border-b border-ink-200 bg-white/95 px-4 py-2 pr-48 text-[13px] text-ink-700 backdrop-blur">
-            <span className="min-w-0 flex-1 truncate"><strong>Task:</strong> {study.task}</span>
-            <button type="button" className="h-8 flex-none rounded-md border border-ink-300 px-3 text-[12px]" onClick={() => finish('gave-up')}>I’d stop here</button>
+          <div className="sticky top-0 z-[5] flex items-center gap-2 border-b border-ink-200 bg-white/95 px-3 pb-1.5 pt-[max(6px,env(safe-area-inset-top))] text-[13px] text-ink-700 backdrop-blur sm:gap-3 sm:px-4">
+            <details className="min-w-0 flex-1">
+              <summary className="line-clamp-2 cursor-pointer list-none"><strong>Task:</strong> {study.task}</summary>
+              <p className="mt-1 text-[13px]">{study.task}</p>
+            </details>
+            <button type="button" className="h-11 flex-none rounded-lg border border-ink-300 bg-white px-3 text-[13px] font-medium" onClick={() => finish('gave-up')}>I’d stop here</button>
+            {stopBtn}
           </div>
-          <div className="mt-4 flex justify-center">
-            <div style={{ width: DEVICE_WIDTH[device] * scale }}><div onPointerDownCapture={onTap} style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: DEVICE_WIDTH[device] }} className="shadow-xl"><PaywallPreview paywall={design} device={device} annotate={false} onEvent={onEvent} /></div></div>
+          <div className={cx('flex justify-center', device === 'mobile' ? 'mt-0' : 'mt-4')}>
+            <div style={{ width: DEVICE_WIDTH[device] * scale }}><div onPointerDownCapture={onTap} style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: DEVICE_WIDTH[device] }} className={device === 'mobile' ? '' : 'shadow-xl'}><PaywallPreview paywall={design} device={device} annotate={false} onEvent={onEvent} /></div></div>
           </div>
         </div>
       )}

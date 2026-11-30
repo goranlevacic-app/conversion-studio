@@ -53,7 +53,7 @@ const h1 = (mobile: boolean): CSSProperties => ({ fontSize: mobile ? 28 : 44, li
 const Filler = ({ th, mobile, sections = 3 }: { th: Theme; mobile: boolean; sections?: number }) => (
   <>{Array.from({ length: sections }).map((_, i) => (
     <section key={i} style={{ ...wrap(mobile), display: 'grid', gridTemplateColumns: mobile ? '1fr' : '1fr 1fr', gap: 28, alignItems: 'center' }}>
-      <div><h3 style={{ fontSize: 20, margin: '0 0 10px' }}>{['Built for how teams actually work', 'Everything in one place', 'Secure by default', 'Loved by 3,000+ teams'][i % 4]}</h3><Lines n={4} th={th} /></div>
+      <div><h2 style={{ fontSize: 20, margin: '0 0 10px' }}>{['Built for how teams actually work', 'Everything in one place', 'Secure by default', 'Loved by 3,000+ teams'][i % 4]}</h2><Lines n={4} th={th} /></div>
       <Img h={mobile ? 140 : 200} th={th} />
     </section>))}</>
 );
