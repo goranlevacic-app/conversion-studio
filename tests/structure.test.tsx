@@ -5,7 +5,7 @@ import App from '../src/App';
 import { navigate } from '../src/components/shell/Nav';
 import { newPaywall } from '../src/paywall/templates';
 import { autoSnapshot, saveVersion, listVersions, changedAreas, AUTO_EVERY_MS, HISTORY_KEY } from '../src/lib/history';
-import { saveConfig, createGist, syncNow, readState, localHash, SYNC_FILE } from '../src/lib/sync';
+import { createGist, unlock, syncNow, push, changePassphrase, migrateFromPlaintext, readState, localHash, NeedsPassphrase, LegacyPlaintext, SYNC_FILE } from '../src/lib/sync';
 
 globalThis.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} } as unknown as typeof ResizeObserver;
 beforeEach(() => localStorage.clear());
@@ -94,56 +94,101 @@ describe('version history', () => {
   });
 });
 
-describe('cloud sync (GitHub gist)', () => {
+describe('cloud sync (GitHub gist), end-to-end encrypted', () => {
   type Call = { url: string; method: string; body?: any };
-  let calls: Call[]; let remote: { content: string; updated_at: string } | null;
+  let calls: Call[]; let gists: Record<string, { content: string; updated_at: string }>; let seq: number;
   const mockGitHub = () => {
-    calls = []; remote = null;
+    calls = []; gists = {}; seq = 0;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input), method = init?.method ?? 'GET';
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       calls.push({ url, method, body });
       if ((init?.headers as Record<string, string>)?.Authorization !== 'Bearer good') return new Response('', { status: 401 });
-      if (method === 'POST' || method === 'PATCH') remote = { content: body.files[SYNC_FILE].content, updated_at: new Date(Date.now() + calls.length * 1000).toISOString() };
-      return new Response(JSON.stringify({ id: 'gist1', updated_at: remote?.updated_at, files: remote ? { [SYNC_FILE]: { content: remote.content, truncated: false } } : {} }), { status: 200 });
+      const id = url.match(/gists\/([^/?]+)/)?.[1] ?? `g${++seq}`;
+      if (method === 'DELETE') { delete gists[id]; return new Response(null, { status: 204 }); }
+      if (method === 'POST' || method === 'PATCH') gists[id] = { content: body.files[SYNC_FILE].content, updated_at: new Date(Date.UTC(2030, 0, 1, 0, 0, ++seq)).toISOString() };
+      const g = gists[id]; if (!g) return new Response('', { status: 404 });
+      return new Response(JSON.stringify({ id, updated_at: g.updated_at, files: { [SYNC_FILE]: { content: g.content, truncated: false } } }), { status: 200 });
     });
   };
   const write = (k: string, v: string) => localStorage.setItem(k, v);
+  const PASS = 'correct horse battery staple';
 
-  it('creates a secret gist without ever uploading the token', async () => {
+  it('uploads only ciphertext: no data, device name or token readable in the gist', async () => {
     mockGitHub();
-    write('conversion-studio/paywalls/v1', '{"a":1}');
-    saveConfig({ token: 'good', gistId: null, auto: true });
-    const id = await createGist('good');
-    expect(id).toBe('gist1');
+    write('conversion-studio/paywalls/v1', '{"name":"Secret launch pricing"}');
+    const { id, keys } = await createGist('good', PASS);
+    const uploaded = calls[0].body.files[SYNC_FILE].content as string;
     expect(calls[0].body.public).toBe(false);
-    expect(calls[0].body.files[SYNC_FILE].content).not.toContain('good');
-    expect(JSON.parse(calls[0].body.files[SYNC_FILE].content).data['conversion-studio/paywalls/v1']).toBe('{"a":1}');
-  });
+    expect(uploaded).not.toMatch(/Secret launch pricing|paywalls|good|Linux|Mac|Windows|Browser/);
+    const env = JSON.parse(uploaded);
+    expect(env).toMatchObject({ format: 'conversion-studio/sync-e2e', kdf: { alg: 'PBKDF2-SHA256', iter: 600000 }, enc: { alg: 'AES-256-GCM' } });
+    expect(keys.salt).toBe(env.kdf.salt);
+    expect(JSON.stringify(gists[id])).not.toContain(PASS);
+  }, 20000);
+
+  it('another device needs the right passphrase; tampering is detected', async () => {
+    mockGitHub();
+    write('conversion-studio/paywalls/v1', 'v1');
+    const { id } = await createGist('good', PASS);
+    await expect(unlock('good', id, 'wrong passphrase here')).rejects.toBeInstanceOf(NeedsPassphrase);
+    const keys = await unlock('good', id, PASS);
+    const env = JSON.parse(gists[id].content); const ct = env.ct as string;
+    env.ct = (ct[0] === 'A' ? 'B' : 'A') + ct.slice(1);
+    gists[id] = { ...gists[id], content: JSON.stringify(env), updated_at: '2031-01-01T00:00:00Z' };
+    await expect(syncNow({ token: 'good', gistId: id, auto: true, keys })).rejects.toBeInstanceOf(NeedsPassphrase);
+  }, 30000);
+
   it('uploads local changes, downloads remote ones, and asks when both changed', async () => {
     mockGitHub();
     write('conversion-studio/paywalls/v1', 'v1');
-    const cfg = { token: 'good', gistId: 'gist1', auto: true };
-    await createGist('good');
+    const { id, keys } = await createGist('good', PASS);
+    const cfg = { token: 'good', gistId: id, auto: true, keys };
     expect((await syncNow(cfg)).kind).toBe('up-to-date');
     write('conversion-studio/paywalls/v1', 'v2-local');
     expect((await syncNow(cfg)).kind).toBe('pushed');
-    expect(JSON.parse(remote!.content).data['conversion-studio/paywalls/v1']).toBe('v2-local');
-    // another device uploads
-    remote = { content: JSON.stringify({ data: { 'conversion-studio/paywalls/v1': 'v3-remote' }, createdAt: '' }), updated_at: '2099-01-01T00:00:00Z' };
+    // another device (same key) uploads v3
+    const st = readState();
+    write('conversion-studio/paywalls/v1', 'v3-remote'); await push(cfg);
+    write('conversion-studio/paywalls/v1', 'v2-local');
+    localStorage.setItem('cs-sync/state/v1', JSON.stringify(st)); // this device hasn't seen v3
     expect((await syncNow(cfg, { allowPull: false })).kind).toBe('remote-newer');
     expect((await syncNow(cfg)).kind).toBe('pulled');
     expect(localStorage.getItem('conversion-studio/paywalls/v1')).toBe('v3-remote');
     expect(readState().localHash).toBe(localHash());
     // both change → conflict, nothing overwritten
+    const st2 = readState();
+    write('conversion-studio/paywalls/v1', 'v4-remote'); await push(cfg);
+    localStorage.setItem('cs-sync/state/v1', JSON.stringify(st2));
     write('conversion-studio/paywalls/v1', 'v4-local');
-    remote = { content: JSON.stringify({ data: { 'conversion-studio/paywalls/v1': 'v4-remote' }, createdAt: '' }), updated_at: '2099-02-01T00:00:00Z' };
-    const r = await syncNow(cfg);
-    expect(r.kind).toBe('conflict');
+    expect((await syncNow(cfg)).kind).toBe('conflict');
     expect(localStorage.getItem('conversion-studio/paywalls/v1')).toBe('v4-local');
-  });
+  }, 30000);
+
+  it('changing the passphrase locks out devices with the old key', async () => {
+    mockGitHub();
+    write('conversion-studio/paywalls/v1', 'v1');
+    const { id, keys } = await createGist('good', PASS);
+    const old = { token: 'good', gistId: id, auto: true, keys };
+    await changePassphrase(old, 'a completely different phrase');
+    await expect(syncNow(old)).rejects.toBeInstanceOf(NeedsPassphrase);
+    expect((await unlock('good', id, 'a completely different phrase')).salt).not.toBe(keys.salt);
+  }, 30000);
+
+  it('refuses to sync into an old unencrypted gist, and moves it to an encrypted one, deleting the old', async () => {
+    mockGitHub();
+    gists.legacy = { content: JSON.stringify({ data: { 'conversion-studio/paywalls/v1': 'plain' }, createdAt: '' }), updated_at: '2029-01-01T00:00:00Z' };
+    const cfg = { token: 'good', gistId: 'legacy', auto: true };
+    await expect(unlock('good', 'legacy', PASS)).rejects.toBeInstanceOf(LegacyPlaintext);
+    const next = await migrateFromPlaintext(cfg, PASS);
+    expect(next.gistId).not.toBe('legacy');
+    expect(gists.legacy).toBeUndefined();
+    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/gists/legacy'))).toBe(true);
+    expect(JSON.parse(gists[next.gistId!].content).format).toBe('conversion-studio/sync-e2e');
+  }, 20000);
+
   it('explains a rejected token', async () => {
     mockGitHub();
-    await expect(createGist('bad')).rejects.toThrow(/rejected the token/);
-  });
+    await expect(createGist('bad', PASS)).rejects.toThrow(/rejected the token/);
+  }, 20000);
 });
