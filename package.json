@@ -8,20 +8,25 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build:single": "tsc --noEmit && SINGLE=1 vite build"
+    "build:single": "tsc --noEmit && SINGLE=1 vite build",
+    "build:figma": "node figma-plugin/build.mjs",
+    "typecheck:figma": "tsc -p figma-plugin/tsconfig.json"
   },
   "dependencies": {
+    "axe-core": "^4.14.1",
     "jspdf": "^2.5.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@figma/plugin-typings": "^1.143.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.7.1",
+    "esbuild": "^0.28.2",
     "jsdom": "^31.0.1",
     "postcss": "^8.5.34",
     "tailwindcss": "^3.4.19",

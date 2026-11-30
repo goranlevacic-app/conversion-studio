@@ -5,6 +5,9 @@ import { MARKET_LABEL, type Paywall, type Plan, type BadgeKind, type PaymentMeth
 import { Text, Select, Range, Color, Toggle, Segmented, Btn, Icon, I, cx } from '../ui';
 import { uid, mergeCTA } from '../../engine/defaults';
 import { segmentLabel } from '../../paywall/model';
+import { REGION_PRESETS, newRegion, convertPrices } from '../../paywall/regions';
+import { flattenTokens, matchTokens, applyTokens } from '../../paywall/tokensImport';
+import { syncButtonToAccent } from '../../paywall/templates';
 import { contrast } from '../../engine/color';
 
 export type SectionId = 'basics' | 'plans' | 'pricing' | 'copy' | 'features' | 'trust' | 'checkout' | 'style' | 'audience';
@@ -173,6 +176,7 @@ function Pricing({ p, up }: { p: Paywall; up: Up }) {
         <Num label="Extra fees (shipping, service)" prefix={pr.currency} value={pr.fees} step={0.01} onChange={(v) => set({ fees: v }, 'fees')} />
         {pr.fees > 0 && <Toggle label="Show fees from the start" hint="Late fees are the top abandonment reason" checked={pr.feesShownUpfront} onChange={(v) => set({ feesShownUpfront: v })} />}
       </Group>
+      <Regions p={p} up={up} />
       <Group title="Discount">
         <Toggle label="Run a discount" checked={d.enabled} onChange={(v) => setD({ enabled: v })} />
         {d.enabled && <>
@@ -361,6 +365,7 @@ function StylePanel({ p, up }: { p: Paywall; up: Up }) {
       <Range label="Corner radius" value={s.radius} min={0} max={28} unit="px" onChange={(v) => up((x) => ({ ...x, style: { ...x.style, radius: v }, cta: mergeCTA(x.cta, { visual: { radius: Math.min(v, 14) } }) }), 'rad')} />
       <Segmented label="Spacing" value={s.density} onChange={(v) => set({ density: v })} options={[{ value: 'compact', label: 'Compact' }, { value: 'comfortable', label: 'Comfortable' }, { value: 'spacious', label: 'Spacious' }]} />
       <Segmented label="Motion" value={s.animation} onChange={(v) => set({ animation: v })} options={[{ value: 'none', label: 'None' }, { value: 'subtle', label: 'Subtle' }, { value: 'lively', label: 'Lively' }]} />
+      <TokenImport up={up} />
       <Range label="Button height" value={p.cta.visual.height} min={32} max={64} unit="px" onChange={(v) => up((x) => ({ ...x, cta: mergeCTA(x.cta, { visual: { height: v } }) }), 'bh')} />
     </div>
   );
@@ -394,5 +399,78 @@ function Audience({ p, up }: { p: Paywall; up: Up }) {
       ))}
       <Btn size="sm" onClick={add}><Icon d={I.plus} size={12} /> Add variation</Btn>
     </div>
+  );
+}
+
+
+function Regions({ p, up }: { p: Paywall; up: Up }) {
+  const regions = p.regions ?? [];
+  const [open, setOpen] = useState<string | null>(null);
+  const [preset, setPreset] = useState(REGION_PRESETS[0].name);
+  const setR = (id: string, patch: Partial<NonNullable<Paywall['regions']>[number]>, key?: string) => up((x) => ({ ...x, regions: (x.regions ?? []).map((r) => (r.id === id ? { ...r, ...patch } : r)) }), key);
+  const add = () => { const pr = REGION_PRESETS.find((x) => x.name === preset)!; const r = newRegion(p, pr); up((x) => ({ ...x, regions: [...(x.regions ?? []), r] })); setOpen(r.id); };
+  const lifetime = p.pricing.model === 'lifetime' || p.pricing.model === 'one-time';
+  return (
+    <Group title="Countries & currencies" note={<>Base prices are in {p.pricing.currency}. Add a price book per region; preview it with the Region switch above the canvas. Exchange rates are never fetched: type today’s rate, convert, then adjust.</>}>
+      {regions.map((r) => (
+        <div key={r.id} className={cx('rounded-lg border', open === r.id ? 'border-accent-400' : 'border-ink-200')}>
+          <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-[12px] font-semibold">
+            <span className="flex-1">{r.name} · {r.code}</span>
+            <span className="font-normal text-ink-500">{r.taxIncluded ? 'incl. tax' : 'excl. tax'}</span>
+          </button>
+          {open === r.id && (
+            <div className="space-y-3 border-t border-ink-100 p-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                <Text label="Region name" value={r.name} onChange={(v) => setR(r.id, { name: v }, `rn${r.id}`)} />
+                <Text label="Currency symbol" value={r.symbol} onChange={(v) => setR(r.id, { symbol: v }, `rs${r.id}`)} />
+              </div>
+              <Select label="Consumer rules" value={r.market} onChange={(v: Market) => setR(r.id, { market: v })} options={(Object.keys(MARKET_LABEL) as Market[]).map((m) => ({ value: m, label: MARKET_LABEL[m] }))} />
+              <Toggle label="Prices include tax" hint={r.market === 'eu' ? 'Required for EU consumers' : 'Common in most countries outside the US'} checked={r.taxIncluded} onChange={(v) => setR(r.id, { taxIncluded: v })} />
+              <Segmented label="Rounding" value={r.rounding} onChange={(v) => setR(r.id, { rounding: v })} options={[{ value: 'charm', label: r.decimals ? 'Just below (9.99)' : 'Just below (1,980)' }, { value: 'round', label: 'Round (10)' }, { value: 'exact', label: 'Exact' }]} />
+              <div className="flex items-end gap-2">
+                <div className="flex-1"><Num label={`1 ${p.pricing.currency} = ? ${r.code}`} value={r.rate ?? 0} step={0.0001} onChange={(v) => setR(r.id, { rate: v || null }, `rr${r.id}`)} hint="Type today’s exchange rate" /></div>
+                <Btn size="sm" disabled={!r.rate} onClick={() => setR(r.id, { prices: convertPrices(p, r) })}>Convert</Btn>
+              </div>
+              {p.plans.map((pl) => {
+                const v = r.prices[pl.id] ?? { monthly: 0, annual: 0, lifetime: 0 };
+                const setP = (patch: Partial<typeof v>, k: string) => setR(r.id, { prices: { ...r.prices, [pl.id]: { ...v, ...patch } } }, `${k}${r.id}${pl.id}`);
+                return (
+                  <div key={pl.id} className="grid grid-cols-[70px_1fr_1fr] items-end gap-2">
+                    <span className="pb-2 text-[11px] font-medium text-ink-600">{pl.name}</span>
+                    {lifetime ? <Num label="One-off" prefix={r.symbol} value={v.lifetime} step={r.decimals ? 0.01 : 1} onChange={(x) => setP({ lifetime: x }, 'rl')} /> : <>
+                      <Num label="Monthly" prefix={r.symbol} value={v.monthly} step={r.decimals ? 0.01 : 1} onChange={(x) => setP({ monthly: x }, 'rm')} />
+                      <Num label="Annual" prefix={r.symbol} value={v.annual} step={r.decimals ? 0.01 : 1} onChange={(x) => setP({ annual: x }, 'ra')} />
+                    </>}
+                  </div>
+                );
+              })}
+              <Btn size="xs" variant="danger" onClick={() => up((x) => ({ ...x, regions: (x.regions ?? []).filter((y) => y.id !== r.id) }))}><Icon d={I.trash} size={12} /> Remove region</Btn>
+            </div>
+          )}
+        </div>
+      ))}
+      <div className="flex items-end gap-2">
+        <div className="flex-1"><Select label="Add a region" value={preset} onChange={setPreset} options={REGION_PRESETS.map((x) => ({ value: x.name, label: `${x.name} (${x.code})` }))} /></div>
+        <Btn size="sm" onClick={add}><Icon d={I.plus} size={12} /> Add</Btn>
+      </div>
+    </Group>
+  );
+}
+
+
+function TokenImport({ up }: { up: Up }) {
+  const [open, setOpen] = useState(false);
+  const [txt, setTxt] = useState('');
+  let matches: ReturnType<typeof matchTokens> = [], err = '';
+  if (txt.trim()) { try { matches = matchTokens(flattenTokens(JSON.parse(txt))); if (!matches.length) err = 'No colour, radius or font tokens recognised.'; } catch { err = 'That isn’t valid JSON.'; } }
+  return (
+    <details open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} className="rounded-lg border border-ink-200 p-2">
+      <summary className="cursor-pointer text-[12px] font-medium">Import tokens (from Figma or a design system)</summary>
+      <p className="mt-2 text-[11px] leading-relaxed text-ink-500">Paste W3C design tokens (JSON), e.g. from the Conversion Studio Figma plugin’s Tokens tab or Tokens Studio. Accent, background, surface, text, radius and font are matched by name.</p>
+      <textarea aria-label="Tokens JSON" rows={5} value={txt} onChange={(e) => setTxt(e.target.value)} className="mt-1 w-full rounded-md border border-ink-200 bg-surface px-2 py-1.5 font-mono text-[11px] text-ink-900" placeholder='{ "color": { "primary": { "$type": "color", "$value": "#0a7cff" } } }' />
+      {err && <p className="text-[11px] text-amber-700">{err}</p>}
+      {matches.length > 0 && <ul className="mt-1 space-y-0.5 text-[11px] text-ink-600">{matches.map((m) => <li key={m.field}><strong>{m.field}</strong> ← {m.path} = {m.value}</li>)}</ul>}
+      <Btn size="sm" className="mt-2" disabled={!matches.length} onClick={() => { up((x) => syncButtonToAccent(applyTokens(x, matches))); setTxt(''); setOpen(false); }}>Apply {matches.length || ''} token{matches.length === 1 ? '' : 's'}</Btn>
+    </details>
   );
 }

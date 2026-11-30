@@ -1,3 +1,5 @@
 node_modules
-dist
-dist-single
+/dist
+/dist-single
+
+figma-plugin/test-build

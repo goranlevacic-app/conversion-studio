@@ -111,6 +111,7 @@ export default function App() {
               <button type="button" className="h-8 rounded-md border border-ink-200 px-3 text-[12px] font-medium hover:bg-ink-100" onClick={() => { setHelp(false); setWelcome(true); }}>Show welcome screen</button>
             </div>
             <p className="text-[12px] text-ink-500">Everything is saved in this browser only. Shortcuts: Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo.</p>
+            <p className="text-[12px] text-ink-500">Source code and the Figma plugin: <a className="font-medium text-accent-700 underline" href="https://github.com/goranlevacic-app/conversion-studio" target="_blank" rel="noreferrer">github.com/goranlevacic-app/conversion-studio</a> (plugin in <a className="font-medium text-accent-700 underline" href="https://github.com/goranlevacic-app/conversion-studio/tree/main/figma-plugin" target="_blank" rel="noreferrer">figma-plugin/</a>).</p>
           </div>
         </Modal>
       )}

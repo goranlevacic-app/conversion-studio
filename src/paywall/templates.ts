@@ -4,13 +4,13 @@ import { contrast } from '../engine/color';
 import type { Paywall, Plan, ExperienceKind } from './types';
 import { defaultCTA, mergeCTA, uid } from '../engine/defaults';
 
-const plan = (p: Partial<Plan> & { name: string }): Plan => ({
+export const plan = (p: Partial<Plan> & { name: string }): Plan => ({
   id: uid(), tagline: '', monthly: 0, annual: 0, lifetime: 0, trialDays: 0, features: [], highlight: false, badge: '', ctaLabel: '', compareAt: 0, priorLowest30d: 0, ...p,
 });
 
 const PLACEHOLDER_QUOTE = { quote: 'Replace with a real quote from a customer who agreed to be featured.', author: 'Customer name', role: 'Role, company', verified: false };
 
-function base(kind: ExperienceKind, name: string): Paywall {
+export function base(kind: ExperienceKind, name: string): Paywall {
   const cta = mergeCTA(defaultCTA(), { name: 'Primary CTA', context: { purpose: 'subscription', placement: 'pricing', platform: 'saas' } });
   return {
     id: uid(), name, kind, platform: 'saas',

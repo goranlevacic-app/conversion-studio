@@ -40,7 +40,7 @@ export function htmlPrototype(p: Paywall): string {
       </article>`).join('');
   const table = p.features.enabled && p.features.rows.length ? `
     <div class="card table-wrap"><table><caption>Compare plans</caption><thead><tr><th scope="col">Feature</th>${p.plans.map((pl) => `<th scope="col">${esc(pl.name)}</th>`).join('')}</tr></thead><tbody>
-    ${p.features.rows.map((r) => `<tr><th scope="row">${esc(r.label)}</th>${p.plans.map((pl) => { const v = r.values[pl.id]; return `<td>${v === true ? '<span aria-label="Included">✓</span>' : v === false || v === undefined || v === '' ? '<span aria-label="Not included" class="muted">—</span>' : esc(String(v))}</td>`; }).join('')}</tr>`).join('')}
+    ${p.features.rows.map((r) => `<tr><th scope="row">${esc(r.label)}</th>${p.plans.map((pl) => { const v = r.values[pl.id]; return `<td>${v === true ? '<span role="img" aria-label="Included">✓</span>' : v === false || v === undefined || v === '' ? '<span role="img" aria-label="Not included" class="muted">—</span>' : esc(String(v))}</td>`; }).join('')}</tr>`).join('')}
     </tbody></table></div>` : '';
   const BL: Record<string, string> = { 'secure-payment': 'Secure payment', 'money-back': 'Money-back guarantee', 'cancel-anytime': 'Cancel anytime', privacy: 'Privacy protected', support: 'Human support', reviews: 'Reviewed by customers' };
   const trust = [p.trust.guaranteeDays ? `${p.trust.guaranteeDays}-day money-back guarantee` : '', ...p.trust.badges.filter((b) => !(b === 'money-back' && p.trust.guaranteeDays)).map((b) => BL[b])].filter(Boolean);

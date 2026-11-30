@@ -18,7 +18,7 @@ Three workspaces (left rail):
 ```bash
 npm install
 npm run dev        # local dev server
-npm test           # 87 unit + component tests (vitest)
+npm test           # 101 unit + component tests (vitest)
 npm run build      # type-check + code-split web build → dist/ (what GitHub Pages serves)
 npm run build:single  # everything inlined into one file → dist-single/index.html (offline / artifact)
 ```
@@ -80,7 +80,22 @@ Choose the market (Global, EU, UK, US federal, US-California) under Experience o
 
 Copy → Main button → *Edit button in detail* opens the complete CTA studio editor for the paywall's button, with live preview and one-click fixes.
 
-**Not in this release (planned next):** pricing per country, auditing an existing paywall, automated accessibility checks across checkout, and the Figma plugin.
+### Pricing per country
+
+Pricing → *Countries & currencies*: add a price book per region (US, California, Eurozone, UK, Switzerland, Japan, India, Brazil, Australia), type today's exchange rate (never fetched or invented), convert with just-below (9.99 / 1,980), round or exact rounding, then adjust by hand. Preview any region with the *Region* switch above the canvas. Checks: missing regional prices, EU prices without VAT (Directive 98/6/EC), annual savings that drift across regions, and mixed price endings (Thomas & Morwitz 2005; Schindler & Kibarian 2001).
+
+### Audit an existing paywall
+
+Design menu → *Audit an existing paywall…*: answer ~30 quick questions about a live page (yours or a competitor's) and it's rebuilt as a design and scored. `paywall/audit.ts` is shared with the Figma plugin.
+
+### Automated accessibility check
+
+Score tab → *Run automated accessibility check*: every stage (paywall, each checkout step with and without errors, confirmation) is rendered at true size and tested with **axe-core** (WCAG 2.0–2.2 A/AA), plus keyboard order, positive-tabindex, error-to-field linking and error announcement checks. Automated checks find only part of the problems; the report says so.
+
+### Figma
+
+- **Figma plugin** (`figma-plugin/`, see its README): build an app export as editable Figma layers (variables Light/Dark, text styles, components, desktop + mobile screens, every checkout step, a clickable prototype, decisions as Dev Mode annotations), score any selected frame, two-way token sync, and Code Connect file generation.
+- **App side:** Export → *Figma plugin file*; Style → *Import tokens* (W3C DTCG from Figma, Tokens Studio or a design system).
 
 ## Behaviour lab (Decision Intelligence & Behavioural Testing)
 

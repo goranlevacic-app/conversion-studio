@@ -40,20 +40,21 @@ function useCountdown(deadline: string, on: boolean) {
   return `${days ? `${days}d ` : ''}${pad(Math.floor((s % 86400) / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
-export interface PreviewProps { paywall: Paywall; device: Device; segmentId?: string; onEvent?: (e: string) => void; annotate?: boolean }
+export interface PreviewInitial { stage: 'paywall' | 'checkout' | 'success' | 'declined'; step?: number; showErrors?: boolean; pay?: PaymentMethod }
+export interface PreviewProps { paywall: Paywall; device: Device; segmentId?: string; onEvent?: (e: string) => void; annotate?: boolean; initial?: PreviewInitial }
 
-export function PaywallPreview({ paywall: raw, device, segmentId, onEvent, annotate = true }: PreviewProps) {
+export function PaywallPreview({ paywall: raw, device, segmentId, onEvent, annotate = true, initial }: PreviewProps) {
   const p = useMemo(() => resolve(raw, segmentId ?? raw.activeSegment), [raw, segmentId]);
   const s = p.style;
   const narrow = device === 'mobile';
   const [period, setPeriod] = useState<Period>(p.pricing.defaultPeriod);
   const [planId, setPlanId] = useState(p.pricing.defaultPlanId || p.plans[0]?.id);
-  const [stage, setStage] = useState<'paywall' | 'checkout' | 'success' | 'declined'>('paywall');
-  const [step, setStep] = useState(0);
+  const [stage, setStage] = useState<'paywall' | 'checkout' | 'success' | 'declined'>(initial?.stage ?? 'paywall');
+  const [step, setStep] = useState(initial?.step ?? 0);
   const [addOns, setAddOns] = useState<string[]>([]);
   const [form, setForm] = useState<Record<string, string>>({});
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [pay, setPay] = useState<PaymentMethod | ''>('');
+  const [touched, setTouched] = useState<Record<string, boolean>>(initial?.showErrors ? Object.fromEntries(['email', 'password', 'name', 'addr', 'zip', 'city', 'baddr', 'card', 'iban'].map((k) => [k, true])) : {});
+  const [pay, setPay] = useState<PaymentMethod | ''>(initial?.pay ?? '');
   const [summaryOpen, setSummaryOpen] = useState(p.checkout.orderSummary === 'sticky');
 
   // Reset when the design's defaults change.
@@ -198,7 +199,7 @@ export function PaywallPreview({ paywall: raw, device, segmentId, onEvent, annot
         <thead><tr><th scope="col" style={{ textAlign: 'left', padding: '10px 16px', color: muted, fontWeight: 600 }}>Feature</th>{p.plans.map((pl) => <th key={pl.id} scope="col" style={{ padding: '10px 12px', color: pl.highlight ? s.accent : s.text }}>{pl.name}</th>)}</tr></thead>
         <tbody>{p.features.rows.map((r) => (
           <tr key={r.id} style={{ borderTop: `1px solid ${line}` }}><th scope="row" style={{ textAlign: 'left', padding: '10px 16px', fontWeight: 500 }}>{r.label}</th>
-            {p.plans.map((pl) => { const v = r.values[pl.id]; return <td key={pl.id} style={{ textAlign: 'center', padding: '10px 12px' }}>{v === true ? <span style={{ color: s.accent }} aria-label="Included"><Svg d="M5 12l5 5L20 7" /></span> : v === false || v === undefined || v === '' ? <span style={{ color: muted }} aria-label="Not included">—</span> : v}</td>; })}</tr>
+            {p.plans.map((pl) => { const v = r.values[pl.id]; return <td key={pl.id} style={{ textAlign: 'center', padding: '10px 12px' }}>{v === true ? <span style={{ color: s.accent }} role="img" aria-label="Included"><Svg d="M5 12l5 5L20 7" /></span> : v === false || v === undefined || v === '' ? <span style={{ color: muted }} role="img" aria-label="Not included">—</span> : v}</td>; })}</tr>
         ))}</tbody>
       </table>
     </div>

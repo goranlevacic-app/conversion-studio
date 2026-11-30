@@ -13,5 +13,5 @@ export default defineConfig({
   build: single ? { outDir: 'dist-single' } : {
     rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom'] } } },
   },
-  test: { environment: 'jsdom', include: ['tests/**/*.test.ts?(x)'] },
+  test: { environment: 'jsdom', include: ['tests/**/*.test.ts?(x)', 'figma-plugin/tests/**/*.test.ts'] },
 } as any);

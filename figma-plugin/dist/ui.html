@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  :root { --bg: var(--figma-color-bg, #fff); --fg: var(--figma-color-text, #1e1e1e); --muted: var(--figma-color-text-secondary, #6b6b6b); --line: var(--figma-color-border, #e5e5e5); --brand: var(--figma-color-bg-brand, #0d99ff); --onbrand: var(--figma-color-text-onbrand, #fff); --soft: var(--figma-color-bg-secondary, #f5f5f5); --danger: var(--figma-color-text-danger, #c72c2c); --ok: var(--figma-color-text-success, #14804a); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 12px/1.45 Inter, system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  nav { display: flex; gap: 2px; padding: 8px 8px 0; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; }
+  nav button { border: 0; background: none; padding: 8px 10px; font: inherit; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
+  nav button[aria-selected="true"] { color: var(--fg); border-color: var(--brand); }
+  section { padding: 12px; display: none; } section.on { display: block; }
+  h2 { font-size: 13px; margin: 0 0 4px; } p { margin: 0 0 8px; color: var(--muted); }
+  label { display: block; font-size: 11px; color: var(--muted); margin: 8px 0 3px; }
+  input, select, textarea { width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  textarea { min-height: 120px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chk { display: flex; align-items: center; gap: 8px; margin: 6px 0; color: var(--fg); font-size: 12px; } .chk input { width: auto; }
+  button.primary, button.secondary { font: inherit; font-weight: 600; border-radius: 6px; padding: 8px 12px; cursor: pointer; margin-top: 10px; }
+  button.primary { background: var(--brand); color: var(--onbrand); border: 0; } button.secondary { background: var(--bg); color: var(--fg); border: 1px solid var(--line); }
+  button:disabled { opacity: .5; cursor: default; }
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-top: 10px; }
+  .msg { margin-top: 10px; padding: 8px; border-radius: 6px; background: var(--soft); } .err { color: var(--danger); }
+  .score { display: flex; align-items: center; gap: 10px; } .big { font-size: 28px; font-weight: 700; }
+  .dims { display: grid; grid-template-columns: 1fr 34px; gap: 2px 8px; margin-top: 8px; } .dims span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  details { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin-top: 6px; } summary { cursor: pointer; font-weight: 600; }
+  .neg::before { content: "▲ "; color: #d97706; } .eth::before { content: "⚠ "; color: var(--danger); } .pos::before { content: "✓ "; color: var(--ok); }
+  ul { margin: 4px 0 0; padding-left: 16px; } a { color: var(--brand); }
+  .facts li { color: var(--muted); }
+</style>
+</head>
+<body>
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="import">Import design</button>
+  <button role="tab" aria-selected="false" data-tab="score">Score selection</button>
+  <button role="tab" aria-selected="false" data-tab="tokens">Tokens</button>
+  <button role="tab" aria-selected="false" data-tab="cc">Code Connect</button>
+</nav>
+
+<section id="import" class="on">
+  <h2>Build a design from Conversion Studio</h2>
+  <p>In the app: Export → <b>Figma plugin file</b>. Choose that file here. The plugin creates a new page with variables (Light/Dark), text styles, components, desktop and mobile screens, every checkout step, a clickable prototype, and each design decision as a Dev Mode annotation.</p>
+  <label for="file">Export file (.figma.json)</label>
+  <input id="file" type="file" accept=".json,application/json" />
+  <button class="primary" id="build" disabled>Build in Figma</button>
+  <div id="buildOut"></div>
+</section>
+
+<section id="score">
+  <h2>Score a paywall frame</h2>
+  <p>Select the frame of any paywall or pricing page, read it, then check the answers. The plugin pre-fills what it can see; you correct the rest. Scores are estimates from your answers and published research, not measured conversion.</p>
+  <div id="sel" class="msg">Nothing selected.</div>
+  <button class="secondary" id="read">Read selected frame</button>
+  <ul class="facts" id="facts"></ul>
+  <form id="form"></form>
+  <button class="primary" id="scoreBtn">Score</button>
+  <div id="scoreOut"></div>
+</section>
+
+<section id="tokens">
+  <h2>Two-way token sync</h2>
+  <p><b>From Figma:</b> export this file’s local variables as W3C design tokens. In the app: Style → Import tokens.</p>
+  <button class="secondary" id="tokExport">Export variables</button>
+  <p style="margin-top:12px"><b>To Figma:</b> paste tokens from the app (Export → Design tokens). They’re created or updated in a “Conversion Studio tokens” collection.</p>
+  <textarea id="tok" placeholder='{ "color": { "accent": { "$type": "color", "$value": "#4f46e5" } } }'></textarea>
+  <div class="row"><button class="primary" id="tokImport">Import into variables</button><button class="secondary" id="tokCopy">Copy</button></div>
+  <div id="tokOut"></div>
+</section>
+
+<section id="cc">
+  <h2>Code Connect</h2>
+  <p>Select a main component or component set. The plugin writes a <code>.figma.tsx</code> mapping (props from its text, boolean and variant properties). Publish it with <code>npx figma connect publish</code>.</p>
+  <label for="ccUrl">This file’s link</label>
+  <input id="ccUrl" placeholder="https://www.figma.com/design/…" />
+  <label for="ccImport">Import path of your code component</label>
+  <input id="ccImport" placeholder="@/components/Button" />
+  <button class="primary" id="ccGo">Generate for selection</button>
+  <textarea id="ccOut" readonly style="margin-top:10px;min-height:220px"></textarea>
+  <button class="secondary" id="ccCopy">Copy</button>
+</section>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const send = (type, data) => parent.postMessage({ pluginMessage: { type, data } }, '*');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === b.dataset.tab));
+});
+const copy = (text) => { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); };
+
+// ---- import
+let fileText = '';
+$('#file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; fileText = await f.text(); $('#build').disabled = false; $('#buildOut').innerHTML = `<div class="msg">Ready: ${esc(f.name)}</div>`; };
+$('#build').onclick = () => { $('#build').disabled = true; $('#buildOut').innerHTML = '<div class="msg">Building…</div>'; send('build', fileText); };
+
+// ---- score form
+const FIELDS = [
+  ['plans', 'Plans and prices (“Starter: Free, Team: 12”)', 'text'], ['currency', 'Currency symbol', 'text'],
+  ['recommended', 'Recommended plan (number from 1, 0 = none)', 'number'],
+  ['billing', 'Billing', ['both', 'monthly', 'annual', 'one-time']], ['savingsShown', 'Annual saving shown', 'bool'],
+  ['trialDays', 'Free trial (days)', 'number'], ['featureLines', 'Feature lists', ['none', 'few', 'many']], ['comparisonTable', 'Comparison table', 'bool'],
+  ['headline', 'Headline', 'text'], ['ctaLabel', 'Main button label', 'text'], ['benefits', 'Benefits listed', 'number'],
+  ['renewalTermsVisible', 'Renewal price & date shown near the button', 'bool'],
+  ['discount', 'Discount', ['none', 'real-deadline', 'countdown-no-deadline']], ['fees', 'Extra fees', ['none', 'upfront', 'late']],
+  ['testimonials', 'Testimonials', ['none', 'real', 'unverified']], ['socialProof', 'Usage claim', ['none', 'verified', 'unverified']],
+  ['guaranteeDays', 'Money-back guarantee (days)', 'number'], ['cancelAnytimeClaim', 'Says “cancel anytime”', 'bool'],
+  ['cancelFlow', 'Cancelling works via', ['one-click', 'multi-step', 'contact-support']], ['decline', 'Way to say no', ['neutral', 'guilt', 'none']],
+  ['checkoutSteps', 'Checkout steps after the plan', 'number'], ['accountRequired', 'Account required to buy', 'bool'],
+  ['payments', 'Payment methods (comma separated: card, paypal, apple-pay, google-pay, sepa, klarna)', 'list'],
+  ['walletsFirst', 'Wallets shown first', 'bool'], ['preselectedAddOn', 'Paid extra ticked by default', 'bool'],
+  ['device', 'Device', ['desktop', 'mobile']], ['market', 'Market', ['global', 'eu', 'uk', 'us', 'us-ca']], ['kind', 'Type', ['saas-paywall', 'app-paywall', 'content-paywall', 'freemium-upgrade', 'ecommerce-checkout']],
+];
+let answers = null;
+function renderForm(a) {
+  answers = a;
+  $('#form').innerHTML = FIELDS.map(([k, label, t]) => {
+    const v = a[k];
+    if (t === 'bool') return `<label class="chk"><input type="checkbox" name="${k}" ${v ? 'checked' : ''}/> ${esc(label)}</label>`;
+    if (Array.isArray(t)) return `<label for="f-${k}">${esc(label)}</label><select id="f-${k}" name="${k}">${t.map((o) => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+    const val = k === 'recommended' ? Number(v) + 1 : t === 'list' ? (v || []).join(', ') : v;
+    return `<label for="f-${k}">${esc(label)}</label><input id="f-${k}" name="${k}" type="${t === 'number' ? 'number' : 'text'}" value="${esc(val)}"/>`;
+  }).join('');
+}
+function readForm() {
+  const a = { ...answers };
+  for (const [k, , t] of FIELDS) {
+    const el = $('#form').elements[k];
+    if (t === 'bool') a[k] = el.checked;
+    else if (t === 'number') a[k] = k === 'recommended' ? Number(el.value) - 1 : Number(el.value) || 0;
+    else if (t === 'list') a[k] = el.value.split(',').map((x) => x.trim()).filter(Boolean);
+    else a[k] = el.value;
+  }
+  return a;
+}
+$('#read').onclick = () => send('extract');
+$('#scoreBtn').onclick = () => { if (!answers) { send('extract'); return; } send('score', readForm()); };
+
+// ---- tokens & code connect
+$('#tokExport').onclick = () => send('tokens-export');
+$('#tokImport').onclick = () => send('tokens-import', $('#tok').value);
+$('#tokCopy').onclick = () => copy($('#tok').value);
+$('#ccGo').onclick = () => send('codeconnect', { url: $('#ccUrl').value, importPath: $('#ccImport').value });
+$('#ccCopy').onclick = () => copy($('#ccOut').value);
+
+onmessage = (ev) => {
+  const m = ev.data.pluginMessage; if (!m) return;
+  const d = m.data;
+  if (m.type === 'selection') $('#sel').textContent = d ? `Selected: ${d.name} (${d.type}, ${d.width}×${d.height})` : 'Nothing selected.';
+  if (m.type === 'built') $('#buildOut').innerHTML = `<div class="msg"><b>Done.</b> New page with ${d.frames.length} screens, ${d.components} components, ${d.variables} variables, ${d.links} prototype links and ${d.annotations} Dev Mode notes.${d.fontFallback ? `<br/>The design’s font isn’t installed, so ${esc(d.family)} was used.` : ''}<br/>Press <b>Present</b> to click through the checkout.</div>`;
+  if (m.type === 'extracted') { $('#facts').innerHTML = d.facts.map((f) => `<li>${esc(f)}</li>`).join(''); renderForm(d.answers); }
+  if (m.type === 'scored') {
+    const neg = d.decisions.filter((x) => x.polarity === 'negative'), pos = d.decisions.filter((x) => x.polarity === 'positive');
+    const card = (x) => `<details><summary class="${x.ethics ? 'eth' : x.polarity === 'negative' ? 'neg' : 'pos'}">${esc(x.title)}</summary><p>${esc(x.why)}</p><p><b>${x.polarity === 'negative' ? 'Improve' : 'Keep'}:</b> ${esc(x.improvement)}</p><p><b>Trade-off:</b> ${esc(x.tradeoffs)}</p><p>${esc(x.evidence)} · ${esc(x.confidence)} confidence${x.sources.length ? ' · ' + x.sources.map((s) => `<a href="${esc(s.url)}" target="_blank">${esc(s.title)}</a>`).join(', ') : ''}</p></details>`;
+    $('#scoreOut').innerHTML = `<div class="box"><div class="score"><span class="big">${d.overall}</span><span>${esc(d.band)}<br/><span style="color:var(--muted)">Estimate, not a conversion rate</span></span></div>
+      <div class="dims">${d.dims.map((x) => `<span>${esc(x.label)}</span><span>${x.score}</span>`).join('')}</div>
+      <p style="margin-top:8px"><b>Ethics:</b> ${d.ethics.filter((x) => !x.pass).map((x) => esc(x.label)).join(', ') || 'no deceptive patterns found'}</p>
+      <h2 style="margin-top:10px">To improve (${neg.length})</h2>${neg.map(card).join('')}
+      <h2 style="margin-top:10px">Working (${pos.length})</h2>${pos.map(card).join('')}
+      <button class="secondary" id="annot">Add top issues as Dev Mode notes</button></div>`;
+    $('#annot').onclick = () => send('annotate', readForm());
+  }
+  if (m.type === 'annotated') $('#scoreOut').insertAdjacentHTML('beforeend', `<div class="msg">Added ${d} notes to the selected frame.</div>`);
+  if (m.type === 'tokens') { $('#tok').value = d.json; $('#tokOut').innerHTML = `<div class="msg">${d.count} variables exported. Copy them into the app (Style → Import tokens).</div>`; }
+  if (m.type === 'tokens-imported') $('#tokOut').innerHTML = `<div class="msg">${d.created} created, ${d.updated} updated, ${d.skipped} skipped (only colors and px dimensions are imported).</div>`;
+  if (m.type === 'codeconnect') { if (d.error) { $('#ccOut').value = ''; $('#tokOut').innerHTML = ''; alertMsg(d.error); } else $('#ccOut').value = `// ${d.filename}\n` + d.code; }
+  if (m.type === 'error') alertMsg(d);
+};
+function alertMsg(t) { const el = document.querySelector('section.on'); const div = document.createElement('div'); div.className = 'msg err'; div.setAttribute('role', 'alert'); div.textContent = t; el.appendChild(div); setTimeout(() => div.remove(), 6000); const b = $('#build'); if (b) b.disabled = !fileText; }
+</script>
+</body>
+</html>

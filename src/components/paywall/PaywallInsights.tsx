@@ -67,7 +67,7 @@ export function ScoreRing({ value, size = 64 }: { value: number; size?: number }
   );
 }
 
-function ScoreTab({ p, e, up, flash }: { p: Paywall; e: PaywallEvaluation; up: Up; flash: (m: string) => void }) {
+function ScoreTab({ p, e, up, flash, onA11y }: { p: Paywall; e: PaywallEvaluation; up: Up; flash: (m: string) => void; onA11y?: () => void }) {
   const [filter, setFilter] = useState<'issues' | 'strengths'>('issues');
   const list = e.decisions.filter((d) => (filter === 'issues' ? d.polarity === 'negative' : d.polarity === 'positive'));
   const fixable = e.decisions.filter((d) => d.polarity === 'negative' && d.fix).length;
@@ -82,6 +82,7 @@ function ScoreTab({ p, e, up, flash }: { p: Paywall; e: PaywallEvaluation; up: U
           {fixable > 0 && <Btn size="xs" variant="primary" className="mt-1.5" onClick={() => { const r = fixAll(p); up(() => r.paywall); flash(`Applied ${r.applied} fix${r.applied > 1 ? 'es' : ''} (undo available)`); }}><Icon d={I.wand} size={12} /> Apply {fixable} safe fix{fixable > 1 ? 'es' : ''}</Btn>}
         </div>
       </div>
+      {onA11y && <Btn size="sm" className="w-full justify-center" onClick={onA11y}>Run automated accessibility check (all stages)</Btn>}
       <div className="rounded-lg border border-dashed border-ink-300 p-2.5">
         <div className="flex items-center justify-between text-[12px]"><span className="flex items-center gap-1 font-medium">Estimated conversion potential <InfoTip title="Estimated, not measured">{DIMS[0].help} It never uses real visitor data. Compare against real results in the CTA studio’s Experiment tab.</InfoTip></span><span className="font-semibold tabular-nums">{e.scores.conversion}</span></div>
         <div className="mt-1 h-1.5 rounded-full bg-ink-100"><div className={cx('h-1.5 rounded-full', barCls(e.scores.conversion))} style={{ width: `${e.scores.conversion}%` }} /></div>
@@ -220,12 +221,12 @@ export function PrincipleBody({ pr }: { pr: (typeof PRINCIPLES)[number] }) {
   );
 }
 
-export function PaywallInsights({ p, e, up, flash, tab, setTab }: { p: Paywall; e: PaywallEvaluation; up: Up; flash: (m: string) => void; tab: InsightTab; setTab: (t: InsightTab) => void }) {
+export function PaywallInsights({ p, e, up, flash, tab, setTab, onA11y }: { p: Paywall; e: PaywallEvaluation; up: Up; flash: (m: string) => void; tab: InsightTab; setTab: (t: InsightTab) => void; onA11y?: () => void }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-b border-ink-200 px-2"><Tabs label="Insights" value={tab} onChange={setTab} tabs={[{ id: 'score', label: 'Score' }, { id: 'ethics', label: <span>Ethics{e.ethics.length > 0 && <span className="ml-1 rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{e.ethics.length}</span>}</span> }, { id: 'psychology', label: 'Psychology' }]} /></div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {tab === 'score' && <ScoreTab p={p} e={e} up={up} flash={flash} />}
+        {tab === 'score' && <ScoreTab p={p} e={e} up={up} flash={flash} onA11y={onA11y} />}
         {tab === 'ethics' && <EthicsTab p={p} e={e} up={up} flash={flash} />}
         {tab === 'psychology' && <PsychologyTab p={p} e={e} />}
       </div>

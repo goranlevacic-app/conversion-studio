@@ -23,7 +23,7 @@ export interface Plan {
 
 export interface Pricing {
   model: PricingModel;
-  currency: '€' | '$' | '£';
+  currency: string; // display symbol of the base price book, e.g. '€'
   periods: Period[];
   defaultPeriod: Period;
   defaultPlanId: string;
@@ -121,6 +121,22 @@ export interface Paywall {
   market?: Market;
   /** Real-world results entered or imported by the user. Never generated. */
   measured?: Measured;
+  /** Extra price books per country/region. The base price book is `plans` + `pricing`. */
+  regions?: Region[];
+}
+
+export type Rounding = 'charm' | 'round' | 'exact';
+export interface Region {
+  id: string;
+  name: string; // e.g. "United States"
+  code: string; // ISO 4217, e.g. "USD"
+  symbol: string; // e.g. "$"
+  decimals: 0 | 2;
+  market: Market;
+  taxIncluded: boolean;
+  rounding: Rounding;
+  rate: number | null; // 1 base unit = rate × region unit; entered by the user, never fetched
+  prices: Record<string, { monthly: number; annual: number; lifetime: number }>; // by plan id
 }
 
 export type Market = 'global' | 'eu' | 'uk' | 'us' | 'us-ca';

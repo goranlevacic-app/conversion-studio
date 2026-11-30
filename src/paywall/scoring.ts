@@ -14,6 +14,7 @@ import { analyzeCopy } from '../engine/copy';
 import { isPaid, priceFor, enabledSteps } from './model';
 import { detectDecoy } from './principles';
 import { uid } from '../engine/defaults';
+import { applyRegion, endings } from './regions';
 
 export type Dim =
   | 'conversion' | 'hierarchy' | 'cognitive' | 'complexity' | 'accessibility' | 'trust' | 'pricing'
@@ -204,6 +205,25 @@ export function decisions(p: Paywall): Decision[] {
   if (p.market === 'eu' && paid.length) {
     if (p.checkout.withdrawalButton) out.push(pos({ area: 'Checkout', impacts: { trust: 4 }, title: 'EU withdrawal function offered', why: 'Since 19 June 2026, online contracts with an EU statutory withdrawal right need an electronic withdrawal function, and withdrawing must be no harder than signing up.', principles: ['Risk perception & trust'], sources: ['eu-withdrawal'], improvement: 'Label it clearly (for example “Withdraw from contract”) and keep it available for the whole 14 days.', tradeoffs: 'None; it is a legal requirement where the right applies.', confidence: 'high', evidence: 'standard' }));
     else out.push(neg({ area: 'Checkout', impacts: { trust: -8 }, title: 'No EU withdrawal function', why: 'Since 19 June 2026, traders selling online to EU consumers must offer an electronic withdrawal function where a statutory right of withdrawal applies (new Art. 11a of the Consumer Rights Directive).', principles: ['Risk perception & trust'], sources: ['eu-withdrawal', 'eu-crd'], improvement: 'Add a clearly labelled withdrawal function in the account area and confirmation email, as easy to use as the purchase itself.', tradeoffs: 'Some exceptions apply (e.g. digital content started with consent); check with counsel.', confidence: 'medium', evidence: 'standard', fixLabel: 'Mark withdrawal function as added', fix: (x) => ({ ...x, checkout: { ...x.checkout, withdrawalButton: true } }) }));
+  }
+  // ---------------- Price endings (base price book)
+  const heads = paid.map((pl) => pl.monthly || pl.lifetime || pl.annual / 12);
+  const en = endings(paid.map((pl) => pl.monthly || pl.lifetime || pl.annual));
+  if (en.includes('nine') && en.includes('zero')) out.push(neg({ area: 'Pricing', impacts: { pricing: -3 }, title: 'Mixed price endings', why: 'Some prices end in 9 and others are round. Endings carry meaning: 9-endings read as a deal, round numbers as quality or simplicity. Mixing them blurs the message.', principles: ['Price framing'], sources: ['thomas-morwitz-2005', 'schindler-kibarian-2001'], improvement: 'Pick one style for all plans in a price book.', tradeoffs: 'Round prices can feel slightly higher when the left digit changes (3.00 vs 2.99).', confidence: 'low', evidence: 'research' }));
+  else if (en.length && en.every((x) => x === 'nine') && Math.max(0, ...heads) >= 20) out.push(pos({ area: 'Pricing', impacts: { pricing: 2 }, title: 'Just-below prices (…9)', why: 'Prices just below a round number can feel lower, mostly when the left-most digit changes.', principles: ['Price framing'], sources: ['thomas-morwitz-2005', 'schindler-kibarian-2001'], improvement: 'Use them where the left digit actually drops (29 vs 30).', tradeoffs: '9-endings also signal “discount”, which can weaken a premium, quality-first position.', confidence: 'low', evidence: 'research' }));
+
+  // ---------------- Regional price books
+  for (const r of p.regions ?? []) {
+    const rp = applyRegion(p, r.id);
+    const missing = rp.plans.filter((pl, i) => isPaid(p.plans[i]) && !isPaid(pl));
+    if (missing.length) out.push(neg({ area: 'Pricing', impacts: { pricing: -6, trust: -2 }, title: `${r.name}: no price for ${missing.map((x) => x.name).join(', ')}`, why: 'Visitors in this region would see a paid plan without a price.', principles: ['Risk perception & trust'], sources: ['eu-pid-98'], improvement: 'Enter the exchange rate and convert, or type the regional prices.', tradeoffs: 'None.', confidence: 'high', evidence: 'convention' }));
+    if (!r.taxIncluded && r.market === 'eu') out.push(neg({ area: 'Pricing', impacts: { trust: -10, abandonment: -4 }, title: `${r.name}: prices shown without VAT`, why: 'For EU consumers the selling price must be the final price, including VAT and all other taxes (Price Indication Directive 98/6/EC).', principles: ['Risk perception & trust'], sources: ['eu-pid-98'], improvement: 'Show VAT-inclusive prices for consumers; offer net prices only to business buyers.', tradeoffs: 'Prices look higher than a net-price competitor’s ad, but they are the real ones.', confidence: 'high', evidence: 'standard', fixLabel: 'Show VAT-inclusive prices', fix: (x) => ({ ...x, regions: x.regions?.map((y) => (y.id === r.id ? { ...y, taxIncluded: true } : y)) }) }));
+    if (!missing.length && p.pricing.periods.includes('annual')) {
+      const drift = p.plans.map((pl, i) => (isPaid(pl) && pl.monthly && pl.annual ? Math.abs(priceFor(p, pl, 'annual').savingsPct - priceFor(rp, rp.plans[i], 'annual').savingsPct) : 0));
+      if (Math.max(0, ...drift) > 5) out.push(neg({ area: 'Pricing', impacts: { pricing: -3, trust: -2 }, title: `${r.name}: annual saving differs from base`, why: `Rounding made the annual saving differ by up to ${Math.max(...drift)} points from the base price book, so the “save” message isn’t consistent across regions.`, principles: ['Price framing'], sources: ['gourville-1998'], improvement: 'Adjust the regional annual prices so savings match.', tradeoffs: 'Exact parity may need less tidy price points.', confidence: 'medium', evidence: 'convention' }));
+      const en2 = endings(rp.plans.filter(isPaid).map((pl) => pl.monthly || pl.lifetime || pl.annual));
+      if (en2.includes('nine') && en2.includes('zero')) out.push(neg({ area: 'Pricing', impacts: { pricing: -2 }, title: `${r.name}: mixed price endings`, why: 'Some regional prices end in 9 and others are round, which blurs the price message.', principles: ['Price framing'], sources: ['schindler-kibarian-2001'], improvement: 'Use one rounding style for the region.', tradeoffs: 'None significant.', confidence: 'low', evidence: 'research' }));
+    }
   }
   return applyMarket(out, p).map((x, i) => ({ ...x, id: `${x.area}-${i}-${uid().slice(0, 4)}` }));
 }
