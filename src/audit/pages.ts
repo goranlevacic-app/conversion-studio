@@ -5,10 +5,10 @@ import { saveCapture, type Capture } from '../live/capture';
 import { persist } from '../lib/persist';
 
 export const INDEX_KEY = 'conversion-studio/audit/pages/v1';
-export interface PageRef { captureId: string; url: string; title: string; capturedAt: string; pageType: string; overall: number | null; devices: number; source?: 'figma' }
+export interface PageRef { captureId: string; url: string; title: string; capturedAt: string; pageType: string; overall: number | null; devices: number; source?: 'figma'; variant?: boolean }
 export const readIndex = (): PageRef[] => { try { const v = JSON.parse(localStorage.getItem(INDEX_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => x && typeof x.captureId === 'string').slice(0, 200) : []; } catch { return []; } };
 export const writeIndex = (p: PageRef[]) => persist(INDEX_KEY, JSON.stringify(p.slice(0, 200)));
-export const refOf = (c: Capture): PageRef => { const a = auditPage(c); return { captureId: c.id, url: c.url, title: c.title, capturedAt: c.capturedAt, pageType: PAGE_TYPE_LABEL[a.pageType], overall: a.overall, devices: c.shots.length, source: c.mode === 'figma' ? 'figma' : undefined }; };
+export const refOf = (c: Capture): PageRef => { const a = auditPage(c); return { captureId: c.id, url: c.url, title: c.title, capturedAt: c.capturedAt, pageType: PAGE_TYPE_LABEL[a.pageType], overall: a.overall, devices: c.shots.length, source: c.mode === 'figma' ? 'figma' : undefined, ...(c.variant ? { variant: true } : {}) }; };
 
 /** Captures made outside the Audit workspace, kept in memory too in case IndexedDB is refused. */
 export const sessionCaptures = new Map<string, Capture>();
@@ -24,3 +24,11 @@ export async function addToAudit(caps: Capture[]): Promise<{ stored: boolean }> 
 let pendingOpen: string | null = null;
 export const requestAuditOpen = (captureId: string) => { pendingOpen = captureId; };
 export const takeAuditOpen = () => { const p = pendingOpen; pendingOpen = null; return p; };
+
+/** Loads stored captures for the given page refs (missing ones are skipped). */
+export async function loadCaptures(ids: string[]): Promise<Capture[]> {
+  const { loadCapture } = await import('../live/capture');
+  const out: Capture[] = [];
+  for (const id of ids) { const c = sessionCaptures.get(id) ?? (await loadCapture(id).catch(() => undefined)); if (c) out.push(c); }
+  return out;
+}

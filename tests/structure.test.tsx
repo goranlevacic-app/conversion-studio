@@ -13,19 +13,20 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); documen
 const boot = () => { localStorage.setItem('conversion-studio/onboarded/v1', '1'); render(<App />); };
 
 describe('one main switch', () => {
-  it('has eight workspaces (Audit first) in the top bar and a bottom tab bar, with no left rail', () => {
+  it('has seven workspaces (Audit first, the paywall studio grouped) in the top bar and a bottom tab bar, with no left rail', () => {
     boot();
     const sw = screen.getByRole('radiogroup', { name: 'Workspace' });
-    expect(within(sw).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Audit', 'Flows', 'Design', 'Strategy', 'Compare', 'Test', 'Buttons', 'Learn']);
+    expect(within(sw).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Audit', 'Flows', 'Paywall & Checkout', 'CTA Studio', 'Design System', 'Reports', 'Learn']);
+    expect(within(screen.getByRole('radiogroup', { name: 'Paywall & Checkout' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Design', 'Strategy', 'Compare', 'Test']);
     const tabs = screen.getByRole('navigation', { name: 'Workspaces' });
-    expect(within(tabs).getAllByRole('button')).toHaveLength(8);
-    expect(within(tabs).getByRole('button', { name: 'Design' }).getAttribute('aria-current')).toBe('page');
+    expect(within(tabs).getAllByRole('button')).toHaveLength(7);
+    expect(within(tabs).getByRole('button', { name: 'Paywall' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getAllByRole('banner')).toHaveLength(1);
   });
   it('remembers the old “CTA studio” view as Buttons, and puts its project menu in the top bar', async () => {
     localStorage.setItem('conversion-studio/view/v1', 'cta');
     boot();
-    expect(screen.getByRole('radio', { name: 'Buttons' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'CTA Studio' }).getAttribute('aria-checked')).toBe('true');
     const header = screen.getByRole('banner');
     expect(await within(header).findByText('My first CTA project', {}, { timeout: 4000 })).toBeTruthy();
   });

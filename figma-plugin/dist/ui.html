@@ -47,6 +47,10 @@
   <input id="appUrl" value="https://goranlevacic-app.github.io/conversion-studio/" />
   <div class="row"><button class="primary" id="sendGo">Open in Conversion Studio</button><button class="secondary" id="sendFile">Download file instead</button></div>
   <div id="sendOut"></div>
+  <h2 style="margin-top:18px">Bring the audit back</h2>
+  <p>In Conversion Studio: Audit → a Figma page → <b>Export to Figma</b>. Choose that file here: every frame gets its findings as Dev Mode notes, and an optimised copy appears next to it with the fixes that can be computed (text contrast, minimum text size, tap targets on phone frames, spacing on the 4px scale). The original frames are not changed apart from their notes.</p>
+  <input id="notesFile" type="file" accept=".json,application/json" />
+  <div id="notesOut"></div>
 </section>
 
 <section id="import">
@@ -142,6 +146,7 @@ window.addEventListener('message', (ev) => {
   if (d.type === 'cs-figma-declined') { sendStatus('The import was cancelled in Conversion Studio.'); $('#sendGo').disabled = $('#sendFile').disabled = false; }
 });
 send('send-init');
+$('#notesFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('#notesOut').innerHTML = '<div class="msg">Applying…</div>'; send('notes', await f.text()); e.target.value = ''; };
 
 // ---- import
 let fileText = '';
@@ -200,6 +205,7 @@ $('#ccCopy').onclick = () => copy($('#ccOut').value);
 onmessage = (ev) => {
   const m = ev.data.pluginMessage; if (!m) return;
   const d = m.data;
+  if (m.type === 'notes-done') $('#notesOut').innerHTML = `<div class="msg"><b>Done.</b> ${d.frames} frame(s): ${d.notes} notes added; ${d.created.length} optimised cop${d.created.length === 1 ? 'y' : 'ies'} with ${d.applied} fix${d.applied === 1 ? '' : 'es'}${d.skipped ? ` (${d.skipped} couldn’t be applied)` : ''}.${d.missing.length ? `<br/>Not found in this file: ${d.missing.map(esc).join(', ')}` : ''}</div>`;
   if (m.type === 'send-url' && d) $('#appUrl').value = d;
   if (m.type === 'send-frames') { sendFrames = d.frames; $('#sendSel').innerHTML = d.frames.length ? `${d.selected ? 'Selected' : 'No selection, so every frame on this page'}: ${d.frames.length} frame${d.frames.length === 1 ? '' : 's'}<ul>${d.frames.slice(0, 8).map((f) => `<li>${esc(f.name)} · ${f.width}×${f.height}</li>`).join('')}${d.frames.length > 8 ? `<li>…and ${d.frames.length - 8} more</li>` : ''}</ul>` : 'No frames found. Select frames or a section.'; }
   if (m.type === 'send-progress') sendStatus(esc(d));

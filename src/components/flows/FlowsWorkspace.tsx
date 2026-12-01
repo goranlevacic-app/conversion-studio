@@ -18,8 +18,7 @@ import { persist } from '../../lib/persist';
 import { navigate, TopBarSlot, type Slots } from '../shell/Nav';
 import { Btn, Segmented, cx } from '../ui';
 
-const KEY = 'conversion-studio/flows/v1';
-const readFlows = (): Flow[] => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v.filter((f) => f && typeof f.id === 'string' && Array.isArray(f.nodes)).slice(0, 60) : []; } catch { return []; } };
+import { readFlows, flowFacts, FLOWS_KEY as KEY } from '../../flows/store';
 const SEV: Record<FlowSeverity, { label: string; dot: string }> = { critical: { label: 'Critical', dot: 'bg-red-600' }, major: { label: 'Major', dot: 'bg-orange-500' }, minor: { label: 'Minor', dot: 'bg-amber-400' }, info: { label: 'Note', dot: 'bg-sky-500' } };
 const getCapture = async (id?: string): Promise<Capture | undefined> => (id ? sessionCaptures.get(id) ?? (await loadCapture(id).catch(() => undefined)) : undefined);
 
@@ -157,11 +156,7 @@ function FlowView({ flow, onChange, pane, flash }: { flow: Flow; onChange: (f: F
     void Promise.all([...new Set(flow.nodes.map((n) => n.captureId).filter(Boolean) as string[])].map(async (id) => [id, await getCapture(id)] as const)).then((list) => { if (!stop) setCaps(new Map(list.filter((x) => x[1]) as [string, Capture][])); });
     return () => { stop = true; };
   }, [flow.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const facts = useMemo(() => {
-    const m = new Map<string, { facts: Capture['shots'][number]['facts']; fold: number }>();
-    for (const n of flow.nodes) { const c = n.captureId ? caps.get(n.captureId) : undefined; const s = c?.shots.find((x) => x.device === n.device) ?? c?.shots[0]; if (s) m.set(n.id, { facts: s.facts, fold: s.height }); }
-    return m;
-  }, [flow, caps]);
+  const facts = useMemo(() => flowFacts(flow, caps), [flow, caps]);
   const a = useMemo(() => analyzeFlow(flow, facts), [flow, facts]);
   const node = flow.nodes.find((n) => n.id === sel) ?? null;
   const name = (id: string) => flow.nodes.find((n) => n.id === id)?.title ?? id;

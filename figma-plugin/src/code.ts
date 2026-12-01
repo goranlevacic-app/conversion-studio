@@ -4,6 +4,7 @@ import { extractAnswers } from './extract';
 import { exportTokens, importTokens } from './tokens';
 import { codeConnectFor } from './codeconnect';
 import { framesToSend, exportForAudit } from './send';
+import { applyNotes } from './notes';
 import { answersToPaywall, type AuditAnswers } from '../../src/paywall/audit';
 import { evaluatePaywall, DIMS, band, ethicsChecklist } from '../../src/paywall/scoring';
 import { sourceById } from '../../src/data/sources';
@@ -75,6 +76,12 @@ figma.ui.onmessage = async (msg: { type: string; data?: any }) => {
         const payload = await exportForAudit(frames, (t) => post('send-progress', t));
         post('exported', payload);
         figma.notify(`Rendered ${payload.frames.length} frame${payload.frames.length === 1 ? '' : 's'} for Conversion Studio`);
+        break;
+      }
+      case 'notes': {
+        const r = await applyNotes(JSON.parse(msg.data));
+        post('notes-done', r);
+        if (r.created.length) { const nodes = (await Promise.all(r.created.map((id) => figma.getNodeByIdAsync(id)))).filter(Boolean) as SceneNode[]; figma.currentPage.selection = nodes; figma.viewport.scrollAndZoomIntoView(nodes); }
         break;
       }
       case 'resize': figma.ui.resize(440, Math.max(480, Math.min(900, msg.data))); break;

@@ -93,7 +93,44 @@ function cdp(tabId) {
   };
 }
 
-async function captureOne(c, tabId, d, url, origUA) {
+// Optimised preview: fixes applied to the live page before it is measured again. The app sends patch
+// ids only; the code is fixed here. Each fix changes styles in the page (never sends anything).
+const PATCH_FN = String.raw`(ids, mobile) => {
+  const on = new Set(ids), done = {};
+  const note = (k) => { done[k] = (done[k] || 0) + 1; };
+  const css = [];
+  const rgb = (s) => { const m = /rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/.exec(s || ''); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const st = getComputedStyle(e); if (st.backgroundImage && st.backgroundImage !== 'none') return null; const c = rgb(st.backgroundColor); if (c && c[3] > 0.9) return c; } return [255, 255, 255, 1]; };
+  const texty = [...document.querySelectorAll('body *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length);
+  if (on.has('contrast')) for (const e of texty.slice(0, 3000)) {
+    const st = getComputedStyle(e), fg = rgb(st.color), bg = bgOf(e); if (!fg || !bg) continue;
+    const size = parseFloat(st.fontSize), need = size >= 24 || (size >= 18.66 && +st.fontWeight >= 700) ? 3 : 4.5;
+    if (ratio(fg, bg) >= need) continue;
+    const t = lum(bg) > 0.18 ? [0, 0, 0] : [255, 255, 255];
+    for (let k = 0.05; k <= 1.001; k += 0.05) { const c = fg.map((v, i) => i < 3 ? Math.round(v + (t[i] - v) * k) : 1); if (ratio(c, bg) >= need + 0.05) { e.style.setProperty('color', 'rgb(' + c.slice(0, 3).join(',') + ')', 'important'); note('contrast'); break; } }
+  }
+  if (on.has('text')) for (const e of [...texty, ...document.querySelectorAll('input,select,textarea')].slice(0, 3000)) {
+    const st = getComputedStyle(e), size = parseFloat(st.fontSize), field = /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName);
+    const min = field && mobile ? 16 : mobile && /^(P|LI|TD|DD|LABEL|BLOCKQUOTE)$/.test(e.tagName) ? 16 : 12;
+    if (size < min) { e.style.setProperty('font-size', min + 'px', 'important'); note('text'); }
+  }
+  if (on.has('measure')) { css.push('p,li,dd,blockquote{max-width:70ch}'); note('measure'); }
+  if (on.has('focus')) { css.push(':focus-visible{outline:3px solid #4f46e5 !important;outline-offset:2px !important}'); note('focus'); }
+  if (on.has('targets') && mobile) for (const e of document.querySelectorAll('a[href],button,[role=button],input[type=checkbox],input[type=radio],select,summary')) {
+    const r = e.getBoundingClientRect(); if (!r.width || r.height >= 44) continue;
+    const p = e.parentElement; if (e.tagName === 'A' && p && /^(P|LI|SPAN|TD)$/.test(p.tagName) && p.textContent.trim().length > e.textContent.trim().length + 20) continue; // links inside sentences
+    e.style.setProperty('min-height', '44px', 'important'); if (getComputedStyle(e).display === 'inline') e.style.setProperty('display', 'inline-flex', 'important'); e.style.setProperty('align-items', 'center', 'important'); note('targets');
+  }
+  if (on.has('prechecked')) for (const e of document.querySelectorAll('input[type=checkbox]:checked')) { const l = (e.labels && e.labels[0] ? e.labels[0].textContent : e.closest('label')?.textContent || '') || ''; if (/insur|warrant|protect|donat|add[- ]?on|extra|premium|priority|gift wrap|newsletter|offers|partners/i.test(l) && !/remember|terms|agree/i.test(l)) { e.checked = false; note('prechecked'); } }
+  if (on.has('overlay')) for (const e of document.querySelectorAll('body *')) { const st = getComputedStyle(e); if (st.position !== 'fixed' && st.position !== 'sticky') continue; const r = e.getBoundingClientRect(); if (r.width * r.height < innerWidth * innerHeight * 0.12 || r.top < 2 && r.height < 120) continue; if (/cookie|consent|newsletter|subscribe|offer|discount|sign up for|download (our|the) app/i.test(e.textContent || '')) { e.style.setProperty('display', 'none', 'important'); note('overlay'); } }
+  if (on.has('lang') && !document.documentElement.lang) { document.documentElement.lang = 'en'; note('lang'); }
+  if (css.length) { const s = document.createElement('style'); s.textContent = css.join("\n"); document.head.appendChild(s); }
+  return JSON.stringify(done);
+}`;
+
+async function captureOne(c, tabId, d, url, origUA, patches) {
   const mobile = !!d.mobile;
   await c.send('Emulation.setDeviceMetricsOverride', { width: d.width, height: d.height, deviceScaleFactor: d.dsf || 1, mobile, screenWidth: d.width, screenHeight: d.height });
   await c.send('Emulation.setTouchEmulationEnabled', mobile ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
@@ -114,6 +151,8 @@ async function captureOne(c, tabId, d, url, origUA) {
   try { perf = JSON.parse((await c.send('Runtime.evaluate', { expression: READ_PERF, returnByValue: true })).result.value); } catch { perf = null; }
   // Scroll through the page so lazy-loaded images and sections appear, then back to the top.
   await c.send('Runtime.evaluate', { awaitPromise: true, expression: `(async()=>{const s=(ms)=>new Promise(r=>setTimeout(r,ms));const se=document.scrollingElement||document.documentElement;let y=0;const max=Math.min(se.scrollHeight,${MAX_H});while(y<max){window.scrollTo(0,y);await s(110);y+=Math.max(300,innerHeight*0.8)}window.scrollTo(0,0);await s(700);return true})()` }).catch(() => {});
+  let applied = null;
+  if (patches && patches.length) { try { applied = JSON.parse((await c.send('Runtime.evaluate', { expression: `(${PATCH_FN})(${JSON.stringify(patches)}, ${mobile})`, returnByValue: true })).result.value); } catch (e) { applied = { error: readable(e) }; } await wait(400); }
   const facts = await collect(tabId);
   const m = await c.send('Page.getLayoutMetrics');
   const cs = m.cssContentSize || m.contentSize;
@@ -123,7 +162,7 @@ async function captureOne(c, tabId, d, url, origUA) {
   const shot = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 72, captureBeyondViewport: true, clip: { x: 0, y: 0, width: clipW, height: clipH, scale: 1 } });
   let keyboard = null;
   if (d.keyboard) { try { keyboard = await keyboardPass(c); } catch (e) { keyboard = { error: readable(e) }; } }
-  return { device: d.id, width: d.width, height: d.height, dsf: d.dsf || 1, mobile, image: `data:image/jpeg;base64,${shot.data}`, imageW: clipW, imageH: clipH, page: { w: pageW, h: pageH }, truncated: pageH > clipH, loaded: loadedOk, facts, perf: url ? perf : null, keyboard };
+  return { device: d.id, width: d.width, height: d.height, dsf: d.dsf || 1, mobile, image: `data:image/jpeg;base64,${shot.data}`, imageW: clipW, imageH: clipH, page: { w: pageW, h: pageH }, truncated: pageH > clipH, loaded: loadedOk, facts, perf: url ? perf : null, keyboard, applied };
 }
 
 async function capture(msg, reply) {
@@ -151,7 +190,7 @@ async function capture(msg, reply) {
     for (let i = 0; i < devices.length; i++) {
       const d = devices[i];
       progress(`Capturing ${d.id} (${d.width}×${d.height}), ${i + 1} of ${devices.length}…`);
-      try { const sh = await captureOne(c, tabId, d, url, origUA); if (sh.perf) sh.perf.cold = i === 0; shots.push(sh); }
+      try { const sh = await captureOne(c, tabId, d, url, origUA, Array.isArray(msg.patches) ? msg.patches.filter((x) => typeof x === 'string').slice(0, 12) : null); if (sh.perf) sh.perf.cold = i === 0; shots.push(sh); }
       catch (e) { shots.push({ device: d.id, width: d.width, height: d.height, error: readable(e) }); }
     }
     if (!url) { await c.send('Emulation.clearDeviceMetricsOverride').catch(() => {}); await c.send('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {}); }

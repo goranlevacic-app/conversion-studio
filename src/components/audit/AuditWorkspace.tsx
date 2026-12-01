@@ -19,6 +19,9 @@ import { CREATE_EVENT } from '../paywall/LiveChecks';
 import { Btn, Segmented, cx } from '../ui';
 import { exportToCaptures, takePendingFigma, FIGMA_IMPORT_EVENT, type FigmaExport } from '../../live/figmaImport';
 import { FigmaImport, ConfirmFigma, Layers, layerAt } from './FigmaPanels';
+import { notesFor } from '../../live/figmaNotes';
+import { OptimiseLive, Compare } from './OptimiseLive';
+import { Modal } from '../ui';
 import type { LayerNode } from '../../live/capture';
 
 import { readIndex, writeIndex, refOf, sessionCaptures, takeAuditOpen, type PageRef } from '../../audit/pages';
@@ -53,7 +56,7 @@ export function AuditWorkspace({ flash, slots }: { flash: (m: string) => void; s
   }, [current]);
 
   const audit = useMemo(() => (cap ? auditPage(cap) : null), [cap]);
-  const addMany = async (list: Capture[]) => {
+  const addMany = async (list: Capture[], select = true) => {
     if (!list.length) return;
     let failed = false;
     const refs: PageRef[] = [];
@@ -65,7 +68,7 @@ export function AuditWorkspace({ flash, slots }: { flash: (m: string) => void; s
     if (failed) flash('Couldn’t store this in the browser; it will be gone after a reload.');
     const ids = new Set(refs.map((r) => r.captureId));
     savePages([...refs, ...pages.filter((p) => !ids.has(p.captureId))]);
-    setCap(list[0]); setCurrent(list[0].id); setPane('canvas');
+    if (select) { setCap(list[0]); setCurrent(list[0].id); setPane('canvas'); }
   };
   const added = (c: Capture) => addMany([c]);
   // Frames from the Figma plugin (postMessage) or its file: always confirmed before anything is added.
@@ -107,7 +110,7 @@ export function AuditWorkspace({ flash, slots }: { flash: (m: string) => void; s
         <div className={cx('min-h-0', pane === 'pages' && 'max-lg:hidden')}>
           {missing ? <Empty title="This capture isn’t stored in this browser" body="Captures stay in the browser that made them. Capture the page again from the left." />
             : !cap || !audit ? <Empty title="Audit a live page" body="Enter an address on the left, or send frames from Figma. The Reader extension loads a live page at phone, tablet and desktop sizes in your browser, takes full-page screenshots and measures layout, styles, accessibility, keyboard focus and loading. Figma frames are rendered by Figma and read from their layers. Every finding says whether it was measured or is a judgement." />
-            : <AuditView key={cap.id} cap={cap} audit={audit} pane={pane} flash={flash} />}
+            : <AuditView key={cap.id} cap={cap} audit={audit} pane={pane} flash={flash} onAdded={(c) => void addMany([c], false)} />}
         </div>
       </div>
       {incoming && <ConfirmFigma data={incoming.data} onImport={(g) => void importFigma(g)} onCancel={() => { incoming.reply?.({ type: 'cs-figma-declined' }); setIncoming(null); }} />}
@@ -157,7 +160,9 @@ function AddPage({ onAdded }: { onAdded: (c: Capture) => void }) {
 // ---------------------------------------------------------------- the audit of one page
 
 type Filters = { cat: AuditCategory | 'all'; sev: Set<Severity>; effort: Level | 'all'; impact: Level | 'all'; kind: 'all' | 'measured' | 'heuristic'; here: boolean };
-function AuditView({ cap, audit, pane, flash }: { cap: Capture; audit: PageAudit; pane: string; flash: (m: string) => void }) {
+function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: PageAudit; pane: string; flash: (m: string) => void; onAdded: (c: Capture) => void }) {
+  const [opt, setOpt] = useState(false), [base, setBase] = useState<Capture | null>(null);
+  useEffect(() => { let stop = false; if (cap.variant) void loadCapture(cap.variant.of).then((c) => { if (!stop) setBase(c ?? sessionCaptures.get(cap.variant!.of) ?? null); }, () => setBase(sessionCaptures.get(cap.variant!.of) ?? null)); return () => { stop = true; }; }, [cap]);
   const [device, setDevice] = useState(defaultDevice(cap.shots));
   const [side, setSide] = useState(false);
   const [marks, setMarks] = useState(true), [inspect, setInspect] = useState(false);
@@ -195,6 +200,9 @@ function AuditView({ cap, audit, pane, flash }: { cap: Capture; audit: PageAudit
           <div className="ml-auto flex items-center gap-1.5">
             <Btn size="xs" onClick={() => { download(`audit-${slug}.md`, auditReportMarkdown(audit, cap), 'text/markdown'); flash('Report downloaded'); }}>Export report</Btn>
             <Btn size="xs" onClick={() => download(`audit-${slug}-issues.csv`, auditIssuesCsv(audit), 'text/csv')}>Issues CSV</Btn>
+            {cap.mode === 'url' && !cap.variant && <Btn size="xs" onClick={() => setOpt(true)}>Optimised version</Btn>}
+            {cap.variant && base && <Btn size="xs" onClick={() => setOpt(true)}>Compare with original</Btn>}
+            {figma && <Btn size="xs" title="Notes and an optimised copy of each frame, applied by the Figma plugin" onClick={() => { const n = notesFor([{ cap, audit }]); download(`${slug}.csnotes.json`, JSON.stringify(n), 'application/json'); flash(`Saved: ${n.frames.length} frame(s), ${n.frames.reduce((x, f) => x + f.fixes.length, 0)} fixes. In Figma: plugin → Send to audit → Bring the audit back.`); }}>Export to Figma</Btn>}
           </div>
         </div>
         <PageHeader cap={cap} audit={audit} onStudio={() => setStudio(true)} />
@@ -227,6 +235,8 @@ function AuditView({ cap, audit, pane, flash }: { cap: Capture; audit: PageAudit
             : <IssueList issues={shown} all={audit.issues.length} f={f} setF={setF} number={number} onPick={pick} device={shot.device} />}
         </div>
       </aside>
+      {opt && !cap.variant && <OptimiseLive cap={cap} audit={audit} onClose={() => setOpt(false)} onAdded={(c) => { onAdded(c); }} />}
+      {opt && cap.variant && base && <Modal title="Original vs optimised (live, measured)" size="full" onClose={() => setOpt(false)}><Compare before={base} beforeAudit={auditPage(base)} after={cap} /></Modal>}
       {studio && <CaptureStudio capture={cap} onClose={() => setStudio(false)} onCreate={(p) => { setStudio(false); navigate('design'); setTimeout(() => window.dispatchEvent(new CustomEvent(CREATE_EVENT, { detail: p })), 120); flash('Design created in Paywall Studio'); }} />}
     </div>
   );

@@ -21,7 +21,7 @@ describe('landmarks and skip links', () => {
   });
   it('CTA studio template cards have no control inside another control', async () => {
     boot();
-    fireEvent.click(screen.getByRole('radio', { name: 'Buttons' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'CTA Studio' }));
     const heading = await screen.findByText('…or start from a template', {}, { timeout: 4000 });
     const card = heading.parentElement!.querySelector('li')!;
     const real = [...card.querySelectorAll('button')].filter((b) => !b.closest('[inert]'));

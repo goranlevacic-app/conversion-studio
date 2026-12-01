@@ -39,6 +39,8 @@ export interface Shot {
   perf?: Perf; keyboard?: Keyboard;
   /** Figma imports: the frame's layer tree (positions relative to the frame) and its node id. */
   layers?: LayerNode; frameId?: string; frameName?: string;
+  /** Optimised preview: how many elements each fix changed on this size. */
+  applied?: Record<string, number>;
 }
 /** A Figma layer as the plugin sends it (REST-like shape, positions relative to the frame). */
 export interface LayerNode {
@@ -56,7 +58,9 @@ export interface LayerNode {
 }
 export interface FigmaMeta { fileName: string; fileKey: string | null; page: string; missingFonts: string[]; skipped: string[]; nodeLimitHit: boolean; foldAssumed: boolean; frames: { id: string; name: string; startingPoint?: string }[]; allFrames?: { id: string; name: string }[] }
 export interface ShotError { device: string; width: number; height: number; error: string }
-export interface Capture { id: string; url: string; title: string; capturedAt: string; mode: 'url' | 'tab' | 'figma'; shots: Shot[]; failed: ShotError[]; figma?: FigmaMeta }
+export interface Capture { id: string; url: string; title: string; capturedAt: string; mode: 'url' | 'tab' | 'figma'; shots: Shot[]; failed: ShotError[]; figma?: FigmaMeta;
+  /** An optimised preview of another capture: the same page with fixes applied in the browser. */
+  variant?: { of: string; patches: string[] } }
 
 const dataUrlToBlob = async (u: string) => (await fetch(u)).blob();
 const n = (v: unknown, d = 0) => (typeof v === 'number' && isFinite(v) ? v : d);
@@ -72,7 +76,7 @@ function keyboardOf(v: unknown): Keyboard | undefined {
   return { steps: o.steps.slice(0, 60).map((x) => { const r = x as Record<string, unknown>; return { tag: String(r.tag ?? '').slice(0, 12), name: String(r.name ?? '').slice(0, 60), box: bx(r.box) ?? { x: 0, y: 0, w: 0, h: 0 }, visible: r.visible === true, size: r.size !== false, tabindex: n(r.tabindex) }; }), cycled: o.cycled === true, trapped: o.trapped === true, focusable: n(o.focusable), positive: n(o.positive), limit: n(o.limit, 60) };
 }
 
-type RawShot = { device?: string; width?: number; height?: number; dsf?: number; mobile?: boolean; image?: string; imageW?: number; imageH?: number; page?: { w: number; h: number }; truncated?: boolean; loaded?: boolean; facts?: unknown; error?: string; perf?: unknown; keyboard?: unknown };
+type RawShot = { device?: string; width?: number; height?: number; dsf?: number; mobile?: boolean; image?: string; imageW?: number; imageH?: number; page?: { w: number; h: number }; truncated?: boolean; loaded?: boolean; facts?: unknown; error?: string; perf?: unknown; keyboard?: unknown; applied?: unknown };
 export async function toCapture(raw: { shots?: RawShot[]; title?: string; url?: string; mode?: string }, sizes: DeviceSize[]): Promise<Capture> {
   const shots: Shot[] = [], failed: ShotError[] = [];
   for (const r of raw.shots ?? []) {
@@ -80,7 +84,7 @@ export async function toCapture(raw: { shots?: RawShot[]; title?: string; url?: 
     const base = { device: String(r.device ?? 'custom'), width: n(r.width, size?.width), height: n(r.height, size?.height) };
     if (r.error || typeof r.image !== 'string' || !/^data:image\/(jpeg|png);base64,/.test(r.image)) { failed.push({ ...base, error: r.error || 'No screenshot came back.' }); continue; }
     try {
-      shots.push({ ...base, dsf: n(r.dsf, 1), mobile: !!r.mobile, image: await dataUrlToBlob(r.image), imageW: n(r.imageW, base.width), imageH: n(r.imageH), page: { w: n(r.page?.w, base.width), h: n(r.page?.h) }, truncated: !!r.truncated, loaded: r.loaded !== false, facts: sanitizeFacts(r.facts), perf: perfOf(r.perf), keyboard: keyboardOf(r.keyboard) });
+      shots.push({ ...base, dsf: n(r.dsf, 1), mobile: !!r.mobile, image: await dataUrlToBlob(r.image), imageW: n(r.imageW, base.width), imageH: n(r.imageH), page: { w: n(r.page?.w, base.width), h: n(r.page?.h) }, truncated: !!r.truncated, loaded: r.loaded !== false, facts: sanitizeFacts(r.facts), perf: perfOf(r.perf), keyboard: keyboardOf(r.keyboard), ...(r.applied && typeof r.applied === 'object' ? { applied: Object.fromEntries(Object.entries(r.applied as Record<string, unknown>).filter(([, v]) => typeof v === 'number').slice(0, 12)) as Record<string, number> } : {}) });
     } catch (e) { failed.push({ ...base, error: (e as Error).message }); }
   }
   if (!shots.length) throw new Error(failed[0]?.error ?? 'Nothing could be captured.');
@@ -89,9 +93,9 @@ export async function toCapture(raw: { shots?: RawShot[]; title?: string; url?: 
 }
 
 /** Renders the page at each size in the user's browser and returns screenshots + measurements. */
-export async function capturePage(target: { url: string } | { tabId: number }, sizes: DeviceSize[], onProgress?: (t: string) => void): Promise<Capture> {
+export async function capturePage(target: { url: string } | { tabId: number }, sizes: DeviceSize[], onProgress?: (t: string) => void, opts: { patches?: string[] } = {}): Promise<Capture> {
   const payload = 'url' in target ? { url: normaliseUrl(target.url) } : { tabId: target.tabId };
-  const raw = await ask<{ shots?: RawShot[]; title?: string; url?: string; mode?: string; error?: string }>('cs-reader-capture', { ...payload, devices: sizes }, 60000 + sizes.length * 45000, onProgress);
+  const raw = await ask<{ shots?: RawShot[]; title?: string; url?: string; mode?: string; error?: string }>('cs-reader-capture', { ...payload, devices: sizes, ...(opts.patches?.length ? { patches: opts.patches } : {}) }, 60000 + sizes.length * 45000, onProgress);
   return toCapture(raw, sizes);
 }
 
