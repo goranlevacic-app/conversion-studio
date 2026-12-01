@@ -240,3 +240,37 @@ describe('in-app flow', () => {
     expect(window.location.hash).toBe('');
   });
 });
+
+describe('Analyze page button (page read by Microlink)', () => {
+  afterEach(() => { vi.restoreAllMocks(); cleanup(); localStorage.clear(); });
+  it('asks Microlink to open the page, inject the reader and return its facts', async () => {
+    const { readerRequest, normaliseUrl } = await import('../src/live/remote');
+    expect(normaliseUrl('hi3d.ai/pricing')).toBe('https://hi3d.ai/pricing');
+    expect(() => normaliseUrl('http://localhost:3000')).toThrow(/bookmark/);
+    const r = readerRequest('https://hi3d.ai/pricing', 'phone', '');
+    const q = new URL(r.href).searchParams;
+    expect(r.href.startsWith('https://api.microlink.io/?')).toBe(true);
+    expect(q.get('scripts')).toBe('https://goranlevacic-app.github.io/conversion-studio/collector.js');
+    expect(q.get('function')).toMatch(/__csCollect/);
+    expect([q.get('viewport.width'), q.get('viewport.isMobile')]).toEqual(['390', 'true']);
+    expect(readerRequest('https://a.co', 'desktop', 'k').headers).toEqual({ 'x-api-key': 'k' });
+  });
+  it('in the app: address → Analyze page → review', async () => {
+    const facts = { ...collectFromHtml(PRICING, 'https://acme.test/pricing'), viewport: { w: 1280, h: 900 }, source: { kind: 'web', url: 'https://acme.test/pricing', title: 'Acme Pricing' } };
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ status: 'success', data: { function: { isFulfilled: true, value: facts } } })));
+    localStorage.setItem('conversion-studio/onboarded/v1', '1');
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /SaaS pricing/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Analyze a live page or Figma file/ }));
+    const d = screen.getByRole('dialog', { name: 'Analyze a live design' });
+    fireEvent.change(within(d).getByLabelText('Page address'), { target: { value: 'acme.test/pricing' } });
+    fireEvent.click(within(d).getByRole('button', { name: 'Analyze page' }));
+    expect(await screen.findByRole('dialog', { name: /Analysis: Acme Pricing/ })).toBeTruthy();
+    expect(String(spy.mock.calls[0][0])).toMatch(/^https:\/\/api\.microlink\.io\/\?url=https%3A%2F%2Facme\.test%2Fpricing/);
+  });
+  it('explains when the free reads are used up', async () => {
+    const { readLivePage } = await import('../src/live/remote');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ status: 'fail', code: 'ERATE', message: 'rate limit' }), { status: 429 }));
+    await expect(readLivePage('https://a.co/pricing', 'desktop', '')).rejects.toThrow(/free page reads/);
+  });
+});

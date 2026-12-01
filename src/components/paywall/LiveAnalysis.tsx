@@ -12,6 +12,7 @@ import { buildFlow, analyzeFlow, ROLE_LABEL, type FlowFacts, type ScreenRole } f
 import { analyzeFacts, enrichFromFacts, type LiveReport, type Evidence } from '../../live/analyze';
 import { LiveChecksList } from './LiveChecks';
 import { PUBLIC_URL } from '../../lib/share';
+import { readLivePage, readReaderKey, rememberReaderKey, type ReaderDevice } from '../../live/remote';
 import { AuditWizard } from './AuditWizard';
 import { Btn, Modal, Segmented, Text, Icon, I, cx } from '../ui';
 
@@ -31,6 +32,8 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
   const [edit, setEdit] = useState(false);
   // web
   const [url, setUrl] = useState('');
+  const [device, setDevice] = useState<ReaderDevice>('desktop');
+  const [readerKey, setReaderKey] = useState(readReaderKey);
   const bm = useRef<HTMLAnchorElement>(null);
   const href = bookmarkletHref(PUBLIC_URL);
   // React warns about javascript: URLs in JSX, so the bookmarklet link gets its href directly.
@@ -45,12 +48,9 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
 
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); } finally { setBusy(false); } };
 
-  const tryDirect = () => run(async () => {
-    let u: URL; try { u = new URL(url.trim()); } catch { throw new Error('Enter the full address, starting with https://'); }
-    let text: string;
-    try { const r = await fetch(u.toString(), { credentials: 'omit' }); if (!r.ok) throw new Error(String(r.status)); text = await r.text(); }
-    catch { throw new Error('That site doesn’t allow other websites to read it (most don’t). Use the bookmarklet below: it reads the page from inside your own browser tab.'); }
-    setFacts(collectFromHtml(text, u.toString()));
+  const analyzeUrl = () => run(async () => {
+    rememberReaderKey(readerKey.trim() || null);
+    setFacts(await readLivePage(url, device, readerKey));
   });
 
   /** One screen without connections reads as a page; several screens (or a prototype) as a flow. */
@@ -204,27 +204,35 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
   // ---------------------------------------------------------------- source
   return (
     <Modal size="xl" title="Analyze a live design" onClose={onClose} footer={<><Btn variant="ghost" onClick={onManual}>Answer questions instead</Btn><Btn onClick={onClose}>Cancel</Btn></>}>
-      <p className="mb-3 text-[12.5px] leading-relaxed text-ink-600">Read an existing paywall or checkout (yours or a competitor’s): its text, prices, buttons, form fields and colours. You get measured checks (contrast, text and button sizes, pre-ticked boxes, timers) and a rebuilt design scored on every decision. Reading happens in your browser; nothing is sent to us.</p>
+      <p className="mb-3 text-[12.5px] leading-relaxed text-ink-600">Read an existing paywall or checkout (yours or a competitor’s): its text, prices, buttons, form fields and colours. You get measured checks (contrast, text and button sizes, pre-ticked boxes, timers) and a rebuilt design scored on every decision. Nothing is sent to us. A page address is read by Microlink’s browser (see below); Figma pastes and HTML are read in your browser.</p>
       <Segmented label="Source" value={src} onChange={(v: Src) => { setSrc(v); setErr(''); }} options={[{ value: 'web', label: 'Web page link' }, { value: 'figma', label: 'Figma' }, { value: 'html', label: 'Paste HTML' }]} />
       <div className="mt-3 max-h-[56vh] overflow-y-auto pr-1">
         {src === 'web' && (
           <div className="space-y-3 text-[12.5px]">
-            <Text label="Page address" value={url} onChange={setUrl} placeholder="https://example.com/pricing" />
-            <ol className="list-decimal space-y-2.5 pl-5 text-ink-800">
-              <li>Drag this button to your browser’s bookmarks bar (once):
-                <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  <a ref={bm} draggable onClick={(e) => { e.preventDefault(); setErr('Drag it to the bookmarks bar instead of clicking it here. Then click the bookmark while you’re on the page you want to analyze.'); }} className="inline-flex h-8 cursor-grab items-center gap-1.5 rounded-md bg-accent-600 px-3 text-[12px] font-semibold text-white shadow hover:bg-accent-500"><Icon d={I.wand} size={12} /> Analyze in Conversion Studio</a>
-                  <Btn size="xs" onClick={() => { void navigator.clipboard?.writeText(href).then(() => setErr(''), () => setErr('Couldn’t copy. Drag the button instead.')); }}>Copy as code</Btn>
-                </div>
-                <span className="mt-1 block text-[11.5px] text-ink-500">On a phone or tablet: copy it, add any bookmark, then edit it and paste the code as its address.</span>
-              </li>
-              <li>{url.trim() ? <a className="font-medium text-accent-700 underline" href={/^https?:\/\//.test(url.trim()) ? url.trim() : `https://${url.trim()}`} target="_blank" rel="noreferrer noopener">Open the page</a> : 'Open the page'}, wait until it has fully loaded, and click the bookmark. It works on pages behind your login too.</li>
-              <li>The analysis opens here in a new tab. Nothing is sent to a server: the page data travels in the link itself.</li>
-            </ol>
-            <div className="rounded-md bg-ink-100 p-2.5 text-[12px] text-ink-700">
-              <strong>Why a bookmark?</strong> Browsers don’t let one website read another, so the reading has to happen in the page’s own tab. Some sites can be read directly; it’s worth a try:
-              <div className="mt-1.5"><Btn size="xs" disabled={busy || !url.trim()} onClick={tryDirect}>{busy ? 'Reading…' : 'Try reading directly'}</Btn></div>
-            </div>
+            <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (url.trim() && !busy) analyzeUrl(); }}>
+              <div className="min-w-[240px] flex-1"><Text label="Page address" value={url} onChange={setUrl} placeholder="https://example.com/pricing" /></div>
+              <Segmented label="Read as" value={device} onChange={(v: ReaderDevice) => setDevice(v)} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }]} />
+              <Btn type="submit" variant="primary" disabled={busy || !url.trim()}>{busy ? 'Reading the page…' : 'Analyze page'}</Btn>
+            </form>
+            {busy && <p role="status" className="text-[12px] text-ink-600">Opening the page in a browser and measuring it. This takes 5 to 15 seconds.</p>}
+            <p className="text-[11.5px] text-ink-500">The address is sent to <a className="text-accent-700 underline" href="https://microlink.io" target="_blank" rel="noreferrer noopener">Microlink</a>, which opens the page in its browser at {device === 'phone' ? '390' : '1280'}px wide and runs Conversion Studio’s reader on it; the measurements come back here. Free reads are limited per network per day. Pages behind a login, a cookie wall or a bot check can’t be read this way: use the bookmark below.</p>
+            <details className="rounded-md border border-ink-200 p-2.5">
+              <summary className="cursor-pointer text-[12px] font-medium text-ink-800">Pages behind a login, or out of free reads: use the bookmark</summary>
+              <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-ink-800">
+                <li>Drag this button to your browser’s bookmarks bar (once):
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <a ref={bm} draggable onClick={(e) => { e.preventDefault(); if (url.trim()) analyzeUrl(); else setErr('Enter the page address above and press Analyze page, or drag this button to your bookmarks bar to use it on any page.'); }} className="inline-flex h-8 cursor-grab items-center gap-1.5 rounded-md bg-accent-600 px-3 text-[12px] font-semibold text-white shadow hover:bg-accent-500"><Icon d={I.wand} size={12} /> Analyze in Conversion Studio</a>
+                    <Btn size="xs" onClick={() => { void navigator.clipboard?.writeText(href).then(() => setErr(''), () => setErr('Couldn’t copy. Drag the button instead.')); }}>Copy as code</Btn>
+                  </div>
+                  <span className="mt-1 block text-[11.5px] text-ink-500">On a phone or tablet: copy it, add any bookmark, then edit it and paste the code as its address.</span>
+                </li>
+                <li>{url.trim() ? <a className="font-medium text-accent-700 underline" href={/^https?:\/\//.test(url.trim()) ? url.trim() : `https://${url.trim()}`} target="_blank" rel="noreferrer noopener">Open the page</a> : 'Open the page'}, wait until it has fully loaded, and click the bookmark. It reads the page in your own browser, so it works behind your login and nothing is sent anywhere.</li>
+              </ol>
+              <label className="mt-3 block text-[11px] font-medium text-ink-500">Microlink API key (optional, for more reads a day)
+                <input type="password" autoComplete="off" spellCheck={false} value={readerKey} onChange={(e) => setReaderKey(e.target.value)} className={field} placeholder="Leave empty for the free reads" />
+                <span className="mt-0.5 block font-normal text-ink-500">Kept only in this browser (not in backups or sync) and sent only to Microlink.</span>
+              </label>
+            </details>
           </div>
         )}
         {src === 'figma' && (
