@@ -12,7 +12,9 @@ import { buildFlow, analyzeFlow, ROLE_LABEL, type FlowFacts, type ScreenRole } f
 import { analyzeFacts, enrichFromFacts, type LiveReport, type Evidence } from '../../live/analyze';
 import { LiveChecksList } from './LiveChecks';
 import { PUBLIC_URL } from '../../lib/share';
-import { readWithExtension, extensionVersion, EXTENSION_ZIP, type ReaderDevice } from '../../live/extension';
+import { readWithExtension, extensionVersion, extensionMajor, EXTENSION_ZIP } from '../../live/extension';
+import { capturePage, listOpenTabs, saveCapture, DEVICE_SIZES, type Capture, type DeviceSize } from '../../live/capture';
+import { CaptureStudio } from './CaptureStudio';
 import { AuditWizard } from './AuditWizard';
 import { Btn, Modal, Segmented, Text, Icon, I, cx } from '../ui';
 
@@ -32,7 +34,10 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
   const [edit, setEdit] = useState(false);
   // web
   const [url, setUrl] = useState('');
-  const [device, setDevice] = useState<ReaderDevice>('desktop');
+  const [sizes, setSizes] = useState<Set<string>>(() => new Set(DEVICE_SIZES.map((d) => d.id)));
+  const [capture, setCapture] = useState<Capture | null>(null);
+  const [progress, setProgress] = useState('');
+  const [openTabs, setOpenTabs] = useState<{ id: number; title: string; url: string }[] | null>(null);
   const [ext, setExt] = useState(extensionVersion);
   // The extension marks the page when it loads; check again shortly in case it arrives after us.
   useEffect(() => { if (ext) return; const t = setInterval(() => { const v = extensionVersion(); if (v) { setExt(v); clearInterval(t); } }, 700); return () => clearInterval(t); }, [ext]);
@@ -50,10 +55,16 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
 
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); } finally { setBusy(false); } };
 
+  const chosen = () => DEVICE_SIZES.filter((d) => sizes.has(d.id));
+  const keep = async (c: Capture) => { try { await saveCapture(c); } catch { /* the capture still shows; it just won't reopen later */ } setCapture(c); };
   const analyzeUrl = () => run(async () => {
     if (!extensionVersion()) throw new Error('Install the Conversion Studio Reader extension (steps below) to analyze a page from its address, or use the bookmark.');
-    setFacts(await readWithExtension(url, device));
+    if (extensionMajor() < 2) { setFacts(await readWithExtension(url, 'desktop')); return; }
+    if (!sizes.size) throw new Error('Choose at least one device size.');
+    try { await keep(await capturePage({ url }, chosen(), setProgress)); } finally { setProgress(''); }
   });
+  const captureTab = (tabId: number) => run(async () => { try { await keep(await capturePage({ tabId }, chosen(), setProgress)); } finally { setProgress(''); setOpenTabs(null); } });
+  const recapture = (extra: DeviceSize[]) => { if (!capture) return; void run(async () => { try { const c = await capturePage({ url: capture.url }, extra, setProgress); const shots = [...capture.shots.filter((s) => !c.shots.some((x) => x.device === s.device)), ...c.shots]; await keep({ ...capture, shots, failed: [...capture.failed, ...c.failed] }); } finally { setProgress(''); } }); };
 
   /** One screen without connections reads as a page; several screens (or a prototype) as a flow. */
   const show = (scr: FigmaScreens) => {
@@ -110,6 +121,9 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
   });
 
   const onFile = async (file?: File) => { if (!file) return; if (file.size > 5_000_000) { setErr('That file is over 5 MB.'); return; } setHtml(await file.text()); };
+
+  // ---------------------------------------------------------------- production capture
+  if (capture) return <CaptureStudio capture={capture} onClose={onClose} onBack={() => setCapture(null)} onCreate={onCreate} onRecapture={recapture} busy={busy} progress={progress || err} />;
 
   // ---------------------------------------------------------------- flow review
   if (flow) {
@@ -213,12 +227,26 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
           <div className="space-y-3 text-[12.5px]">
             <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (url.trim() && !busy) analyzeUrl(); }}>
               <div className="min-w-[240px] flex-1"><Text label="Page address" value={url} onChange={setUrl} placeholder="https://example.com/pricing" /></div>
-              <Segmented label="Read as" value={device} onChange={(v: ReaderDevice) => setDevice(v)} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }]} />
-              <Btn type="submit" variant="primary" disabled={busy || !url.trim() || !ext}>{busy ? 'Reading the page…' : 'Analyze page'}</Btn>
+              <Btn type="submit" variant="primary" disabled={busy || !url.trim() || !ext}>{busy ? 'Capturing…' : 'Analyze page'}</Btn>
             </form>
-            {busy && <p role="status" className="text-[12px] text-ink-600">A small window opens with the page, gets measured and closes again. This takes a few seconds.</p>}
+            {(!ext || extensionMajor() >= 2) && (
+              <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]"><legend className="sr-only">Device sizes</legend>
+                <span className="font-medium text-ink-600">Capture at</span>
+                {DEVICE_SIZES.map((d) => <label key={d.id} className="flex min-h-[28px] items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={sizes.has(d.id)} onChange={(e) => setSizes((s0) => { const n = new Set(s0); if (e.target.checked) n.add(d.id); else n.delete(d.id); return n; })} />{d.label} <span className="text-ink-500">{d.width}×{d.height}</span></label>)}
+                {ext && <button type="button" disabled={busy} onClick={() => void run(async () => setOpenTabs(await listOpenTabs()))} className="ml-auto text-accent-700 underline">Capture a tab that’s already open…</button>}
+              </fieldset>
+            )}
+            {openTabs && (
+              <div className="rounded-md border border-ink-200 p-2">
+                <p className="mb-1 text-[12px] text-ink-600">For pages behind a login, a cookie choice, or a paywall that appears after you do something: open it in another tab, get it to the state you want, then pick it here. It’s captured as it is, without reloading.</p>
+                {openTabs.length ? <ul className="max-h-48 space-y-1 overflow-y-auto">{openTabs.map((t) => <li key={t.id}><button type="button" disabled={busy} onClick={() => captureTab(t.id)} className="w-full truncate rounded border border-ink-200 px-2 py-1 text-left text-[12px] hover:border-accent-400"><span className="font-medium">{t.title || t.url}</span> <span className="text-ink-500">{t.url.replace(/^https?:\/\//, '').slice(0, 60)}</span></button></li>)}</ul> : <p className="text-[12px] text-ink-500">No other web pages are open.</p>}
+              </div>
+            )}
+            {busy && <p role="status" className="text-[12px] text-ink-600">{progress || 'Starting…'} A window opens with the page at each size and closes when done; Chrome shows a “started debugging this browser” bar meanwhile.</p>}
             {ext ? (
-              <p className="flex items-center gap-1.5 text-[12px] text-green-800"><span aria-hidden className="h-2 w-2 rounded-full bg-green-500" />Reader extension {ext} is installed. The page opens in a small window of this browser, is measured and closes; nothing is sent anywhere. Pages behind your logins work too.</p>
+              extensionMajor() >= 2
+                ? <p className="flex items-center gap-1.5 text-[12px] text-green-800"><span aria-hidden className="h-2 w-2 rounded-full bg-green-500" />Reader extension {ext} is installed. The page is loaded fresh at each size in a window of this browser, screenshotted and measured; nothing is sent anywhere.</p>
+                : <p className="rounded-md bg-amber-50 px-2.5 py-1.5 text-[12px] text-amber-900">Reader extension {ext} is installed, but screenshots at phone, tablet and desktop sizes need version 2. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the new version</a>, unzip it over the old folder, and press the reload icon on the extension in <code>chrome://extensions</code>. Until then, Analyze page reads the page without screenshots.</p>
             ) : (
               <div className="rounded-md border border-accent-300 bg-accent-50/40 p-3">
                 <h3 className="text-[13px] font-semibold text-ink-900">Install the Reader extension once (Chrome, Edge, Brave, Arc)</h3>

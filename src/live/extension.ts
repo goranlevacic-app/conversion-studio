@@ -16,20 +16,33 @@ export function normaliseUrl(raw: string): string {
 }
 
 let seq = 0;
-export function readWithExtension(raw: string, device: ReaderDevice = 'desktop', timeoutMs = 60000): Promise<PageFacts> {
-  const url = normaliseUrl(raw);
+/** Sends a request through the extension's bridge and waits for its answer (progress messages along the way). */
+export function ask<T>(type: 'cs-reader-request' | 'cs-reader-capture' | 'cs-reader-tabs', payload: Record<string, unknown>, timeoutMs: number, onProgress?: (text: string) => void): Promise<T> {
   if (!extensionVersion()) return Promise.reject(new Error('The Conversion Studio Reader extension isn’t installed in this browser.'));
   const id = `r${Date.now()}-${++seq}`;
   return new Promise((resolve, reject) => {
     const done = (fn: () => void) => { window.removeEventListener('message', on); clearTimeout(t); fn(); };
     const on = (e: MessageEvent) => {
       const m = e.data;
-      if (e.source !== window || !m || m.type !== 'cs-reader-response' || m.id !== id) return;
-      if (m.error) done(() => reject(new Error(String(m.error).slice(0, 240))));
-      else done(() => { try { const f = sanitizeFacts(m.facts); if (f.texts.length < 5) throw new Error('The page opened but showed almost no text: it may need a login, a cookie choice or a human check. Open it, get past that, then use the bookmark.'); resolve(f); } catch (err) { reject(err); } });
+      if (e.source !== window || !m || m.id !== id) return;
+      if (m.type === 'cs-reader-progress') { onProgress?.(String(m.text)); return; }
+      if (m.type !== 'cs-reader-response') return;
+      if (m.error && !m.shots?.length) done(() => reject(new Error(String(m.error).slice(0, 240))));
+      else done(() => resolve(m as T));
     };
-    const t = setTimeout(() => done(() => reject(new Error('The page took too long to load. Try again, or use the bookmark on the page.'))), timeoutMs);
+    const t = setTimeout(() => done(() => reject(new Error('The page took too long. Try again, or capture fewer sizes.'))), timeoutMs);
     window.addEventListener('message', on);
-    window.postMessage({ type: 'cs-reader-request', id, url, device }, location.origin);
+    window.postMessage({ type, id, ...payload }, location.origin);
   });
 }
+
+export async function readWithExtension(raw: string, device: ReaderDevice = 'desktop', timeoutMs = 60000): Promise<PageFacts> {
+  const url = normaliseUrl(raw);
+  const m = await ask<{ facts: unknown }>('cs-reader-request', { url, device }, timeoutMs);
+  const f = sanitizeFacts(m.facts);
+  if (f.texts.length < 5) throw new Error('The page opened but showed almost no text: it may need a login, a cookie choice or a human check. Open it, get past that, then capture it from the open tab.');
+  return f;
+}
+
+/** Major version of the installed extension (captures need 2+). */
+export const extensionMajor = () => Number((extensionVersion() ?? '0').split('.')[0]) || 0;

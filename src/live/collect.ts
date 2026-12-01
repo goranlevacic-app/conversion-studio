@@ -37,7 +37,8 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
     }
     return 'rgb(255, 255, 255)';
   };
-  const box = (el: Element) => { if (!win) return null; const r = el.getBoundingClientRect(); return { y: Math.round(r.top + win.scrollY), h: Math.round(r.height), w: Math.round(r.width) }; };
+  const box = (el: Element) => { if (!win) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.left + win.scrollX), y: Math.round(r.top + win.scrollY), h: Math.round(r.height), w: Math.round(r.width) }; };
+  const fam = (st: CSSStyleDeclaration | null) => (st ? clean(st.fontFamily.split(',')[0].replace(/["']/g, ''), 40) : undefined);
   const labelOf = (el: Element): string => {
     const aria = el.getAttribute('aria-label'); if (aria) return clean(aria, 80);
     const id = el.getAttribute('id');
@@ -57,7 +58,7 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
     seen.add(el);
     const st = styleOf(el), b = box(el);
     const hm = /^H([1-6])$/.exec(el.tagName.toUpperCase());
-    texts.push({ t: own, size: st ? parseFloat(st.fontSize) : undefined, weight: st ? Number(st.fontWeight) || undefined : undefined, color: st ? st.color : undefined, bg: bgOf(el), y: b ? b.y : undefined, h: b ? b.h : undefined, heading: hm ? Number(hm[1]) : undefined });
+    texts.push({ t: own, size: st ? parseFloat(st.fontSize) : undefined, weight: st ? Number(st.fontWeight) || undefined : undefined, color: st ? st.color : undefined, bg: bgOf(el), x: b ? b.x : undefined, y: b ? b.y : undefined, w: b ? b.w : undefined, h: b ? b.h : undefined, heading: hm ? Number(hm[1]) : undefined, font: fam(st), lh: st && st.lineHeight !== 'normal' ? parseFloat(st.lineHeight) || undefined : undefined });
   }
 
   // ---- buttons: real buttons, submit inputs, and links styled as buttons
@@ -74,7 +75,7 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
     const label = clean(el.tagName === 'INPUT' ? (el as HTMLInputElement).value : el.textContent || el.getAttribute('aria-label'), 80);
     if (!label) return;
     const b = box(el);
-    buttons.push({ label, w: b ? b.w : undefined, h: b ? b.h : undefined, bg: st ? (transparent(st.backgroundColor) ? bgOf(el) : st.backgroundColor) : undefined, color: st ? st.color : undefined, y: b ? b.y : undefined });
+    buttons.push({ label, w: b ? b.w : undefined, h: b ? b.h : undefined, bg: st ? (transparent(st.backgroundColor) ? bgOf(el) : st.backgroundColor) : undefined, color: st ? st.color : undefined, x: b ? b.x : undefined, y: b ? b.y : undefined, size: st ? parseFloat(st.fontSize) : undefined, filled: st ? !transparent(st.backgroundColor) : undefined });
   });
 
   // ---- form fields
@@ -88,11 +89,11 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
       const checked = el.getAttribute('role') === 'checkbox' ? el.getAttribute('aria-checked') === 'true' : win ? (el as HTMLInputElement).checked : el.hasAttribute('checked');
       // Unlabelled hidden inputs are usually parts of custom controls (billing switches), not real choices.
       const label = labelOf(el);
-      if (checkboxes.length < 60 && label && (visible(el) || !win || label.length > 2)) checkboxes.push({ label, checked });
+      if (checkboxes.length < 60 && label && (visible(el) || !win || label.length > 2)) { const lb = el.closest('label') || el; const b = box(visible(el) ? lb : el.parentElement || el); checkboxes.push({ label, checked, ...(b && b.w ? { box: b } : {}) }); }
       return;
     }
     if (type === 'radio') return;
-    if (inputs.length < 100) inputs.push({ type, label: labelOf(el), required: el.hasAttribute('required') || el.getAttribute('aria-required') === 'true' });
+    if (inputs.length < 100) { const b = box(el), st = styleOf(el); inputs.push({ type, label: labelOf(el), required: el.hasAttribute('required') || el.getAttribute('aria-required') === 'true', ...(b ? { box: b } : {}), ...(st ? { size: parseFloat(st.fontSize) } : {}) }); }
   });
 
   // ---- plan cards: the smallest container holding exactly one price (and, with layout, a card-like height)
@@ -127,10 +128,26 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
     const st = styleOf(found);
     const highlighted = own.some((t) => /most popular|recommended|best value|most chosen/i.test(t)) || (st ? parseFloat(st.borderTopWidth) >= 2 && !transparent(st.borderTopColor) : false);
     const btn = found.querySelector('button,[role=button],a');
-    cards.push({ name, price, currency: m ? (m[1] || m[4] || '') : '', texts: own.slice(0, 60), highlighted, cta: clean(btn ? btn.textContent : '', 60) });
+    const cb = box(found);
+    cards.push({ name, price, currency: m ? (m[1] || m[4] || '') : '', texts: own.slice(0, 60), highlighted, cta: clean(btn ? btn.textContent : '', 60), ...(cb ? { box: cb } : {}) });
   }
 
   const vw = win ? win.innerWidth : 0;
+  // Fixed and sticky layers (cookie banners, sticky bars, modals) that cover part of the screen.
+  const overlays: { el: Element; kind: 'fixed' | 'sticky'; label: string; box: { x: number; y: number; w: number; h: number } }[] = [];
+  if (win) {
+    const all = doc.body ? doc.body.querySelectorAll('*') : [];
+    for (let i = 0; i < all.length && i < 6000 && overlays.length < 12; i++) {
+      const el = all[i] as Element; const st = styleOf(el)!;
+      if (st.position !== 'fixed' && st.position !== 'sticky') continue;
+      if (!visible(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width * r.height < win.innerWidth * win.innerHeight * 0.04) continue;
+      if (overlays.some((o) => o.el === el || o.el.contains(el))) continue;
+      overlays.push({ el, kind: st.position as 'fixed' | 'sticky', label: clean(el.textContent, 100), box: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } });
+    }
+  }
+  const de = doc.documentElement;
   return {
     v: 1,
     source: { kind: win ? 'web' : 'html', url: url || undefined, title: clean(doc.title, 120) || 'Untitled page' },
@@ -138,6 +155,8 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
     viewport: win ? { w: vw, h: win.innerHeight } : null,
     lang: clean(doc.documentElement.getAttribute('lang'), 20) || undefined,
     texts, buttons, inputs, checkboxes, cards,
+    page: win ? { w: Math.max(de.scrollWidth, doc.body ? doc.body.scrollWidth : 0), h: Math.max(de.scrollHeight, doc.body ? doc.body.scrollHeight : 0) } : undefined,
+    overlays: win ? overlays.map((o) => ({ kind: o.kind, label: o.label, box: o.box })) : undefined,
     tables: doc.querySelectorAll('table').length,
     images: doc.querySelectorAll('img,picture,[role=img]').length,
     iframes: doc.querySelectorAll('iframe').length,

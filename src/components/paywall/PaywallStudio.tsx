@@ -5,6 +5,7 @@ import { autoSnapshot, forgetDesign } from '../../lib/history';
 import { TopBarSlot, type PaywallMode, type Slots } from '../shell/Nav';
 import { AuditWizard } from './AuditWizard';
 import { LiveAnalysis } from './LiveAnalysis';
+import { CREATE_EVENT } from './LiveChecks';
 import type { PageFacts } from '../../live/facts';
 const A11yAudit = lazy(() => import('./A11yAudit').then((m) => ({ default: m.A11yAudit })));
 const TestLab = lazy(() => import('./TestLab').then((m) => ({ default: m.TestLab })));
@@ -49,6 +50,8 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, mode: 
   const canvasRef = useRef<HTMLDivElement>(null);
   // Autosave a version 2 s after edits settle (the history module keeps at most one per 10 minutes).
   useEffect(() => { const t = window.setTimeout(() => autoSnapshot(p), 2000); return () => window.clearTimeout(t); }, [p]);
+  // Designs created from a reopened production capture (Score tab → Open the capture).
+  useEffect(() => { const h = (e: Event) => { const np = (e as CustomEvent<Paywall>).detail; if (np) createAudited(np); }; window.addEventListener(CREATE_EVENT, h); return () => window.removeEventListener(CREATE_EVENT, h); });
   /** A design rebuilt from an audit or a live analysis: into the benchmark when in Strategy, else opened in Design. */
   const createAudited = (np: Paywall) => {
     if (mode === 'strategy') {

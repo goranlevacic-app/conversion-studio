@@ -131,7 +131,7 @@ export function PaywallPreview({ paywall: raw, device, segmentId, onEvent, annot
       {p.copy.subheadline && <p style={{ color: muted, fontSize: 16, lineHeight: 1.5, margin: 0 }}>{p.copy.subheadline}</p>}
       {p.pricing.discount.enabled && (
         <div style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginTop: 12, padding: '6px 12px', borderRadius: 999, background: mix(s.accent, s.surface, 0.85), color: s.text, fontSize: 13, fontWeight: 600 }}>
-          {p.pricing.discount.label || 'Offer'}: {p.pricing.discount.percent}% off
+          {p.pricing.discount.label || 'Offer'}{p.pricing.discount.percent > 0 && `: ${p.pricing.discount.percent}% off`}
           {p.pricing.discount.countdown && <span style={{ fontVariantNumeric: 'tabular-nums' }} aria-live="off">· ends in {countdown}</span>}
           {p.pricing.discount.countdown && !p.pricing.discount.deadlineIsReal && <Flag>Fake deadline</Flag>}
         </div>

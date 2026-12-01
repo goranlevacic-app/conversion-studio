@@ -163,18 +163,18 @@ export function Tabs<T extends string>({ value, onChange, tabs, label }: { value
   );
 }
 
-export function Modal({ title, onClose, children, footer, size = 'md' }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; size?: 'md' | 'xl' }) {
+export function Modal({ title, onClose, children, footer, size = 'md' }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; size?: 'md' | 'xl' | 'full' }) {
   const id = useId();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby={id} className={cx('w-full rounded-xl bg-surface shadow-2xl', size === 'xl' ? 'max-w-5xl' : 'max-w-md')}>
+      <div role="dialog" aria-modal="true" aria-labelledby={id} className={cx('w-full rounded-xl bg-surface shadow-2xl', size === 'full' ? 'flex h-[94vh] max-w-[1600px] flex-col' : size === 'xl' ? 'max-w-5xl' : 'max-w-md')}>
         <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
           <h2 id={id} className="text-[14px] font-semibold">{title}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-ink-500 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" autoFocus>
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.6" /></svg>
           </button>
         </div>
-        <div className="px-4 py-3 text-[13px] text-ink-700">{children}</div>
+        <div className={cx('px-4 py-3 text-[13px] text-ink-700', size === 'full' && 'min-h-0 flex-1')}>{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-ink-100 px-4 py-3">{footer}</div>}
       </div>
     </div>

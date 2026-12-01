@@ -241,7 +241,7 @@ describe('in-app flow', () => {
   });
 });
 
-describe('Analyze page button (Reader extension)', () => {
+describe('Analyze page button (Reader extension 1.x)', () => {
   afterEach(() => { cleanup(); localStorage.clear(); document.documentElement.removeAttribute('data-cs-reader'); });
   /** Stands in for the extension's bridge: answers read requests like the real one. */
   const fakeBridge = (answer: (url: string, device: string) => Record<string, unknown>) => {
@@ -270,11 +270,10 @@ describe('Analyze page button (Reader extension)', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /Analyze a live page or Figma file/ }));
     const d = screen.getByRole('dialog', { name: 'Analyze a live design' });
     expect(within(d).getByText(/Reader extension 1.0.0 is installed/)).toBeTruthy();
-    fireEvent.click(within(d).getByRole('radio', { name: 'Phone' }));
     fireEvent.change(within(d).getByLabelText('Page address'), { target: { value: 'acme.test/pricing' } });
     fireEvent.click(within(d).getByRole('button', { name: 'Analyze page' }));
     expect(await screen.findByRole('dialog', { name: /Analysis: Acme Pricing/ })).toBeTruthy();
-    expect(br.seen).toEqual([{ url: 'https://acme.test/pricing', device: 'phone' }]);
+    expect(br.seen).toEqual([{ url: 'https://acme.test/pricing', device: 'desktop' }]); // version 1: read without screenshots
     br.stop();
   });
   it('shows the extension’s error', async () => {

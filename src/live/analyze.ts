@@ -14,6 +14,9 @@ export interface LiveReport {
   read: string; checks: LiveCheck[]; evidence: Evidence[];
   /** Present when several screens (a flow or prototype) were analyzed together. */
   flow?: import('./flow').FlowSummary;
+  /** Present when the page was captured at device sizes (screenshots kept in this browser). */
+  captureId?: string;
+  devices?: { device: string; width: number; height: number; counts: { bad: number; warn: number; good: number } }[];
 }
 
 // ---------------------------------------------------------------- colour
@@ -238,14 +241,26 @@ export function analyzeFacts(f: PageFacts): { answers: AuditAnswers; report: Liv
 export function enrichFromFacts(p: import('../paywall/types').Paywall, f: PageFacts): import('../paywall/types').Paywall {
   const noise = /^(most popular|recommended|best value|most chosen|popular|new|save\b.*|billed .*|per .*|\/.*|free|[\d\s.,€$£¥₹/]+.*mo.*)$/i;
   const PRICE = /(R\$|A\$|CHF|US\$|[€$£¥₹])\s?\d|\d\s?(€|zł|kr)/;
+  const featsByPlan = new Map<string, string[]>();
   const plans = p.plans.map((pl) => {
     const c = f.cards.find((x) => x.name.toLowerCase() === pl.name.toLowerCase());
     if (!c) return pl;
     const feats = c.texts.filter((t) => t !== c.name && t !== c.cta && t.length > 2 && t.length < 70 && !PRICE.test(t) && !noise.test(t.trim()) && !/^[✓✔•·]$/.test(t)).map((t) => t.replace(/^[✓✔•·-]\s*/, ''));
+    featsByPlan.set(pl.id, feats);
     const tagline = feats.length > 1 && feats[0].length < 40 ? feats[0] : pl.tagline;
     return { ...pl, ctaLabel: c.cta || pl.ctaLabel, tagline, features: (tagline === feats[0] ? feats.slice(1) : feats).slice(0, 8) };
   });
   const h1i = f.texts.findIndex((t) => t.t === p.copy.headline);
   const sub = h1i >= 0 ? f.texts.slice(h1i + 1, h1i + 4).find((t) => t.t.length > 20 && t.t.length < 200 && !PRICE.test(t.t)) : undefined;
-  return { ...p, plans, copy: { ...p.copy, subheadline: sub?.t ?? p.copy.subheadline } };
+  const all = f.texts.map((t) => t.t).join(' \n ');
+  // Nothing invented: a discount gets the percentage the page states (none: no price is cut),
+  // the comparison table gets the plans' real features, the usage claim the page's own words.
+  const pct = /(\d{1,2})\s?%\s?off|save\s(?:up to\s)?(\d{1,2})\s?%/i.exec(all);
+  const discount = p.pricing.discount.enabled ? { ...p.pricing.discount, percent: pct ? Number(pct[1] ?? pct[2]) : 0 } : p.pricing.discount;
+  const featsOf = (id: string) => featsByPlan.get(id) ?? [];
+  const featureNames = [...new Set(plans.flatMap((pl) => featsOf(pl.id)))].slice(0, 12);
+  const features = p.features.enabled ? (featureNames.length >= 2 ? { enabled: true, rows: featureNames.map((label, k) => ({ id: `live-f${k}`, label, values: Object.fromEntries(plans.map((pl) => [pl.id, featsOf(pl.id).includes(label)])) })) } : { enabled: false, rows: [] }) : p.features;
+  const claim = /(used|trusted|loved|chosen|relied on) by[^.\n]{3,60}|\b\d{1,3}([,.]\d{3})+\+?\s+(happy\s+)?(customers|teams|users|companies|businesses|members|developers|people)/i.exec(all);
+  const socialProof = p.trust.socialProof.enabled && claim ? { ...p.trust.socialProof, text: claim[0].replace(/\s*[·|•].*$/, '').replace(/[^\w)+%]+$/, '').trim().slice(0, 80) } : p.trust.socialProof;
+  return { ...p, plans, features, pricing: { ...p.pricing, discount }, trust: { ...p.trust, socialProof }, copy: { ...p.copy, subheadline: sub?.t ?? p.copy.subheadline } };
 }

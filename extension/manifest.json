@@ -1,15 +1,34 @@
 {
   "manifest_version": 3,
   "name": "Conversion Studio Reader",
-  "version": "1.0.0",
-  "description": "Lets Conversion Studio read a live page when you press Analyze page: opens it in a small window, measures it in your browser, closes it.",
-  "permissions": ["scripting", "tabs"],
-  "host_permissions": ["http://*/*", "https://*/*"],
-  "background": { "service_worker": "background.js" },
-  "content_scripts": [{
-    "matches": ["https://goranlevacic-app.github.io/conversion-studio/*", "http://localhost/*", "http://127.0.0.1/*"],
-    "js": ["bridge.js"],
-    "run_at": "document_start"
-  }],
-  "icons": { "128": "icon128.png" }
+  "version": "2.0.0",
+  "description": "Lets Conversion Studio capture and measure a live page at phone, tablet and desktop sizes in your own browser, only when you ask it to.",
+  "permissions": [
+    "scripting",
+    "tabs",
+    "debugger"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://goranlevacic-app.github.io/conversion-studio/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "icons": {
+    "128": "icon128.png"
+  }
 }
