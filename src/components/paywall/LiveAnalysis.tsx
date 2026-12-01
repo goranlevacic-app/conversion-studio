@@ -12,7 +12,7 @@ import { buildFlow, analyzeFlow, ROLE_LABEL, type FlowFacts, type ScreenRole } f
 import { analyzeFacts, enrichFromFacts, type LiveReport, type Evidence } from '../../live/analyze';
 import { LiveChecksList } from './LiveChecks';
 import { PUBLIC_URL } from '../../lib/share';
-import { readLivePage, readReaderKey, rememberReaderKey, type ReaderDevice } from '../../live/remote';
+import { readWithExtension, extensionVersion, EXTENSION_ZIP, type ReaderDevice } from '../../live/extension';
 import { AuditWizard } from './AuditWizard';
 import { Btn, Modal, Segmented, Text, Icon, I, cx } from '../ui';
 
@@ -33,7 +33,9 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
   // web
   const [url, setUrl] = useState('');
   const [device, setDevice] = useState<ReaderDevice>('desktop');
-  const [readerKey, setReaderKey] = useState(readReaderKey);
+  const [ext, setExt] = useState(extensionVersion);
+  // The extension marks the page when it loads; check again shortly in case it arrives after us.
+  useEffect(() => { if (ext) return; const t = setInterval(() => { const v = extensionVersion(); if (v) { setExt(v); clearInterval(t); } }, 700); return () => clearInterval(t); }, [ext]);
   const bm = useRef<HTMLAnchorElement>(null);
   const href = bookmarkletHref(PUBLIC_URL);
   // React warns about javascript: URLs in JSX, so the bookmarklet link gets its href directly.
@@ -49,8 +51,8 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); } finally { setBusy(false); } };
 
   const analyzeUrl = () => run(async () => {
-    rememberReaderKey(readerKey.trim() || null);
-    setFacts(await readLivePage(url, device, readerKey));
+    if (!extensionVersion()) throw new Error('Install the Conversion Studio Reader extension (steps below) to analyze a page from its address, or use the bookmark.');
+    setFacts(await readWithExtension(url, device));
   });
 
   /** One screen without connections reads as a page; several screens (or a prototype) as a flow. */
@@ -204,7 +206,7 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
   // ---------------------------------------------------------------- source
   return (
     <Modal size="xl" title="Analyze a live design" onClose={onClose} footer={<><Btn variant="ghost" onClick={onManual}>Answer questions instead</Btn><Btn onClick={onClose}>Cancel</Btn></>}>
-      <p className="mb-3 text-[12.5px] leading-relaxed text-ink-600">Read an existing paywall or checkout (yours or a competitor’s): its text, prices, buttons, form fields and colours. You get measured checks (contrast, text and button sizes, pre-ticked boxes, timers) and a rebuilt design scored on every decision. Nothing is sent to us. A page address is read by Microlink’s browser (see below); Figma pastes and HTML are read in your browser.</p>
+      <p className="mb-3 text-[12.5px] leading-relaxed text-ink-600">Read an existing paywall or checkout (yours or a competitor’s): its text, prices, buttons, form fields and colours. You get measured checks (contrast, text and button sizes, pre-ticked boxes, timers) and a rebuilt design scored on every decision. Reading happens in your browser; nothing is sent to us.</p>
       <Segmented label="Source" value={src} onChange={(v: Src) => { setSrc(v); setErr(''); }} options={[{ value: 'web', label: 'Web page link' }, { value: 'figma', label: 'Figma' }, { value: 'html', label: 'Paste HTML' }]} />
       <div className="mt-3 max-h-[56vh] overflow-y-auto pr-1">
         {src === 'web' && (
@@ -212,26 +214,36 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
             <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (url.trim() && !busy) analyzeUrl(); }}>
               <div className="min-w-[240px] flex-1"><Text label="Page address" value={url} onChange={setUrl} placeholder="https://example.com/pricing" /></div>
               <Segmented label="Read as" value={device} onChange={(v: ReaderDevice) => setDevice(v)} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }]} />
-              <Btn type="submit" variant="primary" disabled={busy || !url.trim()}>{busy ? 'Reading the page…' : 'Analyze page'}</Btn>
+              <Btn type="submit" variant="primary" disabled={busy || !url.trim() || !ext}>{busy ? 'Reading the page…' : 'Analyze page'}</Btn>
             </form>
-            {busy && <p role="status" className="text-[12px] text-ink-600">Opening the page in a browser and measuring it. This takes 5 to 15 seconds.</p>}
-            <p className="text-[11.5px] text-ink-500">The address is sent to <a className="text-accent-700 underline" href="https://microlink.io" target="_blank" rel="noreferrer noopener">Microlink</a>, which opens the page in its browser at {device === 'phone' ? '390' : '1280'}px wide and runs Conversion Studio’s reader on it; the measurements come back here. Free reads are limited per network per day. Pages behind a login, a cookie wall or a bot check can’t be read this way: use the bookmark below.</p>
+            {busy && <p role="status" className="text-[12px] text-ink-600">A small window opens with the page, gets measured and closes again. This takes a few seconds.</p>}
+            {ext ? (
+              <p className="flex items-center gap-1.5 text-[12px] text-green-800"><span aria-hidden className="h-2 w-2 rounded-full bg-green-500" />Reader extension {ext} is installed. The page opens in a small window of this browser, is measured and closes; nothing is sent anywhere. Pages behind your logins work too.</p>
+            ) : (
+              <div className="rounded-md border border-accent-300 bg-accent-50/40 p-3">
+                <h3 className="text-[13px] font-semibold text-ink-900">Install the Reader extension once (Chrome, Edge, Brave, Arc)</h3>
+                <p className="mt-0.5 text-ink-600">Browsers don’t let one website read another, so a small extension does the reading in your own browser. It only acts when you press <strong>Analyze page</strong> here.</p>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-800">
+                  <li><a className="font-medium text-accent-700 underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the extension</a> and unzip it.</li>
+                  <li>Open <code className="rounded bg-ink-100 px-1">chrome://extensions</code> (Edge: <code className="rounded bg-ink-100 px-1">edge://extensions</code>) and turn on <strong>Developer mode</strong>.</li>
+                  <li>Click <strong>Load unpacked</strong> and choose the unzipped <strong>conversion-studio-reader</strong> folder.</li>
+                  <li>Reload this page. The button above turns on.</li>
+                </ol>
+                <p className="mt-1.5 text-[11.5px] text-ink-500">It works with the app at goranlevacic-app.github.io. It can open and read pages only when this app asks, and sends nothing anywhere. Source: the <code>extension/</code> folder in the project.</p>
+              </div>
+            )}
             <details className="rounded-md border border-ink-200 p-2.5">
-              <summary className="cursor-pointer text-[12px] font-medium text-ink-800">Pages behind a login, or out of free reads: use the bookmark</summary>
+              <summary className="cursor-pointer text-[12px] font-medium text-ink-800">No extension? Use the bookmark instead</summary>
               <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-ink-800">
                 <li>Drag this button to your browser’s bookmarks bar (once):
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    <a ref={bm} draggable onClick={(e) => { e.preventDefault(); if (url.trim()) analyzeUrl(); else setErr('Enter the page address above and press Analyze page, or drag this button to your bookmarks bar to use it on any page.'); }} className="inline-flex h-8 cursor-grab items-center gap-1.5 rounded-md bg-accent-600 px-3 text-[12px] font-semibold text-white shadow hover:bg-accent-500"><Icon d={I.wand} size={12} /> Analyze in Conversion Studio</a>
+                    <a ref={bm} draggable onClick={(e) => { e.preventDefault(); if (url.trim() && ext) analyzeUrl(); else setErr('Drag this button to your bookmarks bar, open the page you want to analyze and click the bookmark there. To analyze straight from the address, install the Reader extension.'); }} className="inline-flex h-8 cursor-grab items-center gap-1.5 rounded-md bg-accent-600 px-3 text-[12px] font-semibold text-white shadow hover:bg-accent-500"><Icon d={I.wand} size={12} /> Analyze in Conversion Studio</a>
                     <Btn size="xs" onClick={() => { void navigator.clipboard?.writeText(href).then(() => setErr(''), () => setErr('Couldn’t copy. Drag the button instead.')); }}>Copy as code</Btn>
                   </div>
                   <span className="mt-1 block text-[11.5px] text-ink-500">On a phone or tablet: copy it, add any bookmark, then edit it and paste the code as its address.</span>
                 </li>
-                <li>{url.trim() ? <a className="font-medium text-accent-700 underline" href={/^https?:\/\//.test(url.trim()) ? url.trim() : `https://${url.trim()}`} target="_blank" rel="noreferrer noopener">Open the page</a> : 'Open the page'}, wait until it has fully loaded, and click the bookmark. It reads the page in your own browser, so it works behind your login and nothing is sent anywhere.</li>
+                <li>{url.trim() ? <a className="font-medium text-accent-700 underline" href={/^https?:\/\//.test(url.trim()) ? url.trim() : `https://${url.trim()}`} target="_blank" rel="noreferrer noopener">Open the page</a> : 'Open the page'}, wait until it has fully loaded, and click the bookmark. The analysis opens here in a new tab.</li>
               </ol>
-              <label className="mt-3 block text-[11px] font-medium text-ink-500">Microlink API key (optional, for more reads a day)
-                <input type="password" autoComplete="off" spellCheck={false} value={readerKey} onChange={(e) => setReaderKey(e.target.value)} className={field} placeholder="Leave empty for the free reads" />
-                <span className="mt-0.5 block font-normal text-ink-500">Kept only in this browser (not in backups or sync) and sent only to Microlink.</span>
-              </label>
             </details>
           </div>
         )}

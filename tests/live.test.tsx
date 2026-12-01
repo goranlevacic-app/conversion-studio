@@ -241,36 +241,46 @@ describe('in-app flow', () => {
   });
 });
 
-describe('Analyze page button (page read by Microlink)', () => {
-  afterEach(() => { vi.restoreAllMocks(); cleanup(); localStorage.clear(); });
-  it('asks Microlink to open the page, inject the reader and return its facts', async () => {
-    const { readerRequest, normaliseUrl } = await import('../src/live/remote');
-    expect(normaliseUrl('hi3d.ai/pricing')).toBe('https://hi3d.ai/pricing');
-    expect(() => normaliseUrl('http://localhost:3000')).toThrow(/bookmark/);
-    const r = readerRequest('https://hi3d.ai/pricing', 'phone', '');
-    const q = new URL(r.href).searchParams;
-    expect(r.href.startsWith('https://api.microlink.io/?')).toBe(true);
-    expect(q.get('scripts')).toBe('https://goranlevacic-app.github.io/conversion-studio/collector.js');
-    expect(q.get('function')).toMatch(/__csCollect/);
-    expect([q.get('viewport.width'), q.get('viewport.isMobile')]).toEqual(['390', 'true']);
-    expect(readerRequest('https://a.co', 'desktop', 'k').headers).toEqual({ 'x-api-key': 'k' });
-  });
-  it('in the app: address → Analyze page → review', async () => {
-    const facts = { ...collectFromHtml(PRICING, 'https://acme.test/pricing'), viewport: { w: 1280, h: 900 }, source: { kind: 'web', url: 'https://acme.test/pricing', title: 'Acme Pricing' } };
-    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ status: 'success', data: { function: { isFulfilled: true, value: facts } } })));
+describe('Analyze page button (Reader extension)', () => {
+  afterEach(() => { cleanup(); localStorage.clear(); document.documentElement.removeAttribute('data-cs-reader'); });
+  /** Stands in for the extension's bridge: answers read requests like the real one. */
+  const fakeBridge = (answer: (url: string, device: string) => Record<string, unknown>) => {
+    document.documentElement.setAttribute('data-cs-reader', '1.0.0');
+    const seen: { url: string; device: string }[] = [];
+    const h = (e: MessageEvent) => { const m = e.data; if (m?.type !== 'cs-reader-request') return; seen.push({ url: m.url, device: m.device }); setTimeout(() => window.dispatchEvent(new MessageEvent('message', { data: { type: 'cs-reader-response', id: m.id, ...answer(m.url, m.device) }, source: window, origin: location.origin })), 0); };
+    window.addEventListener('message', h);
+    return { seen, stop: () => window.removeEventListener('message', h) };
+  };
+  it('without the extension, the button is off and install steps are shown', () => {
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /SaaS pricing/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: /Analyze a live page or Figma file/ }));
     const d = screen.getByRole('dialog', { name: 'Analyze a live design' });
     fireEvent.change(within(d).getByLabelText('Page address'), { target: { value: 'acme.test/pricing' } });
+    expect((within(d).getByRole('button', { name: 'Analyze page' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(d).getByRole('link', { name: 'Download the extension' }).getAttribute('href')).toBe('https://goranlevacic-app.github.io/conversion-studio/conversion-studio-reader.zip');
+  });
+  it('with the extension: address → Analyze page → review', async () => {
+    const facts = { ...collectFromHtml(PRICING, 'https://acme.test/pricing'), viewport: { w: 1280, h: 900 }, source: { kind: 'web', url: 'https://acme.test/pricing', title: 'Acme Pricing' } };
+    const br = fakeBridge(() => ({ facts }));
+    localStorage.setItem('conversion-studio/onboarded/v1', '1');
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /SaaS pricing/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Analyze a live page or Figma file/ }));
+    const d = screen.getByRole('dialog', { name: 'Analyze a live design' });
+    expect(within(d).getByText(/Reader extension 1.0.0 is installed/)).toBeTruthy();
+    fireEvent.click(within(d).getByRole('radio', { name: 'Phone' }));
+    fireEvent.change(within(d).getByLabelText('Page address'), { target: { value: 'acme.test/pricing' } });
     fireEvent.click(within(d).getByRole('button', { name: 'Analyze page' }));
     expect(await screen.findByRole('dialog', { name: /Analysis: Acme Pricing/ })).toBeTruthy();
-    expect(String(spy.mock.calls[0][0])).toMatch(/^https:\/\/api\.microlink\.io\/\?url=https%3A%2F%2Facme\.test%2Fpricing/);
+    expect(br.seen).toEqual([{ url: 'https://acme.test/pricing', device: 'phone' }]);
+    br.stop();
   });
-  it('explains when the free reads are used up', async () => {
-    const { readLivePage } = await import('../src/live/remote');
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ status: 'fail', code: 'ERATE', message: 'rate limit' }), { status: 429 }));
-    await expect(readLivePage('https://a.co/pricing', 'desktop', '')).rejects.toThrow(/free page reads/);
+  it('shows the extension’s error', async () => {
+    const br = fakeBridge(() => ({ error: 'This page can’t be read by extensions.' }));
+    const { readWithExtension } = await import('../src/live/extension');
+    await expect(readWithExtension('https://a.co/pricing')).rejects.toThrow(/can’t be read by extensions/);
+    br.stop();
   });
 });
