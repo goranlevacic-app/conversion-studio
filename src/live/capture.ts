@@ -1,7 +1,7 @@
 // Captures of real production pages: one full-page screenshot plus measurements per device size,
 // made by the Reader extension in the user's own browser. Kept in IndexedDB (screenshots are too big
 // for localStorage); not part of backups or sync.
-import { sanitizeFacts, type PageFacts } from './facts';
+import { sanitizeFacts, type PageFacts, type Box } from './facts';
 import { ask, normaliseUrl } from './extension';
 
 export interface DeviceSize { id: string; label: string; width: number; height: number; dsf: number; mobile: boolean }
@@ -12,10 +12,15 @@ export const DEVICE_SIZES: DeviceSize[] = [
 ];
 export const customSize = (width: number, height: number): DeviceSize => ({ id: `custom-${width}x${height}`, label: `${width}×${height}`, width, height, dsf: width < 600 ? 2 : 1, mobile: width < 1024 });
 
+/** Lab measurements from the browser's own performance observers, as loaded on this machine (no throttling). */
+export interface Perf { lcp: number; lcpEl: (Box & { tag: string }) | null; cls: number; shifts: { v: number; t: number; rects: Box[] }[]; tbt: number; longTasks: number; fcp: number; ttfb: number; dcl: number; load: number; requests: number; bytes: number; images: number; cold: boolean }
+/** Result of pressing Tab through the page. */
+export interface Keyboard { steps: { tag: string; name: string; box: Box; visible: boolean; size: boolean; tabindex: number }[]; cycled: boolean; trapped: boolean; focusable: number; positive: number; limit: number }
 export interface Shot {
   device: string; width: number; height: number; dsf: number; mobile: boolean;
   image: Blob; imageW: number; imageH: number; page: { w: number; h: number };
   truncated: boolean; loaded: boolean; facts: PageFacts;
+  perf?: Perf; keyboard?: Keyboard;
 }
 export interface ShotError { device: string; width: number; height: number; error: string }
 export interface Capture { id: string; url: string; title: string; capturedAt: string; mode: 'url' | 'tab'; shots: Shot[]; failed: ShotError[] }
@@ -23,7 +28,18 @@ export interface Capture { id: string; url: string; title: string; capturedAt: s
 const dataUrlToBlob = async (u: string) => (await fetch(u)).blob();
 const n = (v: unknown, d = 0) => (typeof v === 'number' && isFinite(v) ? v : d);
 
-type RawShot = { device?: string; width?: number; height?: number; dsf?: number; mobile?: boolean; image?: string; imageW?: number; imageH?: number; page?: { w: number; h: number }; truncated?: boolean; loaded?: boolean; facts?: unknown; error?: string };
+const bx = (v: unknown): Box | null => { const b = v as Record<string, unknown>; return b && typeof b === 'object' && [b.x, b.y, b.w, b.h].every((x) => typeof x === 'number' && isFinite(x as number)) ? { x: b.x as number, y: b.y as number, w: b.w as number, h: b.h as number } : null; };
+function perfOf(v: unknown): Perf | undefined {
+  const o = v as Record<string, unknown>; if (!o || typeof o !== 'object') return undefined;
+  const el = bx(o.lcpEl);
+  return { lcp: n(o.lcp), lcpEl: el ? { ...el, tag: String((o.lcpEl as Record<string, unknown>).tag ?? '').slice(0, 12) } : null, cls: n(o.cls), shifts: (Array.isArray(o.shifts) ? o.shifts.slice(0, 8) : []).map((x) => ({ v: n((x as Record<string, unknown>).v), t: n((x as Record<string, unknown>).t), rects: (Array.isArray((x as Record<string, unknown>).rects) ? ((x as Record<string, unknown>).rects as unknown[]).slice(0, 3) : []).map(bx).filter(Boolean) as Box[] })), tbt: n(o.tbt), longTasks: n(o.longTasks), fcp: n(o.fcp), ttfb: n(o.ttfb), dcl: n(o.dcl), load: n(o.load), requests: n(o.requests), bytes: n(o.bytes), images: n(o.images), cold: o.cold === true };
+}
+function keyboardOf(v: unknown): Keyboard | undefined {
+  const o = v as Record<string, unknown>; if (!o || typeof o !== 'object' || !Array.isArray(o.steps)) return undefined;
+  return { steps: o.steps.slice(0, 60).map((x) => { const r = x as Record<string, unknown>; return { tag: String(r.tag ?? '').slice(0, 12), name: String(r.name ?? '').slice(0, 60), box: bx(r.box) ?? { x: 0, y: 0, w: 0, h: 0 }, visible: r.visible === true, size: r.size !== false, tabindex: n(r.tabindex) }; }), cycled: o.cycled === true, trapped: o.trapped === true, focusable: n(o.focusable), positive: n(o.positive), limit: n(o.limit, 60) };
+}
+
+type RawShot = { device?: string; width?: number; height?: number; dsf?: number; mobile?: boolean; image?: string; imageW?: number; imageH?: number; page?: { w: number; h: number }; truncated?: boolean; loaded?: boolean; facts?: unknown; error?: string; perf?: unknown; keyboard?: unknown };
 export async function toCapture(raw: { shots?: RawShot[]; title?: string; url?: string; mode?: string }, sizes: DeviceSize[]): Promise<Capture> {
   const shots: Shot[] = [], failed: ShotError[] = [];
   for (const r of raw.shots ?? []) {
@@ -31,7 +47,7 @@ export async function toCapture(raw: { shots?: RawShot[]; title?: string; url?: 
     const base = { device: String(r.device ?? 'custom'), width: n(r.width, size?.width), height: n(r.height, size?.height) };
     if (r.error || typeof r.image !== 'string' || !/^data:image\/(jpeg|png);base64,/.test(r.image)) { failed.push({ ...base, error: r.error || 'No screenshot came back.' }); continue; }
     try {
-      shots.push({ ...base, dsf: n(r.dsf, 1), mobile: !!r.mobile, image: await dataUrlToBlob(r.image), imageW: n(r.imageW, base.width), imageH: n(r.imageH), page: { w: n(r.page?.w, base.width), h: n(r.page?.h) }, truncated: !!r.truncated, loaded: r.loaded !== false, facts: sanitizeFacts(r.facts) });
+      shots.push({ ...base, dsf: n(r.dsf, 1), mobile: !!r.mobile, image: await dataUrlToBlob(r.image), imageW: n(r.imageW, base.width), imageH: n(r.imageH), page: { w: n(r.page?.w, base.width), h: n(r.page?.h) }, truncated: !!r.truncated, loaded: r.loaded !== false, facts: sanitizeFacts(r.facts), perf: perfOf(r.perf), keyboard: keyboardOf(r.keyboard) });
     } catch (e) { failed.push({ ...base, error: (e as Error).message }); }
   }
   if (!shots.length) throw new Error(failed[0]?.error ?? 'Nothing could be captured.');

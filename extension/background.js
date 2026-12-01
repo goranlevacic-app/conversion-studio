@@ -11,6 +11,39 @@ const UA = {
   ipad: 'Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
 };
 const MAX_H = 6000; // CSS px captured per device; longer pages are cut and marked
+// Registered before any page script runs: Core Web Vitals-style lab metrics from the browser's own observers.
+const PERF_SCRIPT = `(()=>{if(window.__csPerf)return;const P=window.__csPerf={lcp:0,lcpEl:null,cls:0,shifts:[],long:0,longCount:0};
+try{new PerformanceObserver(l=>{for(const e of l.getEntries()){P.lcp=e.renderTime||e.loadTime||e.startTime;try{const r=e.element&&e.element.getBoundingClientRect();if(r)P.lcpEl={x:Math.round(r.left+scrollX),y:Math.round(r.top+scrollY),w:Math.round(r.width),h:Math.round(r.height),tag:e.element.tagName}}catch(_){}}}).observe({type:'largest-contentful-paint',buffered:true})}catch(e){}
+try{new PerformanceObserver(l=>{for(const e of l.getEntries()){if(e.hadRecentInput)continue;P.cls+=e.value;if(P.shifts.length<8)P.shifts.push({v:+e.value.toFixed(4),t:Math.round(e.startTime),rects:(e.sources||[]).slice(0,3).map(s=>{const r=s.currentRect;return{x:Math.round(r.x+scrollX),y:Math.round(r.y+scrollY),w:Math.round(r.width),h:Math.round(r.height)}})})}}).observe({type:'layout-shift',buffered:true})}catch(e){}
+try{new PerformanceObserver(l=>{for(const e of l.getEntries()){P.longCount++;P.long+=Math.max(0,e.duration-50)}}).observe({type:'longtask',buffered:true})}catch(e){}})()`;
+const READ_PERF = `(()=>{const P=window.__csPerf||{};const n=performance.getEntriesByType('navigation')[0]||{};const fcp=(performance.getEntriesByName('first-contentful-paint')[0]||{}).startTime||0;const res=performance.getEntriesByType('resource');
+return JSON.stringify({lcp:Math.round(P.lcp||0),lcpEl:P.lcpEl||null,cls:+(P.cls||0).toFixed(4),shifts:P.shifts||[],tbt:Math.round(P.long||0),longTasks:P.longCount||0,fcp:Math.round(fcp),ttfb:Math.round(n.responseStart||0),dcl:Math.round(n.domContentLoadedEventEnd||0),load:Math.round(n.loadEventEnd||0),requests:res.length+1,bytes:res.reduce((a,r)=>a+(r.transferSize||0),n.transferSize||0),images:res.filter(r=>r.initiatorType==='img').length,observed:!!window.__csPerf})})()`;
+// Keyboard pass: one Tab press at a time, recording where focus goes and whether it can be seen.
+const FOCUS_INFO = `(()=>{const el=document.activeElement;if(!el||el===document.body||el===document.documentElement)return JSON.stringify({body:true});
+const props=['outlineStyle','outlineWidth','outlineColor','boxShadow','backgroundColor','borderTopColor','color','textDecorationLine'];
+const st=getComputedStyle(el);const on=props.map(p=>st[p]).join('|');el.blur();const off=props.map(p=>getComputedStyle(el)[p]).join('|');el.focus({preventScroll:true});
+const r=el.getBoundingClientRect();const name=(el.getAttribute('aria-label')||el.innerText||el.value||el.getAttribute('title')||el.getAttribute('placeholder')||el.getAttribute('alt')||'').replace(/\\s+/g,' ').trim().slice(0,60);
+return JSON.stringify({tag:el.tagName.toLowerCase(),name,box:{x:Math.round(r.left+scrollX),y:Math.round(r.top+scrollY),w:Math.round(r.width),h:Math.round(r.height)},visible:on!==off,size:r.width>0&&r.height>0,tabindex:+(el.getAttribute('tabindex')||0)})})()`;
+const COUNT_FOCUSABLE = `(()=>{const els=[...document.querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea,summary,[tabindex]')].filter(e=>e.getAttribute('tabindex')!=='-1'&&!e.disabled&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');return JSON.stringify({focusable:els.length,positive:els.filter(e=>+e.getAttribute('tabindex')>0).length})})()`;
+async function keyboardPass(c) {
+  const ev = async (expression) => JSON.parse((await c.send('Runtime.evaluate', { expression, returnByValue: true })).result.value);
+  await c.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
+  await c.send('Runtime.evaluate', { expression: 'window.scrollTo(0,0);document.activeElement&&document.activeElement.blur&&document.activeElement.blur()' });
+  const steps = []; let cycled = false, trapped = false;
+  for (let i = 0; i < 60; i++) {
+    for (const type of ['keyDown', 'keyUp']) await c.send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+    await wait(40);
+    const f = await ev(FOCUS_INFO);
+    if (f.body) { if (steps.length) { cycled = true; break; } continue; }
+    const prev = steps[steps.length - 1];
+    if (prev && prev.box.x === f.box.x && prev.box.y === f.box.y && prev.name === f.name && prev.tag === f.tag) { trapped = steps.length > 2 && steps.slice(-3).every((x) => x.name === f.name); if (trapped) break; }
+    if (steps.length && steps[0].box.x === f.box.x && steps[0].box.y === f.box.y && steps[0].name === f.name) { cycled = true; break; }
+    steps.push(f);
+  }
+  const counts = await ev(COUNT_FOCUSABLE);
+  await c.send('Runtime.evaluate', { expression: 'window.scrollTo(0,0)' }).catch(() => {});
+  return { steps, cycled, trapped, ...counts, limit: 60 };
+}
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ------------------------------------------------------------------ read (v1)
@@ -67,6 +100,7 @@ async function captureOne(c, tabId, d, url, origUA) {
   let loadedOk = true;
   if (url) {
     await c.send('Emulation.setUserAgentOverride', { userAgent: mobile ? (d.width >= 700 ? UA.ipad : UA.iphone) : origUA });
+    if (!c.perfScript) { await c.send('Page.addScriptToEvaluateOnNewDocument', { source: PERF_SCRIPT }); c.perfScript = true; }
     const ev = c.once('Page.loadEventFired', 30000);
     const nav = await c.send('Page.navigate', { url });
     if (nav && nav.errorText) throw new Error(`The page didn’t load (${nav.errorText}).`);
@@ -75,6 +109,9 @@ async function captureOne(c, tabId, d, url, origUA) {
   } else {
     await wait(900); // let the open page lay itself out at the new size
   }
+  // Performance as loaded, before our scrolling adds anything.
+  let perf = null;
+  try { perf = JSON.parse((await c.send('Runtime.evaluate', { expression: READ_PERF, returnByValue: true })).result.value); } catch { perf = null; }
   // Scroll through the page so lazy-loaded images and sections appear, then back to the top.
   await c.send('Runtime.evaluate', { awaitPromise: true, expression: `(async()=>{const s=(ms)=>new Promise(r=>setTimeout(r,ms));const se=document.scrollingElement||document.documentElement;let y=0;const max=Math.min(se.scrollHeight,${MAX_H});while(y<max){window.scrollTo(0,y);await s(110);y+=Math.max(300,innerHeight*0.8)}window.scrollTo(0,0);await s(700);return true})()` }).catch(() => {});
   const facts = await collect(tabId);
@@ -84,11 +121,14 @@ async function captureOne(c, tabId, d, url, origUA) {
   const clipW = Math.min(Math.max(d.width, pageW), d.width * 2); // overflowing pages: show the overflow
   const clipH = Math.min(Math.max(pageH, d.height), MAX_H);
   const shot = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 72, captureBeyondViewport: true, clip: { x: 0, y: 0, width: clipW, height: clipH, scale: 1 } });
-  return { device: d.id, width: d.width, height: d.height, dsf: d.dsf || 1, mobile, image: `data:image/jpeg;base64,${shot.data}`, imageW: clipW, imageH: clipH, page: { w: pageW, h: pageH }, truncated: pageH > clipH, loaded: loadedOk, facts };
+  let keyboard = null;
+  if (d.keyboard) { try { keyboard = await keyboardPass(c); } catch (e) { keyboard = { error: readable(e) }; } }
+  return { device: d.id, width: d.width, height: d.height, dsf: d.dsf || 1, mobile, image: `data:image/jpeg;base64,${shot.data}`, imageW: clipW, imageH: clipH, page: { w: pageW, h: pageH }, truncated: pageH > clipH, loaded: loadedOk, facts, perf: url ? perf : null, keyboard };
 }
 
 async function capture(msg, reply) {
-  const devices = (Array.isArray(msg.devices) ? msg.devices : []).slice(0, 4).map((d) => ({ id: String(d.id || 'custom').slice(0, 20), width: Math.max(240, Math.min(2560, Math.round(+d.width || 0))), height: Math.max(320, Math.min(2000, Math.round(+d.height || 0))), dsf: Math.max(1, Math.min(2, +d.dsf || 1)), mobile: !!d.mobile }));
+  const devices = (Array.isArray(msg.devices) ? msg.devices : []).slice(0, 4).map((d) => ({ id: String(d.id || 'custom').slice(0, 20), width: Math.max(240, Math.min(2560, Math.round(+d.width || 0))), height: Math.max(320, Math.min(2000, Math.round(+d.height || 0))), dsf: Math.max(1, Math.min(2, +d.dsf || 1)), mobile: !!d.mobile, keyboard: false }));
+  if (msg.keyboard !== false) { const widest = devices.reduce((a, b) => (b.width > a.width ? b : a)); widest.keyboard = true; }
   if (!devices.length) return { error: 'No device sizes requested.' };
   const progress = (text) => msg.appTab != null && chrome.tabs.sendMessage(msg.appTab, { type: 'progress', id: msg.id, text }).catch(() => {});
   let win = null, tabId, url = null;
@@ -111,7 +151,7 @@ async function capture(msg, reply) {
     for (let i = 0; i < devices.length; i++) {
       const d = devices[i];
       progress(`Capturing ${d.id} (${d.width}×${d.height}), ${i + 1} of ${devices.length}…`);
-      try { shots.push(await captureOne(c, tabId, d, url, origUA)); }
+      try { const sh = await captureOne(c, tabId, d, url, origUA); if (sh.perf) sh.perf.cold = i === 0; shots.push(sh); }
       catch (e) { shots.push({ device: d.id, width: d.width, height: d.height, error: readable(e) }); }
     }
     if (!url) { await c.send('Emulation.clearDeviceMetricsOverride').catch(() => {}); await c.send('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {}); }

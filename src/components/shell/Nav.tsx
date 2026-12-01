@@ -4,10 +4,11 @@ import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { Icon, cx } from '../ui';
 
-export type Mode = 'design' | 'strategy' | 'compare' | 'test' | 'buttons' | 'learn';
+export type Mode = 'audit' | 'design' | 'strategy' | 'compare' | 'test' | 'buttons' | 'learn';
 export type PaywallMode = 'edit' | 'strategy' | 'compare' | 'test';
 
-export const MODES: { id: Mode; label: string; hint: string; icon: string; group: 'paywall' | 'tool' }[] = [
+export const MODES: { id: Mode; label: string; hint: string; icon: string; group: 'audit' | 'paywall' | 'tool' }[] = [
+  { id: 'audit', label: 'Audit', hint: 'Design & UX audit of live pages: 12 categories, scores, annotated findings', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4M8 11l2 2 4-4', group: 'audit' },
   { id: 'design', label: 'Design', hint: 'Build and score paywalls and checkouts', icon: 'M3 6h18v12H3zM3 10h18M7 15h4', group: 'paywall' },
   { id: 'strategy', label: 'Strategy', hint: 'Personas, copy, pricing economics, funnel and benchmarks', icon: 'M4 19h16M7 16V9M12 16V5M17 16v-4', group: 'paywall' },
   { id: 'compare', label: 'Compare', hint: 'Two paywall designs side by side', icon: 'M4 5h7v14H4zM13 5h7v14h-7z', group: 'paywall' },
@@ -22,7 +23,7 @@ export const fromPaywallMode = (m: PaywallMode): Mode => (m === 'edit' ? 'design
 /** Old saved values ('paywall' | 'cta' | 'learn') map onto the new modes. */
 export const readMode = (v: string | null): Mode => (v === 'cta' ? 'buttons' : v === 'paywall' || !v ? 'design' : (MODES.some((m) => m.id === v) ? (v as Mode) : 'design'));
 
-/** Desktop: one segmented switch. Paywall workspaces first, then the two separate tools. */
+/** Desktop: one segmented switch. The audit, then paywall workspaces, then the two separate tools. */
 export function MainSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void }) {
   return (
     <div role="radiogroup" aria-label="Workspace" data-tour="modes" className="inline-flex items-center rounded-lg border border-ink-200 bg-ink-50 p-0.5">
@@ -42,7 +43,7 @@ export function MainSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => 
 /** Phones and small tablets: a bottom tab bar with icons and labels (each tab ≥ 48 px tall). */
 export function BottomTabs({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void }) {
   return (
-    <nav aria-label="Workspaces" className="grid flex-none grid-cols-6 border-t border-ink-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Workspaces" className="grid flex-none grid-cols-7 border-t border-ink-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       {MODES.map((m) => (
         <button key={m.id} type="button" aria-current={mode === m.id ? 'page' : undefined} onClick={() => onMode(m.id)}
           className={cx('flex min-h-[52px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500', mode === m.id ? 'text-accent-700' : 'text-ink-500')}>

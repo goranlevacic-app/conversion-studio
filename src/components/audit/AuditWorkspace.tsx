@@ -1,0 +1,329 @@
+// Design & UX Audit workspace.
+//  Left: audited pages (captures) and adding new ones. Centre: the captured production page at each
+//  device size, with zoom, pan, numbered markers, highlighted areas and element inspection.
+//  Right: scores per category, issues with filters, issue details and the element inspector.
+//  Top: device switching, view options, side by side, export.
+import { useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
+import { auditPage, CATEGORIES, NOT_ASSESSED, PAGE_TYPE_LABEL, type AuditCategory, type Issue, type PageAudit, type Severity, type Level } from '../../audit/engine';
+import { auditReportMarkdown, auditIssuesCsv } from '../../audit/report';
+import { capturePage, listOpenTabs, loadCapture, saveCapture, deleteCapture, DEVICE_SIZES, type Capture, type Shot } from '../../live/capture';
+import { extensionVersion, extensionMajor, EXTENSION_ZIP } from '../../live/extension';
+import type { PageElement } from '../../live/visual';
+import type { Box } from '../../live/facts';
+import { PUBLIC_URL } from '../../lib/share';
+import { persist } from '../../lib/persist';
+import { navigate, TopBarSlot, type Slots } from '../shell/Nav';
+import { CaptureStudio } from '../paywall/CaptureStudio';
+import { CREATE_EVENT } from '../paywall/LiveChecks';
+import { Btn, Segmented, cx } from '../ui';
+
+const INDEX_KEY = 'conversion-studio/audit/pages/v1';
+interface PageRef { captureId: string; url: string; title: string; capturedAt: string; pageType: string; overall: number | null; devices: number }
+const readIndex = (): PageRef[] => { try { const v = JSON.parse(localStorage.getItem(INDEX_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => x && typeof x.captureId === 'string').slice(0, 200) : []; } catch { return []; } };
+
+const SEV: Record<Severity, { label: string; dot: string; chip: string; ring: string }> = {
+  critical: { label: 'Critical', dot: 'bg-red-600', chip: 'bg-red-100 text-red-900', ring: 'border-red-600 bg-red-500/10' },
+  major: { label: 'Major', dot: 'bg-orange-500', chip: 'bg-orange-100 text-orange-900', ring: 'border-orange-500 bg-orange-400/10' },
+  minor: { label: 'Minor', dot: 'bg-amber-400', chip: 'bg-amber-100 text-amber-900', ring: 'border-amber-500 bg-amber-300/10' },
+  info: { label: 'Note', dot: 'bg-sky-500', chip: 'bg-sky-100 text-sky-900', ring: 'border-sky-500 bg-sky-300/10' },
+};
+const LEVEL: Record<Level, string> = { low: 'Low', medium: 'Medium', high: 'High' };
+const labelOf = (s: Shot) => DEVICE_SIZES.find((d) => d.id === s.device)?.label ?? 'Custom';
+const scoreTone = (v: number) => (v >= 85 ? 'text-green-700' : v >= 65 ? 'text-amber-700' : 'text-red-700');
+
+export function AuditWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
+  const [pages, setPages] = useState<PageRef[]>(readIndex);
+  const [current, setCurrent] = useState<string | null>(pages[0]?.captureId ?? null);
+  const [cap, setCap] = useState<Capture | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [pane, setPane] = useState<'pages' | 'canvas' | 'results'>('canvas');
+  const savePages = (p: PageRef[]) => { setPages(p); persist(INDEX_KEY, JSON.stringify(p)); };
+  // Captures made in this session, in case the browser refuses IndexedDB (private windows).
+  const memory = useRef(new Map<string, Capture>());
+
+  useEffect(() => {
+    let stop = false; setMissing(false);
+    if (!current) { setCap(null); return; }
+    const mem = memory.current.get(current);
+    if (mem) { setCap(mem); return; }
+    loadCapture(current).then((c) => { if (!stop) { setCap(c ?? null); setMissing(!c); } }, () => { if (!stop) { setCap(null); setMissing(true); } });
+    return () => { stop = true; };
+  }, [current]);
+
+  const audit = useMemo(() => (cap ? auditPage(cap) : null), [cap]);
+  const added = async (c: Capture) => {
+    memory.current.set(c.id, c);
+    try { await saveCapture(c); } catch { flash('Couldn’t store the capture in this browser; it will be gone after a reload.'); }
+    const a = auditPage(c);
+    savePages([{ captureId: c.id, url: c.url, title: c.title, capturedAt: c.capturedAt, pageType: PAGE_TYPE_LABEL[a.pageType], overall: a.overall, devices: c.shots.length }, ...pages.filter((p) => p.captureId !== c.id)]);
+    setCap(c); setCurrent(c.id); setPane('canvas');
+  };
+  const remove = (id: string) => { void deleteCapture(id).catch(() => {}); const rest = pages.filter((p) => p.captureId !== id); savePages(rest); if (current === id) setCurrent(rest[0]?.captureId ?? null); };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <TopBarSlot slots={slots} left={<span className="text-[13px] font-semibold text-ink-900">Design &amp; UX Audit</span>} />
+      <div className="flex flex-none border-b border-ink-200 bg-surface px-2 py-1 lg:hidden">
+        <Segmented label="Panel" value={pane} onChange={(v: typeof pane) => setPane(v)} options={[{ value: 'pages', label: `Pages (${pages.length})` }, { value: 'canvas', label: 'Design' }, { value: 'results', label: 'Results' }]} />
+      </div>
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside aria-label="Audited pages" className={cx('min-h-0 overflow-y-auto border-r border-ink-200 bg-surface p-3', pane !== 'pages' && 'max-lg:hidden')}>
+          <AddPage onAdded={added} />
+          <h2 className="mb-1 mt-4 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Pages</h2>
+          {pages.length === 0 ? <p className="text-[12px] text-ink-500">No pages yet. Add a page address above to capture and audit it.</p> : (
+            <ul className="space-y-1">{pages.map((p) => (
+              <li key={p.captureId} className={cx('group rounded-md border', current === p.captureId ? 'border-accent-400 bg-accent-50/50' : 'border-transparent hover:bg-ink-100')}>
+                <button type="button" onClick={() => { setCurrent(p.captureId); setPane('canvas'); }} aria-current={current === p.captureId ? 'page' : undefined} className="block w-full px-2 py-1.5 text-left">
+                  <span className="flex items-center justify-between gap-2"><span className="truncate text-[12.5px] font-medium text-ink-900">{p.title}</span>{p.overall !== null && <span className={cx('text-[12px] font-semibold tabular-nums', scoreTone(p.overall))}>{p.overall}</span>}</span>
+                  <span className="block truncate text-[11px] text-ink-500">{p.pageType} · {p.url.replace(/^https?:\/\//, '')}</span>
+                </button>
+                <button type="button" onClick={() => remove(p.captureId)} className="mb-1 ml-2 text-[11px] text-ink-500 underline opacity-70 hover:opacity-100">Remove</button>
+              </li>
+            ))}</ul>
+          )}
+          <p className="mt-4 text-[11px] text-ink-500">User flows across several pages and Figma imports come in the next phases.</p>
+        </aside>
+        <div className={cx('min-h-0', pane === 'pages' && 'max-lg:hidden')}>
+          {missing ? <Empty title="This capture isn’t stored in this browser" body="Captures stay in the browser that made them. Capture the page again from the left." />
+            : !cap || !audit ? <Empty title="Audit a live page" body="Enter an address on the left. The Reader extension loads it at phone, tablet and desktop sizes in your browser, takes full-page screenshots and measures layout, styles, accessibility, keyboard focus and loading. Every finding says whether it was measured or is a judgement." />
+            : <AuditView key={cap.id} cap={cap} audit={audit} pane={pane} flash={flash} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const Empty = ({ title, body }: { title: string; body: string }) => <div className="grid h-full place-items-center p-6"><div className="max-w-md text-center"><h2 className="text-[15px] font-semibold text-ink-900">{title}</h2><p className="mt-1 text-[12.5px] text-ink-600">{body}</p></div></div>;
+
+function AddPage({ onAdded }: { onAdded: (c: Capture) => void }) {
+  const [url, setUrl] = useState('');
+  const [sizes, setSizes] = useState<Set<string>>(() => new Set(DEVICE_SIZES.map((d) => d.id)));
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [progress, setProgress] = useState('');
+  const [tabs, setTabs] = useState<{ id: number; title: string; url: string }[] | null>(null);
+  const [ext, setExt] = useState(extensionVersion);
+  useEffect(() => { if (ext) return; const t = setInterval(() => { const v = extensionVersion(); if (v) { setExt(v); clearInterval(t); } }, 700); return () => clearInterval(t); }, [ext]);
+  const [maj, min] = (ext ?? '0.0').split('.').map(Number);
+  const ready = !!ext && extensionMajor() >= 2;
+  const outdated = !!ext && (maj < 2 || (maj === 2 && min < 2));
+  const run = async (target: { url: string } | { tabId: number }) => {
+    setBusy(true); setErr('');
+    try { onAdded(await capturePage(target, DEVICE_SIZES.filter((d) => sizes.has(d.id)), setProgress)); setUrl(''); setTabs(null); }
+    catch (e) { setErr((e as Error).message); } finally { setBusy(false); setProgress(''); }
+  };
+  return (
+    <section aria-label="Add a page">
+      <form onSubmit={(e) => { e.preventDefault(); if (url.trim() && ready && !busy && sizes.size) void run({ url }); }}>
+        <label htmlFor="audit-url" className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Page address</label>
+        <input id="audit-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" className="mt-1 h-9 w-full rounded-md border border-ink-200 bg-surface px-2 text-[13px]" />
+        <fieldset className="mt-1.5 flex flex-wrap gap-x-2.5 text-[12px]"><legend className="sr-only">Device sizes</legend>
+          {DEVICE_SIZES.map((d) => <label key={d.id} className="flex min-h-[28px] items-center gap-1"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={sizes.has(d.id)} onChange={(e) => setSizes((s) => { const n = new Set(s); if (e.target.checked) n.add(d.id); else n.delete(d.id); return n; })} />{d.label}</label>)}
+        </fieldset>
+        <Btn type="submit" variant="primary" disabled={!ready || busy || !url.trim() || !sizes.size} className="mt-1.5 w-full">{busy ? 'Capturing…' : 'Capture and audit'}</Btn>
+      </form>
+      {ready && <button type="button" disabled={busy} onClick={() => void listOpenTabs().then(setTabs, (e) => setErr((e as Error).message))} className="mt-1.5 text-[12px] text-accent-700 underline">Audit a tab that’s already open…</button>}
+      {tabs && <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto">{tabs.length ? tabs.map((t) => <li key={t.id}><button type="button" disabled={busy} onClick={() => void run({ tabId: t.id })} className="w-full truncate rounded border border-ink-200 px-2 py-1 text-left text-[11.5px] hover:border-accent-400">{t.title || t.url}</button></li>) : <li className="text-[12px] text-ink-500">No other web pages are open.</li>}</ul>}
+      {busy && <p role="status" className="mt-1.5 text-[12px] text-ink-600">{progress || 'Starting…'}</p>}
+      {err && <p role="alert" className="mt-1.5 text-[12px] text-red-700">{err}</p>}
+      {!ext ? (
+        <p className="mt-2 rounded-md bg-accent-50/60 p-2 text-[11.5px] text-ink-700">Live pages are captured by the Reader extension in your own browser. <a className="font-medium text-accent-700 underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download it</a>, unzip, open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked, then reload this page.</p>
+      ) : outdated ? (
+        <p className="mt-2 rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900">Reader extension {ext} is installed. Version 2.2 adds performance and keyboard measurements. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
+      ) : null}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- the audit of one page
+
+type Filters = { cat: AuditCategory | 'all'; sev: Set<Severity>; effort: Level | 'all'; impact: Level | 'all'; kind: 'all' | 'measured' | 'heuristic' };
+function AuditView({ cap, audit, pane, flash }: { cap: Capture; audit: PageAudit; pane: string; flash: (m: string) => void }) {
+  const [device, setDevice] = useState(cap.shots.find((s) => s.device === 'desktop')?.device ?? cap.shots[0].device);
+  const [side, setSide] = useState(false);
+  const [marks, setMarks] = useState(true), [inspect, setInspect] = useState(false);
+  const [tab, setTab] = useState<'scores' | 'issues'>('issues');
+  const [sel, setSel] = useState<string | null>(null), [selEl, setSelEl] = useState<string | null>(null);
+  const [studio, setStudio] = useState(false);
+  const [f, setF] = useState<Filters>({ cat: 'all', sev: new Set(['critical', 'major', 'minor', 'info']), effort: 'all', impact: 'all', kind: 'all' });
+  const shot = cap.shots.find((s) => s.device === device) ?? cap.shots[0];
+  const dAudit = audit.devices.find((d) => d.id === shot.device)!.audit;
+  const number = (i: Issue) => audit.issues.indexOf(i) + 1;
+  const shown = audit.issues.filter((i) => (f.cat === 'all' || i.category === f.cat) && f.sev.has(i.severity) && (f.effort === 'all' || i.effort === f.effort) && (f.impact === 'all' || i.impact === f.impact) && (f.kind === 'all' || (f.kind === 'measured') === i.measured));
+  const selIssue = audit.issues.find((i) => i.id === sel) ?? null;
+  const selElement = dAudit.elements.find((e) => e.id === selEl) ?? null;
+  const pick = (id: string | null) => { setSel(id); setSelEl(null); const i = audit.issues.find((x) => x.id === id); if (i && !i.boxes[shot.device]?.length) { const d = i.devices.find((x) => i.boxes[x]?.length); if (d) setDevice(d); } };
+  const download = (name: string, body: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  const slug = (audit.title || 'page').replace(/[^\w]+/g, '-').toLowerCase().slice(0, 40);
+
+  return (
+    <div className="grid h-full min-h-0 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <section aria-label="Captured design" className={cx('flex min-h-0 flex-col', pane === 'results' && 'max-lg:hidden')}>
+        <div className="flex flex-wrap items-center gap-2 border-b border-ink-200 bg-surface px-3 py-1.5">
+          <Segmented label="Device" value={side ? '__all' : device} onChange={(v: string) => { if (v === '__all') setSide(true); else { setSide(false); setDevice(v); setSelEl(null); } }} options={[...cap.shots.map((s) => ({ value: s.device, label: `${labelOf(s)} ${s.width}` })), ...(cap.shots.length > 1 ? [{ value: '__all', label: 'Side by side' }] : [])]} />
+          <label className="flex min-h-[28px] items-center gap-1.5 text-[12px]"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={marks} onChange={(e) => setMarks(e.target.checked)} />Annotations</label>
+          {!side && <label className="flex min-h-[28px] items-center gap-1.5 text-[12px]"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={inspect} onChange={(e) => { setInspect(e.target.checked); setSelEl(null); }} />Inspect</label>}
+          <div className="ml-auto flex items-center gap-1.5">
+            <Btn size="xs" onClick={() => { download(`audit-${slug}.md`, auditReportMarkdown(audit, cap), 'text/markdown'); flash('Report downloaded'); }}>Export report</Btn>
+            <Btn size="xs" onClick={() => download(`audit-${slug}-issues.csv`, auditIssuesCsv(audit), 'text/csv')}>Issues CSV</Btn>
+          </div>
+        </div>
+        <PageHeader cap={cap} audit={audit} onStudio={() => setStudio(true)} />
+        {side ? (
+          <div className="grid min-h-0 flex-1 gap-3 overflow-auto p-3" style={{ gridTemplateColumns: `repeat(${cap.shots.length}, minmax(0,1fr))` }}>
+            {cap.shots.map((s) => (
+              <div key={s.device} className="min-w-0"><h3 className="mb-1 text-[12px] font-semibold">{labelOf(s)} <span className="font-normal text-ink-500">{s.width}×{s.height}</span></h3>
+                <Canvas shot={s} issues={audit.issues} number={number} fold={audit.devices.find((d) => d.id === s.device)!.audit.fold} marks={marks} sel={sel} onSel={(id) => { setSide(false); setDevice(s.device); pick(id); }} fitOnly /></div>
+            ))}
+          </div>
+        ) : <Canvas key={shot.device} shot={shot} issues={audit.issues} number={number} fold={dAudit.fold} marks={marks} sel={sel} onSel={pick} inspect={inspect} elements={dAudit.elements} selEl={selEl} onSelEl={(id) => { setSelEl(id); setSel(null); setTab('issues'); }} />}
+      </section>
+      <aside aria-label="Audit results" className={cx('flex min-h-0 flex-col border-l border-ink-200 bg-surface', pane === 'canvas' && 'max-lg:hidden')}>
+        <div className="flex-none border-b border-ink-200 px-3 py-2">
+          <div className="flex items-baseline justify-between"><span className="text-[12px] text-ink-600">Overall design quality</span>{audit.overall !== null && <span className={cx('text-[22px] font-bold tabular-nums', scoreTone(audit.overall))}>{audit.overall}</span>}</div>
+          <p className="text-[11px] text-ink-500">Heuristic score from {audit.scores.filter((s) => s.score !== null).length} of 12 categories · {audit.counts.measured} measured and {audit.counts.heuristic} judged findings</p>
+          <div className="mt-1.5"><Segmented label="Results" value={tab} onChange={(v: typeof tab) => setTab(v)} options={[{ value: 'issues', label: `Issues (${audit.issues.length})` }, { value: 'scores', label: 'Scores' }]} /></div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-3 text-[12.5px]">
+          {selElement ? <Inspector el={selElement} issues={audit.issues.filter((i) => (i.boxes[shot.device] ?? []).some((b) => overlaps(b, selElement.box)))} number={number} onPick={pick} onClose={() => setSelEl(null)} />
+            : selIssue ? <IssueDetail i={selIssue} n={number(selIssue)} onClose={() => setSel(null)} onStudio={() => setStudio(true)} labelFor={(d) => labelOf(cap.shots.find((s) => s.device === d) ?? shot)} />
+            : tab === 'scores' ? <Scores audit={audit} onCat={(c) => { setF({ ...f, cat: c }); setTab('issues'); }} />
+            : <IssueList issues={shown} all={audit.issues.length} f={f} setF={setF} number={number} onPick={pick} device={shot.device} />}
+        </div>
+      </aside>
+      {studio && <CaptureStudio capture={cap} onClose={() => setStudio(false)} onCreate={(p) => { setStudio(false); navigate('design'); setTimeout(() => window.dispatchEvent(new CustomEvent(CREATE_EVENT, { detail: p })), 120); flash('Design created in Paywall Studio'); }} />}
+    </div>
+  );
+}
+
+function PageHeader({ cap, audit, onStudio }: { cap: Capture; audit: PageAudit; onStudio: () => void }) {
+  const notes: string[] = [];
+  if (cap.mode === 'tab') notes.push('Captured from an open tab without reloading: performance wasn’t measured and load-time layouts may differ.');
+  for (const s of cap.shots) if (s.truncated) notes.push(`${labelOf(s)}: page is ${s.page.h}px long; the first ${s.imageH}px were captured.`);
+  if (!cap.shots.some((s) => s.keyboard)) notes.push('No keyboard pass (needs Reader extension 2.2).');
+  for (const x of cap.failed) notes.push(`${x.width}×${x.height} couldn’t be captured: ${x.error}`);
+  return (
+    <div className="flex-none border-b border-ink-200 bg-ink-50 px-3 py-1.5 text-[12px]">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><strong className="text-ink-900">{audit.title}</strong><span className="text-ink-500">{audit.url.replace(/^https?:\/\//, '')}</span><span className="rounded bg-ink-200/70 px-1.5 text-[11px]">{PAGE_TYPE_LABEL[audit.pageType]}</span><span className="text-[11px] text-ink-500">({audit.pageTypeReason}) · captured {new Date(cap.capturedAt).toLocaleString()}</span></div>
+      {audit.specialised && <p className="mt-0.5 text-ink-700">{audit.specialised.kind === 'checkout' ? 'Checkout' : 'Pricing or paywall'} detected: the specialised module ran ({audit.specialised.summary}). <button type="button" onClick={onStudio} className="font-medium text-accent-700 underline">Original vs optimised, or open in Paywall Studio</button></p>}
+      {notes.length > 0 && <ul className="mt-0.5 text-[11.5px] text-amber-900">{notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+    </div>
+  );
+}
+
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+function Canvas({ shot, issues, number, fold, marks, sel, onSel, inspect, elements, selEl, onSelEl, fitOnly }: { shot: Shot; issues: Issue[]; number: (i: Issue) => number; fold: number; marks: boolean; sel: string | null; onSel: (id: string) => void; inspect?: boolean; elements?: PageElement[]; selEl?: string | null; onSelEl?: (id: string) => void; fitOnly?: boolean }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(0.5);
+  const [zoom, setZoom] = useState<number | null>(null); // null = fit to width
+  const url = useMemo(() => URL.createObjectURL(shot.image), [shot.image]);
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  useEffect(() => {
+    const el = wrap.current; if (!el) return;
+    const measure = () => { const w = el.clientWidth - 32; if (w > 0) setFit(Math.min(1, w / shot.imageW)); };
+    measure(); if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure); ro.observe(el); return () => ro.disconnect();
+  }, [shot.imageW]);
+  const scale = zoom ?? fit;
+  const S = (v: number) => v * scale;
+  const here = issues.filter((i) => (i.boxes[shot.device] ?? []).length);
+  const selIssue = issues.find((i) => i.id === sel);
+  useEffect(() => { const b = selIssue?.boxes[shot.device]?.[0]; if (b && wrap.current) wrap.current.scrollTo?.({ top: Math.max(0, S(b.y) - 100), left: Math.max(0, S(b.x) - 60), behavior: 'smooth' }); }, [sel, shot.device]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Pan by dragging the background.
+  const drag = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
+  const down = (e: RPointerEvent) => { if ((e.target as HTMLElement).closest('button') || !wrap.current) return; drag.current = { x: e.clientX, y: e.clientY, l: wrap.current.scrollLeft, t: wrap.current.scrollTop }; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); };
+  const move = (e: RPointerEvent) => { const d = drag.current; if (!d || !wrap.current) return; wrap.current.scrollLeft = d.l - (e.clientX - d.x); wrap.current.scrollTop = d.t - (e.clientY - d.y); };
+  const up = () => { drag.current = null; };
+  const box = (b: Box) => ({ left: S(b.x), top: S(b.y), width: Math.max(6, S(b.w)), height: Math.max(6, S(b.h)) });
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      {!fitOnly && (
+        <div className="absolute bottom-3 right-5 z-20 flex items-center gap-0.5 rounded-md border border-ink-200 bg-surface p-0.5 text-[12px] shadow">
+          <button type="button" aria-label="Zoom out" onClick={() => setZoom(Math.max(0.1, +(scale / 1.25).toFixed(3)))} className="h-7 w-7 rounded hover:bg-ink-100">−</button>
+          <span className="w-12 text-center tabular-nums" aria-live="polite">{Math.round(scale * 100)}%</span>
+          <button type="button" aria-label="Zoom in" onClick={() => setZoom(Math.min(3, +(scale * 1.25).toFixed(3)))} className="h-7 w-7 rounded hover:bg-ink-100">+</button>
+          <button type="button" onClick={() => setZoom(null)} className={cx('h-7 rounded px-1.5 hover:bg-ink-100', zoom === null && 'font-semibold')}>Fit</button>
+          <button type="button" onClick={() => setZoom(1)} className="h-7 rounded px-1.5 hover:bg-ink-100">100%</button>
+        </div>
+      )}
+      <div ref={wrap} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className={cx('min-h-0 flex-1 overflow-auto bg-ink-100/50 p-4', !fitOnly && 'cursor-grab active:cursor-grabbing')}>
+        <div className="relative mx-auto shadow-[0_10px_40px_-20px_rgba(0,0,0,.6)]" style={{ width: S(shot.imageW), height: S(shot.imageH) }}>
+          <img src={url} alt={`The page as captured at ${shot.width}×${shot.height}`} width={S(shot.imageW)} height={S(shot.imageH)} draggable={false} className="block select-none" />
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-accent-500" style={{ top: S(fold) }}><span className="absolute right-1 top-0.5 rounded bg-accent-600 px-1 text-[10px] font-medium text-white">End of first screen</span></div>
+          {selIssue && (selIssue.boxes[shot.device] ?? []).map((b, k) => <div key={k} aria-hidden className={cx('pointer-events-none absolute rounded border-2', SEV[selIssue.severity].ring)} style={box(b)} />)}
+          {inspect && onSelEl && [...(elements ?? [])].slice(0, 80).sort((a, b) => b.box.w * b.box.h - a.box.w * a.box.h).map((e) => <button key={e.id} type="button" aria-label={`Inspect ${e.kind}: ${e.label.slice(0, 40)}`} onClick={() => onSelEl(e.id)} className={cx('absolute rounded-sm border outline-none focus-visible:ring-2 focus-visible:ring-accent-500', selEl === e.id ? 'border-2 border-accent-600 bg-accent-500/15' : 'border-dashed border-accent-400/70 hover:bg-accent-500/10')} style={box(e.box)} />)}
+          {marks && here.map((i) => { const b = i.boxes[shot.device][0]; const n = number(i); return <button key={i.id} type="button" aria-label={`${SEV[i.severity].label} ${n}: ${i.title}`} title={i.title} onClick={() => onSel(i.id)} className={cx('absolute z-10 flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white shadow ring-2 ring-white outline-none focus-visible:ring-accent-500', SEV[i.severity].dot, sel === i.id && 'scale-125')} style={{ left: Math.max(0, Math.min(S(shot.imageW) - 24, S(b.x + b.w) - 12)), top: Math.max(0, S(b.y) - 12) }}>{n}</button>; })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Scores({ audit, onCat }: { audit: PageAudit; onCat: (c: AuditCategory) => void }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-[11.5px] text-ink-500">Each category starts at 100 and loses points per issue (critical 30, major 15, minor 6). Categories with nothing to check are not scored. These are design-quality heuristics, not predictions of conversion.</p>
+      <ul className="space-y-1.5">{audit.scores.map((s) => (
+        <li key={s.id}><button type="button" onClick={() => onCat(s.id)} className="w-full rounded-md px-1 py-1 text-left hover:bg-ink-100">
+          <span className="flex items-baseline justify-between"><span className="font-medium text-ink-900">{s.label}</span>{s.score === null ? <span className="text-[11.5px] text-ink-500">Not assessed</span> : <span className={cx('font-semibold tabular-nums', scoreTone(s.score))}>{s.score}</span>}</span>
+          {s.score !== null && <span aria-hidden className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-ink-200"><span className={cx('block h-full rounded-full', s.score >= 85 ? 'bg-green-500' : s.score >= 65 ? 'bg-amber-500' : 'bg-red-500')} style={{ width: `${s.score}%` }} /></span>}
+          <span className="block text-[11px] text-ink-500">{CATEGORIES.find((c) => c.id === s.id)!.criteria} · {s.issues} issue{s.issues === 1 ? '' : 's'}, {s.passes} passed · {s.measured} measured, {s.heuristic} judged</span>
+          {NOT_ASSESSED[s.id] && <span className="block text-[11px] italic text-ink-500">{NOT_ASSESSED[s.id]}</span>}
+        </button></li>
+      ))}</ul>
+      {audit.passes.length > 0 && <details className="rounded-md border border-ink-200 p-2"><summary className="cursor-pointer font-medium">What passed ({audit.passes.length})</summary><ul className="mt-1 space-y-0.5 text-[12px]">{audit.passes.map((p) => <li key={p.id} className="flex gap-1.5"><span aria-hidden className="text-green-700">✓</span><span>{p.title} <span className="text-ink-500">· {CATEGORIES.find((c) => c.id === p.category)!.label}{p.measured ? ', measured' : ''}</span></span></li>)}</ul></details>}
+    </div>
+  );
+}
+
+function IssueList({ issues, all, f, setF, number, onPick, device }: { issues: Issue[]; all: number; f: Filters; setF: (f: Filters) => void; number: (i: Issue) => number; onPick: (id: string) => void; device: string }) {
+  const sel = 'h-7 rounded border border-ink-200 bg-surface px-1 text-[12px]';
+  return (
+    <div className="space-y-2">
+      <fieldset className="grid grid-cols-2 gap-1.5 text-[11.5px]"><legend className="sr-only">Filter issues</legend>
+        <label className="flex flex-col gap-0.5">Category<select className={sel} value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value as Filters['cat'] })}><option value="all">All categories</option>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+        <label className="flex flex-col gap-0.5">Finding type<select className={sel} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Filters['kind'] })}><option value="all">Measured and judged</option><option value="measured">Measured only</option><option value="heuristic">Judged only</option></select></label>
+        <label className="flex flex-col gap-0.5">Effort<select className={sel} value={f.effort} onChange={(e) => setF({ ...f, effort: e.target.value as Filters['effort'] })}><option value="all">Any effort</option><option value="low">Low effort</option><option value="medium">Medium effort</option><option value="high">High effort</option></select></label>
+        <label className="flex flex-col gap-0.5">Impact<select className={sel} value={f.impact} onChange={(e) => setF({ ...f, impact: e.target.value as Filters['impact'] })}><option value="all">Any impact</option><option value="high">High impact</option><option value="medium">Medium impact</option><option value="low">Low impact</option></select></label>
+        <div className="col-span-2 flex flex-wrap gap-x-2">{(Object.keys(SEV) as Severity[]).map((s) => <label key={s} className="flex min-h-[24px] items-center gap-1"><input type="checkbox" className="h-3.5 w-3.5 accent-accent-600" checked={f.sev.has(s)} onChange={(e) => { const n = new Set(f.sev); if (e.target.checked) n.add(s); else n.delete(s); setF({ ...f, sev: n }); }} />{SEV[s].label}</label>)}</div>
+      </fieldset>
+      <p className="text-[11.5px] text-ink-500">{issues.length} of {all} issues · most severe and most impactful first</p>
+      <ul className="space-y-1">{issues.map((i) => (
+        <li key={i.id}><button type="button" onClick={() => onPick(i.id)} className="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left hover:bg-ink-100">
+          <span className={cx('mt-0.5 flex h-5 min-w-5 flex-none items-center justify-center rounded-full text-[10.5px] font-bold text-white', SEV[i.severity].dot)}>{number(i)}</span>
+          <span className="min-w-0"><span className="sr-only">{SEV[i.severity].label}: </span><span className="font-medium text-ink-900">{i.title}</span>
+            <span className="block text-[11px] text-ink-500">{CATEGORIES.find((c) => c.id === i.category)!.label} · {i.measured ? 'Measured' : 'Judged'} · effort {LEVEL[i.effort].toLowerCase()} · impact {LEVEL[i.impact].toLowerCase()}{!(i.boxes[device] ?? []).length ? ' · not marked on this size' : ''}</span></span>
+        </button></li>
+      ))}</ul>
+    </div>
+  );
+}
+
+function IssueDetail({ i, n, onClose, onStudio, labelFor }: { i: Issue; n: number; onClose: () => void; onStudio: () => void; labelFor: (d: string) => string }) {
+  return (
+    <div className="space-y-2.5">
+      <button type="button" onClick={onClose} className="text-[12px] font-medium text-accent-700 underline">← All issues</button>
+      <h3 className="flex items-start gap-2 text-[14px] font-semibold"><span className={cx('mt-0.5 flex h-5 min-w-5 flex-none items-center justify-center rounded-full text-[10.5px] font-bold text-white', SEV[i.severity].dot)}>{n}</span>{i.title}</h3>
+      <div className="flex flex-wrap gap-1 text-[11px]"><span className={cx('rounded px-1.5 py-px font-medium', SEV[i.severity].chip)}>{SEV[i.severity].label}</span><span className="rounded bg-ink-100 px-1.5 py-px">{CATEGORIES.find((c) => c.id === i.category)!.label}</span><span className={cx('rounded px-1.5 py-px', i.measured ? 'bg-green-100 text-green-900' : 'bg-violet-100 text-violet-900')}>{i.measured ? 'Measured' : 'Judgement'}</span></div>
+      <Block title="Problem">{i.problem}</Block>
+      <Block title="Where">{i.where} · {i.devices.map(labelFor).join(', ')}</Block>
+      {i.evidence.filter(Boolean).length > 0 && <Block title="Evidence"><ul className="list-disc pl-4">{i.evidence.filter(Boolean).map((e) => <li key={e}>{e}</li>)}</ul></Block>}
+      <Block title="Recommendation">{i.recommendation}</Block>
+      <Block title="Basis"><span className="rounded bg-ink-100 px-1.5 py-px text-[11px] font-medium">{({ standard: 'Standard', research: 'Research', convention: 'Convention', heuristic: 'Heuristic' } as const)[i.basis]}</span>{i.source && <span className="ml-1.5 text-ink-600">{i.source}</span>}</Block>
+      <div className="grid grid-cols-2 gap-2"><Block title="Effort">{LEVEL[i.effort]}</Block><Block title="Impact">{LEVEL[i.impact]}</Block></div>
+      <Block title="Expected improvement"><span className="text-ink-700">{i.estimate}</span></Block>
+      {i.module && <Block title="From module">{i.module} <button type="button" onClick={onStudio} className="ml-1 font-medium text-accent-700 underline">Open original vs optimised</button></Block>}
+    </div>
+  );
+}
+
+function Inspector({ el, issues, number, onPick, onClose }: { el: PageElement; issues: Issue[]; number: (i: Issue) => number; onPick: (id: string) => void; onClose: () => void }) {
+  return (
+    <div className="space-y-2">
+      <button type="button" onClick={onClose} className="text-[12px] font-medium text-accent-700 underline">← All issues</button>
+      <h3 className="text-[14px] font-semibold">{({ cta: 'Main button', button: 'Button', headline: 'Headline', price: 'Price', plan: 'Plan card', field: 'Form field', checkbox: 'Checkbox', text: 'Text', overlay: 'Fixed layer' } as const)[el.kind]}: “{el.label.slice(0, 60)}”</h3>
+      <table className="w-full text-[12px]"><tbody>{el.props.map(([k, v]) => <tr key={k} className="border-t border-ink-100"><th scope="row" className="w-28 py-1 pr-2 text-left font-medium text-ink-600">{k}</th><td className="py-1">{v}</td></tr>)}<tr className="border-t border-ink-100"><th scope="row" className="py-1 pr-2 text-left font-medium text-ink-600">Position</th><td>{Math.round(el.box.x)}, {Math.round(el.box.y)} · {Math.round(el.box.w)}×{Math.round(el.box.h)}px</td></tr></tbody></table>
+      <Block title={issues.length ? `Issues here (${issues.length})` : 'Assessment'}>{issues.length ? <ul className="space-y-1">{issues.map((i) => <li key={i.id}><button type="button" onClick={() => onPick(i.id)} className="text-left"><span className={cx('mr-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full text-[10px] font-bold text-white', SEV[i.severity].dot)}>{number(i)}</span><span className="font-medium underline">{i.title}</span><span className="block text-ink-600">{i.recommendation}</span></button></li>)}</ul> : 'No issues were found on this element by the checks that ran.'}</Block>
+    </div>
+  );
+}
+const Block = ({ title, children }: { title: string; children: ReactNode }) => <section><h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">{title}</h4><div className="mt-0.5 text-ink-800">{children}</div></section>;

@@ -148,6 +148,85 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
     }
   }
   const de = doc.documentElement;
+
+  // ---- Structure: landmarks, navigation, links, headings, images, forms, dialogs, unnamed controls.
+  const q = (sel: string, root: ParentNode = doc) => Array.from(root.querySelectorAll(sel));
+  const bx = (el: Element) => { const b = box(el); return b && b.w > 0 && b.h > 0 ? b : undefined; };
+  const accName = (el: Element): string => {
+    const lab = el.getAttribute('aria-labelledby');
+    const byId = lab ? lab.split(/\s+/).map((id) => doc.getElementById(id)).filter(Boolean).map((x) => (x as Element).textContent).join(' ') : '';
+    const img = el.querySelector('img[alt]');
+    return clean(el.getAttribute('aria-label') || byId || (el as HTMLElement).innerText || el.textContent || el.getAttribute('title') || (img ? img.getAttribute('alt') : '') || (el as HTMLInputElement).value || '', 80);
+  };
+  const origin = (() => { try { return new URL(url).origin; } catch { return ''; } })();
+  const absUrl = (h: string | null) => { try { return h ? new URL(h, url || undefined).toString() : ''; } catch { return ''; } };
+  const navEls = q('nav,[role=navigation]').filter((n) => !win || visible(n)).slice(0, 4);
+  const navs = navEls.map((n) => ({
+    label: clean(n.getAttribute('aria-label') || '', 40),
+    items: q('a[href]', n).filter((a) => !win || visible(a)).slice(0, 30).map((a) => ({ text: accName(a), href: absUrl(a.getAttribute('href')), current: a.getAttribute('aria-current') === 'page' || /(^|\s)(active|current|selected)(\s|$)/.test(a.className && typeof a.className === 'string' ? a.className : '') })),
+    box: bx(n),
+  }));
+  const links = q('a[href]').filter((a) => !win || visible(a)).slice(0, 300).map((a) => { const href = absUrl(a.getAttribute('href')); return { text: accName(a), href, internal: !!origin && href.startsWith(origin), box: bx(a) }; }).filter((l) => /^https?:/.test(l.href));
+  const headings = q('h1,h2,h3,h4,h5,h6').filter((h) => !win || visible(h)).slice(0, 80).map((h) => { const b = bx(h); return { level: Number(h.tagName[1]), text: clean(h.textContent, 100), y: b ? b.y : undefined, box: b }; });
+  const imgs = q('img').filter((i) => !win || visible(i));
+  const images = { total: imgs.length, missingAlt: imgs.filter((i) => !i.hasAttribute('alt') && i.getAttribute('role') !== 'presentation').map((i) => ({ src: clean((i.getAttribute('src') || '').split('/').pop() || '', 60), box: bx(i) })).slice(0, 20), noSize: imgs.filter((i) => !i.getAttribute('width') && !i.getAttribute('height') && !(i as HTMLElement).style.aspectRatio).length };
+  const forms = q('form').filter((f) => !win || visible(f)).slice(0, 10).map((f) => {
+    const fs = q('input:not([type=hidden]):not([type=submit]):not([type=button]),select,textarea', f);
+    const labelled = fs.filter((x) => { const id = x.getAttribute('id'); return !!(x.getAttribute('aria-label') || x.getAttribute('aria-labelledby') || x.closest('label') || (id && doc.querySelector(`label[for="${id.replace(/"/g, '')}"]`))); }).length;
+    const sub = f.querySelector('button[type=submit],input[type=submit],button:not([type])');
+    return { fields: fs.length, labelled, required: fs.filter((x) => x.hasAttribute('required') || x.getAttribute('aria-required') === 'true').length, placeholderOnly: fs.filter((x) => x.getAttribute('placeholder') && !x.closest('label') && !x.getAttribute('aria-label') && !(x.getAttribute('id') && doc.querySelector(`label[for="${(x.getAttribute('id') || '').replace(/"/g, '')}"]`))).length, submit: sub ? accName(sub) : '', box: bx(f) };
+  });
+  const dialogs = q('dialog,[role=dialog],[role=alertdialog],[aria-modal=true]').slice(0, 8).map((d) => ({ label: accName(d).slice(0, 60), open: !win || visible(d), modal: d.getAttribute('aria-modal') === 'true' || (() => { try { return d.matches(':modal'); } catch { return false; } })(), named: !!(d.getAttribute('aria-label') || d.getAttribute('aria-labelledby')), box: bx(d) }));
+  const unnamed: { kind: 'button' | 'link' | 'field'; html: string; box?: { x: number; y: number; w: number; h: number } }[] = [];
+  for (const el of q('button,[role=button],a[href],input:not([type=hidden]),select,textarea')) {
+    if (unnamed.length >= 25) break;
+    if (win && !visible(el)) continue;
+    const kind = el.tagName === 'A' ? 'link' : /INPUT|SELECT|TEXTAREA/.test(el.tagName) && !/button|submit|reset/.test((el as HTMLInputElement).type) ? 'field' : 'button';
+    const name = kind === 'field' ? labelOf(el) || clean(el.getAttribute('aria-label') || el.getAttribute('title') || '', 60) : accName(el);
+    if (!name) unnamed.push({ kind, html: clean(el.outerHTML, 100), box: bx(el) });
+  }
+  const structure = {
+    landmarks: { header: q('header,[role=banner]').length, nav: navEls.length, main: q('main,[role=main]').length, footer: q('footer,[role=contentinfo]').length },
+    navs, links, headings, images, forms, dialogs, unnamed,
+    search: q('input[type=search],[role=search]').length > 0,
+    breadcrumbs: q('[aria-label*=readcrumb i],.breadcrumb,.breadcrumbs').length > 0,
+    skipLink: q('a[href^="#"]').slice(0, 5).some((a) => /skip|jump to/i.test(a.textContent || '')),
+    interactive: q('a[href],button,[role=button],input:not([type=hidden]),select,textarea').filter((x) => { if (!win) return true; const b = box(x); return !!b && b.y < win.innerHeight && visible(x); }).length,
+  };
+
+  // ---- Style inventory: colours, sizes, radii, button styles, alignment and spacing (rendered pages only).
+  let style: Record<string, unknown> | undefined;
+  if (win) {
+    const tally = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) || 0) + 1);
+    const top = (m: Map<string, number>, n: number) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+    const tc = new Map<string, number>(), bc = new Map<string, number>(), fsz = new Map<string, number>();
+    texts.forEach((t) => { if (t.color) tally(tc, t.color); if (t.bg) tally(bc, t.bg); if (t.size) tally(fsz, String(Math.round(t.size))); });
+    const sigs = new Map<string, { count: number; sample: string; box?: { x: number; y: number; w: number; h: number } }>();
+    const radii = new Set<number>();
+    for (const el of q('button,[role=button],a[class*=btn],a[class*=button],input[type=submit]').slice(0, 200)) {
+      if (!visible(el)) continue;
+      const st = styleOf(el)!; const b = box(el); if (!b) continue;
+      const filled = !transparent(st.backgroundColor);
+      const sig = `${filled ? st.backgroundColor : 'outline'}|${Math.round(parseFloat(st.borderTopLeftRadius) || 0)}|${Math.round(b.h / 4) * 4}|${Math.round(parseFloat(st.fontSize))}|${st.fontWeight}`;
+      const cur = sigs.get(sig); if (cur) cur.count++; else sigs.set(sig, { count: 1, sample: accName(el).slice(0, 30), box: b });
+      radii.add(Math.round(parseFloat(st.borderTopLeftRadius) || 0));
+    }
+    for (const el of q('input:not([type=hidden]),select,textarea').slice(0, 60)) { if (visible(el)) radii.add(Math.round(parseFloat(styleOf(el)!.borderTopLeftRadius) || 0)); }
+    // Left edges of text blocks in the first screen (alignment) and vertical gaps between stacked blocks (spacing rhythm).
+    const firstH = win.innerHeight;
+    const edges = new Map<string, number>();
+    texts.forEach((t) => { if (t.x !== undefined && t.y !== undefined && t.y < firstH && t.t.length > 12) tally(edges, String(Math.round(t.x))); });
+    const blocks = texts.filter((t) => t.y !== undefined && t.h && t.x !== undefined).sort((a, b) => a.y! - b.y!);
+    const gaps = new Map<string, number>();
+    for (let i = 1; i < blocks.length && i < 400; i++) { const g = blocks[i].y! - (blocks[i - 1].y! + blocks[i - 1].h!); if (g > 2 && g < 200 && Math.abs(blocks[i].x! - blocks[i - 1].x!) < 4) tally(gaps, String(Math.round(g))); }
+    style = {
+      textColors: top(tc, 16), bgColors: top(bc, 16), fontSizes: top(fsz, 20),
+      buttons: [...sigs.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 16).map(([sig, v]) => ({ sig, ...v })),
+      radii: [...radii].sort((a, b) => a - b).slice(0, 20),
+      leftEdges: top(edges, 20), gaps: top(gaps, 20),
+    };
+  }
+
   return {
     v: 1,
     source: { kind: win ? 'web' : 'html', url: url || undefined, title: clean(doc.title, 120) || 'Untitled page' },
@@ -157,6 +236,8 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
     texts, buttons, inputs, checkboxes, cards,
     page: win ? { w: Math.max(de.scrollWidth, doc.body ? doc.body.scrollWidth : 0), h: Math.max(de.scrollHeight, doc.body ? doc.body.scrollHeight : 0) } : undefined,
     overlays: win ? overlays.map((o) => ({ kind: o.kind, label: o.label, box: o.box })) : undefined,
+    structure,
+    style: style as PageFacts['style'],
     tables: doc.querySelectorAll('table').length,
     images: doc.querySelectorAll('img,picture,[role=img]').length,
     iframes: doc.querySelectorAll('iframe').length,

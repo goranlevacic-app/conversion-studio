@@ -112,6 +112,20 @@ Pricing → *Countries & currencies*: add a price book per region (US, Californi
 
 Design menu → *Audit by answering questions…*: answer ~30 quick questions about a live page (yours or a competitor's) and it's rebuilt as a design and scored. `paywall/audit.ts` is shared with the Figma plugin.
 
+### Design & UX Audit (Audit workspace)
+
+The **Audit** workspace (first in the main switch) audits whole live pages, not only paywalls. Enter an address (or pick an open tab); Reader extension 2.2 captures it at phone, tablet and desktop sizes and also measures:
+
+- **Performance** (fresh load, observers registered before any page script): Largest Contentful Paint, Cumulative Layout Shift with the shifting areas, Total Blocking Time and long tasks, page weight and requests. Measured once on your machine and connection without throttling; the app says so.
+- **Keyboard** (DevTools protocol Tab presses): every focus stop, whether focus is visible (styles compared focused vs. not), positive tabindex, traps, coverage.
+- **Structure and styles** (reader): landmarks, navigation, links, headings, images and alt text, forms and labels, dialogs, unnamed controls, text colours, sizes, button styles, corner radii, alignment edges, spacing.
+
+`src/audit/engine.ts` turns this plus the per-device audit into findings in 12 categories (visual design, typography, colour, layout, components, UX, navigation, accessibility, responsive design, content, conversion, performance). Every issue has a problem, location (with boxes per device), evidence, basis (standard, research, convention, heuristic) and source, **measured vs judged**, severity, effort, impact, a recommendation and an expected improvement labelled as an estimate. Categories score 100 minus 30/15/6 per critical/major/minor issue; categories with nothing to check are “Not assessed”; the overall score is the mean of scored categories, labelled heuristic. Page types are detected (pricing, paywall, checkout, registration, sign-in, product, article, home); on pricing, paywall and checkout pages the paywall/checkout module runs too (without duplicating measured findings) and opens original-vs-optimised.
+
+The workspace (`components/audit/AuditWorkspace.tsx`): pages on the left; the capture with zoom, pan, numbered markers, highlighted areas, the first-screen line and element inspection in the centre; scores, issues (filters by category, severity, effort, impact, measured/judged), issue details and the inspector on the right; device switch, side by side and exports on top. Export: a Markdown report (prioritised roadmap, scores, all issues, what passed, limits) and an issues CSV (`src/audit/report.ts`). Captures are kept in IndexedDB (in memory if the browser refuses it); the page list in local storage.
+
+Tested in Chrome with the extension against a test site with planted problems; the captures are fixtures in `tests/fixtures/audit/`.
+
 ### Analyze a live design (web page, Figma frame or HTML)
 
 Design menu → *Analyze a live page or Figma file…* (also in the new-design dialog and Strategy → *Analyze a competitor…*).

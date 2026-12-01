@@ -10,6 +10,22 @@ export interface FactInput { type: string; label: string; required: boolean; box
 export interface FactCheckbox { label: string; checked: boolean; box?: Box }
 export interface FactCard { name: string; price: number; currency: string; texts: string[]; highlighted: boolean; cta: string; box?: Box }
 export interface FactOverlay { kind: 'fixed' | 'sticky'; label: string; box: Box }
+export interface PageStructure {
+  landmarks: { header: number; nav: number; main: number; footer: number };
+  navs: { label: string; items: { text: string; href: string; current: boolean }[]; box?: Box }[];
+  links: { text: string; href: string; internal: boolean; box?: Box }[];
+  headings: { level: number; text: string; y?: number; box?: Box }[];
+  images: { total: number; missingAlt: { src: string; box?: Box }[]; noSize: number };
+  forms: { fields: number; labelled: number; required: number; placeholderOnly: number; submit: string; box?: Box }[];
+  dialogs: { label: string; open: boolean; modal: boolean; named: boolean; box?: Box }[];
+  unnamed: { kind: 'button' | 'link' | 'field'; html: string; box?: Box }[];
+  search: boolean; breadcrumbs: boolean; skipLink: boolean; interactive: number;
+}
+export interface PageStyle {
+  textColors: [string, number][]; bgColors: [string, number][]; fontSizes: [string, number][];
+  buttons: { sig: string; count: number; sample: string; box?: Box }[];
+  radii: number[]; leftEdges: [string, number][]; gaps: [string, number][];
+}
 
 export interface PageFacts {
   v: 1;
@@ -32,6 +48,10 @@ export interface PageFacts {
   page?: { w: number; h: number };
   /** Fixed/sticky layers covering part of the screen, in viewport coordinates (web only). */
   overlays?: FactOverlay[];
+  /** Page structure (landmarks, navigation, links, headings, images, forms, dialogs). */
+  structure?: PageStructure;
+  /** Style inventory of the rendered page (web only). */
+  style?: PageStyle;
 }
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -65,6 +85,8 @@ export function sanitizeFacts(input: unknown): PageFacts {
     iframes: Math.min(50, num(o.iframes) ?? 0),
     tickingTimer: o.tickingTimer === true,
     page: o.page && typeof o.page === 'object' && num((o.page as Record<string, unknown>).w) ? { w: num((o.page as Record<string, unknown>).w)!, h: num((o.page as Record<string, unknown>).h) ?? 0 } : undefined,
+    structure: sanitizeStructure(o.structure),
+    style: sanitizeStyle(o.style),
     overlays: arr(o.overlays, 12, (x) => { const b = boxOf(x.box); return b ? { kind: x.kind === 'sticky' ? 'sticky' as const : 'fixed' as const, label: str(x.label, 100), box: b } : null; }),
   };
 }
@@ -92,3 +114,36 @@ export async function decodeFacts(s: string): Promise<PageFacts> {
 
 export const ANALYZE_PARAM = 'analyze=';
 export const readFactsFromHash = (hash: string): string | null => { const i = hash.indexOf(ANALYZE_PARAM); return i >= 0 ? hash.slice(i + ANALYZE_PARAM.length).split('&')[0] : null; };
+
+// ---------------------------------------------------------------- structure and style (untrusted input)
+const rec = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+const list = (v: unknown, max: number) => (Array.isArray(v) ? v.slice(0, max).map(rec) : []);
+const s2 = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+const n2 = (v: unknown) => (typeof v === 'number' && isFinite(v) ? Math.round(v) : 0);
+const href = (v: unknown) => { const h = s2(v, 300); return /^https?:\/\//i.test(h) ? h : ''; };
+const pairs = (v: unknown, max: number): [string, number][] => (Array.isArray(v) ? v.slice(0, max).filter((x) => Array.isArray(x) && typeof x[0] === 'string').map((x) => [s2(x[0], 40), n2(x[1])] as [string, number]) : []);
+
+export function sanitizeStructure(v: unknown): PageStructure | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = rec(v), lm = rec(o.landmarks), im = rec(o.images);
+  return {
+    landmarks: { header: n2(lm.header), nav: n2(lm.nav), main: n2(lm.main), footer: n2(lm.footer) },
+    navs: list(o.navs, 4).map((n) => ({ label: s2(n.label, 40), items: list(n.items, 30).map((i) => ({ text: s2(i.text, 80), href: href(i.href), current: i.current === true })), box: boxOf(n.box) })),
+    links: list(o.links, 300).map((l) => ({ text: s2(l.text, 80), href: href(l.href), internal: l.internal === true, box: boxOf(l.box) })).filter((l) => l.href),
+    headings: list(o.headings, 80).map((h) => ({ level: Math.min(6, Math.max(1, n2(h.level))), text: s2(h.text, 100), y: num(h.y), box: boxOf(h.box) })),
+    images: { total: n2(im.total), missingAlt: list(im.missingAlt, 20).map((i) => ({ src: s2(i.src, 60), box: boxOf(i.box) })), noSize: n2(im.noSize) },
+    forms: list(o.forms, 10).map((f) => ({ fields: n2(f.fields), labelled: n2(f.labelled), required: n2(f.required), placeholderOnly: n2(f.placeholderOnly), submit: s2(f.submit, 60), box: boxOf(f.box) })),
+    dialogs: list(o.dialogs, 8).map((d) => ({ label: s2(d.label, 60), open: d.open === true, modal: d.modal === true, named: d.named === true, box: boxOf(d.box) })),
+    unnamed: list(o.unnamed, 25).map((u) => ({ kind: u.kind === 'link' ? 'link' as const : u.kind === 'field' ? 'field' as const : 'button' as const, html: s2(u.html, 100), box: boxOf(u.box) })),
+    search: o.search === true, breadcrumbs: o.breadcrumbs === true, skipLink: o.skipLink === true, interactive: n2(o.interactive),
+  };
+}
+export function sanitizeStyle(v: unknown): PageStyle | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = rec(v);
+  return {
+    textColors: pairs(o.textColors, 16).filter(([c]) => !!color(c)), bgColors: pairs(o.bgColors, 16).filter(([c]) => !!color(c)), fontSizes: pairs(o.fontSizes, 20),
+    buttons: list(o.buttons, 16).map((b) => ({ sig: s2(b.sig, 80), count: n2(b.count), sample: s2(b.sample, 30), box: boxOf(b.box) })),
+    radii: Array.isArray(o.radii) ? o.radii.slice(0, 20).map(n2) : [], leftEdges: pairs(o.leftEdges, 20), gaps: pairs(o.gaps, 20),
+  };
+}

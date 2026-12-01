@@ -1,0 +1,337 @@
+// Design & UX audit of a captured page: 12 categories, each finding located on the page, with its
+// basis, whether it was measured or is a heuristic judgement, severity, effort, impact and an
+// estimate label. Scores are computed only for categories that were actually checked.
+// Reuses the device audit (live/visual.ts), the paywall/checkout analysis and the capture data
+// (structure, styles, performance, keyboard) from the Reader extension.
+import type { Box, PageFacts } from '../live/facts';
+import type { Capture, Shot } from '../live/capture';
+import { auditDevice, crossDevice, type Finding, type DeviceAudit } from '../live/visual';
+import { analyzeFacts, enrichFromFacts } from '../live/analyze';
+import { answersToPaywall } from '../paywall/audit';
+import { evaluatePaywall } from '../paywall/scoring';
+import { DEVICE_SIZES } from '../live/capture';
+
+export type AuditCategory = 'visual' | 'typography' | 'colour' | 'layout' | 'components' | 'ux' | 'navigation' | 'accessibility' | 'responsive' | 'content' | 'conversion' | 'performance';
+export const CATEGORIES: { id: AuditCategory; label: string; criteria: string }[] = [
+  { id: 'visual', label: 'Visual design', criteria: 'Composition, balance, aesthetics, consistency' },
+  { id: 'typography', label: 'Typography', criteria: 'Hierarchy, readability, font sizes, line spacing' },
+  { id: 'colour', label: 'Colour', criteria: 'Contrast, accessibility, semantic usage, consistency' },
+  { id: 'layout', label: 'Layout', criteria: 'Alignment, spacing, grids, visual density' },
+  { id: 'components', label: 'Components', criteria: 'Consistency, states, reusability, interaction patterns' },
+  { id: 'ux', label: 'UX', criteria: 'Usability, clarity, cognitive load, discoverability' },
+  { id: 'navigation', label: 'Navigation', criteria: 'Information architecture, orientation, findability' },
+  { id: 'accessibility', label: 'Accessibility', criteria: 'WCAG criteria, contrast, keyboard navigation, touch targets' },
+  { id: 'responsive', label: 'Responsive design', criteria: 'Breakpoints, adaptability, content prioritisation' },
+  { id: 'content', label: 'Content', criteria: 'Clarity, relevance, hierarchy, microcopy' },
+  { id: 'conversion', label: 'Conversion', criteria: 'CTA effectiveness, trust, friction, motivation' },
+  { id: 'performance', label: 'Performance', criteria: 'Loading behaviour, layout shifts, interaction responsiveness' },
+];
+/** Parts of a category that a capture can't show; stated next to its score. */
+export const NOT_ASSESSED: Partial<Record<AuditCategory, string>> = {
+  components: 'Hover, pressed, disabled and error states can’t be seen in a capture.',
+  performance: 'Measured once in your browser on your connection, without throttling: real phones on mobile networks are slower. Interaction responsiveness (INP) needs real interactions; blocking time is shown instead.',
+  ux: 'Judged from one page; task flows come with journey analysis.',
+  visual: 'Aesthetic quality is partly a matter of taste; these checks cover consistency only.',
+};
+
+export type Severity = 'critical' | 'major' | 'minor' | 'info';
+export type Level = 'low' | 'medium' | 'high';
+export type Basis = 'standard' | 'research' | 'convention' | 'heuristic';
+export interface Issue {
+  id: string; category: AuditCategory; severity: Severity; title: string;
+  problem: string; recommendation: string; why: string;
+  /** Measured: an objective measurement of the rendered page against a fixed threshold. Heuristic: a judgement. */
+  measured: boolean; basis: Basis; source?: string;
+  where: string; devices: string[]; boxes: Record<string, Box[]>;
+  evidence: string[]; effort: Level; impact: Level; estimate: string; module?: string;
+}
+export interface Pass { id: string; category: AuditCategory; title: string; measured: boolean; devices: string[] }
+export interface CategoryScore { id: AuditCategory; label: string; score: number | null; issues: number; measured: number; heuristic: number; passes: number }
+export type PageType = 'pricing' | 'checkout' | 'paywall' | 'registration' | 'login' | 'product' | 'article' | 'home' | 'other';
+export const PAGE_TYPE_LABEL: Record<PageType, string> = { pricing: 'Pricing page', checkout: 'Checkout', paywall: 'Paywall', registration: 'Registration', login: 'Sign in', product: 'Product page', article: 'Article', home: 'Home / landing page', other: 'Page' };
+export interface PageAudit {
+  url: string; title: string; pageType: PageType; pageTypeReason: string;
+  devices: { id: string; label: string; width: number; height: number; audit: DeviceAudit }[];
+  issues: Issue[]; passes: Pass[]; scores: CategoryScore[]; overall: number | null;
+  counts: { critical: number; major: number; minor: number; info: number; measured: number; heuristic: number };
+  specialised?: { kind: 'paywall' | 'checkout'; score: number; summary: string };
+}
+
+const SEV_ORDER: Record<Severity, number> = { critical: 0, major: 1, minor: 2, info: 3 };
+const PENALTY: Record<Severity, number> = { critical: 30, major: 15, minor: 6, info: 0 };
+const labelOf = (s: Shot) => DEVICE_SIZES.find((d) => d.id === s.device)?.label ?? `${s.width}×${s.height}`;
+
+function estimateFor(cat: AuditCategory, impact: Level, basis: Basis): string {
+  const effect: Record<AuditCategory, string> = {
+    visual: 'a more coherent, trustworthy look', typography: 'easier, faster reading', colour: 'text people can read in more conditions', layout: 'easier scanning',
+    components: 'more predictable controls', ux: 'less effort and fewer mistakes', navigation: 'people finding what they need sooner', accessibility: 'more people able to use the page',
+    responsive: 'a better experience on that screen size', content: 'clearer understanding', conversion: 'more people taking the main action', performance: 'faster, steadier loading',
+  };
+  const strength = basis === 'standard' ? 'required by a standard; benefit well established' : basis === 'research' ? 'supported by published research' : basis === 'convention' ? 'based on common practice' : 'a judgement of this tool';
+  return `Estimate: ${impact === 'high' ? 'likely' : impact === 'medium' ? 'probably' : 'possibly'} ${effect[cat]} (${strength}). The size of the effect isn’t known until tested.`;
+}
+
+// Device-audit findings (live/visual.ts) mapped into the audit model.
+const MAP: Record<string, { cat: AuditCategory; measured: boolean; effort: Level; impact: Level; sev?: Severity; where: string }> = {
+  'cta-fold': { cat: 'conversion', measured: true, effort: 'medium', impact: 'high', where: 'Main call to action' },
+  'cta-size': { cat: 'accessibility', measured: true, effort: 'low', impact: 'medium', where: 'Main call to action' },
+  'cta-contrast': { cat: 'colour', measured: true, effort: 'low', impact: 'high', sev: 'major', where: 'Main call to action' },
+  'cta-covered': { cat: 'ux', measured: true, effort: 'medium', impact: 'high', sev: 'critical', where: 'Main call to action' },
+  'cta-rivals': { cat: 'components', measured: false, effort: 'low', impact: 'medium', where: 'Buttons in the first screen' },
+  'cta-none': { cat: 'conversion', measured: false, effort: 'medium', impact: 'high', where: 'Whole page' },
+  'h-headline': { cat: 'typography', measured: true, effort: 'low', impact: 'medium', where: 'Headline' },
+  'h-late': { cat: 'layout', measured: true, effort: 'low', impact: 'medium', where: 'Top of the page' },
+  'h-sizes': { cat: 'typography', measured: false, effort: 'medium', impact: 'low', where: 'First screen' },
+  'h-fonts': { cat: 'visual', measured: false, effort: 'medium', impact: 'low', where: 'Whole page' },
+  'p-visible': { cat: 'conversion', measured: true, effort: 'medium', impact: 'medium', where: 'Plan cards' },
+  'p-recommend': { cat: 'conversion', measured: false, effort: 'low', impact: 'medium', where: 'Plan cards' },
+  'p-price-weight': { cat: 'visual', measured: true, effort: 'low', impact: 'medium', where: 'Plan prices' },
+  'p-cards': { cat: 'content', measured: false, effort: 'medium', impact: 'low', where: 'Prices' },
+  't-body': { cat: 'typography', measured: true, effort: 'low', impact: 'medium', where: 'Body text' },
+  't-measure': { cat: 'typography', measured: true, effort: 'low', impact: 'medium', where: 'Paragraphs' },
+  't-leading': { cat: 'typography', measured: true, effort: 'low', impact: 'low', where: 'Paragraphs' },
+  't-contrast': { cat: 'colour', measured: true, effort: 'low', impact: 'high', where: 'Texts' },
+  'fold-summary': { cat: 'content', measured: false, effort: 'medium', impact: 'high', where: 'First screen' },
+  'r-overflow': { cat: 'responsive', measured: true, effort: 'medium', impact: 'high', sev: 'major', where: 'Page width' },
+  'r-input-zoom': { cat: 'responsive', measured: true, effort: 'low', impact: 'medium', where: 'Form fields' },
+  'r-targets': { cat: 'accessibility', measured: true, effort: 'low', impact: 'medium', where: 'Buttons and links' },
+  'r-overlay': { cat: 'ux', measured: true, effort: 'medium', impact: 'high', where: 'Fixed banner or layer' },
+  'trust': { cat: 'conversion', measured: false, effort: 'low', impact: 'medium', where: 'Whole page' },
+  'b-prechecked': { cat: 'conversion', measured: true, effort: 'low', impact: 'high', sev: 'critical', where: 'Checkboxes' },
+  'b-timer': { cat: 'conversion', measured: true, effort: 'low', impact: 'medium', where: 'Countdown' },
+  'b-fineprint': { cat: 'content', measured: true, effort: 'low', impact: 'high', sev: 'major', where: 'Price terms' },
+  'x-plans': { cat: 'responsive', measured: true, effort: 'medium', impact: 'medium', where: 'Plan cards' },
+  'x-cta-label': { cat: 'responsive', measured: true, effort: 'low', impact: 'low', where: 'Main call to action' },
+  'x-cta-fold': { cat: 'responsive', measured: true, effort: 'medium', impact: 'medium', where: 'Main call to action' },
+  'x-prices': { cat: 'responsive', measured: true, effort: 'low', impact: 'medium', where: 'Prices' },
+};
+const mapKey = (id: string) => Object.keys(MAP).find((k) => id === k || id.startsWith(`${k}-`)) ?? null;
+const toSeverity = (f: Finding, fixed?: Severity): Severity => fixed ?? (f.tone === 'bad' ? 'major' : f.tone === 'warn' ? 'minor' : 'info');
+
+export function detectPageType(f: PageFacts, url: string): { type: PageType; reason: string } {
+  const all = [...f.texts.map((t) => t.t), ...f.buttons.map((b) => b.label)].join(' \n ').toLowerCase();
+  const pw = f.inputs.some((i) => i.type === 'password');
+  const card = f.inputs.some((i) => /card|cvc|cvv|expir/i.test(`${i.type} ${i.label}`)) || /card number|cvc|expiry/.test(all);
+  const path = (() => { try { return new URL(url).pathname.toLowerCase(); } catch { return ''; } })();
+  if (card || /order summary|place order|complete (purchase|order)|pay now|billing address/.test(all)) return { type: 'checkout', reason: card ? 'payment card fields' : 'order and payment wording' };
+  if (f.cards.length >= 2) return { type: 'pricing', reason: `${f.cards.length} plan cards with prices` };
+  if (/unlock|go premium|subscribe to (read|continue)|become a (member|subscriber)|upgrade to/.test(all) && /[€$£]\s?\d/.test(all)) return { type: 'paywall', reason: 'subscription offer wording with a price' };
+  if (pw && /sign up|create (an |your )?account|register|get started/.test(all)) return { type: 'registration', reason: 'password field and sign-up wording' };
+  if (pw) return { type: 'login', reason: 'password field' };
+  if (/pricing|plans/.test(path)) return { type: 'pricing', reason: 'address mentions pricing' };
+  if (/add to (cart|bag|basket)|buy now|in stock/.test(all)) return { type: 'product', reason: 'add-to-cart wording' };
+  const long = f.texts.filter((t) => t.t.length > 140).length;
+  if (long >= 6) return { type: 'article', reason: `${long} long paragraphs` };
+  if (/^\/(index\.html?)?$/.test(path) || !path) return { type: 'home', reason: 'site’s front page' };
+  return { type: 'other', reason: 'no specific pattern' };
+}
+
+/** Flesch reading ease (English only); higher is easier. */
+function fleschEase(text: string): number | null {
+  const words = text.match(/[A-Za-z’']+/g) ?? [];
+  if (words.length < 60) return null;
+  const sentences = Math.max(1, (text.match(/[.!?]+(\s|$)/g) ?? []).length);
+  const syll = words.reduce((n, w) => n + Math.max(1, (w.toLowerCase().replace(/e\b/, '').match(/[aeiouy]+/g) ?? []).length), 0);
+  return Math.round(206.835 - 1.015 * (words.length / sentences) - 84.6 * (syll / words.length));
+}
+const rgb = (c: string) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c); return m ? [+m[1], +m[2], +m[3]] : null; };
+
+export function auditPage(cap: Capture): PageAudit {
+  const shots = cap.shots;
+  const devices = shots.map((s) => ({ id: s.device, label: labelOf(s), width: s.width, height: s.height, audit: auditDevice(s.facts, { id: s.device, width: s.width, height: s.height, mobile: s.mobile }) }));
+  const widest = [...shots].sort((a, b) => b.width - a.width)[0];
+  const narrow = [...shots].sort((a, b) => a.width - b.width)[0];
+  const F = widest.facts, S = F.structure, ST = F.style;
+  const issues = new Map<string, Issue>();
+  const passes: Pass[] = [];
+  const assessed = new Set<AuditCategory>();
+
+  const add = (i: Omit<Issue, 'devices' | 'boxes' | 'estimate' | 'why'> & { device?: string; boxes?: Box[]; why?: string; estimate?: string }) => {
+    assessed.add(i.category);
+    const dev = i.device ?? widest.device;
+    const prev = issues.get(i.id);
+    if (prev) { if (!prev.devices.includes(dev)) prev.devices.push(dev); prev.boxes[dev] = i.boxes ?? []; if (SEV_ORDER[i.severity] < SEV_ORDER[prev.severity]) prev.severity = i.severity; return; }
+    const { device: _d, boxes, ...rest } = i; void _d;
+    issues.set(i.id, { why: '', ...rest, devices: [dev], boxes: { [dev]: boxes ?? [] }, estimate: i.estimate ?? estimateFor(i.category, i.impact, i.basis) });
+  };
+  const pass = (id: string, category: AuditCategory, title: string, measured: boolean, device = widest.device) => {
+    assessed.add(category);
+    const p = passes.find((x) => x.id === id);
+    if (p) { if (!p.devices.includes(device)) p.devices.push(device); } else passes.push({ id, category, title, measured, devices: [device] });
+  };
+
+  // ---- device audits (each size on its own)
+  for (const d of devices) {
+    for (const f of d.audit.findings) {
+      const k = mapKey(f.id); if (!k) continue;
+      const m = MAP[k];
+      if (f.tone === 'good') { pass(f.id, m.cat, f.title, m.measured, d.id); continue; }
+      if (f.tone === 'info' && !f.recommendation) { assessed.add(m.cat); continue; }
+      add({ id: f.id, category: m.cat, severity: toSeverity(f, f.tone === 'bad' ? m.sev : undefined), title: f.title, problem: f.detail, recommendation: f.recommendation ?? '', measured: m.measured, basis: f.basis, source: f.source, where: m.where, evidence: [f.detail], effort: m.effort, impact: m.impact, device: d.id, boxes: f.boxes });
+    }
+  }
+  for (const f of crossDevice(devices.map((d) => ({ device: d.id, label: d.label, facts: shots.find((s) => s.device === d.id)!.facts, audit: d.audit })))) {
+    const m = MAP[mapKey(f.id) ?? ''] ?? MAP['x-plans'];
+    add({ id: f.id, category: m.cat, severity: toSeverity(f), title: f.title, problem: f.detail, recommendation: f.recommendation ?? 'Check the layout at that size.', measured: m.measured, basis: f.basis, where: m.where, evidence: [f.detail], effort: m.effort, impact: m.impact, boxes: [] });
+  }
+
+  // ---- accessibility (page code and keyboard)
+  if (S) {
+    if (!F.lang) add({ id: 'a-lang', category: 'accessibility', severity: 'minor', title: 'Page language isn’t set', problem: 'The <html> element has no lang attribute, so screen readers may read the page with the wrong pronunciation.', recommendation: 'Add lang="en" (or the page’s language) to <html>.', measured: true, basis: 'standard', source: 'WCAG 2.2 3.1.1', where: 'Page code', evidence: ['<html> without lang'], effort: 'low', impact: 'medium' });
+    else pass('a-lang', 'accessibility', `Page language is set (${F.lang})`, true);
+    if (S.images.missingAlt.length) add({ id: 'a-alt', category: 'accessibility', severity: 'major', title: `${S.images.missingAlt.length} image${S.images.missingAlt.length === 1 ? '' : 's'} without alt text`, problem: 'Screen readers announce these images by file name or skip them, so their meaning is lost.', recommendation: 'Give meaningful images a short alt text; give decorative ones alt="".', measured: true, basis: 'standard', source: 'WCAG 2.2 1.1.1', where: 'Images', evidence: S.images.missingAlt.slice(0, 4).map((i) => i.src || 'image'), effort: 'low', impact: 'medium', boxes: S.images.missingAlt.map((i) => i.box).filter(Boolean) as Box[] });
+    else if (S.images.total) pass('a-alt', 'accessibility', 'All images have alt text', true);
+    const un = S.unnamed;
+    if (un.length) add({ id: 'a-unnamed', category: 'accessibility', severity: un.some((u) => u.kind !== 'link') ? 'critical' : 'major', title: `${un.length} control${un.length === 1 ? '' : 's'} without a name`, problem: 'Screen readers announce these as just “button” or “link”, so people can’t tell what they do. Icon-only buttons are the usual cause.', recommendation: 'Add visible text or an aria-label that says what the control does.', measured: true, basis: 'standard', source: 'WCAG 2.2 4.1.2', where: 'Buttons, links and fields', evidence: un.slice(0, 3).map((u) => `${u.kind}: ${u.html}`), effort: 'low', impact: 'high', boxes: un.map((u) => u.box).filter(Boolean) as Box[] });
+    else pass('a-unnamed', 'accessibility', 'Every button, link and field has a name', true);
+    const unlabeled = S.forms.reduce((n, f) => n + (f.fields - f.labelled), 0);
+    if (unlabeled > 0) add({ id: 'a-labels', category: 'accessibility', severity: 'major', title: `${unlabeled} form field${unlabeled === 1 ? '' : 's'} without a label`, problem: S.forms.some((f) => f.placeholderOnly) ? 'Placeholder text stands in for the label; it disappears while typing and is often low contrast.' : 'Fields have no label tied to them.', recommendation: 'Give every field a visible <label>.', measured: true, basis: 'standard', source: 'WCAG 2.2 1.3.1, 3.3.2', where: 'Forms', evidence: S.forms.map((f) => `${f.fields} field(s), ${f.labelled} labelled`), effort: 'low', impact: 'high', boxes: S.forms.map((f) => f.box).filter(Boolean) as Box[] });
+    else if (S.forms.length) pass('a-labels', 'accessibility', 'Form fields have labels', true);
+    const h = S.headings;
+    const h1s = h.filter((x) => x.level === 1).length;
+    const skips = h.filter((x, i) => i > 0 && x.level > h[i - 1].level + 1);
+    if (!h1s || skips.length) add({ id: 'a-headings', category: 'accessibility', severity: 'minor', title: !h1s ? 'No main heading (h1)' : `Heading levels skip (${skips.map((x) => `h${h[h.indexOf(x) - 1].level}→h${x.level}`).slice(0, 2).join(', ')})`, problem: 'Screen-reader users navigate by headings; gaps or a missing h1 make the outline confusing.', recommendation: 'Use one h1, then h2, h3 in order. Style sizes with CSS, not heading levels.', measured: true, basis: 'standard', source: 'WCAG 2.2 1.3.1 (best practice)', where: 'Headings', evidence: [`Order: ${h.slice(0, 12).map((x) => `h${x.level}`).join(' ')}`], effort: 'low', impact: 'low', boxes: skips.map((x) => x.box).filter(Boolean) as Box[] });
+    else if (h.length) pass('a-headings', 'accessibility', 'Headings in a logical order', true);
+    if (!S.landmarks.main) add({ id: 'a-main', category: 'accessibility', severity: 'minor', title: 'No main landmark', problem: 'Screen-reader users can’t jump straight to the content.', recommendation: 'Wrap the main content in <main>.', measured: true, basis: 'standard', source: 'WCAG 2.2 1.3.1, 2.4.1', where: 'Page code', evidence: ['No <main>'], effort: 'low', impact: 'low' });
+    const navLinks = S.navs.reduce((n, x) => n + x.items.length, 0);
+    if (navLinks > 5 && !S.skipLink) add({ id: 'a-skip', category: 'accessibility', severity: 'info', title: 'No “skip to content” link', problem: `Keyboard users tab through ${navLinks} navigation links on every page before reaching the content.`, recommendation: 'Add a skip link as the first focusable element.', measured: true, basis: 'standard', source: 'WCAG 2.2 2.4.1', where: 'Top of the page', evidence: [`${navLinks} links in navigation`], effort: 'low', impact: 'low' });
+    for (const dlg of S.dialogs.filter((x) => x.open && !x.named)) add({ id: 'a-dialog-name', category: 'accessibility', severity: 'minor', title: 'Open dialog without a name', problem: 'Screen readers announce the dialog without saying what it is.', recommendation: 'Add aria-labelledby pointing at its heading.', measured: true, basis: 'standard', source: 'WCAG 2.2 4.1.2', where: 'Dialog', evidence: [dlg.label], effort: 'low', impact: 'low', boxes: dlg.box ? [dlg.box] : [] });
+  }
+  const kbShot = shots.find((s) => s.keyboard);
+  const KB = kbShot?.keyboard;
+  if (KB && kbShot) {
+    const invisible = KB.steps.filter((x) => x.size && !x.visible);
+    if (invisible.length) add({ id: 'kb-focus', category: 'accessibility', severity: invisible.length > KB.steps.length / 3 ? 'critical' : 'major', title: `${invisible.length} of ${KB.steps.length} focus stops show no focus indicator`, problem: 'Keyboard users can’t see where they are on these elements (no outline, shadow or colour change when focused).', recommendation: 'Never remove the outline without a replacement; use :focus-visible with a clear 2px outline.', measured: true, basis: 'standard', source: 'WCAG 2.2 2.4.7', where: 'Keyboard focus', evidence: invisible.slice(0, 5).map((x) => `${x.tag} “${x.name || '(no name)'}”`), effort: 'low', impact: 'high', device: kbShot.device, boxes: invisible.map((x) => x.box) });
+    else if (KB.steps.length) pass('kb-focus', 'accessibility', `Focus is visible on all ${KB.steps.length} stops`, true, kbShot.device);
+    if (KB.positive) add({ id: 'kb-order', category: 'accessibility', severity: 'major', title: `${KB.positive} element${KB.positive === 1 ? '' : 's'} jump the tab order`, problem: `A positive tabindex makes focus start at “${KB.steps[0]?.name || KB.steps[0]?.tag}” instead of following the page.`, recommendation: 'Remove positive tabindex values; order focus by the source order.', measured: true, basis: 'standard', source: 'WCAG 2.2 2.4.3', where: 'Keyboard focus', evidence: [`First focus: ${KB.steps[0]?.tag} “${KB.steps[0]?.name}”`], effort: 'low', impact: 'medium', device: kbShot.device, boxes: KB.steps.filter((x) => x.tabindex > 0).map((x) => x.box) });
+    if (KB.trapped) add({ id: 'kb-trap', category: 'accessibility', severity: 'critical', title: 'Keyboard focus gets stuck', problem: 'Pressing Tab stops moving at one element.', recommendation: 'Make sure focus can always move on (and Escape closes overlays).', measured: true, basis: 'standard', source: 'WCAG 2.2 2.1.2', where: 'Keyboard focus', evidence: [KB.steps[KB.steps.length - 1]?.name ?? ''], effort: 'medium', impact: 'high', device: kbShot.device, boxes: KB.steps.slice(-1).map((x) => x.box) });
+    else if (KB.cycled) pass('kb-reach', 'accessibility', `Tab reaches ${KB.steps.length} of ${KB.focusable} focusable elements and cycles back`, true, kbShot.device);
+    const hidden = KB.steps.filter((x) => !x.size);
+    if (hidden.length) add({ id: 'kb-hidden', category: 'accessibility', severity: 'minor', title: `${hidden.length} invisible element${hidden.length === 1 ? '' : 's'} take focus`, problem: 'Tab stops on things that can’t be seen, which disorients keyboard users.', recommendation: 'Hide off-screen content with display:none or inert, or make it visible on focus.', measured: true, basis: 'standard', source: 'WCAG 2.2 2.4.3', where: 'Keyboard focus', evidence: hidden.slice(0, 4).map((x) => x.name || x.tag), effort: 'medium', impact: 'medium', device: kbShot.device });
+  }
+
+  // ---- navigation
+  if (S) {
+    const wideNav = S.navs.reduce((n, x) => n + x.items.length, 0);
+    const narrowS = narrow.facts.structure;
+    const menuBtn = narrow.facts.buttons.some((b) => /menu|navigation|☰|≡/i.test(b.label)) || (narrowS?.unnamed ?? []).some((u) => /aria-expanded|menu|hamburger|burger|nav-toggle/i.test(u.html));
+    if (!S.navs.length && S.links.filter((l) => l.internal).length < 3) add({ id: 'n-none', category: 'navigation', severity: 'major', title: 'No navigation found', problem: 'There is no navigation landmark and few links to other pages, so people have no sense of where else to go.', recommendation: 'Add a primary navigation (<nav>) with the main sections.', measured: true, basis: 'convention', where: 'Header', evidence: [`${S.links.length} links`], effort: 'medium', impact: 'medium' });
+    if (wideNav && narrow !== widest && narrowS && !narrowS.navs.reduce((n, x) => n + x.items.length, 0) && !menuBtn) add({ id: 'n-mobile', category: 'navigation', severity: 'critical', title: `Navigation disappears on ${labelOf(narrow).toLowerCase()} with no menu button`, problem: `The ${wideNav} navigation links are hidden at ${narrow.width}px and nothing replaces them, so people on phones can’t reach other sections.`, recommendation: 'Provide a menu button that opens the navigation on small screens.', measured: true, basis: 'convention', where: 'Header', evidence: [`${labelOf(widest)}: ${wideNav} links; ${labelOf(narrow)}: none, no menu button`], effort: 'medium', impact: 'high', device: narrow.device, boxes: [] });
+    else if (wideNav && narrow !== widest) pass('n-mobile', 'navigation', 'Navigation is available on small screens', true, narrow.device);
+    if (wideNav > 7) add({ id: 'n-items', category: 'navigation', severity: 'minor', title: `${wideNav} items in the main navigation`, problem: 'Many top-level choices slow down scanning and decisions (Hick’s law).', recommendation: 'Group into 5 to 7 top-level items; move the rest to the footer or sub-menus.', measured: false, basis: 'research', source: 'Hick–Hyman law; NN/g navigation guidance', where: 'Header navigation', evidence: S.navs.flatMap((x) => x.items.map((i) => i.text)).slice(0, 10), effort: 'medium', impact: 'medium', boxes: S.navs.map((x) => x.box).filter(Boolean) as Box[] });
+    if (wideNav && !S.navs.some((x) => x.items.some((i) => i.current))) add({ id: 'n-current', category: 'navigation', severity: 'minor', title: 'The current page isn’t marked in the navigation', problem: 'Nothing shows which section people are in (no aria-current or active style).', recommendation: 'Highlight the current item and add aria-current="page".', measured: true, basis: 'convention', source: 'NN/g: “You are here” indicators', where: 'Header navigation', evidence: ['No aria-current or active item'], effort: 'low', impact: 'low', boxes: S.navs.map((x) => x.box).filter(Boolean) as Box[] });
+    else if (wideNav) pass('n-current', 'navigation', 'Current page marked in the navigation', true);
+    if (S.links.filter((l) => l.internal).length > 40 && !S.search) add({ id: 'n-search', category: 'navigation', severity: 'info', title: 'Many pages but no search', problem: `${S.links.filter((l) => l.internal).length} internal links on this page and no search field.`, recommendation: 'Add search if the site has a lot of content.', measured: false, basis: 'convention', where: 'Header', evidence: [], effort: 'high', impact: 'low' });
+    if (!S.landmarks.footer) add({ id: 'n-footer', category: 'navigation', severity: 'info', title: 'No footer', problem: 'People often look in the footer for contact, legal and secondary links.', recommendation: 'Add a footer with secondary navigation.', measured: true, basis: 'convention', where: 'Bottom of the page', evidence: [], effort: 'low', impact: 'low' });
+    const pricingLink = S.links.some((l) => /pric|plans/i.test(l.href + ' ' + l.text));
+    if (pricingLink) pass('n-pricing', 'navigation', 'Pricing is linked from this page', true);
+  }
+
+  // ---- content
+  if (S) {
+    const vague = S.links.filter((l) => /^(read more|learn more|more|click here|here|details|link|this)$/i.test(l.text.trim()));
+    if (vague.length) add({ id: 'c-links', category: 'content', severity: 'minor', title: `${vague.length} link${vague.length === 1 ? '' : 's'} say only “${vague[0].text}”`, problem: 'Out of context (screen-reader link lists, scanning) they don’t say where they go.', recommendation: 'Name the destination: “Read about linked notes”.', measured: true, basis: 'standard', source: 'WCAG 2.2 2.4.4', where: 'Links', evidence: [...new Set(vague.map((l) => l.text))].slice(0, 4), effort: 'low', impact: 'medium', boxes: vague.map((l) => l.box).filter(Boolean) as Box[] });
+  }
+  const vagueBtn = F.buttons.filter((b) => /^(submit|ok|click here|go|send|continue)$/i.test(b.label.trim()));
+  if (vagueBtn.length) add({ id: 'c-buttons', category: 'content', severity: 'minor', title: `Button${vagueBtn.length === 1 ? '' : 's'} labelled “${vagueBtn[0].label}”`, problem: 'Generic labels don’t say what happens next.', recommendation: 'Use a verb and the outcome: “Create account”, “Get the report”.', measured: false, basis: 'research', source: 'NN/g: button labels', where: 'Buttons', evidence: vagueBtn.map((b) => b.label).slice(0, 4), effort: 'low', impact: 'medium' });
+  if (!F.lang || /^en/i.test(F.lang)) {
+    const body = F.texts.filter((t) => t.t.length > 60).map((t) => t.t).join(' ');
+    const ease = fleschEase(body);
+    if (ease !== null) {
+      if (ease < 40) add({ id: 'c-reading', category: 'content', severity: 'minor', title: `Hard-to-read body text (Flesch reading ease ${ease})`, problem: 'Long sentences and long words make the text slow to understand (Flesch reading ease under 40).', recommendation: 'Shorten sentences to under 20 words and prefer common words.', measured: true, basis: 'research', source: 'Flesch reading ease', where: 'Body text', evidence: [`Reading ease ${ease} (60+ is plain English)`], effort: 'medium', impact: 'medium' });
+      else pass('c-reading', 'content', `Body text is readable (reading ease ${ease})`, true);
+    }
+  }
+
+  // ---- visual design: consistency of type families (the device audit flags more than 3)
+  const fams = new Set(F.texts.map((t) => t.font).filter(Boolean));
+  if (fams.size && fams.size <= 3 && !issues.has('h-fonts')) pass('vis-fonts', 'visual', `${fams.size} font famil${fams.size === 1 ? 'y' : 'ies'}: ${[...fams].join(', ')}`, true);
+  // ---- colour, components, layout, visual (style inventory of the widest size)
+  if (ST) {
+    const colours = ST.textColors.length;
+    if (colours > 8) add({ id: 'col-palette', category: 'colour', severity: 'minor', title: `${colours} different text colours`, problem: 'Many near-identical greys and colours look accidental and weaken meaning.', recommendation: 'Define a small set of text colours (primary, secondary, accent, error) as tokens.', measured: false, basis: 'convention', where: 'Whole page', evidence: ST.textColors.slice(0, 8).map(([c, n]) => `${c} ×${n}`), effort: 'medium', impact: 'low' });
+    else pass('col-palette', 'colour', `${colours} text colours: a contained palette`, false);
+    const red = ST.buttons.filter((b) => { const c = rgb(b.sig.split('|')[0]); return c && c[0] > 180 && c[1] < 100 && c[2] < 100 && !/delete|remove|cancel|stop|unsubscribe|close/i.test(b.sample); });
+    if (red.length) add({ id: 'col-semantic', category: 'colour', severity: 'minor', title: `Red used for a non-destructive button (“${red[0].sample}”)`, problem: 'Red usually signals danger or errors; on a normal action it can make people hesitate.', recommendation: 'Keep red for destructive actions and errors; use the brand or accent colour for actions.', measured: false, basis: 'convention', source: 'Material Design / Apple HIG colour semantics', where: 'Buttons', evidence: red.map((b) => b.sample), effort: 'low', impact: 'low', boxes: red.map((b) => b.box).filter(Boolean) as Box[] });
+    const styles = ST.buttons.filter((b) => b.count >= 1);
+    if (styles.length > 4) add({ id: 'comp-buttons', category: 'components', severity: 'minor', title: `${styles.length} different button styles`, problem: 'Buttons differ in colour, corner radius, height or text size, so people can’t learn what is primary and what is secondary.', recommendation: 'Use one primary, one secondary and one text style from a shared component.', measured: false, basis: 'convention', where: 'Buttons', evidence: styles.slice(0, 6).map((b) => `“${b.sample}” ×${b.count}`), effort: 'medium', impact: 'medium', boxes: styles.map((b) => b.box).filter(Boolean) as Box[] });
+    else pass('comp-buttons', 'components', `${styles.length} button style${styles.length === 1 ? '' : 's'}: consistent`, false);
+    if (ST.radii.length > 3) add({ id: 'comp-radii', category: 'components', severity: 'minor', title: `${ST.radii.length} different corner radii`, problem: `Controls use ${ST.radii.join(', ')}px corners, which reads as unplanned.`, recommendation: 'Pick 2 or 3 radius tokens (e.g. 4, 8, full).', measured: false, basis: 'convention', where: 'Buttons and fields', evidence: ST.radii.map((r) => `${r}px`), effort: 'low', impact: 'low' });
+    const sizes = ST.fontSizes.length;
+    if (sizes > 10) add({ id: 'ty-scale', category: 'typography', severity: 'minor', title: `${sizes} different text sizes`, problem: 'Without a type scale, hierarchy is hard to read.', recommendation: 'Use a scale of about 6 sizes.', measured: false, basis: 'convention', where: 'Whole page', evidence: ST.fontSizes.slice(0, 10).map(([s, n]) => `${s}px ×${n}`), effort: 'medium', impact: 'low' });
+    else pass('ty-scale', 'typography', `${sizes} text sizes: a clear scale`, false);
+    const edges = ST.leftEdges.filter(([, n]) => n >= 1).length;
+    if (edges > 6) add({ id: 'l-align', category: 'layout', severity: 'minor', title: `Text starts at ${edges} different positions in the first screen`, problem: 'Many alignment lines make the layout feel unsettled and slow scanning.', recommendation: 'Align blocks to a grid with a few shared left edges.', measured: false, basis: 'convention', source: 'Gestalt: alignment', where: 'First screen', evidence: ST.leftEdges.slice(0, 8).map(([x, n]) => `x=${x}px ×${n}`), effort: 'medium', impact: 'low' });
+    else pass('l-align', 'layout', `Text aligns to ${edges} edge${edges === 1 ? '' : 's'} in the first screen`, false);
+    const gaps = ST.gaps;
+    const onGrid = gaps.reduce((n, [g, c]) => n + (Number(g) % 4 === 0 ? c : 0), 0), total = gaps.reduce((n, [, c]) => n + c, 0);
+    if (total >= 8 && onGrid / total < 0.5) add({ id: 'l-spacing', category: 'layout', severity: 'info', title: 'Spacing doesn’t follow a scale', problem: `Only ${Math.round((onGrid / total) * 100)}% of vertical gaps between text blocks are multiples of 4px.`, recommendation: 'Use spacing tokens (4, 8, 16, 24, 32…) so rhythm is consistent.', measured: false, basis: 'convention', where: 'Whole page', evidence: gaps.slice(0, 8).map(([g, n]) => `${g}px ×${n}`), effort: 'medium', impact: 'low' });
+    else if (total >= 8) pass('l-spacing', 'layout', 'Spacing mostly follows a 4px scale', false);
+  }
+  if (S) {
+    if (S.interactive > 25) add({ id: 'ux-choices', category: 'ux', severity: 'minor', title: `${S.interactive} clickable things in the first screen`, problem: 'A crowded first screen splits attention and raises cognitive load.', recommendation: 'Reduce competing links and buttons above the fold; keep one clear primary action.', measured: false, basis: 'research', source: 'Hick–Hyman law; cognitive load', where: 'First screen', evidence: [`${S.interactive} links, buttons and fields`], effort: 'medium', impact: 'medium' });
+    else pass('ux-choices', 'ux', `${S.interactive} clickable things in the first screen`, false);
+    for (const dlg of S.dialogs.filter((x) => x.open)) add({ id: 'ux-dialog', category: 'ux', severity: 'major', title: 'A dialog is open as soon as the page loads', problem: `“${dlg.label.slice(0, 50)}” appears before people have seen what the page offers.`, recommendation: 'Show it later (after engagement) or as an inline block instead.', measured: true, basis: 'research', source: 'NN/g: popups and modals', where: 'Dialog', evidence: [dlg.label], effort: 'low', impact: 'high', boxes: dlg.box ? [dlg.box] : [] });
+    const filledFirst = (ST?.buttons ?? []).filter((b) => !b.sig.startsWith('outline') && b.box && b.box.y < (F.viewport?.h ?? 900));
+    const colours = new Set(filledFirst.map((b) => b.sig.split('|')[0]));
+    if (colours.size >= 3) add({ id: 'ux-primary', category: 'ux', severity: 'minor', title: `${colours.size} differently coloured filled buttons compete in the first screen`, problem: 'No single action reads as the main one.', recommendation: 'Make one action primary; turn the others into secondary or text buttons.', measured: false, basis: 'convention', where: 'First screen', evidence: filledFirst.map((b) => b.sample).slice(0, 5), effort: 'low', impact: 'medium', boxes: filledFirst.map((b) => b.box!).filter(Boolean) });
+  }
+
+  // ---- performance (lab, cold load first)
+  const perfShot = shots.find((s) => s.perf?.cold) ?? shots.find((s) => s.perf);
+  const P = perfShot?.perf;
+  if (P && perfShot) {
+    const dv = perfShot.device;
+    const ms = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)}s` : `${v}ms`);
+    if (P.lcp > 4000) add({ id: 'p-lcp', category: 'performance', severity: 'major', title: `Main content appears after ${ms(P.lcp)}`, problem: 'Largest Contentful Paint over 4s (even before throttling) means a long blank or half-built page.', recommendation: 'Optimise the largest element (usually the hero image), server response and render-blocking resources.', measured: true, basis: 'standard', source: 'Core Web Vitals (LCP)', where: 'Page load', evidence: [`LCP ${ms(P.lcp)}${P.lcpEl ? ` (${P.lcpEl.tag})` : ''}`], effort: 'medium', impact: 'high', device: dv, boxes: P.lcpEl ? [P.lcpEl] : [] });
+    else if (P.lcp > 2500) add({ id: 'p-lcp', category: 'performance', severity: 'minor', title: `Main content appears after ${ms(P.lcp)}`, problem: 'Largest Contentful Paint between 2.5 and 4s needs improvement.', recommendation: 'Optimise the largest element and server response.', measured: true, basis: 'standard', source: 'Core Web Vitals (LCP)', where: 'Page load', evidence: [`LCP ${ms(P.lcp)}`], effort: 'medium', impact: 'medium', device: dv, boxes: P.lcpEl ? [P.lcpEl] : [] });
+    else if (P.lcp > 0) pass('p-lcp', 'performance', `Main content appears in ${ms(P.lcp)} (LCP)`, true, dv);
+    const shiftBoxes = P.shifts.flatMap((x) => x.rects);
+    if (P.cls > 0.25) add({ id: 'p-cls', category: 'performance', severity: 'major', title: `Layout shifts a lot while loading (CLS ${P.cls.toFixed(2)})`, problem: 'Content jumps as things load in, causing mis-taps and lost place.', recommendation: 'Reserve space for images, ads and late banners (width/height, aspect-ratio, min-height).', measured: true, basis: 'standard', source: 'Core Web Vitals (CLS)', where: 'Page load', evidence: P.shifts.map((x) => `shift ${x.v} at ${x.t}ms`), effort: 'medium', impact: 'high', device: dv, boxes: shiftBoxes });
+    else if (P.cls > 0.1) add({ id: 'p-cls', category: 'performance', severity: 'minor', title: `Layout shifts while loading (CLS ${P.cls.toFixed(2)})`, problem: 'Some content moves after it first appears.', recommendation: 'Reserve space for late content.', measured: true, basis: 'standard', source: 'Core Web Vitals (CLS)', where: 'Page load', evidence: P.shifts.map((x) => `shift ${x.v} at ${x.t}ms`), effort: 'low', impact: 'medium', device: dv, boxes: shiftBoxes });
+    else pass('p-cls', 'performance', `Layout is stable while loading (CLS ${P.cls.toFixed(2)}${P.shifts.length ? `, ${P.shifts.length} small shift${P.shifts.length === 1 ? '' : 's'}` : ''})`, true, dv);
+    if (P.tbt > 600) add({ id: 'p-tbt', category: 'performance', severity: 'major', title: `Page is unresponsive for ${ms(P.tbt)} while loading`, problem: `${P.longTasks} long script task${P.longTasks === 1 ? '' : 's'} block taps and clicks (total blocking time).`, recommendation: 'Split long scripts, defer non-essential JavaScript, and remove unused code.', measured: true, basis: 'standard', source: 'Lighthouse: Total Blocking Time', where: 'Page load', evidence: [`TBT ${ms(P.tbt)}, ${P.longTasks} long tasks`], effort: 'high', impact: 'high', device: dv });
+    else if (P.tbt > 200) add({ id: 'p-tbt', category: 'performance', severity: 'minor', title: `Scripts block the page for ${ms(P.tbt)} while loading`, problem: `${P.longTasks} long task${P.longTasks === 1 ? '' : 's'}; taps during that time feel ignored. On a phone this is several times longer.`, recommendation: 'Defer or split heavy scripts.', measured: true, basis: 'standard', source: 'Lighthouse: Total Blocking Time', where: 'Page load', evidence: [`TBT ${ms(P.tbt)}, ${P.longTasks} long tasks`], effort: 'medium', impact: 'medium', device: dv });
+    else pass('p-tbt', 'performance', `Little blocking while loading (${ms(P.tbt)})`, true, dv);
+    const mb = P.bytes / 1048576;
+    const size = mb >= 0.1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(P.bytes / 1024))} KB`;
+    if (mb > 5) add({ id: 'p-weight', category: 'performance', severity: 'major', title: `Page downloads ${mb.toFixed(1)} MB`, problem: 'Heavy pages load slowly on mobile networks and cost people data.', recommendation: 'Compress and resize images (WebP/AVIF, srcset), lazy-load below the fold, drop unused scripts.', measured: true, basis: 'research', source: 'HTTP Archive / web.dev page-weight guidance', where: 'Page load', evidence: [`${mb.toFixed(1)} MB in ${P.requests} requests (sizes from other domains may be missing)`], effort: 'medium', impact: 'high', device: dv });
+    else if (mb > 2.5) add({ id: 'p-weight', category: 'performance', severity: 'minor', title: `Page downloads ${mb.toFixed(1)} MB`, problem: 'Heavier than most pages need.', recommendation: 'Compress and resize images; lazy-load below the fold.', measured: true, basis: 'research', source: 'web.dev page-weight guidance', where: 'Page load', evidence: [`${mb.toFixed(1)} MB in ${P.requests} requests`], effort: 'medium', impact: 'medium', device: dv });
+    else pass('p-weight', 'performance', `Page weight ${size}`, true, dv);
+    if (S && S.images.noSize > 0) add({ id: 'p-img-size', category: 'performance', severity: 'minor', title: `${S.images.noSize} image${S.images.noSize === 1 ? '' : 's'} without width and height`, problem: 'The browser can’t reserve space, so content jumps when they load.', recommendation: 'Set width and height (or aspect-ratio) on images.', measured: true, basis: 'standard', source: 'web.dev: optimise CLS', where: 'Images', evidence: [], effort: 'low', impact: 'medium', device: dv });
+  }
+
+  // ---- page type and specialised analysis (paywall / pricing / checkout)
+  const pt = detectPageType(F, cap.url);
+  let specialised: PageAudit['specialised'];
+  if (pt.type === 'pricing' || pt.type === 'paywall' || pt.type === 'checkout') {
+    const { answers } = analyzeFacts(F);
+    const design = enrichFromFacts(answersToPaywall(answers), F);
+    const ev = evaluatePaywall(design);
+    const kind = pt.type === 'checkout' ? 'checkout' : 'paywall';
+    specialised = { kind, score: ev.overall, summary: `${ev.overall}/100 from the ${kind === 'checkout' ? 'checkout' : 'paywall & pricing'} module (heuristic, rebuilt from the page)` };
+    // Skip what the page audit already measured directly (contrast, pre-ticked boxes, timers, small print).
+    const dup = /contrast|pre-?selected|pre-?ticked|countdown|timer|small print|fine print/i;
+    for (const d of [...ev.ethics, ...ev.decisions.filter((x) => x.polarity === 'negative' && !x.ethics && x.confidence !== 'low')].filter((x) => !dup.test(x.title)).slice(0, 8)) {
+      add({ id: `pw-${d.title.slice(0, 40)}`, category: 'conversion', severity: d.ethics ? 'major' : 'minor', title: d.title, problem: d.why, recommendation: d.improvement, measured: false, basis: d.evidence === 'standard' ? 'standard' : d.evidence === 'research' ? 'research' : d.evidence === 'convention' ? 'convention' : 'heuristic', source: d.sources.join(', '), where: kind === 'checkout' ? 'Checkout' : 'Pricing and plans', evidence: [d.tradeoffs ? `Trade-off: ${d.tradeoffs}` : ''].filter(Boolean), effort: 'low', impact: d.ethics ? 'high' : 'medium', module: kind === 'checkout' ? 'Checkout Studio' : 'Paywall Studio' });
+    }
+    // Value before price: does the page explain why before it asks for money?
+    const firstPrice = Math.min(...F.texts.filter((t) => /[€$£¥₹]\s?\d/.test(t.t) && t.y !== undefined).map((t) => t.y!), Infinity);
+    const valueAbove = F.texts.filter((t) => t.y !== undefined && t.y < firstPrice && t.t.length > 30).length;
+    if (isFinite(firstPrice) && valueAbove === 0) add({ id: 'cv-value', category: 'conversion', severity: 'minor', title: 'Prices come before any explanation of value', problem: 'Nothing above the first price says what people get or why it is worth it.', recommendation: 'Lead with the outcome people get (one line and 2–3 benefits) before the plans.', measured: false, basis: 'research', source: 'Value framing before price (pricing psychology)', where: 'Above the plans', evidence: ['No sentence-length text above the first price'], effort: 'low', impact: 'medium' });
+    else if (isFinite(firstPrice)) pass('cv-value', 'conversion', `${valueAbove} value statement${valueAbove === 1 ? '' : 's'} before the first price`, false);
+  }
+
+  // ---- scores
+  const list = [...issues.values()].sort((a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity] || (a.impact === b.impact ? 0 : a.impact === 'high' ? -1 : b.impact === 'high' ? 1 : a.impact === 'medium' ? -1 : 1));
+  const scores: CategoryScore[] = CATEGORIES.map((c) => {
+    const mine = list.filter((i) => i.category === c.id), ps = passes.filter((p) => p.category === c.id);
+    const ok = assessed.has(c.id);
+    return { id: c.id, label: c.label, score: ok ? Math.max(0, 100 - mine.reduce((n, i) => n + PENALTY[i.severity], 0)) : null, issues: mine.length, measured: mine.filter((i) => i.measured).length + ps.filter((p) => p.measured).length, heuristic: mine.filter((i) => !i.measured).length + ps.filter((p) => !p.measured).length, passes: ps.length };
+  });
+  const scored = scores.filter((s) => s.score !== null);
+  const overall = scored.length ? Math.round(scored.reduce((n, s) => n + s.score!, 0) / scored.length) : null;
+  const counts = { critical: 0, major: 0, minor: 0, info: 0, measured: 0, heuristic: 0 };
+  for (const i of list) { counts[i.severity]++; if (i.measured) counts.measured++; else counts.heuristic++; }
+  return { url: cap.url, title: cap.title, pageType: pt.type, pageTypeReason: pt.reason, devices, issues: list, passes, scores, overall, counts, specialised };
+}
