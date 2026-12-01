@@ -135,7 +135,7 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
                     </select>
                   </label>
                   <div className="mt-1 text-[11px] text-ink-500">{x.facts.texts.length} texts · {x.facts.buttons.length} buttons{x.facts.cards.length ? ` · ${x.facts.cards.length} plans` : ''}</div>
-                  {flow.prototype && <div className="mt-0.5 truncate text-[11px] text-ink-600" title={x.links.map((l) => `“${l.label}” → ${l.to ? nameOf(l.to) : l.kind}`).join('\n')}>{x.links.length ? x.links.slice(0, 2).map((l) => `“${l.label.slice(0, 14)}” → ${l.to ? nameOf(l.to) : l.kind === 'url' && l.url === 'outside' ? 'not copied' : l.kind}`).join(', ') : 'No connections'}</div>}
+                  {flow.prototype && <div className="mt-0.5 truncate text-[11px] text-ink-600" title={x.links.map((l) => `“${l.label}” → ${l.to ? nameOf(l.to) : l.kind}`).join('\n')}>{x.links.length ? x.links.slice(0, 2).map((l) => `“${l.label.slice(0, 20)}” → ${l.to ? nameOf(l.to) : l.kind === 'url' && l.url === 'outside' ? 'not copied' : l.kind}`).join(', ') : 'No connections'}</div>}
                 </div>
                 {i < flow.screens.length - 1 && <span aria-hidden className="text-ink-400">→</span>}
               </li>

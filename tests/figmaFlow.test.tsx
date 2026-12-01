@@ -108,6 +108,9 @@ describe('pasting a flow from Figma', () => {
     expect(ids.some((i) => i.startsWith('flow-exit-'))).toBe(true);
     expect(report.checks.find((c) => c.id.startsWith('flow-exit-'))!.tone).toBe('bad'); // phone-sized paywall
     expect(report.checks.find((c) => c.id.startsWith('flow-drip-'))!.examples!.join(' ')).toMatch(/service fee/);
+    const drips = report.checks.filter((c) => c.id.startsWith('flow-drip-'));
+    expect(drips.map((c) => c.title)).toEqual(['“Checkout”: a fee appears that the plans didn’t show', '“Payment”: the total isn’t a price shown on the plans']);
+    expect(drips[1].examples![0]).toMatch(/^Total 12.49; plans show 9.99, 59.99/);
     expect(ids).toContain('flow-account');
     expect(ids).toContain('fineprint'); // the 10px renewal line on the paywall
     expect(report.checks.find((c) => c.id === 'prechecked')!.title).toMatch(/Checkout/);
@@ -199,11 +202,11 @@ describe('in the app', () => {
     paste(within(d).getByLabelText('Paste Figma layers here'), subscriptionFlow().html());
     d = screen.getByRole('dialog', { name: 'Prototype analysis: 4 screens' });
     expect(within(d).getByText(/no visible way to close or skip/)).toBeTruthy();
-    expect(within(d).getByText(/a higher amount appears than on the plans/)).toBeTruthy();
+    expect(within(d).getByText(/a fee appears that the plans didn’t show/)).toBeTruthy();
     // Correcting a role updates the checks: with "Checkout" marked as other, it's no longer a checkout step.
     fireEvent.change(within(d).getByLabelText('Role of “Checkout”'), { target: { value: 'other' } });
     expect(within(d).getByText(/1 step from the plans to payment|2 steps from the plans to payment/)).toBeTruthy();
-    expect(within(d).queryByText(/“Checkout”: a higher amount/)).toBeNull();
+    expect(within(d).queryByText(/“Checkout”: a fee appears/)).toBeNull();
     fireEvent.click(within(d).getByRole('button', { name: 'Create design and score it' }));
     expect(screen.getByText(/Measured on the Figma prototype \(4 screens\)/)).toBeTruthy();
   });

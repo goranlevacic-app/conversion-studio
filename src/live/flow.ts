@@ -117,9 +117,12 @@ export function flowChecks(flow: FlowFacts): LiveCheck[] {
     const shown = new Set(plans.flatMap((p) => amounts(p.facts)));
     const maxShown = Math.max(0, ...shown);
     for (const s of S.filter((x) => (x.role === 'details' || x.role === 'payment') && after(x) > after(plans[0]))) {
-      const higher = amounts(s.facts).filter((v) => !shown.has(v) && v > maxShown);
+      const higher = [...new Set(amounts(s.facts).filter((v) => !shown.has(v) && v > maxShown))];
       const fee = /(service|processing|booking|handling|convenience|admin(istration)?|platform) fee|\bsurcharge\b/.exec(words(s.facts));
-      if (higher.length || fee) out.push({ id: `flow-drip-${s.id}`, tone: 'bad', title: `“${s.name}”: a higher amount appears than on the plans`, detail: 'Costs that only show up later in checkout (“drip pricing”) are a top reason people abandon, and in the EU and UK the total price must be shown upfront. Show it on the plans screen.', examples: [...higher.slice(0, 3).map((v) => `${v} (highest plan price shown: ${maxShown || 'none'})`), ...(fee ? [`“${fee[0]}”`] : [])] });
+      // A total to pay that matches none of the prices on the plans (e.g. €9.99 plan, “Pay €12.49”).
+      const totals = [...new Set([...s.facts.texts.map((t) => t.t), ...s.facts.buttons.map((b) => b.label)].filter((t) => /total|due|pay\b|charged|you('ll| will) pay/i.test(t)).flatMap((t) => amounts({ ...s.facts, texts: [{ t }], buttons: [] })).filter((v) => !shown.has(v) && !higher.includes(v)))];
+      if (higher.length || fee) out.push({ id: `flow-drip-${s.id}`, tone: 'bad', title: higher.length ? `“${s.name}”: a higher amount appears than on the plans` : `“${s.name}”: a fee appears that the plans didn’t show`, detail: 'Costs that only show up later in checkout (“drip pricing”) are a top reason people abandon, and in the EU and UK the total price must be shown upfront. Show it on the plans screen.', examples: [...higher.slice(0, 3).map((v) => `${v} (highest plan price shown: ${maxShown || 'none'})`), ...(fee ? [`“${fee[0]}”`] : []), ...totals.slice(0, 2).map((v) => `Total ${v} isn’t a price shown on the plans`)] });
+      else if (totals.length) out.push({ id: `flow-drip-${s.id}`, tone: 'warn', title: `“${s.name}”: the total isn’t a price shown on the plans`, detail: 'If something was added (tax, fees, an extra), people should see it before they choose. Check the plans screen shows the full price.', examples: totals.slice(0, 3).map((v) => `Total ${v}; plans show ${[...shown].join(', ')}`) });
     }
   }
   // Account before paying
