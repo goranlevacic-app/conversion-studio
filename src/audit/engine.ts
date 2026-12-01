@@ -9,7 +9,7 @@ import { auditDevice, crossDevice, type Finding, type DeviceAudit } from '../liv
 import { analyzeFacts, enrichFromFacts } from '../live/analyze';
 import { answersToPaywall } from '../paywall/audit';
 import { evaluatePaywall } from '../paywall/scoring';
-import { DEVICE_SIZES } from '../live/capture';
+import { sizeLabel } from '../live/capture';
 
 export type AuditCategory = 'visual' | 'typography' | 'colour' | 'layout' | 'components' | 'ux' | 'navigation' | 'accessibility' | 'responsive' | 'content' | 'conversion' | 'performance';
 export const CATEGORIES: { id: AuditCategory; label: string; criteria: string }[] = [
@@ -43,6 +43,8 @@ export interface Issue {
   /** Measured: an objective measurement of the rendered page against a fixed threshold. Heuristic: a judgement. */
   measured: boolean; basis: Basis; source?: string;
   where: string; devices: string[]; boxes: Record<string, Box[]>;
+  /** page: the same at every size (page code, performance); viewport: found at the listed sizes. */
+  scope: 'page' | 'viewport';
   evidence: string[]; effort: Level; impact: Level; estimate: string; module?: string;
 }
 export interface Pass { id: string; category: AuditCategory; title: string; measured: boolean; devices: string[] }
@@ -55,11 +57,13 @@ export interface PageAudit {
   issues: Issue[]; passes: Pass[]; scores: CategoryScore[]; overall: number | null;
   counts: { critical: number; major: number; minor: number; info: number; measured: number; heuristic: number };
   specialised?: { kind: 'paywall' | 'checkout'; score: number; summary: string };
+  viewports: ViewportScore[];
 }
+export interface ViewportScore { device: string; label: string; width: number; height: number; score: number | null; counts: { critical: number; major: number; minor: number; info: number }; scores: CategoryScore[]; ctaInFirstScreen: boolean | null; overflow: boolean; usedWidth: number | null }
 
 const SEV_ORDER: Record<Severity, number> = { critical: 0, major: 1, minor: 2, info: 3 };
 const PENALTY: Record<Severity, number> = { critical: 30, major: 15, minor: 6, info: 0 };
-const labelOf = (s: Shot) => DEVICE_SIZES.find((d) => d.id === s.device)?.label ?? `${s.width}×${s.height}`;
+const labelOf = (s: Shot) => sizeLabel(s);
 
 function estimateFor(cat: AuditCategory, impact: Level, basis: Basis): string {
   const effect: Record<AuditCategory, string> = {
@@ -140,19 +144,20 @@ export function auditPage(cap: Capture): PageAudit {
   const shots = cap.shots;
   const devices = shots.map((s) => ({ id: s.device, label: labelOf(s), width: s.width, height: s.height, audit: auditDevice(s.facts, { id: s.device, width: s.width, height: s.height, mobile: s.mobile }) }));
   const widest = [...shots].sort((a, b) => b.width - a.width)[0];
-  const narrow = [...shots].sort((a, b) => a.width - b.width)[0];
   const F = widest.facts, S = F.structure, ST = F.style;
   const issues = new Map<string, Issue>();
   const passes: Pass[] = [];
   const assessed = new Set<AuditCategory>();
 
-  const add = (i: Omit<Issue, 'devices' | 'boxes' | 'estimate' | 'why'> & { device?: string; boxes?: Box[]; why?: string; estimate?: string }) => {
+  const allDevices = shots.map((x) => x.device);
+  // Without a device the issue is page-wide (page code, performance): it counts at every size; its boxes come from the widest capture.
+  const add = (i: Omit<Issue, 'devices' | 'boxes' | 'estimate' | 'why' | 'scope'> & { device?: string; boxes?: Box[]; why?: string; estimate?: string }) => {
     assessed.add(i.category);
     const dev = i.device ?? widest.device;
     const prev = issues.get(i.id);
-    if (prev) { if (!prev.devices.includes(dev)) prev.devices.push(dev); prev.boxes[dev] = i.boxes ?? []; if (SEV_ORDER[i.severity] < SEV_ORDER[prev.severity]) prev.severity = i.severity; return; }
+    if (prev) { if (!prev.devices.includes(dev)) prev.devices.push(dev); prev.boxes[dev] = i.boxes ?? []; if (SEV_ORDER[i.severity] < SEV_ORDER[prev.severity]) prev.severity = i.severity; for (const e of i.evidence) if (e && !prev.evidence.includes(e) && prev.evidence.length < 9) prev.evidence.push(e); return; }
     const { device: _d, boxes, ...rest } = i; void _d;
-    issues.set(i.id, { why: '', ...rest, devices: [dev], boxes: { [dev]: boxes ?? [] }, estimate: i.estimate ?? estimateFor(i.category, i.impact, i.basis) });
+    issues.set(i.id, { why: '', ...rest, scope: i.device ? 'viewport' : 'page', devices: i.device ? [dev] : [...allDevices], boxes: { [dev]: boxes ?? [] }, estimate: i.estimate ?? estimateFor(i.category, i.impact, i.basis) });
   };
   const pass = (id: string, category: AuditCategory, title: string, measured: boolean, device = widest.device) => {
     assessed.add(category);
@@ -167,7 +172,7 @@ export function auditPage(cap: Capture): PageAudit {
       const m = MAP[k];
       if (f.tone === 'good') { pass(f.id, m.cat, f.title, m.measured, d.id); continue; }
       if (f.tone === 'info' && !f.recommendation) { assessed.add(m.cat); continue; }
-      add({ id: f.id, category: m.cat, severity: toSeverity(f, f.tone === 'bad' ? m.sev : undefined), title: f.title, problem: f.detail, recommendation: f.recommendation ?? '', measured: m.measured, basis: f.basis, source: f.source, where: m.where, evidence: [f.detail], effort: m.effort, impact: m.impact, device: d.id, boxes: f.boxes });
+      add({ id: f.id, category: m.cat, severity: toSeverity(f, f.tone === 'bad' ? m.sev : undefined), title: f.title, problem: f.detail, recommendation: f.recommendation ?? '', measured: m.measured, basis: f.basis, source: f.source, where: m.where, evidence: [`${d.label}: ${f.detail}`], effort: m.effort, impact: m.impact, device: d.id, boxes: f.boxes });
     }
   }
   for (const f of crossDevice(devices.map((d) => ({ device: d.id, label: d.label, facts: shots.find((s) => s.device === d.id)!.facts, audit: d.audit })))) {
@@ -213,11 +218,14 @@ export function auditPage(cap: Capture): PageAudit {
   // ---- navigation
   if (S) {
     const wideNav = S.navs.reduce((n, x) => n + x.items.length, 0);
-    const narrowS = narrow.facts.structure;
-    const menuBtn = narrow.facts.buttons.some((b) => /menu|navigation|☰|≡/i.test(b.label)) || (narrowS?.unnamed ?? []).some((u) => /aria-expanded|menu|hamburger|burger|nav-toggle/i.test(u.html));
     if (!S.navs.length && S.links.filter((l) => l.internal).length < 3) add({ id: 'n-none', category: 'navigation', severity: 'major', title: 'No navigation found', problem: 'There is no navigation landmark and few links to other pages, so people have no sense of where else to go.', recommendation: 'Add a primary navigation (<nav>) with the main sections.', measured: true, basis: 'convention', where: 'Header', evidence: [`${S.links.length} links`], effort: 'medium', impact: 'medium' });
-    if (wideNav && narrow !== widest && narrowS && !narrowS.navs.reduce((n, x) => n + x.items.length, 0) && !menuBtn) add({ id: 'n-mobile', category: 'navigation', severity: 'critical', title: `Navigation disappears on ${labelOf(narrow).toLowerCase()} with no menu button`, problem: `The ${wideNav} navigation links are hidden at ${narrow.width}px and nothing replaces them, so people on phones can’t reach other sections.`, recommendation: 'Provide a menu button that opens the navigation on small screens.', measured: true, basis: 'convention', where: 'Header', evidence: [`${labelOf(widest)}: ${wideNav} links; ${labelOf(narrow)}: none, no menu button`], effort: 'medium', impact: 'high', device: narrow.device, boxes: [] });
-    else if (wideNav && narrow !== widest) pass('n-mobile', 'navigation', 'Navigation is available on small screens', true, narrow.device);
+    // Every size narrower than the widest must still offer the navigation (visible links or a menu button).
+    for (const sh of shots.filter((x) => x !== widest && wideNav)) {
+      const st = sh.facts.structure;
+      const menuBtn = sh.facts.buttons.some((b) => /menu|navigation|☰|≡/i.test(b.label)) || (st?.unnamed ?? []).some((u) => /aria-expanded|menu|hamburger|burger|nav-toggle/i.test(u.html));
+      if (st && !st.navs.reduce((n, x) => n + x.items.length, 0) && !menuBtn) add({ id: 'n-mobile', category: 'navigation', severity: 'critical', title: 'Navigation disappears on smaller sizes with no menu button', problem: `The ${wideNav} navigation links are hidden and nothing replaces them, so people on these sizes can’t reach other sections.`, recommendation: 'Provide a menu button that opens the navigation on small screens.', measured: true, basis: 'convention', where: 'Header', evidence: [`${labelOf(widest)}: ${wideNav} links; ${labelOf(sh)}: none, no menu button`], effort: 'medium', impact: 'high', device: sh.device, boxes: [] });
+      else pass('n-mobile', 'navigation', 'Navigation is available at every size', true, sh.device);
+    }
     if (wideNav > 7) add({ id: 'n-items', category: 'navigation', severity: 'minor', title: `${wideNav} items in the main navigation`, problem: 'Many top-level choices slow down scanning and decisions (Hick’s law).', recommendation: 'Group into 5 to 7 top-level items; move the rest to the footer or sub-menus.', measured: false, basis: 'research', source: 'Hick–Hyman law; NN/g navigation guidance', where: 'Header navigation', evidence: S.navs.flatMap((x) => x.items.map((i) => i.text)).slice(0, 10), effort: 'medium', impact: 'medium', boxes: S.navs.map((x) => x.box).filter(Boolean) as Box[] });
     if (wideNav && !S.navs.some((x) => x.items.some((i) => i.current))) add({ id: 'n-current', category: 'navigation', severity: 'minor', title: 'The current page isn’t marked in the navigation', problem: 'Nothing shows which section people are in (no aria-current or active style).', recommendation: 'Highlight the current item and add aria-current="page".', measured: true, basis: 'convention', source: 'NN/g: “You are here” indicators', where: 'Header navigation', evidence: ['No aria-current or active item'], effort: 'low', impact: 'low', boxes: S.navs.map((x) => x.box).filter(Boolean) as Box[] });
     else if (wideNav) pass('n-current', 'navigation', 'Current page marked in the navigation', true);
@@ -257,17 +265,49 @@ export function auditPage(cap: Capture): PageAudit {
     if (styles.length > 4) add({ id: 'comp-buttons', category: 'components', severity: 'minor', title: `${styles.length} different button styles`, problem: 'Buttons differ in colour, corner radius, height or text size, so people can’t learn what is primary and what is secondary.', recommendation: 'Use one primary, one secondary and one text style from a shared component.', measured: false, basis: 'convention', where: 'Buttons', evidence: styles.slice(0, 6).map((b) => `“${b.sample}” ×${b.count}`), effort: 'medium', impact: 'medium', boxes: styles.map((b) => b.box).filter(Boolean) as Box[] });
     else pass('comp-buttons', 'components', `${styles.length} button style${styles.length === 1 ? '' : 's'}: consistent`, false);
     if (ST.radii.length > 3) add({ id: 'comp-radii', category: 'components', severity: 'minor', title: `${ST.radii.length} different corner radii`, problem: `Controls use ${ST.radii.join(', ')}px corners, which reads as unplanned.`, recommendation: 'Pick 2 or 3 radius tokens (e.g. 4, 8, full).', measured: false, basis: 'convention', where: 'Buttons and fields', evidence: ST.radii.map((r) => `${r}px`), effort: 'low', impact: 'low' });
-    const sizes = ST.fontSizes.length;
-    if (sizes > 10) add({ id: 'ty-scale', category: 'typography', severity: 'minor', title: `${sizes} different text sizes`, problem: 'Without a type scale, hierarchy is hard to read.', recommendation: 'Use a scale of about 6 sizes.', measured: false, basis: 'convention', where: 'Whole page', evidence: ST.fontSizes.slice(0, 10).map(([s, n]) => `${s}px ×${n}`), effort: 'medium', impact: 'low' });
-    else pass('ty-scale', 'typography', `${sizes} text sizes: a clear scale`, false);
-    const edges = ST.leftEdges.filter(([, n]) => n >= 1).length;
-    if (edges > 6) add({ id: 'l-align', category: 'layout', severity: 'minor', title: `Text starts at ${edges} different positions in the first screen`, problem: 'Many alignment lines make the layout feel unsettled and slow scanning.', recommendation: 'Align blocks to a grid with a few shared left edges.', measured: false, basis: 'convention', source: 'Gestalt: alignment', where: 'First screen', evidence: ST.leftEdges.slice(0, 8).map(([x, n]) => `x=${x}px ×${n}`), effort: 'medium', impact: 'low' });
-    else pass('l-align', 'layout', `Text aligns to ${edges} edge${edges === 1 ? '' : 's'} in the first screen`, false);
-    const gaps = ST.gaps;
-    const onGrid = gaps.reduce((n, [g, c]) => n + (Number(g) % 4 === 0 ? c : 0), 0), total = gaps.reduce((n, [, c]) => n + c, 0);
-    if (total >= 8 && onGrid / total < 0.5) add({ id: 'l-spacing', category: 'layout', severity: 'info', title: 'Spacing doesn’t follow a scale', problem: `Only ${Math.round((onGrid / total) * 100)}% of vertical gaps between text blocks are multiples of 4px.`, recommendation: 'Use spacing tokens (4, 8, 16, 24, 32…) so rhythm is consistent.', measured: false, basis: 'convention', where: 'Whole page', evidence: gaps.slice(0, 8).map(([g, n]) => `${g}px ×${n}`), effort: 'medium', impact: 'low' });
-    else if (total >= 8) pass('l-spacing', 'layout', 'Spacing mostly follows a 4px scale', false);
   }
+  // ---- per viewport: type scale, alignment, spacing rhythm, whitespace, headline wrapping
+  for (const sh of shots) {
+    const st = sh.facts.style; if (!st) continue;
+    const dv = sh.device, vw = sh.facts.viewport?.w ?? sh.width, vh = sh.facts.viewport?.h ?? sh.height;
+    const sizes = st.fontSizes.length;
+    if (sizes > 10) add({ id: 'ty-scale', category: 'typography', severity: 'minor', title: 'Too many text sizes', problem: 'Without a type scale, hierarchy is hard to read.', recommendation: 'Use a scale of about 6 sizes.', measured: false, basis: 'convention', where: 'Whole page', evidence: [`${labelOf(sh)}: ${sizes} sizes (${st.fontSizes.slice(0, 8).map(([x]) => `${x}px`).join(', ')})`], effort: 'medium', impact: 'low', device: dv });
+    else pass('ty-scale', 'typography', 'A clear type scale', false, dv);
+    const edges = st.leftEdges.length;
+    if (edges > 6) add({ id: 'l-align', category: 'layout', severity: 'minor', title: 'Text starts at many different positions in the first screen', problem: 'Many alignment lines make the layout feel unsettled and slow scanning.', recommendation: 'Align blocks to a grid with a few shared left edges.', measured: false, basis: 'convention', source: 'Gestalt: alignment', where: 'First screen', evidence: [`${labelOf(sh)}: ${edges} left edges (${st.leftEdges.slice(0, 6).map(([x]) => `${x}px`).join(', ')})`], effort: 'medium', impact: 'low', device: dv });
+    else pass('l-align', 'layout', 'Text aligns to a few shared edges', false, dv);
+    const onGrid = st.gaps.reduce((n, [g, c]) => n + (Number(g) % 4 === 0 ? c : 0), 0), total = st.gaps.reduce((n, [, c]) => n + c, 0);
+    if (total >= 8 && onGrid / total < 0.5) add({ id: 'l-spacing', category: 'layout', severity: 'info', title: 'Spacing doesn’t follow a scale', problem: 'Vertical gaps between text blocks are mostly not multiples of 4px.', recommendation: 'Use spacing tokens (4, 8, 16, 24, 32…) so rhythm is consistent.', measured: false, basis: 'convention', where: 'Whole page', evidence: [`${labelOf(sh)}: ${Math.round((onGrid / total) * 100)}% on the 4px scale`], effort: 'medium', impact: 'low', device: dv });
+    else if (total >= 8) pass('l-spacing', 'layout', 'Spacing mostly follows a 4px scale', false, dv);
+    // Whitespace on wide screens: how much of the width the first screen’s content spans.
+    const first = [...sh.facts.texts, ...sh.facts.buttons].filter((t) => t.x !== undefined && t.w && t.y !== undefined && t.y < vh && t.w < vw);
+    if (!sh.mobile && vw >= 1280 && first.length >= 4) {
+      const minX = Math.min(...first.map((t) => t.x!)), maxX = Math.max(...first.map((t) => t.x! + t.w!));
+      const used = (maxX - minX) / vw;
+      if (used < 0.5) add({ id: 'r-whitespace', category: 'responsive', severity: 'minor', title: 'Wide screens leave most of the width empty', problem: 'The content keeps a narrow column while the margins grow, so the first screen shows less than it could.', recommendation: 'Let the layout use more width on large screens (wider container, two columns, larger media) while keeping text columns at a readable 60–80 characters.', measured: true, basis: 'heuristic', where: 'First screen', evidence: [`${labelOf(sh)}: content spans ${Math.round(maxX - minX)}px of ${vw}px (${Math.round(used * 100)}%)`], effort: 'medium', impact: 'low', device: dv, boxes: [{ x: 0, y: 0, w: minX, h: vh }, { x: maxX, y: 0, w: vw - maxX, h: vh }] });
+      else pass('r-whitespace', 'responsive', 'Content uses the width well on large screens', true, dv);
+    }
+    // Headline wrapping on narrow screens.
+    const h1 = sh.facts.texts.find((t) => t.heading === 1 && t.h && t.size);
+    if (h1 && sh.mobile && sh.width < 700) {
+      const lines = Math.round(h1.h! / ((h1.lh ?? h1.size! * 1.2)));
+      if (lines >= 4) add({ id: 'r-headline', category: 'responsive', severity: 'minor', title: 'Headline wraps onto many lines on phones', problem: 'A long or oversized headline fills the first screen and pushes the offer down.', recommendation: 'Shorten the headline or reduce its size on small screens (e.g. clamp()).', measured: true, basis: 'heuristic', where: 'Headline', evidence: [`${labelOf(sh)}: ${lines} lines at ${h1.size}px`], effort: 'low', impact: 'medium', device: dv, boxes: h1.x !== undefined && h1.y !== undefined && h1.w ? [{ x: h1.x, y: h1.y, w: h1.w, h: h1.h! }] : [] });
+      else pass('r-headline', 'responsive', 'Headline fits on phones', true, dv);
+    }
+  }
+  // Content shown at the widest size but missing, or in a different order, at smaller sizes.
+  // Visual order (top to bottom), not source order: CSS can reorder sections per breakpoint.
+  const headsOf = (sh: Shot) => [...(sh.facts.structure?.headings ?? [])].sort((a, b) => (a.y ?? 0) - (b.y ?? 0)).map((x) => x.text).filter((t) => t.length > 1);
+  const wideHeads = headsOf(widest);
+  for (const sh of shots.filter((x) => x !== widest && wideHeads.length >= 2)) {
+    const mine = headsOf(sh);
+    const gone = wideHeads.filter((t) => !mine.includes(t));
+    if (gone.length) add({ id: 'r-hidden', category: 'responsive', severity: gone.length > 2 ? 'minor' : 'info', title: 'Some sections are hidden on smaller sizes', problem: 'Headings shown on the widest size are missing here. Hiding content can be deliberate prioritisation, but people on these sizes can’t reach it.', recommendation: 'Check that nothing people need (pricing, terms, key benefits) is hidden; collapse instead of removing.', measured: true, basis: 'heuristic', where: 'Page sections', evidence: [`${labelOf(sh)}: ${gone.slice(0, 4).map((t) => `“${t.slice(0, 30)}”`).join(', ')}`], effort: 'medium', impact: 'medium', device: sh.device });
+    const common = wideHeads.filter((t) => mine.includes(t));
+    const order = mine.filter((t) => common.includes(t));
+    if (common.length >= 3 && order.join('|') !== common.join('|')) add({ id: 'r-order', category: 'responsive', severity: 'info', title: 'Sections appear in a different order on smaller sizes', problem: 'Reordering can be good prioritisation, but check the story still makes sense.', recommendation: 'Make sure the reordered sequence still leads to the main action.', measured: true, basis: 'heuristic', where: 'Page sections', evidence: [`${labelOf(sh)}: ${order.slice(0, 4).join(' → ')}`], effort: 'low', impact: 'low', device: sh.device });
+  }
+
   if (S) {
     if (S.interactive > 25) add({ id: 'ux-choices', category: 'ux', severity: 'minor', title: `${S.interactive} clickable things in the first screen`, problem: 'A crowded first screen splits attention and raises cognitive load.', recommendation: 'Reduce competing links and buttons above the fold; keep one clear primary action.', measured: false, basis: 'research', source: 'Hick–Hyman law; cognitive load', where: 'First screen', evidence: [`${S.interactive} links, buttons and fields`], effort: 'medium', impact: 'medium' });
     else pass('ux-choices', 'ux', `${S.interactive} clickable things in the first screen`, false);
@@ -333,5 +373,20 @@ export function auditPage(cap: Capture): PageAudit {
   const overall = scored.length ? Math.round(scored.reduce((n, s) => n + s.score!, 0) / scored.length) : null;
   const counts = { critical: 0, major: 0, minor: 0, info: 0, measured: 0, heuristic: 0 };
   for (const i of list) { counts[i.severity]++; if (i.measured) counts.measured++; else counts.heuristic++; }
-  return { url: cap.url, title: cap.title, pageType: pt.type, pageTypeReason: pt.reason, devices, issues: list, passes, scores, overall, counts, specialised };
+  const viewports: ViewportScore[] = shots.map((sh) => {
+    const mine = list.filter((i) => i.devices.includes(sh.device));
+    const vScores: CategoryScore[] = CATEGORIES.map((c) => {
+      const iss = mine.filter((i) => i.category === c.id), ps = passes.filter((p) => p.category === c.id && (p.devices.includes(sh.device) || p.devices.includes(widest.device)));
+      return { id: c.id, label: c.label, score: assessed.has(c.id) ? Math.max(0, 100 - iss.reduce((n, i) => n + PENALTY[i.severity], 0)) : null, issues: iss.length, measured: iss.filter((i) => i.measured).length, heuristic: iss.filter((i) => !i.measured).length, passes: ps.length };
+    });
+    const sc = vScores.filter((x) => x.score !== null);
+    const da = devices.find((d) => d.id === sh.device)!.audit;
+    const cta = da.elements.find((e) => e.kind === 'cta');
+    const first = [...sh.facts.texts, ...sh.facts.buttons].filter((t) => t.x !== undefined && t.w && t.y !== undefined && t.y < da.fold);
+    const vw = sh.facts.viewport?.w ?? sh.width;
+    const used = first.length >= 4 ? (Math.max(...first.map((t) => t.x! + t.w!)) - Math.min(...first.map((t) => t.x!))) / vw : null;
+    const c4 = { critical: 0, major: 0, minor: 0, info: 0 }; for (const i of mine) c4[i.severity]++;
+    return { device: sh.device, label: labelOf(sh), width: sh.width, height: sh.height, score: sc.length ? Math.round(sc.reduce((n, x) => n + x.score!, 0) / sc.length) : null, counts: c4, scores: vScores, ctaInFirstScreen: cta ? cta.box.y + cta.box.h <= da.fold : null, overflow: (sh.facts.page?.w ?? vw) > sh.width + 2, usedWidth: used === null ? null : Math.round(Math.min(1, used) * 100) };
+  });
+  return { url: cap.url, title: cap.title, pageType: pt.type, pageTypeReason: pt.reason, devices, issues: list, passes, scores, overall, counts, specialised, viewports };
 }

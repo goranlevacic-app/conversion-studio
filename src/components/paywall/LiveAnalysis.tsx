@@ -13,8 +13,9 @@ import { analyzeFacts, enrichFromFacts, type LiveReport, type Evidence } from '.
 import { LiveChecksList } from './LiveChecks';
 import { PUBLIC_URL } from '../../lib/share';
 import { readWithExtension, extensionVersion, extensionMajor, EXTENSION_ZIP } from '../../live/extension';
-import { capturePage, listOpenTabs, saveCapture, DEVICE_SIZES, type Capture, type DeviceSize } from '../../live/capture';
+import { capturePage, listOpenTabs, saveCapture, DEVICE_SIZES, QUICK_SIZES, type Capture, type DeviceSize } from '../../live/capture';
 import { CaptureStudio } from './CaptureStudio';
+import { SizePicker } from '../audit/SizePicker';
 import { AuditWizard } from './AuditWizard';
 import { Btn, Modal, Segmented, Text, Icon, I, cx } from '../ui';
 
@@ -34,7 +35,7 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts, initia
   const [edit, setEdit] = useState(false);
   // web
   const [url, setUrl] = useState('');
-  const [sizes, setSizes] = useState<Set<string>>(() => new Set(DEVICE_SIZES.map((d) => d.id)));
+  const [sizes, setSizes] = useState<Set<string>>(() => new Set(QUICK_SIZES));
   const [capture, setCapture] = useState<Capture | null>(null);
   const [progress, setProgress] = useState('');
   const [openTabs, setOpenTabs] = useState<{ id: number; title: string; url: string }[] | null>(null);
@@ -252,7 +253,7 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts, initia
             {(!ext || extensionMajor() >= 2) && (
               <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]"><legend className="sr-only">Device sizes</legend>
                 <span className="font-medium text-ink-600">Capture at</span>
-                {DEVICE_SIZES.map((d) => <label key={d.id} className="flex min-h-[28px] items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={sizes.has(d.id)} onChange={(e) => setSizes((s0) => { const n = new Set(s0); if (e.target.checked) n.add(d.id); else n.delete(d.id); return n; })} />{d.label} <span className="text-ink-500">{d.width}×{d.height}</span></label>)}
+                <SizePicker value={sizes} onChange={setSizes} />
                 {ext && <button type="button" disabled={busy} onClick={() => void run(async () => setOpenTabs(await listOpenTabs()))} className="ml-auto text-accent-700 underline">Capture a tab that’s already open…</button>}
               </fieldset>
             )}

@@ -7,7 +7,7 @@ import { answersToPaywall } from '../../paywall/audit';
 import { decisions, evaluatePaywall, DIMS, type Dim } from '../../paywall/scoring';
 import { analyzeFacts, enrichFromFacts } from '../../live/analyze';
 import { auditDevice, crossDevice, CATEGORY_LABEL, BASIS_LABEL, type DeviceAudit, type Finding, type PageElement } from '../../live/visual';
-import { DEVICE_SIZES, type Capture, type Shot, type DeviceSize } from '../../live/capture';
+import { sizeLabel, customSize, type Capture, type Shot, type DeviceSize } from '../../live/capture';
 import type { Box } from '../../live/facts';
 import { PaywallPreview, DEVICE_WIDTH, type Device } from './PaywallPreview';
 import { AuditWizard } from './AuditWizard';
@@ -16,7 +16,9 @@ import { Btn, Modal, Segmented, cx } from '../ui';
 type View = 'audit' | 'compare' | 'answers';
 const TONE = { bad: { ring: 'border-red-500 bg-red-500/10', dot: 'bg-red-500', text: 'Problem' }, warn: { ring: 'border-amber-500 bg-amber-400/10', dot: 'bg-amber-500', text: 'Warning' }, info: { ring: 'border-sky-500 bg-sky-400/10', dot: 'bg-sky-500', text: 'Note' }, good: { ring: 'border-green-500 bg-green-400/10', dot: 'bg-green-500', text: 'OK' } } as const;
 const ORDER = { bad: 0, warn: 1, info: 2, good: 3 } as const;
-const labelOf = (s: Shot) => DEVICE_SIZES.find((d) => d.id === s.device)?.label ?? 'Custom';
+const labelOf = (s: Shot) => sizeLabel(s);
+/** The 1440 desktop (or the widest up to it) opens first. */
+export const defaultDevice = (shots: Shot[]) => (shots.find((s) => s.width === 1440 && !s.mobile) ?? [...shots].filter((s) => s.width <= 1440).sort((a, b) => b.width - a.width)[0] ?? shots[0]).device;
 const previewDevice = (s: Shot): Device => (s.width < 600 ? 'mobile' : s.width < 1100 ? 'tablet' : 'desktop');
 
 /** Fits content of a given width into its container. */
@@ -49,7 +51,7 @@ export function CaptureStudio({ capture, onClose, onBack, onCreate, onRecapture,
   useEffect(() => () => Object.values(urls).forEach((u) => URL.revokeObjectURL(u)), [urls]);
 
   const [view, setView] = useState<View>('audit');
-  const [device, setDevice] = useState<string>(audited.find((a) => a.shot.device === 'desktop')?.shot.device ?? audited[0].shot.device);
+  const [device, setDevice] = useState<string>(defaultDevice(capture.shots));
   const [side, setSide] = useState(false);
   const [marks, setMarks] = useState(true);
   const [inspect, setInspect] = useState(false);
@@ -80,13 +82,13 @@ export function CaptureStudio({ capture, onClose, onBack, onCreate, onRecapture,
       <div className="flex h-full min-h-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Segmented label="View" value={view} onChange={(v: View) => setView(v)} options={[{ value: 'audit', label: 'Visual audit' }, { value: 'compare', label: 'Original vs optimised' }, { value: 'answers', label: 'Answers' }]} />
-          {view !== 'answers' && <Segmented label="Device" value={side && view === 'audit' ? '__all' : device} onChange={(v: string) => { if (v === '__all') setSide(true); else { setSide(false); setDevice(v); select(null); } }} options={[...audited.map((a) => ({ value: a.shot.device, label: `${a.label} ${a.shot.width}×${a.shot.height}` })), ...(view === 'audit' && audited.length > 1 ? [{ value: '__all', label: 'Side by side' }] : [])]} />}
+          {view !== 'answers' && <Segmented label="Device" value={side && view === 'audit' ? '__all' : device} onChange={(v: string) => { if (v === '__all') setSide(true); else { setSide(false); setDevice(v); select(null); } }} options={[...audited.map((a) => ({ value: a.shot.device, label: a.label })), ...(view === 'audit' && audited.length > 1 ? [{ value: '__all', label: 'Side by side' }] : [])]} />}
           {view === 'audit' && <>
             <label className="flex min-h-[28px] items-center gap-1.5 text-[12px]"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={marks} onChange={(e) => setMarks(e.target.checked)} />Annotations</label>
             {!side && <label className="flex min-h-[28px] items-center gap-1.5 text-[12px]"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={inspect} onChange={(e) => { setInspect(e.target.checked); setSelEl(null); }} />Inspect elements</label>}
           </>}
           {onRecapture && capture.mode === 'url' && view !== 'answers' && (
-            <form className="ml-auto flex items-center gap-1 text-[12px]" onSubmit={(e) => { e.preventDefault(); const w = Number(cw), h = Number(ch); if (w >= 240 && w <= 2560 && h >= 320 && h <= 2000) onRecapture([{ id: `custom-${w}x${h}`, label: `${w}×${h}`, width: w, height: h, dsf: w < 600 ? 2 : 1, mobile: w < 1024 }]); }}>
+            <form className="ml-auto flex items-center gap-1 text-[12px]" onSubmit={(e) => { e.preventDefault(); const w = Number(cw), h = Number(ch); if (w >= 240 && w <= 2560 && h >= 320 && h <= 2000) onRecapture([customSize(w, h)]); }}>
               <label className="sr-only" htmlFor="cap-w">Width</label><input id="cap-w" inputMode="numeric" value={cw} onChange={(e) => setCw(e.target.value.replace(/\D/g, ''))} className="h-7 w-14 rounded border border-ink-200 bg-surface px-1 text-center" />
               <span aria-hidden>×</span>
               <label className="sr-only" htmlFor="cap-h">Height</label><input id="cap-h" inputMode="numeric" value={ch} onChange={(e) => setCh(e.target.value.replace(/\D/g, ''))} className="h-7 w-14 rounded border border-ink-200 bg-surface px-1 text-center" />

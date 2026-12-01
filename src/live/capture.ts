@@ -4,13 +4,29 @@
 import { sanitizeFacts, type PageFacts, type Box } from './facts';
 import { ask, normaliseUrl } from './extension';
 
-export interface DeviceSize { id: string; label: string; width: number; height: number; dsf: number; mobile: boolean }
+export type SizeGroup = 'mobile' | 'tablet' | 'desktop' | 'custom';
+export const GROUP_LABEL: Record<SizeGroup, string> = { mobile: 'Mobile', tablet: 'Tablet', desktop: 'Desktop', custom: 'Custom' };
+export interface DeviceSize { id: string; label: string; group: SizeGroup; width: number; height: number; dsf: number; mobile: boolean; note?: string }
+const P = (id: string, group: SizeGroup, width: number, height: number, dsf: number, mobile: boolean, note?: string): DeviceSize => ({ id, group, label: `${GROUP_LABEL[group]} ${width}`, width, height, dsf, mobile, note });
+/** Real viewport sizes; each is loaded and rendered at that width, never scaled from another. */
 export const DEVICE_SIZES: DeviceSize[] = [
-  { id: 'mobile', label: 'Mobile', width: 390, height: 844, dsf: 2, mobile: true },
-  { id: 'tablet', label: 'Tablet', width: 768, height: 1024, dsf: 1, mobile: true },
-  { id: 'desktop', label: 'Desktop', width: 1440, height: 900, dsf: 1, mobile: false },
+  P('m375', 'mobile', 375, 667, 2, true, 'iPhone SE, small Android'),
+  P('m390', 'mobile', 390, 844, 2, true, 'iPhone 12–16'),
+  P('m430', 'mobile', 430, 932, 2, true, 'iPhone Pro Max / Plus'),
+  P('t768', 'tablet', 768, 1024, 1, true, 'iPad portrait'),
+  P('t1024', 'tablet', 1024, 768, 1, true, 'iPad landscape'),
+  P('d1280', 'desktop', 1280, 800, 1, false, 'Laptop'),
+  P('d1440', 'desktop', 1440, 900, 1, false, 'Laptop / desktop'),
+  P('d1600', 'desktop', 1600, 900, 1, false, 'Desktop'),
+  P('d1920', 'desktop', 1920, 1080, 1, false, 'Full HD desktop'),
 ];
-export const customSize = (width: number, height: number): DeviceSize => ({ id: `custom-${width}x${height}`, label: `${width}×${height}`, width, height, dsf: width < 600 ? 2 : 1, mobile: width < 1024 });
+export const QUICK_SIZES = ['m390', 't768', 'd1440'];
+/** Captures made before the nine presets used these ids. */
+const LEGACY: Record<string, string> = { mobile: 'm390', tablet: 't768', desktop: 'd1440' };
+export const customSize = (width: number, height: number): DeviceSize => ({ id: `custom-${width}x${height}`, label: `Custom ${width}×${height}`, group: 'custom', width, height, dsf: width < 600 ? 2 : 1, mobile: width < 1024 });
+export const presetOf = (device: string) => DEVICE_SIZES.find((d) => d.id === (LEGACY[device] ?? device));
+export const sizeLabel = (s: { device: string; width: number; height: number }) => { const p = presetOf(s.device); return p && p.width === s.width ? p.label : `Custom ${s.width}×${s.height}`; };
+export const groupOf = (s: { device: string; width: number }): SizeGroup => presetOf(s.device)?.group ?? 'custom';
 
 /** Lab measurements from the browser's own performance observers, as loaded on this machine (no throttling). */
 export interface Perf { lcp: number; lcpEl: (Box & { tag: string }) | null; cls: number; shifts: { v: number; t: number; rects: Box[] }[]; tbt: number; longTasks: number; fcp: number; ttfb: number; dcl: number; load: number; requests: number; bytes: number; images: number; cold: boolean }
@@ -83,3 +99,9 @@ const tx = async <T,>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
 export const saveCapture = (c: Capture) => tx('readwrite', (s) => s.put(c)).then(() => c.id);
 export const loadCapture = (id: string) => tx<Capture | undefined>('readonly', (s) => s.get(id) as IDBRequest<Capture | undefined>);
 export const deleteCapture = (id: string) => tx('readwrite', (s) => s.delete(id)).then(() => undefined);
+
+/** Opens the real page in its own window at an exact viewport for hands-on testing (extension 2.3+). */
+export async function openLive(url: string, size: { width: number; height: number; mobile: boolean }): Promise<{ scale: number }> {
+  const r = await ask<{ ok?: boolean; scale?: number }>('cs-reader-live', { url: normaliseUrl(url), device: size, screen: { w: window.screen?.availWidth, h: window.screen?.availHeight } }, 20000);
+  return { scale: r.scale ?? 1 };
+}

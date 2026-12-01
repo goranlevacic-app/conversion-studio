@@ -127,7 +127,7 @@ async function captureOne(c, tabId, d, url, origUA) {
 }
 
 async function capture(msg, reply) {
-  const devices = (Array.isArray(msg.devices) ? msg.devices : []).slice(0, 4).map((d) => ({ id: String(d.id || 'custom').slice(0, 20), width: Math.max(240, Math.min(2560, Math.round(+d.width || 0))), height: Math.max(320, Math.min(2000, Math.round(+d.height || 0))), dsf: Math.max(1, Math.min(2, +d.dsf || 1)), mobile: !!d.mobile, keyboard: false }));
+  const devices = (Array.isArray(msg.devices) ? msg.devices : []).slice(0, 12).map((d) => ({ id: String(d.id || 'custom').slice(0, 20), width: Math.max(240, Math.min(2560, Math.round(+d.width || 0))), height: Math.max(320, Math.min(2000, Math.round(+d.height || 0))), dsf: Math.max(1, Math.min(2, +d.dsf || 1)), mobile: !!d.mobile, keyboard: false }));
   if (msg.keyboard !== false) { const widest = devices.reduce((a, b) => (b.width > a.width ? b : a)); widest.keyboard = true; }
   if (!devices.length) return { error: 'No device sizes requested.' };
   const progress = (text) => msg.appTab != null && chrome.tabs.sendMessage(msg.appTab, { type: 'progress', id: msg.id, text }).catch(() => {});
@@ -165,6 +165,35 @@ async function capture(msg, reply) {
   }
 }
 
+// Interactive testing: the real page in its own window, rendered at an exact viewport (emulated with
+// the DevTools protocol, scaled down to fit the screen if needed). Stays emulated until the window closes.
+const live = new Map(); // tabId -> cdp session
+async function openLive(msg) {
+  const u = checkUrl(msg.url); if (!u) return { error: 'Only http(s) pages can be opened.' };
+  const d = msg.device || {};
+  const width = Math.max(240, Math.min(2560, Math.round(+d.width || 0))), height = Math.max(320, Math.min(2000, Math.round(+d.height || 0)));
+  const mobile = !!d.mobile;
+  const scr = msg.screen || {}; const sw = Math.max(800, +scr.w || 1440), sh = Math.max(600, +scr.h || 900);
+  const scale = Math.min(1, (sw - 60) / width, (sh - 160) / height);
+  const win = await chrome.windows.create({ url: 'about:blank', type: 'normal', focused: true, width: Math.max(420, Math.round(width * scale) + 16), height: Math.round(height * scale) + 120 });
+  const tabId = win.tabs[0].id;
+  const c = cdp(tabId);
+  try {
+    await c.attach();
+    await c.send('Page.enable');
+    await c.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile, scale: +scale.toFixed(3), screenWidth: width, screenHeight: height });
+    await c.send('Emulation.setTouchEmulationEnabled', mobile ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
+    if (mobile) await c.send('Emulation.setUserAgentOverride', { userAgent: width >= 700 ? UA.ipad : UA.iphone });
+    await c.send('Page.navigate', { url: u.href });
+    live.set(tabId, c);
+    return { ok: true, scale: +scale.toFixed(3), width, height };
+  } catch (e) {
+    await c.detach(); chrome.windows.remove(win.id).catch(() => {});
+    return { error: `The live window couldn’t be opened: ${readable(e)}` };
+  }
+}
+chrome.tabs.onRemoved.addListener((tabId) => { const c = live.get(tabId); if (c) { live.delete(tabId); c.detach().catch(() => {}); } });
+
 async function tabs(sender) {
   const all = await chrome.tabs.query({});
   const own = new URL(sender.url).origin; // hide Conversion Studio's own tabs
@@ -175,7 +204,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!msg || !sender.tab || !APP.test(sender.url || '')) return false;
   const run = msg.type === 'read' ? () => read(msg.url, msg.device)
     : msg.type === 'capture' ? () => capture({ ...msg, appTab: sender.tab.id })
-    : msg.type === 'tabs' ? () => tabs(sender) : null;
+    : msg.type === 'tabs' ? () => tabs(sender)
+    : msg.type === 'live' ? () => openLive(msg) : null;
   if (!run) return false;
   run().then(reply, (e) => reply({ error: readable(e) }));
   return true;

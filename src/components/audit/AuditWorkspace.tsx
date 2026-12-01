@@ -4,10 +4,12 @@
 //  Right: scores per category, issues with filters, issue details and the element inspector.
 //  Top: device switching, view options, side by side, export.
 import { useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
-import { auditPage, CATEGORIES, NOT_ASSESSED, PAGE_TYPE_LABEL, type AuditCategory, type Issue, type PageAudit, type Severity, type Level } from '../../audit/engine';
+import { auditPage, CATEGORIES, NOT_ASSESSED, PAGE_TYPE_LABEL, type AuditCategory, type Issue, type PageAudit, type Severity, type Level, type ViewportScore } from '../../audit/engine';
 import { auditReportMarkdown, auditIssuesCsv } from '../../audit/report';
-import { capturePage, listOpenTabs, loadCapture, saveCapture, deleteCapture, DEVICE_SIZES, type Capture, type Shot } from '../../live/capture';
+import { capturePage, listOpenTabs, loadCapture, saveCapture, deleteCapture, openLive, DEVICE_SIZES, sizeLabel, groupOf, GROUP_LABEL, type Capture, type Shot, type DeviceSize, type SizeGroup } from '../../live/capture';
+import { SizePicker } from './SizePicker';
 import { extensionVersion, extensionMajor, EXTENSION_ZIP } from '../../live/extension';
+import { defaultDevice } from '../paywall/CaptureStudio';
 import type { PageElement } from '../../live/visual';
 import type { Box } from '../../live/facts';
 import { PUBLIC_URL } from '../../lib/share';
@@ -28,7 +30,7 @@ const SEV: Record<Severity, { label: string; dot: string; chip: string; ring: st
   info: { label: 'Note', dot: 'bg-sky-500', chip: 'bg-sky-100 text-sky-900', ring: 'border-sky-500 bg-sky-300/10' },
 };
 const LEVEL: Record<Level, string> = { low: 'Low', medium: 'Medium', high: 'High' };
-const labelOf = (s: Shot) => DEVICE_SIZES.find((d) => d.id === s.device)?.label ?? 'Custom';
+const labelOf = (s: Shot) => sizeLabel(s);
 const scoreTone = (v: number) => (v >= 85 ? 'text-green-700' : v >= 65 ? 'text-amber-700' : 'text-red-700');
 
 export function AuditWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
@@ -98,6 +100,7 @@ const Empty = ({ title, body }: { title: string; body: string }) => <div classNa
 function AddPage({ onAdded }: { onAdded: (c: Capture) => void }) {
   const [url, setUrl] = useState('');
   const [sizes, setSizes] = useState<Set<string>>(() => new Set(DEVICE_SIZES.map((d) => d.id)));
+  const [custom, setCustom] = useState<DeviceSize[]>([]);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [progress, setProgress] = useState('');
   const [tabs, setTabs] = useState<{ id: number; title: string; url: string }[] | null>(null);
   const [ext, setExt] = useState(extensionVersion);
@@ -107,7 +110,7 @@ function AddPage({ onAdded }: { onAdded: (c: Capture) => void }) {
   const outdated = !!ext && (maj < 2 || (maj === 2 && min < 2));
   const run = async (target: { url: string } | { tabId: number }) => {
     setBusy(true); setErr('');
-    try { onAdded(await capturePage(target, DEVICE_SIZES.filter((d) => sizes.has(d.id)), setProgress)); setUrl(''); setTabs(null); }
+    try { onAdded(await capturePage(target, [...DEVICE_SIZES, ...custom].filter((d) => sizes.has(d.id)), setProgress)); setUrl(''); setTabs(null); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); setProgress(''); }
   };
   return (
@@ -115,9 +118,7 @@ function AddPage({ onAdded }: { onAdded: (c: Capture) => void }) {
       <form onSubmit={(e) => { e.preventDefault(); if (url.trim() && ready && !busy && sizes.size) void run({ url }); }}>
         <label htmlFor="audit-url" className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Page address</label>
         <input id="audit-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" className="mt-1 h-9 w-full rounded-md border border-ink-200 bg-surface px-2 text-[13px]" />
-        <fieldset className="mt-1.5 flex flex-wrap gap-x-2.5 text-[12px]"><legend className="sr-only">Device sizes</legend>
-          {DEVICE_SIZES.map((d) => <label key={d.id} className="flex min-h-[28px] items-center gap-1"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={sizes.has(d.id)} onChange={(e) => setSizes((s) => { const n = new Set(s); if (e.target.checked) n.add(d.id); else n.delete(d.id); return n; })} />{d.label}</label>)}
-        </fieldset>
+        <div className="mt-1.5"><SizePicker value={sizes} onChange={setSizes} custom={custom} onCustom={setCustom} compact /></div>
         <Btn type="submit" variant="primary" disabled={!ready || busy || !url.trim() || !sizes.size} className="mt-1.5 w-full">{busy ? 'Capturing…' : 'Capture and audit'}</Btn>
       </form>
       {ready && <button type="button" disabled={busy} onClick={() => void listOpenTabs().then(setTabs, (e) => setErr((e as Error).message))} className="mt-1.5 text-[12px] text-accent-700 underline">Audit a tab that’s already open…</button>}
@@ -135,19 +136,26 @@ function AddPage({ onAdded }: { onAdded: (c: Capture) => void }) {
 
 // ---------------------------------------------------------------- the audit of one page
 
-type Filters = { cat: AuditCategory | 'all'; sev: Set<Severity>; effort: Level | 'all'; impact: Level | 'all'; kind: 'all' | 'measured' | 'heuristic' };
+type Filters = { cat: AuditCategory | 'all'; sev: Set<Severity>; effort: Level | 'all'; impact: Level | 'all'; kind: 'all' | 'measured' | 'heuristic'; here: boolean };
 function AuditView({ cap, audit, pane, flash }: { cap: Capture; audit: PageAudit; pane: string; flash: (m: string) => void }) {
-  const [device, setDevice] = useState(cap.shots.find((s) => s.device === 'desktop')?.device ?? cap.shots[0].device);
+  const [device, setDevice] = useState(defaultDevice(cap.shots));
   const [side, setSide] = useState(false);
   const [marks, setMarks] = useState(true), [inspect, setInspect] = useState(false);
-  const [tab, setTab] = useState<'scores' | 'issues'>('issues');
+  const [tab, setTab] = useState<'scores' | 'issues' | 'viewports'>('issues');
+  const [scoreScope, setScoreScope] = useState<'page' | 'size'>('page');
+  const [sideSet, setSideSet] = useState<Set<string>>(() => new Set(cap.shots.map((s) => s.device)));
+  const [sideScale, setSideScale] = useState<number | null>(null);
+  const [liveMsg, setLiveMsg] = useState('');
   const [sel, setSel] = useState<string | null>(null), [selEl, setSelEl] = useState<string | null>(null);
   const [studio, setStudio] = useState(false);
-  const [f, setF] = useState<Filters>({ cat: 'all', sev: new Set(['critical', 'major', 'minor', 'info']), effort: 'all', impact: 'all', kind: 'all' });
+  const [f, setF] = useState<Filters>({ cat: 'all', sev: new Set(['critical', 'major', 'minor', 'info']), effort: 'all', impact: 'all', kind: 'all', here: false });
   const shot = cap.shots.find((s) => s.device === device) ?? cap.shots[0];
   const dAudit = audit.devices.find((d) => d.id === shot.device)!.audit;
   const number = (i: Issue) => audit.issues.indexOf(i) + 1;
-  const shown = audit.issues.filter((i) => (f.cat === 'all' || i.category === f.cat) && f.sev.has(i.severity) && (f.effort === 'all' || i.effort === f.effort) && (f.impact === 'all' || i.impact === f.impact) && (f.kind === 'all' || (f.kind === 'measured') === i.measured));
+  const shown = audit.issues.filter((i) => (f.cat === 'all' || i.category === f.cat) && f.sev.has(i.severity) && (f.effort === 'all' || i.effort === f.effort) && (f.impact === 'all' || i.impact === f.impact) && (f.kind === 'all' || (f.kind === 'measured') === i.measured) && (!f.here || i.devices.includes(shot.device)));
+  const vp = audit.viewports.find((v) => v.device === shot.device)!;
+  const testLive = async () => { setLiveMsg('Opening…'); try { const r = await openLive(cap.url, shot); setLiveMsg(r.scale < 1 ? `Opened at ${shot.width}×${shot.height}, shown at ${Math.round(r.scale * 100)}% to fit your screen. Close the window to stop.` : `Opened at ${shot.width}×${shot.height}. Close the window to stop.`); } catch (e) { setLiveMsg((e as Error).message); } };
+  const liveOk = extensionMajor() > 2 || (extensionMajor() === 2 && Number((extensionVersion() ?? '0.0').split('.')[1]) >= 3);
   const selIssue = audit.issues.find((i) => i.id === sel) ?? null;
   const selElement = dAudit.elements.find((e) => e.id === selEl) ?? null;
   const pick = (id: string | null) => { setSel(id); setSelEl(null); const i = audit.issues.find((x) => x.id === id); if (i && !i.boxes[shot.device]?.length) { const d = i.devices.find((x) => i.boxes[x]?.length); if (d) setDevice(d); } };
@@ -158,7 +166,7 @@ function AuditView({ cap, audit, pane, flash }: { cap: Capture; audit: PageAudit
     <div className="grid h-full min-h-0 lg:grid-cols-[minmax(0,1fr)_380px]">
       <section aria-label="Captured design" className={cx('flex min-h-0 flex-col', pane === 'results' && 'max-lg:hidden')}>
         <div className="flex flex-wrap items-center gap-2 border-b border-ink-200 bg-surface px-3 py-1.5">
-          <Segmented label="Device" value={side ? '__all' : device} onChange={(v: string) => { if (v === '__all') setSide(true); else { setSide(false); setDevice(v); setSelEl(null); } }} options={[...cap.shots.map((s) => ({ value: s.device, label: `${labelOf(s)} ${s.width}` })), ...(cap.shots.length > 1 ? [{ value: '__all', label: 'Side by side' }] : [])]} />
+          <ViewportSwitch shots={cap.shots} viewports={audit.viewports} value={side ? '__all' : shot.device} onChange={(v) => { if (v === '__all') setSide(true); else { setSide(false); setDevice(v); setSelEl(null); } }} />
           <label className="flex min-h-[28px] items-center gap-1.5 text-[12px]"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={marks} onChange={(e) => setMarks(e.target.checked)} />Annotations</label>
           {!side && <label className="flex min-h-[28px] items-center gap-1.5 text-[12px]"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={inspect} onChange={(e) => { setInspect(e.target.checked); setSelEl(null); }} />Inspect</label>}
           <div className="ml-auto flex items-center gap-1.5">
@@ -167,25 +175,30 @@ function AuditView({ cap, audit, pane, flash }: { cap: Capture; audit: PageAudit
           </div>
         </div>
         <PageHeader cap={cap} audit={audit} onStudio={() => setStudio(true)} />
-        {side ? (
-          <div className="grid min-h-0 flex-1 gap-3 overflow-auto p-3" style={{ gridTemplateColumns: `repeat(${cap.shots.length}, minmax(0,1fr))` }}>
-            {cap.shots.map((s) => (
-              <div key={s.device} className="min-w-0"><h3 className="mb-1 text-[12px] font-semibold">{labelOf(s)} <span className="font-normal text-ink-500">{s.width}×{s.height}</span></h3>
-                <Canvas shot={s} issues={audit.issues} number={number} fold={audit.devices.find((d) => d.id === s.device)!.audit.fold} marks={marks} sel={sel} onSel={(id) => { setSide(false); setDevice(s.device); pick(id); }} fitOnly /></div>
-            ))}
+        {!side && (
+          <div className="flex flex-none flex-wrap items-center gap-x-3 gap-y-1 border-b border-ink-200 bg-surface px-3 py-1 text-[12px]">
+            <span><strong>{labelOf(shot)}</strong> · rendered at {shot.width}×{shot.height}{shot.mobile ? ', touch, phone/tablet browser' : ''} · page {shot.page.w}×{shot.page.h}px</span>
+            {vp.score !== null && <span>Score at this size <strong className={scoreTone(vp.score)}>{vp.score}</strong></span>}
+            {cap.mode === 'url' && (liveOk ? <Btn size="xs" onClick={() => void testLive()}>Test live at this size</Btn> : <span className="text-ink-500">Live testing needs Reader extension 2.3</span>)}
+            {liveMsg && <span role="status" className="text-ink-600">{liveMsg}</span>}
           </div>
+        )}
+        {side ? (
+          <SideBySide shots={cap.shots.filter((s) => sideSet.has(s.device))} all={cap.shots} chosen={sideSet} onChosen={setSideSet} scale={sideScale} onScale={setSideScale} viewports={audit.viewports}
+            render={(s, sc) => <Canvas shot={s} issues={audit.issues} number={number} fold={audit.devices.find((d) => d.id === s.device)!.audit.fold} marks={marks} sel={sel} onSel={(id) => { setSide(false); setDevice(s.device); pick(id); }} fitOnly fixedScale={sc} />} />
         ) : <Canvas key={shot.device} shot={shot} issues={audit.issues} number={number} fold={dAudit.fold} marks={marks} sel={sel} onSel={pick} inspect={inspect} elements={dAudit.elements} selEl={selEl} onSelEl={(id) => { setSelEl(id); setSel(null); setTab('issues'); }} />}
       </section>
       <aside aria-label="Audit results" className={cx('flex min-h-0 flex-col border-l border-ink-200 bg-surface', pane === 'canvas' && 'max-lg:hidden')}>
         <div className="flex-none border-b border-ink-200 px-3 py-2">
           <div className="flex items-baseline justify-between"><span className="text-[12px] text-ink-600">Overall design quality</span>{audit.overall !== null && <span className={cx('text-[22px] font-bold tabular-nums', scoreTone(audit.overall))}>{audit.overall}</span>}</div>
           <p className="text-[11px] text-ink-500">Heuristic score from {audit.scores.filter((s) => s.score !== null).length} of 12 categories · {audit.counts.measured} measured and {audit.counts.heuristic} judged findings</p>
-          <div className="mt-1.5"><Segmented label="Results" value={tab} onChange={(v: typeof tab) => setTab(v)} options={[{ value: 'issues', label: `Issues (${audit.issues.length})` }, { value: 'scores', label: 'Scores' }]} /></div>
+          <div className="mt-1.5"><Segmented label="Results" value={tab} onChange={(v: typeof tab) => setTab(v)} options={[{ value: 'issues', label: `Issues (${audit.issues.length})` }, { value: 'scores', label: 'Scores' }, { value: 'viewports', label: `Sizes (${cap.shots.length})` }]} /></div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3 text-[12.5px]">
           {selElement ? <Inspector el={selElement} issues={audit.issues.filter((i) => (i.boxes[shot.device] ?? []).some((b) => overlaps(b, selElement.box)))} number={number} onPick={pick} onClose={() => setSelEl(null)} />
             : selIssue ? <IssueDetail i={selIssue} n={number(selIssue)} onClose={() => setSel(null)} onStudio={() => setStudio(true)} labelFor={(d) => labelOf(cap.shots.find((s) => s.device === d) ?? shot)} />
-            : tab === 'scores' ? <Scores audit={audit} onCat={(c) => { setF({ ...f, cat: c }); setTab('issues'); }} />
+            : tab === 'viewports' ? <Viewports audit={audit} current={shot.device} onPick={(d) => { setSide(false); setDevice(d); setF({ ...f, here: true }); setTab('issues'); }} />
+            : tab === 'scores' ? <><Segmented label="Score for" value={scoreScope} onChange={(v: 'page' | 'size') => setScoreScope(v)} options={[{ value: 'page', label: 'All sizes' }, { value: 'size', label: labelOf(shot) }]} /><div className="mt-2"><Scores audit={scoreScope === 'page' ? audit : { ...audit, scores: vp.scores }} onCat={(c) => { setF({ ...f, cat: c, here: scoreScope === 'size' }); setTab('issues'); }} /></div></>
             : <IssueList issues={shown} all={audit.issues.length} f={f} setF={setF} number={number} onPick={pick} device={shot.device} />}
         </div>
       </aside>
@@ -211,7 +224,7 @@ function PageHeader({ cap, audit, onStudio }: { cap: Capture; audit: PageAudit; 
 
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-function Canvas({ shot, issues, number, fold, marks, sel, onSel, inspect, elements, selEl, onSelEl, fitOnly }: { shot: Shot; issues: Issue[]; number: (i: Issue) => number; fold: number; marks: boolean; sel: string | null; onSel: (id: string) => void; inspect?: boolean; elements?: PageElement[]; selEl?: string | null; onSelEl?: (id: string) => void; fitOnly?: boolean }) {
+function Canvas({ shot, issues, number, fold, marks, sel, onSel, inspect, elements, selEl, onSelEl, fitOnly, fixedScale }: { shot: Shot; issues: Issue[]; number: (i: Issue) => number; fold: number; marks: boolean; sel: string | null; onSel: (id: string) => void; inspect?: boolean; elements?: PageElement[]; selEl?: string | null; onSelEl?: (id: string) => void; fitOnly?: boolean; fixedScale?: number }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(0.5);
   const [zoom, setZoom] = useState<number | null>(null); // null = fit to width
@@ -223,7 +236,7 @@ function Canvas({ shot, issues, number, fold, marks, sel, onSel, inspect, elemen
     measure(); if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(measure); ro.observe(el); return () => ro.disconnect();
   }, [shot.imageW]);
-  const scale = zoom ?? fit;
+  const scale = fixedScale ?? zoom ?? fit;
   const S = (v: number) => v * scale;
   const here = issues.filter((i) => (i.boxes[shot.device] ?? []).length);
   const selIssue = issues.find((i) => i.id === sel);
@@ -245,10 +258,10 @@ function Canvas({ shot, issues, number, fold, marks, sel, onSel, inspect, elemen
           <button type="button" onClick={() => setZoom(1)} className="h-7 rounded px-1.5 hover:bg-ink-100">100%</button>
         </div>
       )}
-      <div ref={wrap} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className={cx('min-h-0 flex-1 overflow-auto bg-ink-100/50 p-4', !fitOnly && 'cursor-grab active:cursor-grabbing')}>
-        <div className="relative mx-auto shadow-[0_10px_40px_-20px_rgba(0,0,0,.6)]" style={{ width: S(shot.imageW), height: S(shot.imageH) }}>
+      <div ref={wrap} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className={cx(fixedScale ? 'p-0' : 'min-h-0 flex-1 overflow-auto bg-ink-100/50 p-4', !fitOnly && 'cursor-grab active:cursor-grabbing')}>
+        <div className={cx('relative shadow-[0_10px_40px_-20px_rgba(0,0,0,.6)]', !fixedScale && 'mx-auto')} style={{ width: S(shot.imageW), height: S(shot.imageH) }}>
           <img src={url} alt={`The page as captured at ${shot.width}×${shot.height}`} width={S(shot.imageW)} height={S(shot.imageH)} draggable={false} className="block select-none" />
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-accent-500" style={{ top: S(fold) }}><span className="absolute right-1 top-0.5 rounded bg-accent-600 px-1 text-[10px] font-medium text-white">End of first screen</span></div>
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-accent-500" style={{ top: S(fold) }}>{S(shot.imageW) >= 180 && <span className="absolute right-1 top-0.5 whitespace-nowrap rounded bg-accent-600 px-1 text-[10px] font-medium text-white">End of first screen</span>}</div>
           {selIssue && (selIssue.boxes[shot.device] ?? []).map((b, k) => <div key={k} aria-hidden className={cx('pointer-events-none absolute rounded border-2', SEV[selIssue.severity].ring)} style={box(b)} />)}
           {inspect && onSelEl && [...(elements ?? [])].slice(0, 80).sort((a, b) => b.box.w * b.box.h - a.box.w * a.box.h).map((e) => <button key={e.id} type="button" aria-label={`Inspect ${e.kind}: ${e.label.slice(0, 40)}`} onClick={() => onSelEl(e.id)} className={cx('absolute rounded-sm border outline-none focus-visible:ring-2 focus-visible:ring-accent-500', selEl === e.id ? 'border-2 border-accent-600 bg-accent-500/15' : 'border-dashed border-accent-400/70 hover:bg-accent-500/10')} style={box(e.box)} />)}
           {marks && here.map((i) => { const b = i.boxes[shot.device][0]; const n = number(i); return <button key={i.id} type="button" aria-label={`${SEV[i.severity].label} ${n}: ${i.title}`} title={i.title} onClick={() => onSel(i.id)} className={cx('absolute z-10 flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white shadow ring-2 ring-white outline-none focus-visible:ring-accent-500', SEV[i.severity].dot, sel === i.id && 'scale-125')} style={{ left: Math.max(0, Math.min(S(shot.imageW) - 24, S(b.x + b.w) - 12)), top: Math.max(0, S(b.y) - 12) }}>{n}</button>; })}
@@ -284,6 +297,7 @@ function IssueList({ issues, all, f, setF, number, onPick, device }: { issues: I
         <label className="flex flex-col gap-0.5">Finding type<select className={sel} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Filters['kind'] })}><option value="all">Measured and judged</option><option value="measured">Measured only</option><option value="heuristic">Judged only</option></select></label>
         <label className="flex flex-col gap-0.5">Effort<select className={sel} value={f.effort} onChange={(e) => setF({ ...f, effort: e.target.value as Filters['effort'] })}><option value="all">Any effort</option><option value="low">Low effort</option><option value="medium">Medium effort</option><option value="high">High effort</option></select></label>
         <label className="flex flex-col gap-0.5">Impact<select className={sel} value={f.impact} onChange={(e) => setF({ ...f, impact: e.target.value as Filters['impact'] })}><option value="all">Any impact</option><option value="high">High impact</option><option value="medium">Medium impact</option><option value="low">Low impact</option></select></label>
+        <label className="col-span-2 flex min-h-[24px] items-center gap-1.5"><input type="checkbox" className="h-3.5 w-3.5 accent-accent-600" checked={f.here} onChange={(e) => setF({ ...f, here: e.target.checked })} />Only issues at this size</label>
         <div className="col-span-2 flex flex-wrap gap-x-2">{(Object.keys(SEV) as Severity[]).map((s) => <label key={s} className="flex min-h-[24px] items-center gap-1"><input type="checkbox" className="h-3.5 w-3.5 accent-accent-600" checked={f.sev.has(s)} onChange={(e) => { const n = new Set(f.sev); if (e.target.checked) n.add(s); else n.delete(s); setF({ ...f, sev: n }); }} />{SEV[s].label}</label>)}</div>
       </fieldset>
       <p className="text-[11.5px] text-ink-500">{issues.length} of {all} issues · most severe and most impactful first</p>
@@ -291,7 +305,7 @@ function IssueList({ issues, all, f, setF, number, onPick, device }: { issues: I
         <li key={i.id}><button type="button" onClick={() => onPick(i.id)} className="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left hover:bg-ink-100">
           <span className={cx('mt-0.5 flex h-5 min-w-5 flex-none items-center justify-center rounded-full text-[10.5px] font-bold text-white', SEV[i.severity].dot)}>{number(i)}</span>
           <span className="min-w-0"><span className="sr-only">{SEV[i.severity].label}: </span><span className="font-medium text-ink-900">{i.title}</span>
-            <span className="block text-[11px] text-ink-500">{CATEGORIES.find((c) => c.id === i.category)!.label} · {i.measured ? 'Measured' : 'Judged'} · effort {LEVEL[i.effort].toLowerCase()} · impact {LEVEL[i.impact].toLowerCase()}{!(i.boxes[device] ?? []).length ? ' · not marked on this size' : ''}</span></span>
+            <span className="block text-[11px] text-ink-500">{CATEGORIES.find((c) => c.id === i.category)!.label} · {i.measured ? 'Measured' : 'Judged'} · effort {LEVEL[i.effort].toLowerCase()} · impact {LEVEL[i.impact].toLowerCase()} · {i.scope === 'page' ? 'all sizes' : i.devices.length === 1 ? `at ${i.devices.length} size` : `at ${i.devices.length} sizes`}{i.devices.includes(device) && !(i.boxes[device] ?? []).length && i.scope !== 'page' ? ' · not marked on this size' : ''}</span></span>
         </button></li>
       ))}</ul>
     </div>
@@ -327,3 +341,69 @@ function Inspector({ el, issues, number, onPick, onClose }: { el: PageElement; i
   );
 }
 const Block = ({ title, children }: { title: string; children: ReactNode }) => <section><h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">{title}</h4><div className="mt-0.5 text-ink-800">{children}</div></section>;
+
+/** Sizes grouped by device type, each with its own score; plus side by side. */
+function ViewportSwitch({ shots, viewports, value, onChange }: { shots: Shot[]; viewports: ViewportScore[]; value: string; onChange: (v: string) => void }) {
+  const groups: SizeGroup[] = ['mobile', 'tablet', 'desktop', 'custom'];
+  const btn = (active: boolean) => cx('flex min-h-[28px] items-center gap-1 rounded-md px-2 text-[12px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', active ? 'bg-surface text-ink-950 shadow-sm' : 'text-ink-600 hover:text-ink-900');
+  return (
+    <div role="radiogroup" aria-label="Viewport size" className="flex flex-wrap items-center gap-1 rounded-lg border border-ink-200 bg-ink-50 p-0.5">
+      {groups.map((g) => { const list = shots.filter((s) => groupOf(s) === g).sort((a, b) => a.width - b.width); return list.length ? (
+        <span key={g} className="flex items-center gap-0.5"><span className="px-1 text-[11px] text-ink-500">{GROUP_LABEL[g]}</span>
+          {list.map((s) => { const v = viewports.find((x) => x.device === s.device); return (
+            <button key={s.device} type="button" role="radio" aria-checked={value === s.device} aria-label={`${sizeLabel(s)}${v?.score != null ? `, score ${v.score}` : ''}`} onClick={() => onChange(s.device)} className={btn(value === s.device)}>
+              {g === 'custom' ? `${s.width}×${s.height}` : s.width}{v?.score != null && <span aria-hidden className={cx('h-1.5 w-1.5 rounded-full', v.score >= 85 ? 'bg-green-500' : v.score >= 65 ? 'bg-amber-500' : 'bg-red-500')} />}
+            </button>); })}
+        </span>) : null; })}
+      {shots.length > 1 && <button type="button" role="radio" aria-checked={value === '__all'} onClick={() => onChange('__all')} className={btn(value === '__all')}>Side by side</button>}
+    </div>
+  );
+}
+
+/** Several sizes next to each other at one scale, so their real proportions compare. */
+function SideBySide({ shots, all, chosen, onChosen, scale, onScale, viewports, render }: { shots: Shot[]; all: Shot[]; chosen: Set<string>; onChosen: (s: Set<string>) => void; scale: number | null; onScale: (v: number | null) => void; viewports: ViewportScore[]; render: (s: Shot, scale: number) => ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(0.2);
+  const total = shots.reduce((n, s) => n + s.imageW, 0) + 24 * Math.max(0, shots.length - 1);
+  useEffect(() => { const el = ref.current; if (!el) return; const m = () => { const w = el.clientWidth - 32; if (w > 0 && total > 0) setFit(Math.min(1, Math.max(0.25, w / total))); }; m(); if (typeof ResizeObserver === 'undefined') return; const ro = new ResizeObserver(m); ro.observe(el); return () => ro.disconnect(); }, [total]);
+  const sc = scale ?? fit;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-none flex-wrap items-center gap-x-2 gap-y-1 border-b border-ink-200 bg-surface px-3 py-1 text-[12px]">
+        <span className="font-medium text-ink-600">Compare</span>
+        {[...all].sort((a, b) => a.width - b.width).map((s) => <label key={s.device} className="flex min-h-[24px] items-center gap-1"><input type="checkbox" className="h-3.5 w-3.5 accent-accent-600" checked={chosen.has(s.device)} onChange={(e) => { const n = new Set(chosen); if (e.target.checked) n.add(s.device); else n.delete(s.device); onChosen(n); }} />{sizeLabel(s)}</label>)}
+        <span className="ml-auto flex items-center gap-1">Same scale for all (scroll sideways): <strong className="tabular-nums">{Math.round(sc * 100)}%</strong>
+          <button type="button" aria-label="Smaller" onClick={() => onScale(Math.max(0.05, +(sc / 1.25).toFixed(3)))} className="h-6 w-6 rounded border border-ink-200">−</button>
+          <button type="button" aria-label="Larger" onClick={() => onScale(Math.min(1, +(sc * 1.25).toFixed(3)))} className="h-6 w-6 rounded border border-ink-200">+</button>
+          <button type="button" onClick={() => onScale(null)} className="h-6 rounded border border-ink-200 px-1.5">Fit</button></span>
+      </div>
+      <div ref={ref} className="min-h-0 flex-1 overflow-auto bg-ink-100/50 p-4">
+        <div className="flex items-start gap-6">
+          {[...shots].sort((a, b) => a.width - b.width).map((s) => { const v = viewports.find((x) => x.device === s.device); return (
+            <section key={s.device} aria-label={`${sizeLabel(s)} capture`} className="flex-none">
+              <h3 className="mb-1 flex items-center justify-between gap-2 text-[11.5px] font-semibold" style={{ width: Math.max(90, s.imageW * sc) }}><span className="truncate">{sizeLabel(s)}</span>{v?.score != null && <span className={scoreTone(v.score)}>{v.score}</span>}</h3>
+              {render(s, sc)}
+            </section>); })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Viewports({ audit, current, onPick }: { audit: PageAudit; current: string; onPick: (d: string) => void }) {
+  const rows = [...audit.viewports].sort((a, b) => a.width - b.width);
+  return (
+    <div className="space-y-2">
+      <p className="text-[11.5px] text-ink-500">Each size was loaded and rendered at its own width. Scores count the issues found at that size plus the page-wide ones (page code, loading). Heuristic, like the overall score.</p>
+      <table className="w-full text-[12px]"><thead><tr className="text-left text-[11px] text-ink-500"><th scope="col" className="font-medium">Size</th><th scope="col" className="font-medium">Score</th><th scope="col" className="font-medium">Main button in first screen</th><th scope="col" className="font-medium">Issues</th></tr></thead>
+        <tbody>{rows.map((v) => (
+          <tr key={v.device} className={cx('border-t border-ink-100', v.device === current && 'bg-accent-50/50')}>
+            <th scope="row" className="py-1 text-left font-medium"><button type="button" onClick={() => onPick(v.device)} className="text-left underline decoration-ink-300">{v.label}</button><span className="block text-[10.5px] font-normal text-ink-500">{v.width}×{v.height}{v.overflow ? ' · scrolls sideways' : ''}{v.usedWidth !== null && v.width >= 1280 ? ` · content uses ${v.usedWidth}% of width` : ''}</span></th>
+            <td className={cx('font-semibold tabular-nums', v.score !== null && scoreTone(v.score))}>{v.score ?? '–'}</td>
+            <td>{v.ctaInFirstScreen === null ? 'No main button' : v.ctaInFirstScreen ? 'Yes' : <span className="text-red-700">No</span>}</td>
+            <td className="tabular-nums"><span className="text-red-700">{v.counts.critical + v.counts.major}</span> / {v.counts.minor + v.counts.info}</td>
+          </tr>))}</tbody></table>
+      <p className="text-[11px] text-ink-500">Issues: critical and major / minor and notes.</p>
+    </div>
+  );
+}

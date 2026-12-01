@@ -31,7 +31,8 @@ describe('audit engine on a captured page with known flaws', () => {
     expect(by('a-headings')!.title).toBe('Heading levels skip (h1→h4)');
     expect(by('kb-focus')!.title).toBe('7 of 24 focus stops show no focus indicator');
     expect(by('kb-order')!.problem).toMatch(/Compare/);
-    expect(by('n-mobile')).toMatchObject({ severity: 'critical', devices: ['mobile'] });
+    expect(by('n-mobile')).toMatchObject({ severity: 'critical', devices: ['mobile'], scope: 'viewport' });
+    expect(by('a-lang')).toMatchObject({ scope: 'page', devices: ['mobile', 'tablet', 'desktop'] });
     expect(by('n-items')).toMatchObject({ measured: false, title: '9 items in the main navigation' });
     expect(by('c-links')!.title).toMatch(/Read more/);
     expect(by('comp-buttons')!.title).toBe('6 different button styles');
@@ -92,7 +93,7 @@ describe('audit workspace', () => {
     fireEvent.change(screen.getByLabelText('Page address'), { target: { value: '127.0.0.1:8124/index.html' } });
     fireEvent.click(screen.getByRole('button', { name: 'Capture and audit' }));
     const results = await screen.findByRole('complementary', { name: 'Audit results' });
-    expect(asked[0].devices.map((x) => x.id)).toEqual(['mobile', 'tablet', 'desktop']);
+    expect(asked[0].devices.map((x) => x.id)).toEqual(['m375', 'm390', 'm430', 't768', 't1024', 'd1280', 'd1440', 'd1600', 'd1920']);
     expect(within(results).getByText('Overall design quality')).toBeTruthy();
     // Filters
     const catSel = within(results).getByLabelText('Category') as HTMLSelectElement;
@@ -124,6 +125,69 @@ describe('audit workspace', () => {
     expect(within(canvas).getByText('100%', { selector: 'span' })).toBeTruthy();
     // The page is remembered in the list
     expect(screen.getByRole('complementary', { name: 'Audited pages' }).textContent).toMatch(/Northwind Notes/);
+    window.removeEventListener('message', h);
+  });
+});
+
+describe('nine viewport sizes (real capture of a responsive landing page)', () => {
+  const files = import.meta.glob('./fixtures/viewports/*.json', { eager: true, import: 'default' });
+  const nine = () => toCapture({ url: 'http://127.0.0.1:8124/landing.html', shots: Object.values(files).map((s) => ({ ...(s as object), image: PX })) }, DEVICE_SIZES);
+  it('each size rendered at its own width, with a score and its own findings', async () => {
+    const c = await nine();
+    expect(c.shots.map((s) => s.width).sort((a, b) => a - b)).toEqual([375, 390, 430, 768, 1024, 1280, 1440, 1600, 1920]);
+    expect(c.shots.every((s) => s.facts.viewport!.w === s.width)).toBe(true); // real layout width, not a scaled screenshot
+    const a = auditPage(c);
+    expect(a.viewports).toHaveLength(9);
+    expect(a.viewports.every((v) => v.score !== null && v.ctaInFirstScreen === true)).toBe(true);
+    const by = (id: string) => a.issues.find((i) => i.id === id)!;
+    expect(by('r-whitespace').devices.sort()).toEqual(['d1600', 'd1920']);
+    expect(by('r-whitespace').evidence.join(' ')).toMatch(/Desktop 1920: content spans 760px of 1920px \(40%\)/);
+    expect(by('r-headline').devices.sort()).toEqual(['m375', 'm390', 'm430']);
+    expect(by('r-hidden').evidence.join(' ')).toMatch(/Customer stories/);
+    expect(by('r-order').evidence[0]).toMatch(/Simple pricing → Features/); // visual order, not source order
+    expect(a.issues.some((i) => i.id === 'n-mobile')).toBe(false); // the menu button replaces the links
+    expect(a.issues.some((i) => i.id === 't-leading')).toBe(false); // headlines aren’t paragraphs
+    const wide = a.viewports.find((v) => v.device === 'd1920')!;
+    expect(wide.usedWidth).toBe(40);
+  });
+  it('the workspace switches between all sizes, compares at one scale and lists per-size scores', async () => {
+    const c = await nine();
+    document.documentElement.setAttribute('data-cs-reader', '2.3.0');
+    const asked: { type: string; device?: { width: number } }[] = [];
+    const h = (e: MessageEvent) => { const msg = e.data; if (!msg?.type?.startsWith('cs-reader-') || /response|progress/.test(msg.type)) return; asked.push(msg); const reply = msg.type === 'cs-reader-live' ? { ok: true, scale: 0.685 } : { url: c.url, mode: 'url', shots: Object.values(files).map((s) => ({ ...(s as object), image: PX })) }; setTimeout(() => window.dispatchEvent(new MessageEvent('message', { data: { type: 'cs-reader-response', id: msg.id, ...reply }, source: window })), 0); };
+    window.addEventListener('message', h);
+    localStorage.setItem('conversion-studio/onboarded/v1', '1');
+    render(<App />);
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Audit' })[0]);
+    fireEvent.change(await screen.findByLabelText('Page address'), { target: { value: '127.0.0.1:8124/landing.html' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Capture and audit' }));
+    const results = await screen.findByRole('complementary', { name: 'Audit results' });
+    const sw = screen.getByRole('radiogroup', { name: 'Viewport size' });
+    expect(within(sw).getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? r.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(/^Mobile 375, score \d+$/), expect.stringMatching(/^Desktop 1920, score \d+$/), 'Side by side']));
+    fireEvent.click(within(sw).getByRole('radio', { name: /^Desktop 1920/ }));
+    expect(screen.getByText(/rendered at 1920×1080/)).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'The page as captured at 1920×1080' })).toBeTruthy();
+    // Live test at this size
+    fireEvent.click(screen.getByRole('button', { name: 'Test live at this size' }));
+    expect(await screen.findByText(/Opened at 1920×1080, shown at 69% to fit your screen/)).toBeTruthy();
+    expect(asked.find((x) => x.type === 'cs-reader-live')!.device!.width).toBe(1920);
+    // Sizes tab and the filter for this size
+    fireEvent.click(within(results).getByRole('radio', { name: 'Sizes (9)' }));
+    const table = within(results).getByRole('table');
+    expect(within(table).getAllByRole('row')).toHaveLength(10);
+    fireEvent.click(within(table).getByRole('button', { name: 'Mobile 375' }));
+    expect((within(results).getByLabelText('Only issues at this size') as HTMLInputElement).checked).toBe(true);
+    expect(within(results).getByText('Headline wraps onto many lines on phones')).toBeTruthy();
+    expect(within(results).queryByText('Wide screens leave most of the width empty')).toBeNull();
+    // Scores for this size only
+    fireEvent.click(within(results).getByRole('radio', { name: 'Scores' }));
+    fireEvent.click(within(results).getByRole('radio', { name: 'Mobile 375' }));
+    // Side by side at one scale
+    fireEvent.click(within(sw).getByRole('radio', { name: 'Side by side' }));
+    expect(screen.getAllByRole('region', { name: / capture$/ })).toHaveLength(9);
+    expect(screen.getByText(/Same scale for all/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Desktop 1600'));
+    expect(screen.getAllByRole('region', { name: / capture$/ })).toHaveLength(8);
     window.removeEventListener('message', h);
   });
 });

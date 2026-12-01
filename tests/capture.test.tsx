@@ -72,10 +72,10 @@ describe('capture studio', () => {
     expect(within(dlg).getByText(/Its effect on conversion hasn’t been measured/)).toBeTruthy();
     fireEvent.click(within(dlg).getByRole('button', { name: '← All findings' }));
     // Phone
-    fireEvent.click(within(dlg).getByRole('radio', { name: /Mobile 390×844/ }));
+    fireEvent.click(within(dlg).getByRole('radio', { name: /Mobile 390/ }));
     expect(within(dlg).getByText(/zoomed out to 59%/)).toBeTruthy();
     expect(within(dlg).getByText('Page is 656px wide on a 390px screen')).toBeTruthy();
-    expect(within(dlg).getByText('Mobile: Team not shown')).toBeTruthy();
+    expect(within(dlg).getByText('Mobile 390: Team not shown')).toBeTruthy();
     // Inspect the main button
     fireEvent.click(within(dlg).getByLabelText('Inspect elements'));
     fireEvent.click(within(dlg).getByRole('button', { name: 'Inspect cta: Start trial' }));
@@ -102,7 +102,7 @@ describe('in the app with Reader extension 2', () => {
   it('address → sizes → Analyze page → capture studio → design with the capture on the Score tab', async () => {
     document.documentElement.setAttribute('data-cs-reader', '2.0.0');
     const asked: unknown[] = [];
-    const h = (e: MessageEvent) => { const msg = e.data; if (msg?.type !== 'cs-reader-capture') return; asked.push(msg); setTimeout(() => { window.dispatchEvent(new MessageEvent('message', { data: { type: 'cs-reader-progress', id: msg.id, text: 'Capturing mobile (390×844), 1 of 2…' }, source: window })); window.dispatchEvent(new MessageEvent('message', { data: { type: 'cs-reader-response', id: msg.id, ...RAW, shots: RAW.shots.filter((s) => msg.devices.some((x: { id: string }) => x.id === s.device)) }, source: window })); }, 0); };
+    const h = (e: MessageEvent) => { const msg = e.data; if (msg?.type !== 'cs-reader-capture') return; asked.push(msg); setTimeout(() => { window.dispatchEvent(new MessageEvent('message', { data: { type: 'cs-reader-progress', id: msg.id, text: 'Capturing mobile (390×844), 1 of 2…' }, source: window })); window.dispatchEvent(new MessageEvent('message', { data: { type: 'cs-reader-response', id: msg.id, ...RAW, shots: RAW.shots.filter((s) => msg.devices.some((x: { id: string }) => x.id === ({ mobile: 'm390', tablet: 't768', desktop: 'd1440' } as Record<string, string>)[s.device])) }, source: window })); }, 0); };
     window.addEventListener('message', h);
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
@@ -110,12 +110,12 @@ describe('in the app with Reader extension 2', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /Analyze a live page or Figma file/ }));
     const d0 = screen.getByRole('dialog', { name: 'Analyze a live design' });
     expect(within(d0).getByText(/Reader extension 2.0.0 is installed/)).toBeTruthy();
-    fireEvent.click(within(d0).getByLabelText(/Tablet/));
+    fireEvent.click(within(d0).getByLabelText(/Tablet 768/));
     fireEvent.change(within(d0).getByLabelText('Page address'), { target: { value: '127.0.0.1:8124/pricing.html' } });
     fireEvent.click(within(d0).getByRole('button', { name: 'Analyze page' }));
     const dlg = await screen.findByRole('dialog', { name: /Production capture: Acme Pricing/ });
-    expect((asked[0] as { devices: { id: string }[] }).devices.map((x) => x.id)).toEqual(['mobile', 'desktop']);
-    expect(within(dlg).getAllByRole('radio', { name: /×/ }).map((r) => r.textContent)).toEqual(['Mobile 390×844', 'Desktop 1440×900']);
+    expect((asked[0] as { devices: { id: string }[] }).devices.map((x) => x.id)).toEqual(['m390', 'd1440']); // quick set minus tablet
+    expect(within(dlg).getAllByRole('radio', { name: /^(Mobile|Tablet|Desktop) \d+$/ }).map((r) => r.textContent)).toEqual(['Mobile 390', 'Desktop 1440']);
     fireEvent.click(within(dlg).getByRole('button', { name: 'Create design and score it' }));
     expect(await screen.findByText('Production capture')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open the capture with annotations' })).toBeTruthy();
