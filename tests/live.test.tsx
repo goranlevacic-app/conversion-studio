@@ -200,7 +200,7 @@ describe('Figma reader', () => {
     expect(f.viewport).toEqual({ w: 1440, h: 1200 });
     expect(f.cards.map((c) => [c.name, c.price, c.highlighted, c.cta])).toEqual([['Basic', 9, false, 'Choose Basic'], ['Pro', 19, true, 'Choose Pro']]);
     expect(f.buttons.map((b) => [b.label, b.h])).toEqual([['Choose Basic', 40], ['Choose Pro', 40]]);
-    expect(f.checkboxes).toEqual([{ label: 'Add extended warranty', checked: true }]);
+    expect(f.checkboxes).toEqual([expect.objectContaining({ label: 'Add extended warranty', checked: true })]);
     const { report, answers } = analyzeFacts(f);
     expect(answers.currency).toBe('$');
     expect(answers.recommended).toBe(1);

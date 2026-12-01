@@ -5,7 +5,7 @@ import { buildSync } from 'esbuild';
 import { readdirSync, readFileSync } from 'fs';
 import { zipSync, strToU8 } from 'fflate';
 
-/** Publishes the page reader (collector.js) and the Chrome extension that runs it (conversion-studio-reader.zip). */
+/** Publishes the page reader (collector.js), the Chrome extension that runs it (conversion-studio-reader.zip) and the Figma plugin zip. */
 const collector = () => ({
   name: 'cs-collector',
   generateBundle(this: any) {
@@ -15,6 +15,9 @@ const collector = () => ({
     const files: Record<string, Uint8Array> = { 'collector.js': strToU8(code) };
     for (const f of readdirSync('extension')) files[f] = new Uint8Array(readFileSync(`extension/${f}`));
     this.emitFile({ type: 'asset', fileName: 'conversion-studio-reader.zip', source: zipSync({ 'conversion-studio-reader': files }) });
+    // The Figma plugin (Send to audit, build designs, score frames, tokens, Code Connect), ready to import from its manifest.
+    const plugin = buildSync({ entryPoints: ['figma-plugin/src/code.ts'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2017' }).outputFiles[0].text;
+    this.emitFile({ type: 'asset', fileName: 'conversion-studio-figma-plugin.zip', source: zipSync({ 'conversion-studio-figma-plugin': { 'manifest.json': new Uint8Array(readFileSync('figma-plugin/manifest.json')), dist: { 'code.js': strToU8(plugin), 'ui.html': new Uint8Array(readFileSync('figma-plugin/src/ui.html')) } } }) });
   },
 });
 

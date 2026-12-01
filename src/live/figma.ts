@@ -58,7 +58,8 @@ export interface FNode {
   transitionNodeID?: string | null;
   /** Already-normalised connections (clipboard reader). */
   links?: FLink[];
-  characters?: string; style?: { fontSize?: number; fontWeight?: number };
+  characters?: string; style?: { fontSize?: number; fontWeight?: number; fontFamily?: string; lineHeightPx?: number };
+  cornerRadius?: number;
   fills?: { type: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number; a: number } }[];
   strokes?: { type: string; visible?: boolean }[]; strokeWeight?: number;
   absoluteBoundingBox?: { x: number; y: number; width: number; height: number } | null;
@@ -86,8 +87,13 @@ export function linksOf(n: FNode): FLink[] {
 
 const isContainer = (n: FNode) => ['FRAME', 'GROUP', 'COMPONENT', 'INSTANCE', 'SECTION', 'COMPONENT_SET'].includes(n.type);
 
-export function figmaToFacts(root: FNode, meta: { fileName: string; url: string; components?: Record<string, { name: string; componentSetId?: string }>; componentSets?: Record<string, { name: string }> }): PageFacts {
+export function figmaToFacts(root: FNode, meta: { fileName: string; url: string; fold?: number; components?: Record<string, { name: string; componentSetId?: string }>; componentSets?: Record<string, { name: string }> }): PageFacts {
   const rb = root.absoluteBoundingBox ?? { x: 0, y: 0, width: 0, height: 0 };
+  const rel = (b?: FNode['absoluteBoundingBox']) => (b ? { x: Math.round(b.x - rb.x), y: Math.round(b.y - rb.y), w: Math.round(b.width), h: Math.round(b.height) } : undefined);
+  const tally = (m: Map<string, number>, k?: string) => { if (k) m.set(k, (m.get(k) ?? 0) + 1); };
+  const top = (m: Map<string, number>, n: number): [string, number][] => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+  const inputNodes = new Map<FNode, PageFacts['inputs'][number]>();
+  const bgColors = new Map<string, number>(), sigs = new Map<string, { count: number; sample: string; box?: { x: number; y: number; w: number; h: number } }>(), radii = new Set<number>();
   const texts: PageFacts['texts'] = [], buttons: PageFacts['buttons'] = [], inputs: PageFacts['inputs'] = [], checkboxes: PageFacts['checkboxes'] = [];
   const textNodes: { n: FNode; anc: FNode[] }[] = [];
   const buttonNodes: { anc: FNode[]; label: string }[] = [];
@@ -98,7 +104,9 @@ export function figmaToFacts(root: FNode, meta: { fileName: string; url: string;
   const walk = (n: FNode, anc: FNode[], bg: string) => {
     if (n.visible === false || (n.opacity ?? 1) < 0.02) return;
     const f = solid(n);
-    const myBg = f && isContainer(n) && (f.opacity ?? 1) * (f.color?.a ?? 1) > 0.9 ? rgb(f) : bg;
+    const opaque = !!f && isContainer(n) && (f.opacity ?? 1) * (f.color?.a ?? 1) > 0.9;
+    const myBg = opaque ? rgb(f!) : bg;
+    if (opaque && n !== root) tally(bgColors, myBg);
     if (n.fills?.some((x) => x.type === 'IMAGE' && x.visible !== false)) images++;
     const label = `${n.name} ${compName(n)}`.toLowerCase();
     const b = n.absoluteBoundingBox;
@@ -109,20 +117,31 @@ export function figmaToFacts(root: FNode, meta: { fileName: string; url: string;
         const txt = (n.children ?? []).find((c) => c.type === 'TEXT') ?? findText(n);
         const tf = txt ? solid(txt) : undefined;
         buttonNodes.push({ anc: [...anc, n], label: t });
-        buttons.push({ label: t, w: b ? Math.round(b.width) : undefined, h: b ? Math.round(b.height) : undefined, bg: myBg, color: tf ? rgb(tf) : undefined, y: b ? Math.round(b.y - rb.y) : undefined });
+        const r = rel(b), filled = opaque && myBg !== bg, size = txt?.style?.fontSize;
+        buttons.push({ label: t, x: r?.x, y: r?.y, w: r?.w, h: r?.h, bg: myBg, color: tf ? rgb(tf) : undefined, size, filled });
+        const radius = Math.round(n.cornerRadius ?? 0); radii.add(radius);
+        const sig = `${filled ? myBg : 'outline'}|${radius}|${Math.round((r?.h ?? 0) / 4) * 4}|${size ?? ''}|${txt?.style?.fontWeight ?? ''}`;
+        const cur = sigs.get(sig); if (cur) cur.count++; else sigs.set(sig, { count: 1, sample: t.slice(0, 30), box: r });
         return walk_children_texts(n, anc, myBg);
       }
     }
     if (isContainer(n) && /checkbox|check ?box/.test(label)) {
-      checkboxes.push({ label: allText(n) || n.name, checked: /checked\s*=\s*(true|yes|on)|state\s*=\s*(checked|on|selected)|\bchecked\b(?!\s*=\s*(false|no|off))/.test(label) && !/unchecked/.test(label) });
+      checkboxes.push({ box: rel(b), label: allText(n) || n.name, checked: /checked\s*=\s*(true|yes|on)|state\s*=\s*(checked|on|selected)|\bchecked\b(?!\s*=\s*(false|no|off))/.test(label) && !/unchecked/.test(label) });
     } else if (isContainer(n) && /\b(input|text ?field|form ?field|field)\b/.test(label)) {
-      inputs.push({ type: /email/.test(label) ? 'email' : /password/.test(`${label} ${allText(n).toLowerCase()}`) ? 'password' : /card|cvc|expir/.test(label) ? 'card' : 'text', label: allText(n).slice(0, 80) || n.name, required: !/optional/.test(`${label} ${allText(n).toLowerCase()}`) });
+      if (typeof n.cornerRadius === 'number') radii.add(Math.round(n.cornerRadius));
+      // A field inside a field ("Email field" > "Input") is the same control: keep the inner box (the input itself).
+      const outer = anc.map((x) => inputNodes.get(x)).find(Boolean);
+      if (outer) { outer.box = rel(b); outer.size ??= findText(n)?.style?.fontSize; }
+      else {
+      const field: PageFacts['inputs'][number] = { box: rel(b), size: (findText(n)?.style?.fontSize), type: /email/.test(label) ? 'email' : /password/.test(`${label} ${allText(n).toLowerCase()}`) ? 'password' : /card|cvc|expir/.test(label) ? 'card' : 'text', label: allText(n).slice(0, 80) || n.name, required: !/optional/.test(`${label} ${allText(n).toLowerCase()}`) };
+      inputs.push(field); inputNodes.set(n, field); }
     }
     if (n.type === 'TEXT') {
       const t = clean(n.characters);
       if (t) {
         const tf = solid(n);
-        texts.push({ t, size: n.style?.fontSize, weight: n.style?.fontWeight, color: tf ? rgb(tf) : undefined, bg: myBg, y: b ? Math.round(b.y - rb.y) : undefined, h: b ? Math.round(b.height) : undefined });
+        const r = rel(b);
+        texts.push({ t, size: n.style?.fontSize, weight: n.style?.fontWeight, color: tf ? rgb(tf) : undefined, bg: myBg, x: r?.x, y: r?.y, w: r?.w, h: r?.h, font: n.style?.fontFamily, lh: n.style?.lineHeightPx ? Math.round(n.style.lineHeightPx * 10) / 10 : undefined });
         textNodes.push({ n, anc });
       }
       return;
@@ -162,11 +181,20 @@ export function figmaToFacts(root: FNode, meta: { fileName: string; url: string;
     const name = (inside.find((t) => t !== pt && !PRICE.test(t) && t.length < 30 && !/popular|recommended|best value|\bsave\b|per (month|year)|\/ ?(mo|month|yr|year)\b|billed|^(month|year)$/i.test(t)) ?? `Plan ${cards.length + 1}`).replace(/[*†‡¹²³]+$/, '');
     const strokeOn = found.strokes?.some((s) => s.visible !== false) && (found.strokeWeight ?? 0) >= 2;
     const btn = buttonNodes.find((x) => x.anc.includes(found!));
-    cards.push({ name, price, currency: m ? (m[1] || m[4] || '') : '', texts: inside.slice(0, 60), highlighted: !!strokeOn || inside.some((t) => /most popular|recommended|best value|most chosen/i.test(t)), cta: btn?.label ?? '' });
+    cards.push({ box: rel(found.absoluteBoundingBox), name, price, currency: m ? (m[1] || m[4] || '') : '', texts: inside.slice(0, 60), highlighted: !!strokeOn || inside.some((t) => /most popular|recommended|best value|most chosen/i.test(t)), cta: btn?.label ?? '' });
   }
+
+  // Style inventory, as the Reader takes it from a rendered page.
+  const textColors = new Map<string, number>(), fontSizes = new Map<string, number>(), edges = new Map<string, number>(), gaps = new Map<string, number>();
+  const fold = meta.fold ?? 900;
+  for (const t of texts) { tally(textColors, t.color); if (t.size) tally(fontSizes, String(Math.round(t.size))); if (t.x !== undefined && (t.y ?? 1e9) < fold) tally(edges, String(t.x)); }
+  const blocks = texts.filter((t) => t.x !== undefined && t.y !== undefined && t.h).sort((a, b) => a.y! - b.y!);
+  for (let i = 1; i < blocks.length && i < 400; i++) { const g = blocks[i].y! - (blocks[i - 1].y! + blocks[i - 1].h!); if (g > 2 && g < 200 && Math.abs(blocks[i].x! - blocks[i - 1].x!) < 4) tally(gaps, String(Math.round(g))); }
+  const style = { textColors: top(textColors, 16), bgColors: top(bgColors, 16), fontSizes: top(fontSizes, 20), buttons: [...sigs.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 16).map(([sig, v]) => ({ sig, ...v })), radii: [...radii].sort((a, b) => a - b).slice(0, 20), leftEdges: top(edges, 20), gaps: top(gaps, 20) };
 
   return {
     v: 1,
+    style,
     source: { kind: 'figma', url: meta.url, title: (meta.fileName ? `${root.name} · ${meta.fileName}` : root.name).slice(0, 120) },
     capturedAt: new Date().toISOString(),
     viewport: { w: Math.round(rb.width), h: Math.round(rb.height) },

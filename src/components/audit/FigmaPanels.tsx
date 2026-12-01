@@ -1,0 +1,118 @@
+// Figma in the audit workspace: importing frames sent by the plugin (or its file), the confirmation
+// before anything is added, and the layer inspector for imported frames.
+import { useMemo, useState } from 'react';
+import { sanitizeExport, type FigmaExport, FIGMA_PLUGIN_ZIP } from '../../live/figmaImport';
+import type { LayerNode, Capture } from '../../live/capture';
+import { PUBLIC_URL } from '../../lib/share';
+import { Btn, Modal, cx } from '../ui';
+
+export function FigmaImport({ onExport }: { onExport: (x: FigmaExport) => void }) {
+  const [err, setErr] = useState('');
+  const file = async (f: File | undefined) => {
+    if (!f) return; setErr('');
+    try { onExport(sanitizeExport(JSON.parse(await f.text()))); } catch (e) { setErr(e instanceof SyntaxError ? 'That file isn’t JSON.' : (e as Error).message); }
+  };
+  return (
+    <section aria-label="Import from Figma" className="mt-4 border-t border-ink-200 pt-3">
+      <h2 className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Import from Figma</h2>
+      <p className="mt-1 text-[11.5px] text-ink-600">In Figma, run the Conversion Studio plugin, select frames (or a section) and choose <strong>Send to audit</strong>. Figma renders the frames exactly as designed and sends their layers here. Nothing goes through a server.</p>
+      <p className="mt-1 text-[11.5px] text-ink-600"><a className="font-medium text-accent-700 underline" href={`${PUBLIC_URL}${FIGMA_PLUGIN_ZIP}`} download>Download the plugin</a>, unzip, then in the Figma desktop app: Plugins → Development → Import plugin from manifest.</p>
+      <label className="mt-1.5 block text-[12px]"><span className="text-ink-700">Or import a file saved by the plugin</span>
+        <input type="file" accept=".json,application/json" onChange={(e) => { void file(e.target.files?.[0]); e.target.value = ''; }} className="mt-1 block w-full text-[11.5px] file:mr-2 file:rounded file:border file:border-ink-200 file:bg-surface file:px-2 file:py-1" /></label>
+      {err && <p role="alert" className="mt-1 text-[12px] text-red-700">{err}</p>}
+    </section>
+  );
+}
+
+export function ConfirmFigma({ data, onImport, onCancel }: { data: FigmaExport; onImport: (group: boolean) => void; onCancel: () => void }) {
+  const [group, setGroup] = useState(data.group !== false);
+  return (
+    <Modal title="Import frames from Figma?" onClose={onCancel} footer={<><Btn onClick={onCancel}>Cancel</Btn><Btn variant="primary" onClick={() => onImport(group)}>Import and audit</Btn></>}>
+      <p>From <strong>{data.file.name}</strong>{data.page ? <> · page “{data.page}”</> : null}. {data.frames.length} frame{data.frames.length === 1 ? '' : 's'}:</p>
+      <ul className="mt-1.5 max-h-48 space-y-0.5 overflow-y-auto text-[12.5px]">{data.frames.map((f) => <li key={f.id} className="flex justify-between gap-2"><span className="truncate">{f.name}{f.startingPoint ? <span className="ml-1 text-ink-500">(prototype start)</span> : null}</span><span className="tabular-nums text-ink-500">{f.width}×{f.height}</span></li>)}</ul>
+      <label className="mt-2 flex items-start gap-2 text-[12.5px]"><input type="checkbox" className="mt-0.5 h-4 w-4 accent-accent-600" checked={group} onChange={(e) => setGroup(e.target.checked)} />Treat frames with the same name at different widths as one page, so sizes can be compared</label>
+      {(data.missingFonts.length > 0 || data.skipped.length > 0) && <ul className="mt-2 rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">{data.missingFonts.length > 0 && <li>Missing fonts (Figma rendered substitutes): {data.missingFonts.join(', ')}</li>}{data.skipped.map((s) => <li key={s}>Skipped: {s}</li>)}</ul>}
+      <p className="mt-2 text-[11.5px] text-ink-500">Frames are stored only in this browser.</p>
+    </Modal>
+  );
+}
+
+const hex = (c?: { r: number; g: number; b: number; a: number }, o = 1) => { if (!c) return '—'; const h = '#' + [c.r, c.g, c.b].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join(''); const a = (c.a ?? 1) * o; return a < 0.99 ? `${h} at ${Math.round(a * 100)}%` : h; };
+const ICON: Record<string, string> = { FRAME: '#', GROUP: '▢', TEXT: 'T', INSTANCE: '◇', COMPONENT: '❖', COMPONENT_SET: '❖', RECTANGLE: '▭', ELLIPSE: '○', VECTOR: '✎', LINE: '／', SECTION: '§' };
+
+export const layerAt = (root: LayerNode, x: number, y: number): LayerNode | null => {
+  let best: LayerNode | null = null;
+  const walk = (n: LayerNode) => {
+    if (n.visible === false) return;
+    const b = n.absoluteBoundingBox;
+    if (x < b.x || y < b.y || x > b.x + b.width || y > b.y + b.height) return;
+    if (n !== root) best = n;
+    n.children?.forEach(walk);
+  };
+  walk(root);
+  return best;
+};
+
+/** Layer tree of the frame, and the chosen layer's properties. */
+export function Layers({ root, cap, sel, onSel }: { root: LayerNode; cap: Capture; sel: string | null; onSel: (n: LayerNode | null) => void }) {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<Set<string>>(() => new Set([root.id, ...(root.children ?? []).map((c) => c.id)]));
+  const byId = useMemo(() => { const m = new Map<string, { n: LayerNode; path: string[] }>(); const w = (n: LayerNode, p: string[]) => { m.set(n.id, { n, path: p }); n.children?.forEach((c) => w(c, [...p, n.id])); }; w(root, []); return m; }, [root]);
+  const chosen = sel ? byId.get(sel)?.n ?? null : null;
+  // Opening the path to a layer picked on the canvas.
+  const path = sel ? byId.get(sel)?.path ?? [] : [];
+  const isOpen = (id: string) => open.has(id) || path.includes(id);
+  const match = (n: LayerNode): boolean => !q || n.name.toLowerCase().includes(q.toLowerCase()) || (n.characters ?? '').toLowerCase().includes(q.toLowerCase()) || (n.children ?? []).some(match);
+  const frameName = (id?: string | null) => (id ? (cap.figma?.allFrames ?? cap.figma?.frames)?.find((f) => f.id === id)?.name ?? cap.shots.find((s) => s.frameId === id)?.frameName ?? `layer ${id}` : '');
+  const row = (n: LayerNode, depth: number): JSX.Element | null => {
+    if (!match(n)) return null;
+    const kids = n.children ?? [], o = isOpen(n.id) || !!q;
+    return (
+      <li key={n.id}>
+        <div className={cx('flex items-center rounded', sel === n.id ? 'bg-accent-100' : 'hover:bg-ink-100', n.visible === false && 'opacity-50')} style={{ paddingLeft: depth * 12 }}>
+          {kids.length ? <button type="button" aria-label={o ? `Collapse ${n.name}` : `Expand ${n.name}`} aria-expanded={o} onClick={() => { const s = new Set(open); if (s.has(n.id)) s.delete(n.id); else s.add(n.id); setOpen(s); }} className="h-6 w-5 text-[10px] text-ink-500">{o ? '▾' : '▸'}</button> : <span className="w-5" />}
+          <button type="button" onClick={() => onSel(sel === n.id ? null : n)} aria-pressed={sel === n.id} className="flex min-h-[24px] min-w-0 flex-1 items-center gap-1.5 text-left text-[12px]">
+            <span aria-hidden className="w-3 text-center text-[10.5px] text-ink-500">{ICON[n.type] ?? '·'}</span>
+            <span className="truncate">{n.type === 'TEXT' && n.characters ? n.characters.slice(0, 40) : n.name}</span>
+            {n.layout && <span title="Auto Layout" aria-hidden className="flex-none rounded bg-ink-100 px-1 text-[10px] text-ink-600">{n.layout.mode === 'HORIZONTAL' ? '→' : n.layout.mode === 'VERTICAL' ? '↓' : '▦'}</span>}
+            {(n.interactions?.length ?? 0) > 0 && <span title="Prototype link" aria-hidden className="flex-none text-[10px] text-accent-700">⇢</span>}
+            <span className="sr-only">{n.layout ? ', Auto Layout' : ''}{n.interactions?.length ? ', prototype link' : ''}</span>
+          </button>
+        </div>
+        {kids.length > 0 && o && <ul>{kids.map((c) => row(c, depth + 1))}</ul>}
+      </li>
+    );
+  };
+  const props: [string, string][] = [];
+  if (chosen) {
+    const b = chosen.absoluteBoundingBox;
+    props.push(['Type', chosen.type.toLowerCase().replace('_', ' ')], ['Position', `${Math.round(b.x)}, ${Math.round(b.y)}`], ['Size', `${Math.round(b.width)}×${Math.round(b.height)}`]);
+    if (chosen.layout) props.push(['Auto Layout', `${chosen.layout.mode.toLowerCase()}${chosen.layout.wrap ? ', wraps' : ''}, gap ${chosen.layout.gap ?? 0}`], ['Padding', (chosen.layout.padding ?? [0, 0, 0, 0]).join(' ')], ['Alignment', `${(chosen.layout.primary ?? '').toLowerCase()} / ${(chosen.layout.counter ?? '').toLowerCase()}`], ['Sizing', (chosen.layout.sizing ?? []).map((x) => x.toLowerCase()).join(' / ') || '—']);
+    if (chosen.constraints) props.push(['Constraints', `${chosen.constraints.horizontal.toLowerCase()} · ${chosen.constraints.vertical.toLowerCase()}`]);
+    if (chosen.component) props.push(['Component', `${chosen.component.set ? `${chosen.component.set} / ` : ''}${chosen.component.name}`], ...Object.entries(chosen.component.props ?? {}).map(([k, v]) => [`  ${k}`, v] as [string, string]));
+    if (chosen.characters !== undefined) props.push(['Text', chosen.characters.slice(0, 200)]);
+    if (chosen.style?.fontSize) props.push(['Font', `${chosen.style.fontFamily ?? '?'} ${chosen.style.fontSize}px, weight ${chosen.style.fontWeight ?? '?'}${chosen.style.lineHeightPx ? `, line ${Math.round(chosen.style.lineHeightPx * 10) / 10}px` : ''}${chosen.style.letterSpacing ? `, tracking ${chosen.style.letterSpacing}px` : ''}`]);
+    const fills = (chosen.fills ?? []).filter((f) => f.visible !== false);
+    if (fills.length) props.push(['Fill', fills.map((f) => (f.type === 'SOLID' ? hex(f.color, f.opacity) : f.type.toLowerCase().replace('_', ' '))).join(', ')]);
+    const strokes = (chosen.strokes ?? []).filter((f) => f.visible !== false);
+    if (strokes.length) props.push(['Stroke', `${strokes.map((f) => (f.type === 'SOLID' ? hex(f.color) : f.type.toLowerCase())).join(', ')}, ${chosen.strokeWeight ?? 1}px`]);
+    if (chosen.cornerRadius) props.push(['Corner radius', `${chosen.cornerRadius}px`]);
+    if (chosen.effects?.length) props.push(['Effects', chosen.effects.map((e) => e.toLowerCase().replace(/_/g, ' ')).join(', ')]);
+    if (chosen.opacity !== undefined) props.push(['Opacity', `${Math.round(chosen.opacity * 100)}%`]);
+    for (const it of chosen.interactions ?? []) for (const a of it.actions) if (a) props.push(['Prototype', `${it.trigger.type.toLowerCase().replace(/_/g, ' ')} → ${a.type === 'NODE' ? `${(a.navigation ?? 'navigate').toLowerCase()} to “${frameName(a.destinationId)}”` : a.type === 'URL' ? `open ${a.url}` : a.type.toLowerCase()}`]);
+  }
+  const fileKey = cap.figma?.fileKey;
+  return (
+    <div className="space-y-2">
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a layer or text" aria-label="Find a layer" className="h-8 w-full rounded-md border border-ink-200 bg-surface px-2 text-[12.5px]" />
+      <p className="text-[11px] text-ink-500">Click a layer, or click the design to pick the layer under the pointer.</p>
+      {chosen && (
+        <section aria-label="Layer properties" className="rounded-md border border-accent-300 bg-accent-50/40 p-2">
+          <div className="flex items-baseline justify-between gap-2"><h3 className="truncate text-[13px] font-semibold">{chosen.name}</h3>{fileKey && <a className="flex-none text-[11.5px] font-medium text-accent-700 underline" href={`https://www.figma.com/design/${fileKey}/?node-id=${encodeURIComponent(chosen.id.replace(/:/g, '-'))}`} target="_blank" rel="noreferrer">Open in Figma</a>}</div>
+          <table className="mt-1 w-full text-[12px]"><tbody>{props.map(([k, v], i) => <tr key={i} className="border-t border-ink-100 align-top"><th scope="row" className="w-28 whitespace-pre py-0.5 pr-2 text-left font-medium text-ink-600">{k}</th><td className="py-0.5 break-words">{v}</td></tr>)}</tbody></table>
+        </section>
+      )}
+      <ul aria-label="Layers" className="max-h-[60vh] overflow-y-auto">{row(root, 0)}</ul>
+    </div>
+  );
+}

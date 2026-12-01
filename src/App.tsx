@@ -19,6 +19,10 @@ import { MainSwitch, BottomTabs, MODES, NAV_EVENT, readMode, toPaywallMode, from
 import { useTheme, type ThemePref } from './lib/theme';
 import { readConfig as readSyncConfig } from './lib/sync';
 import { decodeFacts, readFactsFromHash, type PageFacts } from './live/facts';
+import { installFigmaBridge, FIGMA_IMPORT_HASH, FIGMA_IMPORT_EVENT } from './live/figmaImport';
+
+// Frames sent from the Figma plugin can arrive as soon as the page loads.
+installFigmaBridge();
 
 const VIEW_KEY = 'conversion-studio/view/v1';
 const ONBOARD_KEY = 'conversion-studio/onboarded/v1';
@@ -69,6 +73,8 @@ export default function App() {
   const [incomingTab, setIncomingTab] = useState<{ tabId: number; nonce: number } | null>(null);
   useEffect(() => {
     const check = () => {
+      // Opened by the Figma plugin: frames arrive by postMessage (see figmaImport.ts).
+      if (window.location.hash.startsWith(FIGMA_IMPORT_HASH)) { history.replaceState(null, '', window.location.pathname + window.location.search); setWelcome(false); setMode('audit'); return; }
       // From the Reader extension's toolbar button: a tab to capture (the app asks before capturing).
       const tab = /capture-tab=(\d{1,10})/.exec(window.location.hash);
       if (tab) { history.replaceState(null, '', window.location.pathname + window.location.search); setWelcome(false); setMode('design'); setIncomingTab({ tabId: Number(tab[1]), nonce: Date.now() }); return; }
@@ -77,6 +83,10 @@ export default function App() {
       decodeFacts(raw).then((facts) => { setWelcome(false); setMode('design'); setIncomingFacts({ facts, nonce: Date.now() }); }, (e) => flash(`Couldn’t read the page data: ${(e as Error).message}`));
     };
     check(); window.addEventListener('hashchange', check); return () => window.removeEventListener('hashchange', check);
+  }, []);
+  useEffect(() => {
+    const on = () => { setWelcome(false); setMode('audit'); };
+    window.addEventListener(FIGMA_IMPORT_EVENT, on); return () => window.removeEventListener(FIGMA_IMPORT_EVENT, on);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const check = () => { if (/share=/.test(window.location.hash)) readShareFromLocation().then((p) => { if (p) { setShared(p); setWelcome(false); } else { flash('This share link is damaged or incomplete'); clearShareFromLocation(); } }); };

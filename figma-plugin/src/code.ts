@@ -3,6 +3,7 @@ import { buildFromExport } from './builder';
 import { extractAnswers } from './extract';
 import { exportTokens, importTokens } from './tokens';
 import { codeConnectFor } from './codeconnect';
+import { framesToSend, exportForAudit } from './send';
 import { answersToPaywall, type AuditAnswers } from '../../src/paywall/audit';
 import { evaluatePaywall, DIMS, band, ethicsChecklist } from '../../src/paywall/scoring';
 import { sourceById } from '../../src/data/sources';
@@ -13,6 +14,8 @@ const post = (type: string, data?: unknown) => figma.ui.postMessage({ type, data
 const selectionInfo = () => {
   const s = figma.currentPage.selection[0];
   post('selection', s ? { id: s.id, name: s.name, type: s.type, width: Math.round(s.width), height: Math.round(s.height) } : null);
+  const frames = framesToSend(figma.currentPage.selection, figma.currentPage);
+  post('send-frames', { selected: figma.currentPage.selection.length > 0, frames: frames.map((f) => ({ name: f.name, width: Math.round(f.width), height: Math.round(f.height) })) });
 };
 figma.on('selectionchange', selectionInfo);
 selectionInfo();
@@ -62,6 +65,16 @@ figma.ui.onmessage = async (msg: { type: string; data?: any }) => {
         const s = figma.currentPage.selection[0];
         if (!s) { post('error', 'Select a component first.'); break; }
         post('codeconnect', codeConnectFor(s, msg.data.url, msg.data.importPath));
+        break;
+      }
+      case 'send-init': post('send-url', (await figma.clientStorage.getAsync('appUrl')) || ''); selectionInfo(); break;
+      case 'send': {
+        const frames = framesToSend(figma.currentPage.selection, figma.currentPage);
+        if (!frames.length) { post('error', 'Select one or more frames (or a section), or leave the selection empty to send every frame on this page.'); break; }
+        if (msg.data?.appUrl) await figma.clientStorage.setAsync('appUrl', msg.data.appUrl);
+        const payload = await exportForAudit(frames, (t) => post('send-progress', t));
+        post('exported', payload);
+        figma.notify(`Rendered ${payload.frames.length} frame${payload.frames.length === 1 ? '' : 's'} for Conversion Studio`);
         break;
       }
       case 'resize': figma.ui.resize(440, Math.max(480, Math.min(900, msg.data))); break;

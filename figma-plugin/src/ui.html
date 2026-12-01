@@ -31,13 +31,25 @@
 </head>
 <body>
 <nav role="tablist">
-  <button role="tab" aria-selected="true" data-tab="import">Import design</button>
+  <button role="tab" aria-selected="true" data-tab="send">Send to audit</button>
+  <button role="tab" aria-selected="false" data-tab="import">Import design</button>
   <button role="tab" aria-selected="false" data-tab="score">Score selection</button>
   <button role="tab" aria-selected="false" data-tab="tokens">Tokens</button>
   <button role="tab" aria-selected="false" data-tab="cc">Code Connect</button>
 </nav>
 
-<section id="import" class="on">
+<section id="send" class="on">
+  <h2>Audit frames in Conversion Studio</h2>
+  <p>Figma renders the frames exactly as designed (fonts, images, effects) and sends them with their layers: text styles, colours, Auto Layout, constraints, component variants and prototype links. Nothing is uploaded anywhere: the data goes straight from this plugin to the app tab it opens.</p>
+  <div id="sendSel" class="msg">Reading the selection…</div>
+  <label class="chk"><input type="checkbox" id="sendGroup" checked /> Treat frames with the same name at different widths as one page (e.g. “Pricing / Mobile” and “Pricing / Desktop”)</label>
+  <label for="appUrl">Conversion Studio address</label>
+  <input id="appUrl" value="https://goranlevacic-app.github.io/conversion-studio/" />
+  <div class="row"><button class="primary" id="sendGo">Open in Conversion Studio</button><button class="secondary" id="sendFile">Download file instead</button></div>
+  <div id="sendOut"></div>
+</section>
+
+<section id="import">
   <h2>Build a design from Conversion Studio</h2>
   <p>In the app: Export → <b>Figma plugin file</b>. Choose that file here. The plugin creates a new page with variables (Light/Dark), text styles, components, desktop and mobile screens, every checkout step, a clickable prototype, and each design decision as a Dev Mode annotation.</p>
   <label for="file">Export file (.figma.json)</label>
@@ -81,6 +93,7 @@
 
 <script>
 const $ = (s) => document.querySelector(s);
+const DEFAULT_APP = 'https://goranlevacic-app.github.io/conversion-studio/';
 const send = (type, data) => parent.postMessage({ pluginMessage: { type, data } }, '*');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
@@ -88,6 +101,47 @@ document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
   document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === b.dataset.tab));
 });
 const copy = (text) => { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); };
+
+// ---- send to audit
+let sendMode = null, appWin = null, helloTimer = null, payload = null, sendFrames = [];
+const sendStatus = (html, err) => { $('#sendOut').innerHTML = `<div class="msg${err ? ' err' : ''}" role="${err ? 'alert' : 'status'}">${html}</div>`; };
+const appBase = () => { let u = ($('#appUrl').value || DEFAULT_APP).trim(); if (!/^https?:\/\//.test(u)) u = 'https://' + u; return u.replace(/#.*$/, ''); };
+function startSend(mode) {
+  if (!sendFrames.length) { sendStatus('Nothing to send: select frames or a section first.', true); return; }
+  sendMode = mode; payload = null;
+  // The app window has to be opened right here, inside the click; the frames render meanwhile.
+  if (mode === 'app') { appWin = window.open(appBase() + '#figma-import', '_blank'); if (!appWin) { sendStatus('Figma blocked the new tab. Use “Download file instead” and drop the file into the app (Audit → Import from Figma).', true); return; } }
+  $('#sendGo').disabled = $('#sendFile').disabled = true;
+  sendStatus('Rendering…');
+  send('send', { appUrl: appBase() === DEFAULT_APP ? '' : appBase() });
+}
+$('#sendGo').onclick = () => startSend('app');
+$('#sendFile').onclick = () => startSend('file');
+function deliver() {
+  payload.group = $('#sendGroup').checked;
+  if (sendMode === 'file') {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+    a.download = `${(payload.file.name || 'figma').replace(/[^\w-]+/g, '-').slice(0, 40)}.csfigma.json`; a.click();
+    sendStatus(`Saved ${payload.frames.length} frame(s). In Conversion Studio: Audit → Import from Figma → choose the file.`);
+    $('#sendGo').disabled = $('#sendFile').disabled = false; return;
+  }
+  // Knock until the app has loaded and answers, then hand over the frames.
+  let tries = 0;
+  sendStatus('Waiting for Conversion Studio to open…');
+  clearInterval(helloTimer);
+  helloTimer = setInterval(() => {
+    if (!appWin || appWin.closed || ++tries > 120) { clearInterval(helloTimer); sendStatus('Conversion Studio didn’t answer. Use “Download file instead” and import the file in the app.', true); $('#sendGo').disabled = $('#sendFile').disabled = false; return; }
+    try { appWin.postMessage({ type: 'cs-figma-hello' }, '*'); } catch (e) { /* not loaded yet */ }
+  }, 500);
+}
+window.addEventListener('message', (ev) => {
+  const d = ev.data; if (!d || d.pluginMessage || !appWin || ev.source !== appWin) return;
+  if (d.type === 'cs-figma-ready' && payload) { clearInterval(helloTimer); appWin.postMessage({ type: 'cs-figma-export', payload }, '*'); sendStatus('Sent. Confirm the import in Conversion Studio.'); }
+  if (d.type === 'cs-figma-received') { sendStatus(`<b>Done.</b> ${d.count} page(s) added to the audit in Conversion Studio.`); $('#sendGo').disabled = $('#sendFile').disabled = false; }
+  if (d.type === 'cs-figma-declined') { sendStatus('The import was cancelled in Conversion Studio.'); $('#sendGo').disabled = $('#sendFile').disabled = false; }
+});
+send('send-init');
 
 // ---- import
 let fileText = '';
@@ -146,6 +200,16 @@ $('#ccCopy').onclick = () => copy($('#ccOut').value);
 onmessage = (ev) => {
   const m = ev.data.pluginMessage; if (!m) return;
   const d = m.data;
+  if (m.type === 'send-url' && d) $('#appUrl').value = d;
+  if (m.type === 'send-frames') { sendFrames = d.frames; $('#sendSel').innerHTML = d.frames.length ? `${d.selected ? 'Selected' : 'No selection, so every frame on this page'}: ${d.frames.length} frame${d.frames.length === 1 ? '' : 's'}<ul>${d.frames.slice(0, 8).map((f) => `<li>${esc(f.name)} · ${f.width}×${f.height}</li>`).join('')}${d.frames.length > 8 ? `<li>…and ${d.frames.length - 8} more</li>` : ''}</ul>` : 'No frames found. Select frames or a section.'; }
+  if (m.type === 'send-progress') sendStatus(esc(d));
+  if (m.type === 'exported') {
+    payload = d;
+    const warn = [d.missingFonts.length ? `Missing fonts (Figma rendered a substitute): ${d.missingFonts.map(esc).join(', ')}` : '', ...d.skipped.map((x) => 'Skipped ' + esc(x)), d.nodeLimitHit ? 'Very large frames: some deep layers were left out of the layer data (the image is complete).' : ''].filter(Boolean);
+    if (!d.frames.length) { sendStatus('Nothing could be rendered. ' + warn.join(' '), true); $('#sendGo').disabled = $('#sendFile').disabled = false; return; }
+    deliver();
+    if (warn.length) $('#sendOut').insertAdjacentHTML('beforeend', `<div class="msg">${warn.join('<br/>')}</div>`);
+  }
   if (m.type === 'selection') $('#sel').textContent = d ? `Selected: ${d.name} (${d.type}, ${d.width}×${d.height})` : 'Nothing selected.';
   if (m.type === 'built') $('#buildOut').innerHTML = `<div class="msg"><b>Done.</b> New page with ${d.frames.length} screens, ${d.components} components, ${d.variables} variables, ${d.links} prototype links and ${d.annotations} Dev Mode notes.${d.fontFallback ? `<br/>The design’s font isn’t installed, so ${esc(d.family)} was used.` : ''}<br/>Press <b>Present</b> to click through the checkout.</div>`;
   if (m.type === 'extracted') { $('#facts').innerHTML = d.facts.map((f) => `<li>${esc(f)}</li>`).join(''); renderForm(d.answers); }
@@ -166,7 +230,7 @@ onmessage = (ev) => {
   if (m.type === 'codeconnect') { if (d.error) { $('#ccOut').value = ''; $('#tokOut').innerHTML = ''; alertMsg(d.error); } else $('#ccOut').value = `// ${d.filename}\n` + d.code; }
   if (m.type === 'error') alertMsg(d);
 };
-function alertMsg(t) { const el = document.querySelector('section.on'); const div = document.createElement('div'); div.className = 'msg err'; div.setAttribute('role', 'alert'); div.textContent = t; el.appendChild(div); setTimeout(() => div.remove(), 6000); const b = $('#build'); if (b) b.disabled = !fileText; }
+function alertMsg(t) { const el = document.querySelector('section.on'); const div = document.createElement('div'); div.className = 'msg err'; div.setAttribute('role', 'alert'); div.textContent = t; el.appendChild(div); setTimeout(() => div.remove(), 6000); const b = $('#build'); if (b) b.disabled = !fileText; $('#sendGo').disabled = $('#sendFile').disabled = false; }
 </script>
 </body>
 </html>

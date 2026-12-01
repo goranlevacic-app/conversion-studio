@@ -98,7 +98,7 @@ describe('pasting a flow from Figma', () => {
     expect(p.texts.find((t) => t.t === 'Unlock everything')).toMatchObject({ size: 32, weight: 700 });
     expect(flow.screens[0].links).toEqual([expect.objectContaining({ to: flow.screens[1].id, kind: 'navigate', label: 'Start free trial' })]);
     expect(flow.screens[1].facts.inputs.map((i) => i.type)).toEqual(['email', 'password']);
-    expect(flow.screens[1].facts.checkboxes).toEqual([{ label: 'Label', checked: true }]); // variant “State=Checked” of set “Checkbox”
+    expect(flow.screens[1].facts.checkboxes).toEqual([expect.objectContaining({ label: 'Label', checked: true })]); // variant “State=Checked” of set “Checkbox”
   });
 
   it('checks the flow: route, no way out, a fee that appears later, account before paying', () => {

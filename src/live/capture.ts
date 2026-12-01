@@ -37,9 +37,26 @@ export interface Shot {
   image: Blob; imageW: number; imageH: number; page: { w: number; h: number };
   truncated: boolean; loaded: boolean; facts: PageFacts;
   perf?: Perf; keyboard?: Keyboard;
+  /** Figma imports: the frame's layer tree (positions relative to the frame) and its node id. */
+  layers?: LayerNode; frameId?: string; frameName?: string;
 }
+/** A Figma layer as the plugin sends it (REST-like shape, positions relative to the frame). */
+export interface LayerNode {
+  id: string; name: string; type: string; visible?: boolean; opacity?: number;
+  absoluteBoundingBox: { x: number; y: number; width: number; height: number };
+  characters?: string; style?: { fontSize?: number; fontWeight?: number; fontFamily?: string; lineHeightPx?: number; letterSpacing?: number; textAlignHorizontal?: string };
+  fills?: { type: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number; a: number } }[];
+  strokes?: { type: string; visible?: boolean; color?: { r: number; g: number; b: number; a: number } }[]; strokeWeight?: number;
+  cornerRadius?: number; effects?: string[];
+  layout?: { mode: string; gap?: number; padding?: [number, number, number, number]; primary?: string; counter?: string; wrap?: boolean; sizing?: [string, string] };
+  constraints?: { horizontal: string; vertical: string };
+  componentId?: string; component?: { name: string; set?: string; props?: Record<string, string> };
+  interactions?: { trigger: { type: string }; actions: ({ type: string; destinationId?: string | null; navigation?: string; url?: string } | null)[] }[];
+  children?: LayerNode[];
+}
+export interface FigmaMeta { fileName: string; fileKey: string | null; page: string; missingFonts: string[]; skipped: string[]; nodeLimitHit: boolean; foldAssumed: boolean; frames: { id: string; name: string; startingPoint?: string }[]; allFrames?: { id: string; name: string }[] }
 export interface ShotError { device: string; width: number; height: number; error: string }
-export interface Capture { id: string; url: string; title: string; capturedAt: string; mode: 'url' | 'tab'; shots: Shot[]; failed: ShotError[] }
+export interface Capture { id: string; url: string; title: string; capturedAt: string; mode: 'url' | 'tab' | 'figma'; shots: Shot[]; failed: ShotError[]; figma?: FigmaMeta }
 
 const dataUrlToBlob = async (u: string) => (await fetch(u)).blob();
 const n = (v: unknown, d = 0) => (typeof v === 'number' && isFinite(v) ? v : d);

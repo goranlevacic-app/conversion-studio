@@ -4,7 +4,7 @@
 // Reuses the device audit (live/visual.ts), the paywall/checkout analysis and the capture data
 // (structure, styles, performance, keyboard) from the Reader extension.
 import type { Box, PageFacts } from '../live/facts';
-import type { Capture, Shot } from '../live/capture';
+import type { Capture, LayerNode, Shot } from '../live/capture';
 import { auditDevice, crossDevice, type Finding, type DeviceAudit } from '../live/visual';
 import { analyzeFacts, enrichFromFacts } from '../live/analyze';
 import { answersToPaywall } from '../paywall/audit';
@@ -58,6 +58,8 @@ export interface PageAudit {
   counts: { critical: number; major: number; minor: number; info: number; measured: number; heuristic: number };
   specialised?: { kind: 'paywall' | 'checkout'; score: number; summary: string };
   viewports: ViewportScore[];
+  /** What this audit could not see, in plain words (source, capture gaps, assumptions). */
+  limits: string[];
 }
 export interface ViewportScore { device: string; label: string; width: number; height: number; score: number | null; counts: { critical: number; major: number; minor: number; info: number }; scores: CategoryScore[]; ctaInFirstScreen: boolean | null; overflow: boolean; usedWidth: number | null }
 
@@ -341,6 +343,9 @@ export function auditPage(cap: Capture): PageAudit {
     if (S && S.images.noSize > 0) add({ id: 'p-img-size', category: 'performance', severity: 'minor', title: `${S.images.noSize} image${S.images.noSize === 1 ? '' : 's'} without width and height`, problem: 'The browser can’t reserve space, so content jumps when they load.', recommendation: 'Set width and height (or aspect-ratio) on images.', measured: true, basis: 'standard', source: 'web.dev: optimise CLS', where: 'Images', evidence: [], effort: 'low', impact: 'medium', device: dv });
   }
 
+  // ---- Figma designs: what the layer data shows (fonts, Auto Layout, components, naming, spacing)
+  if (cap.mode === 'figma') figmaChecks(cap, add, pass);
+
   // ---- page type and specialised analysis (paywall / pricing / checkout)
   const pt = detectPageType(F, cap.url);
   let specialised: PageAudit['specialised'];
@@ -388,5 +393,66 @@ export function auditPage(cap: Capture): PageAudit {
     const c4 = { critical: 0, major: 0, minor: 0, info: 0 }; for (const i of mine) c4[i.severity]++;
     return { device: sh.device, label: labelOf(sh), width: sh.width, height: sh.height, score: sc.length ? Math.round(sc.reduce((n, x) => n + x.score!, 0) / sc.length) : null, counts: c4, scores: vScores, ctaInFirstScreen: cta ? cta.box.y + cta.box.h <= da.fold : null, overflow: (sh.facts.page?.w ?? vw) > sh.width + 2, usedWidth: used === null ? null : Math.round(Math.min(1, used) * 100) };
   });
-  return { url: cap.url, title: cap.title, pageType: pt.type, pageTypeReason: pt.reason, devices, issues: list, passes, scores, overall, counts, specialised, viewports };
+  return { url: cap.url, title: cap.title, pageType: pt.type, pageTypeReason: pt.reason, devices, issues: list, passes, scores, overall, counts, specialised, viewports, limits: limitsOf(cap) };
+}
+
+export function limitsOf(cap: Capture): string[] {
+  const L: string[] = [];
+  const label = (s: Shot) => labelOf(s);
+  if (cap.mode === 'figma') {
+    const m = cap.figma;
+    L.push('Figma design: frames rendered by Figma and read from the layer data. Code-level checks (alt text, form labels, landmarks, heading markup, keyboard focus) and loading performance need the built page.');
+    if (m?.foldAssumed) L.push(`The “end of first screen” line assumes a typical screen height for each width (${cap.shots.map((s) => `${s.width}×${s.height}`).join(', ')}).`);
+    if (m?.missingFonts.length) L.push(`Fonts missing in Figma, so a substitute was rendered: ${m.missingFonts.join(', ')}.`);
+    if (m?.nodeLimitHit) L.push('Very large frames: some deep layers were left out of the layer data (the images are complete).');
+    for (const x of m?.skipped ?? []) L.push(`Not imported: ${x}`);
+    if (cap.shots.length === 1) L.push('One width only: responsive behaviour can’t be compared. Send the same screen at other widths to compare them.');
+    L.push('Hover, pressed, disabled and error states are only seen if they are drawn as their own frames.');
+    return L;
+  }
+  if (cap.mode === 'tab') L.push('Captured from an open tab without reloading: performance wasn’t measured and load-time layouts may differ.');
+  else L.push('Performance measured once on this machine and connection, without throttling.');
+  for (const s of cap.shots) if (s.truncated) L.push(`${label(s)}: page is ${s.page.h}px long; the first ${s.imageH}px were captured.`);
+  if (!cap.shots.some((s) => s.keyboard)) L.push('No keyboard pass (needs Reader extension 2.2).');
+  for (const x of cap.failed) L.push(`${x.width}×${x.height} couldn’t be captured: ${x.error}`);
+  L.push('Hover, pressed, disabled and error states aren’t visible in a capture.');
+  return L;
+}
+
+type AddFn = (i: Omit<Issue, 'devices' | 'boxes' | 'estimate' | 'why' | 'scope'> & { device?: string; boxes?: Box[]; why?: string; estimate?: string }) => void;
+type PassFn = (id: string, category: AuditCategory, title: string, measured: boolean, device?: string) => void;
+const box = (n: LayerNode): Box => ({ x: n.absoluteBoundingBox.x, y: n.absoluteBoundingBox.y, w: n.absoluteBoundingBox.width, h: n.absoluteBoundingBox.height });
+const DEFAULT_NAME = /^(Frame|Group|Rectangle|Ellipse|Vector|Line|Text|Polygon|Star|Union|Subtract|Intersect|Exclude|Image|Component|Instance)\s?\d+$/;
+
+/** Checks only a design file can answer: everything here is counted from the layers (measured), judged against conventions. */
+function figmaChecks(cap: Capture, add: AddFn, pass: PassFn) {
+  const m = cap.figma;
+  if (m?.missingFonts.length) add({ id: 'f-fonts', category: 'typography', severity: 'major', title: `${m.missingFonts.length} font${m.missingFonts.length === 1 ? ' is' : 's are'} missing in Figma`, problem: 'Figma rendered a substitute, so line lengths, wrapping and sizes in this audit (and in handoff) may not match the real typeface.', recommendation: 'Install or sync the fonts (or replace them with available ones) and send the frames again.', measured: true, basis: 'convention', where: 'Text layers', evidence: m.missingFonts.slice(0, 6), effort: 'low', impact: 'medium' });
+  for (const sh of cap.shots) {
+    const root = sh.layers; if (!root) continue;
+    const all: LayerNode[] = []; const walk = (n: LayerNode) => { if (n.visible === false) return; all.push(n); n.children?.forEach(walk); }; walk(root);
+    const dv = sh.device, at = labelOf(sh);
+    // Auto Layout on containers that hold several layers: without it, nothing reflows when content or width changes.
+    const containers = all.filter((n) => ['FRAME', 'COMPONENT', 'INSTANCE'].includes(n.type) && (n.children?.length ?? 0) >= 2);
+    const auto = containers.filter((n) => n.layout && n.layout.mode !== 'NONE');
+    if (containers.length >= 4) {
+      const share = auto.length / containers.length;
+      if (share < 0.3) add({ id: 'f-autolayout', category: 'responsive', severity: 'minor', title: `Little Auto Layout (${Math.round(share * 100)}% of containers)`, problem: 'Layers are placed by hand, so the design won’t reflow when text, content or the width changes, and developers have to guess the intended behaviour.', recommendation: 'Use Auto Layout for stacks, rows, cards and buttons, with fill/hug sizing that says how they should stretch.', measured: true, basis: 'convention', where: 'Frames and groups', evidence: [`${at}: ${auto.length} of ${containers.length} containers use Auto Layout`], effort: 'medium', impact: 'medium', device: dv, boxes: containers.filter((n) => !n.layout).slice(0, 6).map(box) });
+      else pass('f-autolayout', 'responsive', `${Math.round(share * 100)}% of containers use Auto Layout`, true, dv);
+      // Spacing values off the 4px grid.
+      const vals = auto.flatMap((n) => [n.layout!.gap ?? 0, ...(n.layout!.padding ?? [])]).filter((v) => v > 0);
+      const off = [...new Set(vals.filter((v) => Math.round(v) % 4 !== 0).map((v) => Math.round(v * 10) / 10))];
+      if (vals.length >= 6 && off.length) add({ id: 'f-spacing', category: 'layout', severity: off.length > 3 ? 'minor' : 'info', title: `${off.length} Auto Layout spacing value${off.length === 1 ? '' : 's'} off the 4px scale`, problem: 'Gaps and paddings outside the spacing scale create uneven rhythm and one-off values in code.', recommendation: 'Snap gaps and paddings to spacing tokens (4, 8, 12, 16, 24, 32…).', measured: true, basis: 'convention', where: 'Auto Layout gaps and paddings', evidence: [`${at}: ${off.slice(0, 8).join(', ')}px`], effort: 'low', impact: 'low', device: dv });
+      else if (vals.length >= 6) pass('f-spacing', 'layout', 'Auto Layout spacing follows the 4px scale', true, dv);
+    }
+    // Buttons drawn by hand instead of component instances.
+    const btns = all.filter((n) => /\b(button|btn|cta)\b/i.test(`${n.name} ${n.component?.name ?? ''} ${n.component?.set ?? ''}`) && ['FRAME', 'GROUP', 'INSTANCE', 'COMPONENT'].includes(n.type) && !/group|list|bar\b/i.test(n.name));
+    const loose = btns.filter((n) => n.type !== 'INSTANCE' && n.type !== 'COMPONENT');
+    if (btns.length >= 2 && loose.length) add({ id: 'f-detached', category: 'components', severity: 'minor', title: `${loose.length} of ${btns.length} buttons aren’t component instances`, problem: 'Hand-drawn or detached buttons drift from the design system and don’t carry states (hover, disabled, loading).', recommendation: 'Use the button component (with variants for size and state) everywhere.', measured: true, basis: 'convention', where: 'Buttons', evidence: loose.slice(0, 5).map((n) => `${at}: “${n.name}”`), effort: 'low', impact: 'medium', device: dv, boxes: loose.slice(0, 8).map(box) });
+    else if (btns.length >= 2) pass('f-detached', 'components', `All ${btns.length} buttons are component instances`, true, dv);
+    // Default layer names make handoff and Dev Mode hard to read.
+    const named = all.filter((n) => n !== root && n.type !== 'TEXT');
+    const unnamed = named.filter((n) => DEFAULT_NAME.test(n.name));
+    if (named.length >= 10 && unnamed.length / named.length > 0.4) add({ id: 'f-names', category: 'components', severity: 'info', title: `${Math.round((unnamed.length / named.length) * 100)}% of layers have default names`, problem: '“Frame 12” and “Rectangle 4” say nothing in Dev Mode or handoff, and make the structure hard to follow.', recommendation: 'Name the main containers and controls by what they are (Header, Plan card, Primary button).', measured: true, basis: 'convention', where: 'Layers panel', evidence: [`${at}: ${unnamed.length} of ${named.length} layers`], effort: 'low', impact: 'low', device: dv });
+  }
 }
