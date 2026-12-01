@@ -14,7 +14,7 @@ export function FigmaImport({ onExport }: { onExport: (x: FigmaExport) => void }
   };
   return (
     <section aria-label="Import from Figma" className="mt-4 border-t border-ink-200 pt-3">
-      <h2 className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Import from Figma</h2>
+      <h2 id="figma-import-heading" tabIndex={-1} className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-500 focus:outline-none">Import from Figma</h2>
       <p className="mt-1 text-[11.5px] text-ink-600">In Figma, run the Conversion Studio plugin, select frames (or a section) and choose <strong>Send to audit</strong>. Figma renders the frames exactly as designed and sends their layers here. Nothing goes through a server.</p>
       <p className="mt-1 text-[11.5px] text-ink-600"><a className="font-medium text-accent-700 underline" href={`${PUBLIC_URL}${FIGMA_PLUGIN_ZIP}`} download>Download the plugin</a>, unzip, then in the Figma desktop app: Plugins → Development → Import plugin from manifest.</p>
       <label className="mt-1.5 block text-[12px]"><span className="text-ink-700">Or import a file saved by the plugin</span>

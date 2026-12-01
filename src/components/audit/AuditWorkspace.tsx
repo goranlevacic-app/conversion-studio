@@ -36,12 +36,24 @@ const LEVEL: Record<Level, string> = { low: 'Low', medium: 'Medium', high: 'High
 const labelOf = (s: Shot) => sizeLabel(s);
 const scoreTone = (v: number) => (v >= 85 ? 'text-green-700' : v >= 65 ? 'text-amber-700' : 'text-red-700');
 
-export function AuditWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
+export function AuditWorkspace({ flash, slots, intent }: { flash: (m: string) => void; slots?: Slots; intent?: { kind: 'live' | 'figma'; nonce: number } | null }) {
   const [pages, setPages] = useState<PageRef[]>(readIndex);
   const [current, setCurrent] = useState<string | null>(() => takeAuditOpen() ?? pages[0]?.captureId ?? null);
   const [cap, setCap] = useState<Capture | null>(null);
   const [missing, setMissing] = useState(false);
   const [pane, setPane] = useState<'pages' | 'canvas' | 'results'>('canvas');
+  // Started from "Analyze live website" / "Analyze Figma design": show where to begin and put the focus there.
+  const [spot, setSpot] = useState<'live' | 'figma' | null>(null);
+  useEffect(() => {
+    if (!intent) return;
+    setPane('pages'); setSpot(intent.kind);
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(intent.kind === 'live' ? 'audit-url' : 'figma-import-heading');
+      el?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); el?.focus();
+    }, 60);
+    const off = window.setTimeout(() => setSpot(null), 2400);
+    return () => { window.clearTimeout(t); window.clearTimeout(off); };
+  }, [intent?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   const savePages = (p: PageRef[]) => { setPages(p); writeIndex(p); };
   // Captures made in this session, in case the browser refuses IndexedDB (private windows).
   const memory = useRef(sessionCaptures);
@@ -92,8 +104,8 @@ export function AuditWorkspace({ flash, slots }: { flash: (m: string) => void; s
       </div>
       <div className="grid min-h-0 flex-1 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside aria-label="Audited pages" className={cx('min-h-0 overflow-y-auto border-r border-ink-200 bg-surface p-3', pane !== 'pages' && 'max-lg:hidden')}>
-          <AddPage onAdded={added} />
-          <FigmaImport onExport={(data) => setIncoming({ data })} />
+          <div className={cx('-m-1 rounded-lg p-1 transition-shadow duration-300', spot === 'live' && 'ring-2 ring-accent-500')}><AddPage onAdded={added} /></div>
+          <div className={cx('-mx-1 mt-1 rounded-lg px-1 pb-1 transition-shadow duration-300', spot === 'figma' && 'ring-2 ring-accent-500')}><FigmaImport onExport={(data) => setIncoming({ data })} /></div>
           <h2 className="mb-1 mt-4 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Pages</h2>
           {pages.length === 0 ? <p className="text-[12px] text-ink-500">No pages yet. Add a page address above to capture and audit it.</p> : (
             <ul className="space-y-1">{pages.map((p) => (

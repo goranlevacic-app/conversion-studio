@@ -13,7 +13,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); documen
 const boot = () => { localStorage.setItem('conversion-studio/onboarded/v1', '1'); render(<App />); };
 
 describe('one main switch', () => {
-  it('has seven workspaces (Audit first, the paywall studio grouped) in the top bar and a bottom tab bar, with no left rail', () => {
+  it('has seven workspaces (Audit first, the paywall studio grouped) in the sidebar and a bottom tab bar', () => {
     boot();
     const sw = screen.getByRole('radiogroup', { name: 'Workspace' });
     expect(within(sw).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Audit', 'Flows', 'Paywall & Checkout', 'CTA Studio', 'Design System', 'Reports', 'Learn']);
@@ -22,6 +22,35 @@ describe('one main switch', () => {
     expect(within(tabs).getAllByRole('button')).toHaveLength(7);
     expect(within(tabs).getByRole('button', { name: 'Paywall' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getAllByRole('banner')).toHaveLength(1);
+  });
+  it('puts Design Analysis first in the sidebar: one click opens the Audit ready for an address or a Figma design', async () => {
+    boot();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    const analysis = within(nav).getByRole('region', { name: 'Design Analysis' });
+    expect(nav.firstElementChild!.firstElementChild).toBe(analysis);
+    await act(async () => { fireEvent.click(within(analysis).getByRole('button', { name: /^Analyze live website/ })); });
+    const url = await screen.findByLabelText('Page address', {}, { timeout: 8000 });
+    await act(async () => { await new Promise((r) => setTimeout(r, 120)); });
+    expect(document.activeElement).toBe(url);
+    expect(within(analysis).getByRole('button', { name: /^Analyze live website/ }).getAttribute('aria-current')).toBe('page');
+    expect(within(nav).getByRole('radio', { name: 'Audit' }).getAttribute('aria-checked')).toBe('true');
+    await act(async () => { fireEvent.click(within(analysis).getByRole('button', { name: /^Analyze Figma design/ })); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 150)); });
+    expect(document.activeElement?.textContent).toBe('Import from Figma');
+    // Also from the phone top bar, and from leaving the Audit the highlight clears.
+    fireEvent.click(within(nav).getByRole('radio', { name: 'Reports' }));
+    expect(within(analysis).getByRole('button', { name: /^Analyze Figma design/ }).getAttribute('aria-current')).toBeNull();
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Analyze live website' })).toBeTruthy();
+  }, 20000);
+  it('collapses the sidebar to icons that keep their names, and remembers it', () => {
+    boot();
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('button', { name: /^Analyze live website/ })).toBeTruthy();
+    expect(within(nav).getByRole('radio', { name: 'Design System' })).toBeTruthy();
+    expect(localStorage.getItem('conversion-studio/sidebar/v1')).toBe('collapsed');
+    cleanup(); boot();
+    expect(screen.getByRole('button', { name: 'Expand sidebar' }).getAttribute('aria-expanded')).toBe('false');
   });
   it('remembers the old “CTA studio” view as Buttons, and puts its project menu in the top bar', async () => {
     localStorage.setItem('conversion-studio/view/v1', 'cta');

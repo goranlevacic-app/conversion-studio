@@ -18,7 +18,7 @@ import { Tour, type TourStep } from './components/onboarding/Tour';
 import { Modal, Icon, Segmented, cx } from './components/ui';
 import { persist } from './lib/persist';
 import { DataBackup, SaveFailedBanner } from './components/DataBackup';
-import { MainSwitch, PaywallSwitch, BottomTabs, MODES, NAV_EVENT, readMode, toPaywallMode, fromPaywallMode, type Mode, type Slots } from './components/shell/Nav';
+import { Sidebar, PaywallSwitch, BottomTabs, ANALYSES, ANALYZE_EVENT, MODES, NAV_EVENT, type AnalysisKind, readMode, toPaywallMode, fromPaywallMode, type Mode, type Slots } from './components/shell/Nav';
 import { useTheme, type ThemePref } from './lib/theme';
 import { readConfig as readSyncConfig } from './lib/sync';
 import { decodeFacts, readFactsFromHash, type PageFacts } from './live/facts';
@@ -51,6 +51,13 @@ export default function App() {
   const [welcome, setWelcome] = useState(() => !read(ONBOARD_KEY) && !(typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)));
   const [tour, setTour] = useState(false);
   const [help, setHelp] = useState(false);
+  // Design analysis entry points (sidebar, phone top bar, or startAnalysis() from anywhere): one click opens the Audit ready to start.
+  const [analysis, setAnalysis] = useState<{ kind: AnalysisKind; nonce: number } | null>(null);
+  const analyze = (kind: AnalysisKind) => { setWelcome(false); setMode('audit'); setAnalysis({ kind, nonce: Date.now() }); };
+  useEffect(() => {
+    const on = (e: Event) => { const k = (e as CustomEvent<{ kind?: AnalysisKind }>).detail?.kind; if (k === 'live' || k === 'figma') analyze(k); };
+    window.addEventListener(ANALYZE_EVENT, on); return () => window.removeEventListener(ANALYZE_EVENT, on);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [settings, setSettings] = useState(false);
   const [theme, setTheme] = useTheme();
   const [syncOn] = useState(() => !!readSyncConfig()?.gistId);
@@ -103,7 +110,7 @@ export default function App() {
   };
 
   const steps: TourStep[] = [
-    { anchor: 'modes', title: 'One switch for everything', body: 'Audit and Flows check live pages, Figma frames and journeys. Paywall & Checkout has its own Design, Strategy, Compare and Test views. CTA Studio is for single buttons, Design System and Reports gather results across pages, and Learn explains the principles. On a phone the same switch sits at the bottom.', before: () => setMode('design') },
+    { anchor: 'modes', title: 'One switch for everything', body: 'Start a design analysis from the top of the sidebar: a live website or a Figma design. Audit and Flows check live pages, Figma frames and journeys. Paywall & Checkout has its own Design, Strategy, Compare and Test views. CTA Studio is for single buttons, Design System and Reports gather results across pages, and Learn explains the principles. On a phone the workspaces sit at the bottom and the two analysis buttons in the top bar.', before: () => setMode('design') },
     { anchor: 'sections', title: 'Edit one thing at a time', body: 'Pick a section: plans, pricing, copy, trust, checkout, style or audience. A number shows how many issues each section has.' },
     { anchor: 'canvas', title: 'A working prototype', body: 'Click plans, switch billing, go through checkout. Dashed amber tags mark things to fix or fill in, such as placeholder reviews or fake timers.' },
     { anchor: 'device', title: 'Check every screen size', body: 'Switch between desktop, tablet and mobile right above the prototype. Mobile checks are part of the score.' },
@@ -120,30 +127,34 @@ export default function App() {
   };
 
   const pm = toPaywallMode(mode);
+  // Leaving the Audit clears which analysis entry point is highlighted.
+  useEffect(() => { if (mode !== 'audit') setAnalysis(null); }, [mode]);
   const label = MODES.find((m) => m.id === mode)!.label;
 
   return (
     <div className="flex h-[100dvh] flex-col bg-canvas font-sans text-ink-900">
       <a href="#main" onClick={(e) => { e.preventDefault(); skipTo('main'); }} className="skip-link">Skip to content</a>
 
-      {/* One top bar: logo · workspace controls (left) · main switch · workspace controls (right) · help · settings */}
+      {/* Top bar: logo · workspace controls · (phones: analysis shortcuts) · help · settings. The navigation is the sidebar (desktop) or the bottom tabs (phones). */}
       <header className="flex h-12 flex-none items-center gap-2 border-b border-ink-200 bg-surface px-2 sm:px-3">
         <div aria-hidden className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-gradient-to-br from-accent-400 to-accent-600 font-display text-[17px] italic leading-none text-white shadow-[0_6px_20px_-6px_rgb(var(--accent-500))]">C</div>
         <div ref={setSlotL} className="flex min-w-0 items-center gap-1" />
-        <div className="hidden flex-1 justify-center lg:flex"><MainSwitch mode={mode} onMode={setMode} /></div>
-        <div ref={setSlotR} className="ml-auto flex flex-none items-center gap-2 lg:ml-0" />
+        <div ref={setSlotR} className="ml-auto flex flex-none items-center gap-2" />
         <div className="flex flex-none items-center">
+          {ANALYSES.map((a) => <span key={a.kind} className="lg:hidden"><IconBtn label={a.label} d={a.icon} onClick={() => analyze(a.kind)} /></span>)}
           <IconBtn label="Help" d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" onClick={() => setHelp(true)} />
           <IconBtn label="Settings" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" onClick={() => setSettings(true)} />
         </div>
       </header>
 
+      <div className="flex min-h-0 flex-1">
+      <Sidebar mode={mode} onMode={setMode} analysis={analysis?.kind ?? null} onAnalyze={analyze} />
       <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col focus:outline-none">
         <h1 className="sr-only">Conversion Studio: {label}</h1>
         <PaywallSwitch mode={mode} onMode={setMode} />
         {pm && <PaywallStudio flash={flash} incoming={incomingPaywall} incomingFacts={incomingFacts} incomingTab={incomingTab} register={(h) => { studio.current = h; }} mode={pm} onMode={(m) => setMode(fromPaywallMode(m))} slots={slots} />}
         <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}>
-          {mode === 'audit' && <AuditWorkspace flash={flash} slots={slots} />}
+          {mode === 'audit' && <AuditWorkspace flash={flash} slots={slots} intent={analysis} />}
           {mode === 'flows' && <FlowsWorkspace flash={flash} slots={slots} />}
           {mode === 'system' && <SystemWorkspace flash={flash} slots={slots} />}
           {mode === 'reports' && <ReportsWorkspace flash={flash} slots={slots} />}
@@ -151,6 +162,7 @@ export default function App() {
           {mode === 'learn' && <LearnHub tab={learnTab} onTab={setLearnTab} onOpenStudio={() => { setMode('design'); window.setTimeout(() => studio.current?.setInsight('psychology'), 50); }} />}
         </Suspense>
       </main>
+      </div>
 
       <BottomTabs mode={mode} onMode={setMode} />
 
@@ -168,6 +180,7 @@ export default function App() {
       {help && (
         <Modal title="Help" onClose={() => setHelp(false)}>
           <div className="space-y-3 text-[13px] leading-relaxed">
+            <p><strong>Analyze live website</strong> and <strong>Analyze Figma design</strong> sit at the top of the sidebar (on a phone, the globe and grid icons in the top bar). One click opens the Audit ready to start: the address field for a live page, or the Figma import for frames sent from the plugin.</p>
             <p><strong>Design · Strategy · Compare · Test</strong> work on your paywall and checkout designs: <em>Design</em> to edit and score, <em>Strategy</em> for personas, copy, pricing economics, funnel, upsells and competitor benchmarks, <em>Compare</em> to see two versions side by side, <em>Test</em> to run sessions with real people on 2–4 versions (with hypotheses, click maps and drop-off) and add live results.</p>
             <p><strong>Buttons</strong> (the CTA studio): design and test individual buttons, step by step or in the full workspace.</p>
             <p><strong>Learn</strong>: the principles behind buying decisions, their limits, and hands-on exercises.</p>
