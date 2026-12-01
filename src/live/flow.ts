@@ -187,6 +187,7 @@ export function analyzeFlow(flow: FlowFacts): { answers: AuditAnswers; report: L
   const set = (field: keyof AuditAnswers, status: Evidence['status'], note: string) => { const e = ev.find((x) => x.field === field); if (e) { e.status = status; e.note = note; } };
   const S = flow.screens;
   const plans = S.find((s) => s.role === 'plans');
+  a.name = (plans ?? S[0]).name.slice(0, 60);
   const checkout = S.filter((s) => (s.role === 'details' || s.role === 'payment') && (!plans || S.indexOf(s) > S.indexOf(plans)));
   if (checkout.length) { a.checkoutSteps = checkout.length; set('checkoutSteps', 'found', `${checkout.length} screen(s) after the plans: ${checkout.map((s) => s.name).join(', ')}`); }
   const checks = flowChecks(flow);

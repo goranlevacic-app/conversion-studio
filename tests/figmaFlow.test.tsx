@@ -115,7 +115,8 @@ describe('pasting a flow from Figma', () => {
     expect(ids).toContain('fineprint'); // the 10px renewal line on the paywall
     expect(report.checks.find((c) => c.id === 'prechecked')!.title).toMatch(/Checkout/);
     expect(answers).toMatchObject({ checkoutSteps: 2, fees: 'late', accountRequired: true, decline: 'none', trialDays: 0 });
-    expect(answers.plans).toBe('Monthly: 9.99, Yearly: 59.99');
+    expect(answers.plans).toBe('Monthly: 9.99, Yearly: 5');
+    expect(answers.name).toBe('Paywall');
     expect(report.flow).toMatchObject({ prototype: true, route: ['Paywall', 'Checkout', 'Payment', 'Done'] });
   });
 

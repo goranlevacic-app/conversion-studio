@@ -148,6 +148,14 @@ describe('lessons from real pages (notion.com)', () => {
   });
 });
 
+describe('yearly prices', () => {
+  it('a price shown per year counts per month; “billed yearly” next to a monthly price doesn’t', () => {
+    const card = (name: string, price: number, texts: string[]) => ({ name, price, currency: '$', texts: [name, ...texts], highlighted: false, cta: '' });
+    const base = collectFromHtml('<p>x</p>');
+    expect(inferAnswers({ ...base, cards: [card('Basic', 10, ['$10', '/month', 'Billed $120 yearly']), card('Pro', 96, ['$96/yr'])] }).answers.plans).toBe('Basic: 10, Pro: 8');
+  });
+});
+
 describe('transport and validation', () => {
   it('round-trips through #analyze= and rejects anything else', async () => {
     const f = collectFromHtml(PRICING, 'https://acme.test/pricing');

@@ -72,12 +72,18 @@ export function inferAnswers(f: PageFacts): { answers: AuditAnswers; evidence: E
   // Plans
   let ctaFound = false;
   if (f.cards.length) {
-    a.plans = f.cards.map((c) => `${c.name}: ${c.price || 'Free'}`).join(', ');
+    // The plan model holds monthly prices: a price shown per year counts as a twelfth of it.
+    const amountsIn = (t: string) => [...t.matchAll(/(?:R\$|A\$|CHF|US\$|[€$£¥₹])\s?(\d{1,6}(?:[.,]\d{3})*(?:[.,]\d{1,2})?)|(\d{1,6}(?:[.,]\d{1,2})?)\s?(?:€|zł|kr)/g)].map((m) => Number((m[1] || m[2]).replace(/[.,](\d{3})(?!\d)/g, '$1').replace(',', '.')));
+    // Only the text carrying the card's own price decides ("$10/month · billed $120 yearly" stays monthly).
+    const yearly = (c: PageFacts['cards'][number]) => c.price > 0 && c.texts.some((t) => t.length < 40 && amountsIn(t).includes(c.price) && /\/ ?(yr|year)\b|per year|a year|\/ ?annum|annually|yearly/i.test(t) && !/\/ ?mo(nth)?\b|per month|a month|monthly/i.test(t));
+    const monthlyOf = (c: PageFacts['cards'][number]) => (yearly(c) ? Math.round((c.price / 12) * 100) / 100 : c.price);
+    a.plans = f.cards.map((c) => `${c.name}: ${monthlyOf(c) || 'Free'}`).join(', ');
+    const conv = f.cards.filter(yearly);
     a.currency = f.cards.find((c) => c.currency)?.currency.replace(/^(US)?\$$/, '$').replace(/^EUR$/, '€').replace(/^USD$/, '$').replace(/^GBP$/, '£') || a.currency;
     a.recommended = f.cards.findIndex((c) => c.highlighted);
     const lines = Math.max(...f.cards.map((c) => c.texts.length - 4));
     a.featureLines = lines <= 0 ? 'none' : lines >= 10 ? 'many' : 'few';
-    add('plans', 'Plans and prices', 'found', `${f.cards.length} plan card(s): ${a.plans}`);
+    add('plans', 'Plans and prices', 'found', `${f.cards.length} plan card(s): ${a.plans}${conv.length ? ` (monthly; shown per year: ${conv.map((c) => `${c.name} ${c.price}/yr`).join(', ')})` : ''}`);
     add('recommended', 'Recommended plan', a.recommended >= 0 ? 'found' : 'guess', a.recommended >= 0 ? `“${f.cards[a.recommended].name}” is highlighted` : 'No plan is highlighted');
     const cta = (f.cards[a.recommended >= 0 ? a.recommended : 0]?.cta) || '';
     if (cta) { a.ctaLabel = cta; ctaFound = true; add('ctaLabel', 'Main button', 'found', `In the ${a.recommended >= 0 ? 'recommended' : 'first'} plan: “${cta}”`); }
