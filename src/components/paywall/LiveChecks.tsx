@@ -1,6 +1,7 @@
 // Measured checks from a live page / Figma frame, shown in the analysis dialog and on the Score tab.
 import type { LiveCheck, LiveReport } from '../../live/analyze';
 import { cx } from '../ui';
+import { ROLE_LABEL } from '../../live/flow';
 
 const TONE: Record<LiveCheck['tone'], { dot: string; sr: string }> = { bad: { dot: 'bg-red-500', sr: 'Problem' }, warn: { dot: 'bg-amber-500', sr: 'Warning' }, good: { dot: 'bg-green-500', sr: 'OK' }, info: { dot: 'bg-sky-500', sr: 'Note' } };
 
@@ -27,8 +28,9 @@ export function LiveReportCard({ report }: { report: LiveReport }) {
   const unsure = report.evidence.filter((e) => e.status !== 'found').length;
   return (
     <details className="rounded-lg border border-sky-300 bg-sky-50/40 p-2.5" open={problems > 0}>
-      <summary className="cursor-pointer text-[12px] font-semibold text-ink-900">Measured on the {report.source.kind === 'figma' ? 'Figma frame' : 'live page'} <span className="font-normal text-ink-500">· {problems} issue{problems === 1 ? '' : 's'}</span></summary>
+      <summary className="cursor-pointer text-[12px] font-semibold text-ink-900">Measured on the {report.flow ? `Figma ${report.flow.prototype ? 'prototype' : 'flow'} (${report.flow.screens.length} screens)` : report.source.kind === 'figma' ? 'Figma frame' : 'live page'} <span className="font-normal text-ink-500">· {problems} issue{problems === 1 ? '' : 's'}</span></summary>
       <p className="mb-2 mt-1 text-[11.5px] text-ink-600">Rebuilt from “{report.source.title}”{report.source.url ? <> (<a className="text-accent-700 underline" href={report.source.url} target="_blank" rel="noreferrer noopener">open</a>)</> : null} on {new Date(report.capturedAt).toLocaleDateString()}. These are measurements of the original; the scores below rate the rebuilt design. {unsure ? `${unsure} answers were guesses or couldn’t be seen.` : ''}</p>
+      {report.flow && <p className="mb-2 text-[11.5px] text-ink-700"><span className="font-medium">Screens:</span> {report.flow.screens.map((x) => `${x.name} (${ROLE_LABEL[x.role].toLowerCase()})`).join(' → ')}</p>}
       <LiveChecksList checks={report.checks} />
     </details>
   );

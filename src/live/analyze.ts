@@ -12,6 +12,8 @@ export interface LiveCheck { id: string; tone: 'bad' | 'warn' | 'good' | 'info';
 export interface LiveReport {
   source: PageFacts['source']; capturedAt: string; viewport: PageFacts['viewport'];
   read: string; checks: LiveCheck[]; evidence: Evidence[];
+  /** Present when several screens (a flow or prototype) were analyzed together. */
+  flow?: import('./flow').FlowSummary;
 }
 
 // ---------------------------------------------------------------- colour

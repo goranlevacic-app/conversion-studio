@@ -123,7 +123,7 @@ export function collectPage(doc: Document, win: Window | null, url: string): Pag
     texts.forEach((t, i) => { if (found!.contains(textEls[i])) own.push(t.t); });
     const pt = clean(pe.textContent, 60), m = PRICE.exec(pt);
     const price = /^free$/i.test(pt) || !m ? 0 : Number((m[2] || m[3] || '0').replace(/[.,](\d{3})(?!\d)/g, '$1').replace(',', '.'));
-    const name = (own.find((t) => t !== pt && !PRICE.test(t) && t.length < 30 && !/popular|recommended|best value|save|month|year/i.test(t)) || `Plan ${cards.length + 1}`).replace(/[*†‡¹²³]+$/, '');
+    const name = (own.find((t) => t !== pt && !PRICE.test(t) && t.length < 30 && !/popular|recommended|best value|\bsave\b|per (month|year)|\/ ?(mo|month|yr|year)\b|billed|^(month|year)$/i.test(t)) || `Plan ${cards.length + 1}`).replace(/[*†‡¹²³]+$/, '');
     const st = styleOf(found);
     const highlighted = own.some((t) => /most popular|recommended|best value|most chosen/i.test(t)) || (st ? parseFloat(st.borderTopWidth) >= 2 && !transparent(st.borderTopColor) : false);
     const btn = found.querySelector('button,[role=button],a');

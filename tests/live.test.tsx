@@ -171,8 +171,8 @@ describe('transport and validation', () => {
 
 describe('Figma reader', () => {
   it('parses Figma links', () => {
-    expect(parseFigmaUrl('https://www.figma.com/design/AbCdEfGhIjKlMnOp/My-file?node-id=12-34&t=x')).toEqual({ key: 'AbCdEfGhIjKlMnOp', nodeId: '12:34' });
-    expect(parseFigmaUrl('https://www.figma.com/file/AbCdEfGhIjKlMnOp/x')).toEqual({ key: 'AbCdEfGhIjKlMnOp', nodeId: null });
+    expect(parseFigmaUrl('https://www.figma.com/design/AbCdEfGhIjKlMnOp/My-file?node-id=12-34&t=x')).toEqual({ key: 'AbCdEfGhIjKlMnOp', nodeId: '12:34', prototype: false });
+    expect(parseFigmaUrl('https://www.figma.com/file/AbCdEfGhIjKlMnOp/x')).toEqual({ key: 'AbCdEfGhIjKlMnOp', nodeId: null, prototype: false });
     expect(parseFigmaUrl('https://example.com/design/AbCdEfGhIjKlMnOp')).toBeNull();
   });
   const fill = (r: number, g: number, b: number) => [{ type: 'SOLID', color: { r, g, b, a: 1 } }];
