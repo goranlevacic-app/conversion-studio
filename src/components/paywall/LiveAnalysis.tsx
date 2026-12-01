@@ -24,7 +24,7 @@ const ROLE_TONE: Record<ScreenRole, string> = { plans: 'border-accent-400', deta
 const STATUS: Record<Evidence['status'], { label: string; cls: string }> = { found: { label: 'Found', cls: 'bg-green-100 text-green-900' }, guess: { label: 'Guess', cls: 'bg-amber-100 text-amber-900' }, 'not-found': { label: 'Check yourself', cls: 'bg-red-100 text-red-900' } };
 
 
-export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { onClose: () => void; onCreate: (p: Paywall) => void; onManual: () => void; initialFacts?: PageFacts | null }) {
+export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts, initialTab }: { onClose: () => void; onCreate: (p: Paywall) => void; onManual: () => void; initialFacts?: PageFacts | null; initialTab?: number | null }) {
   const [src, setSrc] = useState<Src>('web');
   const [facts, setFacts] = useState<PageFacts | null>(initialFacts ?? null);
   const [flow, setFlow] = useState<FlowFacts | null>(null);
@@ -56,6 +56,19 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); } finally { setBusy(false); } };
 
   const chosen = () => DEVICE_SIZES.filter((d) => sizes.has(d.id));
+  // Sent from the extension's toolbar button: look up the tab and ask before capturing it.
+  const [pending, setPending] = useState<{ id: number; title: string; url: string } | null>(null);
+  useEffect(() => {
+    if (initialTab == null) return;
+    let stop = false, tries = 0;
+    const look = async () => {
+      if (stop) return;
+      if (!extensionVersion()) { if (++tries < 10) setTimeout(look, 300); else setErr('The Reader extension didn’t answer. Reload this page and try again.'); return; }
+      try { const t = (await listOpenTabs()).find((x) => x.id === initialTab); if (!stop) { if (t) setPending(t); else setErr('That tab is no longer open.'); } } catch (e) { if (!stop) setErr((e as Error).message); }
+    };
+    void look();
+    return () => { stop = true; };
+  }, [initialTab]); // eslint-disable-line react-hooks/exhaustive-deps
   const keep = async (c: Capture) => { try { await saveCapture(c); } catch { /* the capture still shows; it just won't reopen later */ } setCapture(c); };
   const analyzeUrl = () => run(async () => {
     if (!extensionVersion()) throw new Error('Install the Conversion Studio Reader extension (steps below) to analyze a page from its address, or use the bookmark.');
@@ -225,6 +238,13 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts }: { on
       <div className="mt-3 max-h-[56vh] overflow-y-auto pr-1">
         {src === 'web' && (
           <div className="space-y-3 text-[12.5px]">
+            {pending && (
+              <div className="rounded-md border-2 border-accent-400 bg-accent-50/40 p-3">
+                <h3 className="text-[13px] font-semibold text-ink-900">Analyze “{pending.title || pending.url}”?</h3>
+                <p className="mt-0.5 text-ink-600">Sent from the Reader extension. The tab is captured as it is now (logged in, paywall open), at the sizes ticked below, without reloading. <span className="text-ink-500">{pending.url.replace(/^https?:\/\//, '').slice(0, 70)}</span></p>
+                <div className="mt-2 flex gap-2"><Btn variant="primary" disabled={busy || !sizes.size} onClick={() => { const id = pending.id; setPending(null); captureTab(id); }}>{busy ? 'Capturing…' : 'Capture this tab'}</Btn><Btn variant="ghost" onClick={() => setPending(null)}>Cancel</Btn></div>
+              </div>
+            )}
             <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (url.trim() && !busy) analyzeUrl(); }}>
               <div className="min-w-[240px] flex-1"><Text label="Page address" value={url} onChange={setUrl} placeholder="https://example.com/pricing" /></div>
               <Btn type="submit" variant="primary" disabled={busy || !url.trim() || !ext}>{busy ? 'Capturing…' : 'Analyze page'}</Btn>

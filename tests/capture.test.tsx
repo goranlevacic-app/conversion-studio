@@ -121,4 +121,21 @@ describe('in the app with Reader extension 2', () => {
     expect(screen.getByRole('button', { name: 'Open the capture with annotations' })).toBeTruthy();
     window.removeEventListener('message', h);
   });
+  it('a tab sent from the extension’s toolbar button is captured only after confirming', async () => {
+    document.documentElement.setAttribute('data-cs-reader', '2.1.0');
+    const asked: { type: string; tabId?: number }[] = [];
+    const h = (e: MessageEvent) => { const msg = e.data; if (!msg?.type?.startsWith('cs-reader-') || msg.type === 'cs-reader-response' || msg.type === 'cs-reader-progress') return; asked.push(msg); const reply = msg.type === 'cs-reader-tabs' ? { tabs: [{ id: 42, title: 'Acme Pricing', url: 'https://acme.test/pricing' }] } : { ...RAW, mode: 'tab' }; setTimeout(() => window.dispatchEvent(new MessageEvent('message', { data: { type: 'cs-reader-response', id: msg.id, ...reply }, source: window })), 0); };
+    window.addEventListener('message', h);
+    localStorage.setItem('conversion-studio/onboarded/v1', '1');
+    window.history.replaceState(null, '', '/#capture-tab=42');
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Analyze “Acme Pricing”?' })).toBeTruthy();
+    expect(window.location.hash).toBe('');
+    expect(asked.map((x) => x.type)).toEqual(['cs-reader-tabs']); // nothing captured yet
+    fireEvent.click(screen.getByRole('button', { name: 'Capture this tab' }));
+    const dlg = await screen.findByRole('dialog', { name: /Production capture/ });
+    expect(asked[1]).toMatchObject({ type: 'cs-reader-capture', tabId: 42 });
+    expect(within(dlg).getByText(/Captured from an open tab/)).toBeTruthy();
+    window.removeEventListener('message', h);
+  });
 });

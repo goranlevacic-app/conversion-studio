@@ -29,7 +29,7 @@ const ex = () => import('../../paywall/export');
 
 export interface StudioHandle { setSection: (s: SectionId) => void; setInsight: (t: InsightTab) => void; openExport: () => void }
 
-export function PaywallStudio({ flash, register, incoming, incomingFacts, mode: modeProp, onMode, slots }: { flash: (m: string) => void; register?: (h: StudioHandle) => void; incoming?: { design: Paywall; nonce: number } | null; incomingFacts?: { facts: PageFacts; nonce: number } | null; mode?: PaywallMode; onMode?: (m: PaywallMode) => void; slots?: Slots }) {
+export function PaywallStudio({ flash, register, incoming, incomingFacts, incomingTab, mode: modeProp, onMode, slots }: { flash: (m: string) => void; register?: (h: StudioHandle) => void; incoming?: { design: Paywall; nonce: number } | null; incomingFacts?: { facts: PageFacts; nonce: number } | null; incomingTab?: { tabId: number; nonce: number } | null; mode?: PaywallMode; onMode?: (m: PaywallMode) => void; slots?: Slots }) {
   const st = usePaywalls();
   const p = st.active;
   const [section, setSection] = useState<SectionId>('plans');
@@ -79,6 +79,8 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, mode: 
     else flash('That link doesn’t contain a valid paywall design');
   }, [incoming?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (incomingFacts) { setLiveFacts(incomingFacts.facts); setModal('live'); } }, [incomingFacts?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [liveTab, setLiveTab] = useState<number | null>(null);
+  useEffect(() => { if (incomingTab) { setLiveFacts(null); setLiveTab(incomingTab.tabId); setModal('live'); } }, [incomingTab?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   // On a phone, preview the mobile layout at full size by default.
   useEffect(() => { setDevice(p.platform === 'native-mobile' || p.platform === 'mobile-web' || window.innerWidth < 640 ? 'mobile' : 'desktop'); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // The canvas element is re-created when you come back to Design from another workspace,
@@ -223,7 +225,7 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, mode: 
       {modal === 'share' && <ShareDialog title={`Share “${p.name}”`} what="this paywall design" onClose={() => setModal(null)} makeLink={() => { const { measured: _m, ...rest } = p; return makeShareLink('paywall', rest); }} />}
       {modal === 'a11y' && <Suspense fallback={null}><A11yAudit p={applyRegion(p, region)} onClose={() => setModal(null)} /></Suspense>}
       {modal === 'audit' && <AuditWizard onClose={() => setModal(null)} onCreate={createAudited} />}
-      {modal === 'live' && <LiveAnalysis key={liveFacts?.capturedAt ?? 'new'} initialFacts={liveFacts} onClose={() => { setModal(null); setLiveFacts(null); }} onManual={() => setModal('audit')} onCreate={(np) => { setLiveFacts(null); createAudited(np); }} />}
+      {modal === 'live' && <LiveAnalysis key={liveFacts?.capturedAt ?? (liveTab !== null ? `tab-${liveTab}` : 'new')} initialFacts={liveFacts} initialTab={liveTab} onClose={() => { setModal(null); setLiveFacts(null); setLiveTab(null); }} onManual={() => setModal('audit')} onCreate={(np) => { setLiveFacts(null); createAudited(np); }} />}
       {modal === 'new' && (
         <Modal title="Start a new design" onClose={() => setModal(null)}>
           <ul className="space-y-2">

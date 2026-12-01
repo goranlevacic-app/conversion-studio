@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Conversion Studio Reader",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Lets Conversion Studio capture and measure a live page at phone, tablet and desktop sizes in your own browser, only when you ask it to.",
   "permissions": [
     "scripting",
@@ -30,5 +30,13 @@
   ],
   "icons": {
     "128": "icon128.png"
-  }
+  },
+  "action": {
+    "default_title": "Conversion Studio Reader",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "128": "icon128.png"
+    }
+  },
+  "homepage_url": "https://goranlevacic-app.github.io/conversion-studio/"
 }

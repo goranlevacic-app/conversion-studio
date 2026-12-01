@@ -127,7 +127,8 @@ async function capture(msg, reply) {
 
 async function tabs(sender) {
   const all = await chrome.tabs.query({});
-  return { tabs: all.filter((t) => t.id !== sender.tab.id && checkUrl(t.url || '') && !APP.test(t.url)).slice(0, 60).map((t) => ({ id: t.id, title: (t.title || '').slice(0, 120), url: t.url })) };
+  const own = new URL(sender.url).origin; // hide Conversion Studio's own tabs
+  return { tabs: all.filter((t) => t.id !== sender.tab.id && checkUrl(t.url || '') && new URL(t.url).origin !== own).slice(0, 60).map((t) => ({ id: t.id, title: (t.title || '').slice(0, 120), url: t.url })) };
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {

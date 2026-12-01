@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Conversion Studio Reader</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --fg: #17151f; --mute: #5f5a6e; --line: #e4e1ec; --acc: #6d4ae6; --ok: #16803c; --warn: #9a5b00; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #17151f; --fg: #f1eff7; --mute: #a9a3ba; --line: #2d2a38; --ok: #4ade80; --warn: #fbbf24; } }
+  body { margin: 0; width: 300px; font: 13px/1.45 system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); }
+  header { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; }
+  header img { width: 22px; height: 22px; border-radius: 6px; }
+  h1 { font-size: 14px; margin: 0; }
+  .ver { color: var(--mute); font-weight: 400; }
+  main { padding: 0 14px 14px; }
+  .status { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .page { color: var(--mute); font-size: 12px; margin: 0 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button { display: block; width: 100%; min-height: 36px; margin-top: 6px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--fg); }
+  button.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  .note { color: var(--mute); font-size: 11.5px; margin: 8px 0 0; }
+</style></head>
+<body>
+  <header><img src="icon128.png" alt=""><h1>Conversion Studio Reader <span class="ver" id="ver"></span></h1></header>
+  <main>
+    <div class="status" role="status"><span class="dot" id="dot"></span><span id="status">Checking…</span></div>
+    <p class="page" id="page"></p>
+    <button class="primary" id="analyze" type="button">Analyze this page</button>
+    <button id="open" type="button">Open Conversion Studio</button>
+    <p class="note">The page is captured at phone, tablet and desktop sizes in your own browser. Nothing is sent anywhere.</p>
+  </main>
+  <script src="popup.js"></script>
+</body></html>

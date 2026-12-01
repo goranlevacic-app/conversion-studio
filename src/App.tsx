@@ -65,8 +65,12 @@ export default function App() {
   const [incomingCta, setIncomingCta] = useState<{ design: unknown; nonce: number } | null>(null);
   // Page data from the bookmarklet: #analyze=… (untrusted; validated in decodeFacts).
   const [incomingFacts, setIncomingFacts] = useState<{ facts: PageFacts; nonce: number } | null>(null);
+  const [incomingTab, setIncomingTab] = useState<{ tabId: number; nonce: number } | null>(null);
   useEffect(() => {
     const check = () => {
+      // From the Reader extension's toolbar button: a tab to capture (the app asks before capturing).
+      const tab = /capture-tab=(\d{1,10})/.exec(window.location.hash);
+      if (tab) { history.replaceState(null, '', window.location.pathname + window.location.search); setWelcome(false); setMode('design'); setIncomingTab({ tabId: Number(tab[1]), nonce: Date.now() }); return; }
       const raw = readFactsFromHash(window.location.hash); if (!raw) return;
       history.replaceState(null, '', window.location.pathname + window.location.search);
       decodeFacts(raw).then((facts) => { setWelcome(false); setMode('design'); setIncomingFacts({ facts, nonce: Date.now() }); }, (e) => flash(`Couldn’t read the page data: ${(e as Error).message}`));
@@ -122,7 +126,7 @@ export default function App() {
 
       <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col focus:outline-none">
         <h1 className="sr-only">Conversion Studio: {label}</h1>
-        {pm && <PaywallStudio flash={flash} incoming={incomingPaywall} incomingFacts={incomingFacts} register={(h) => { studio.current = h; }} mode={pm} onMode={(m) => setMode(fromPaywallMode(m))} slots={slots} />}
+        {pm && <PaywallStudio flash={flash} incoming={incomingPaywall} incomingFacts={incomingFacts} incomingTab={incomingTab} register={(h) => { studio.current = h; }} mode={pm} onMode={(m) => setMode(fromPaywallMode(m))} slots={slots} />}
         <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}>
           {mode === 'buttons' && <CtaStudio flash={flash} incoming={incomingCta} slots={slots} />}
           {mode === 'learn' && <LearnHub tab={learnTab} onTab={setLearnTab} onOpenStudio={() => { setMode('design'); window.setTimeout(() => studio.current?.setInsight('psychology'), 50); }} />}
