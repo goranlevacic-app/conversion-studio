@@ -1,0 +1,26 @@
+// The list of audited pages (captures live in IndexedDB; this index in local storage). Shared by the
+// Audit workspace and anything else that captures pages (user flows).
+import { auditPage, PAGE_TYPE_LABEL } from './engine';
+import { saveCapture, type Capture } from '../live/capture';
+import { persist } from '../lib/persist';
+
+export const INDEX_KEY = 'conversion-studio/audit/pages/v1';
+export interface PageRef { captureId: string; url: string; title: string; capturedAt: string; pageType: string; overall: number | null; devices: number; source?: 'figma' }
+export const readIndex = (): PageRef[] => { try { const v = JSON.parse(localStorage.getItem(INDEX_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => x && typeof x.captureId === 'string').slice(0, 200) : []; } catch { return []; } };
+export const writeIndex = (p: PageRef[]) => persist(INDEX_KEY, JSON.stringify(p.slice(0, 200)));
+export const refOf = (c: Capture): PageRef => { const a = auditPage(c); return { captureId: c.id, url: c.url, title: c.title, capturedAt: c.capturedAt, pageType: PAGE_TYPE_LABEL[a.pageType], overall: a.overall, devices: c.shots.length, source: c.mode === 'figma' ? 'figma' : undefined }; };
+
+/** Captures made outside the Audit workspace, kept in memory too in case IndexedDB is refused. */
+export const sessionCaptures = new Map<string, Capture>();
+export async function addToAudit(caps: Capture[]): Promise<{ stored: boolean }> {
+  let stored = true;
+  for (const c of caps) { sessionCaptures.set(c.id, c); try { await saveCapture(c); } catch { stored = false; } }
+  const refs = caps.map(refOf), ids = new Set(refs.map((r) => r.captureId));
+  writeIndex([...refs, ...readIndex().filter((p) => !ids.has(p.captureId))]);
+  return { stored };
+}
+
+/** Asks the Audit workspace to show a capture when it opens next. */
+let pendingOpen: string | null = null;
+export const requestAuditOpen = (captureId: string) => { pendingOpen = captureId; };
+export const takeAuditOpen = () => { const p = pendingOpen; pendingOpen = null; return p; };

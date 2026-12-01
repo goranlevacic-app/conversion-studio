@@ -17,7 +17,7 @@ export function normaliseUrl(raw: string): string {
 
 let seq = 0;
 /** Sends a request through the extension's bridge and waits for its answer (progress messages along the way). */
-export function ask<T>(type: 'cs-reader-request' | 'cs-reader-capture' | 'cs-reader-tabs' | 'cs-reader-live', payload: Record<string, unknown>, timeoutMs: number, onProgress?: (text: string) => void): Promise<T> {
+export function ask<T>(type: 'cs-reader-request' | 'cs-reader-capture' | 'cs-reader-tabs' | 'cs-reader-live' | 'cs-reader-record' | 'cs-reader-record-status' | 'cs-reader-record-stop', payload: Record<string, unknown>, timeoutMs: number, onProgress?: (text: string) => void): Promise<T> {
   if (!extensionVersion()) return Promise.reject(new Error('The Conversion Studio Reader extension isn’t installed in this browser.'));
   const id = `r${Date.now()}-${++seq}`;
   return new Promise((resolve, reject) => {
@@ -46,3 +46,6 @@ export async function readWithExtension(raw: string, device: ReaderDevice = 'des
 
 /** Major version of the installed extension (captures need 2+). */
 export const extensionMajor = () => Number((extensionVersion() ?? '0').split('.')[0]) || 0;
+
+/** Installed extension is at least this version (e.g. atLeast(2, 4)). */
+export const extensionAtLeast = (major: number, minor: number) => { const [a, b] = (extensionVersion() ?? '0.0').split('.').map(Number); return a > major || (a === major && (b || 0) >= minor); };

@@ -7,6 +7,7 @@ import { PaywallStudio, type StudioHandle } from './components/paywall/PaywallSt
 // Loaded on demand: they pull in the behaviour lab, charts and exercises.
 const CtaStudio = lazy(() => import('./CtaStudio').then((m) => ({ default: m.CtaStudio })));
 const LearnHub = lazy(() => import('./components/LearnHub').then((m) => ({ default: m.LearnHub })));
+const FlowsWorkspace = lazy(() => import('./components/flows/FlowsWorkspace').then((m) => ({ default: m.FlowsWorkspace })));
 const AuditWorkspace = lazy(() => import('./components/audit/AuditWorkspace').then((m) => ({ default: m.AuditWorkspace })));
 const SyncPanel = lazy(() => import('./components/SyncPanel').then((m) => ({ default: m.SyncPanel })));
 const AutoSync = lazy(() => import('./components/SyncPanel').then((m) => ({ default: m.AutoSync })));
@@ -140,6 +141,7 @@ export default function App() {
         {pm && <PaywallStudio flash={flash} incoming={incomingPaywall} incomingFacts={incomingFacts} incomingTab={incomingTab} register={(h) => { studio.current = h; }} mode={pm} onMode={(m) => setMode(fromPaywallMode(m))} slots={slots} />}
         <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}>
           {mode === 'audit' && <AuditWorkspace flash={flash} slots={slots} />}
+          {mode === 'flows' && <FlowsWorkspace flash={flash} slots={slots} />}
           {mode === 'buttons' && <CtaStudio flash={flash} incoming={incomingCta} slots={slots} />}
           {mode === 'learn' && <LearnHub tab={learnTab} onTab={setLearnTab} onOpenStudio={() => { setMode('design'); window.setTimeout(() => studio.current?.setInsight('psychology'), 50); }} />}
         </Suspense>

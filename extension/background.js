@@ -200,12 +200,64 @@ async function tabs(sender) {
   return { tabs: all.filter((t) => t.id !== sender.tab.id && checkUrl(t.url || '') && new URL(t.url).origin !== own).slice(0, 60).map((t) => ({ id: t.id, title: (t.title || '').slice(0, 120), url: t.url })) };
 }
 
+// Journey recording: the user clicks through a site in a window of their own browser; each page they
+// reach is noted with the link or button that led there. State lives in session storage so it survives
+// the service worker being stopped while the user reads a page; the app polls for it.
+const REC_KEY = 'recordings';
+const recs = async () => (await chrome.storage.session.get(REC_KEY))[REC_KEY] || {};
+const saveRecs = (r) => chrome.storage.session.set({ [REC_KEY]: r });
+const CLICK_SPY = () => {
+  if (window.__csRec) return; window.__csRec = 1;
+  const name = (el) => (el.getAttribute('aria-label') || el.innerText || el.value || el.title || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  document.addEventListener('click', (e) => { const el = e.target instanceof Element && e.target.closest('a,button,[role=button],[role=link],input[type=submit],input[type=button],summary'); if (el) chrome.runtime.sendMessage({ type: 'rec-click', text: name(el), href: el.href || '' }); }, true);
+  document.addEventListener('submit', (e) => { const b = e.submitter; chrome.runtime.sendMessage({ type: 'rec-click', text: b ? name(b) : 'Form sent', href: '', form: true }); }, true);
+};
+async function recordStart(msg) {
+  const u = checkUrl(msg.url); if (!u) return { error: 'Only http(s) pages can be recorded.' };
+  const win = await chrome.windows.create({ url: u.href, type: 'normal', focused: true, width: 1280, height: 900 });
+  const tabId = win.tabs[0].id;
+  const r = await recs(); r[tabId] = { id: msg.recId, winId: win.id, steps: [], click: null, done: false, started: Date.now() }; await saveRecs(r);
+  return { ok: true };
+}
+async function noteStep(tabId, url, title) {
+  const r = await recs(); const rec = r[tabId]; if (!rec || rec.done || !checkUrl(url || '')) return;
+  const clean = url.split('#')[0];
+  const last = rec.steps[rec.steps.length - 1];
+  if (last && last.url === clean) { if (title && !last.title) last.title = title.slice(0, 120); await saveRecs(r); return; }
+  if (rec.steps.length >= 30) return;
+  rec.steps.push({ url: clean, title: (title || '').slice(0, 120), via: rec.click, t: Date.now() - rec.started });
+  rec.click = null; await saveRecs(r);
+}
+chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
+  const r = await recs(); if (!r[tabId] || r[tabId].done) return;
+  if (info.status === 'complete') { await noteStep(tabId, tab.url, tab.title); chrome.scripting.executeScript({ target: { tabId }, func: CLICK_SPY }).catch(() => {}); }
+  else if (info.url && tab.status === 'complete') await noteStep(tabId, info.url, tab.title); // single-page apps
+  else if (info.title) { const rr = await recs(); const rec = rr[tabId]; const last = rec && rec.steps[rec.steps.length - 1]; if (last && last.url === (tab.url || '').split('#')[0]) { last.title = info.title.slice(0, 120); await saveRecs(rr); } }
+});
+chrome.tabs.onRemoved.addListener(async (tabId) => { const r = await recs(); if (r[tabId] && !r[tabId].done) { r[tabId].done = true; await saveRecs(r); } });
+async function recordStatus(msg, stop) {
+  const r = await recs();
+  const entry = Object.entries(r).find(([, v]) => v.id === msg.recId);
+  if (!entry) return { error: 'That recording isn’t running any more.' };
+  const [tabId, rec] = entry;
+  if (stop && !rec.done) { rec.done = true; await saveRecs(r); chrome.windows.remove(rec.winId).catch(() => {}); }
+  if (rec.done) { delete r[tabId]; await saveRecs(r); }
+  return { steps: rec.steps, done: rec.done };
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg && msg.type === 'rec-click' && sender.tab) {
+    recs().then((r) => { const rec = r[sender.tab.id]; if (rec && !rec.done) { rec.click = { text: String(msg.text || '').slice(0, 80), href: String(msg.href || '').slice(0, 300), form: !!msg.form }; return saveRecs(r); } });
+    return false;
+  }
   if (!msg || !sender.tab || !APP.test(sender.url || '')) return false;
   const run = msg.type === 'read' ? () => read(msg.url, msg.device)
     : msg.type === 'capture' ? () => capture({ ...msg, appTab: sender.tab.id })
     : msg.type === 'tabs' ? () => tabs(sender)
-    : msg.type === 'live' ? () => openLive(msg) : null;
+    : msg.type === 'live' ? () => openLive(msg)
+    : msg.type === 'record' ? () => recordStart(msg)
+    : msg.type === 'record-status' ? () => recordStatus(msg, false)
+    : msg.type === 'record-stop' ? () => recordStatus(msg, true) : null;
   if (!run) return false;
   run().then(reply, (e) => reply({ error: readable(e) }));
   return true;

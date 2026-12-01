@@ -13,12 +13,12 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); documen
 const boot = () => { localStorage.setItem('conversion-studio/onboarded/v1', '1'); render(<App />); };
 
 describe('one main switch', () => {
-  it('has seven workspaces (Audit first) in the top bar and a bottom tab bar, with no left rail', () => {
+  it('has eight workspaces (Audit first) in the top bar and a bottom tab bar, with no left rail', () => {
     boot();
     const sw = screen.getByRole('radiogroup', { name: 'Workspace' });
-    expect(within(sw).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Audit', 'Design', 'Strategy', 'Compare', 'Test', 'Buttons', 'Learn']);
+    expect(within(sw).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Audit', 'Flows', 'Design', 'Strategy', 'Compare', 'Test', 'Buttons', 'Learn']);
     const tabs = screen.getByRole('navigation', { name: 'Workspaces' });
-    expect(within(tabs).getAllByRole('button')).toHaveLength(7);
+    expect(within(tabs).getAllByRole('button')).toHaveLength(8);
     expect(within(tabs).getByRole('button', { name: 'Design' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getAllByRole('banner')).toHaveLength(1);
   });

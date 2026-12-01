@@ -13,7 +13,6 @@ import { defaultDevice } from '../paywall/CaptureStudio';
 import type { PageElement } from '../../live/visual';
 import type { Box } from '../../live/facts';
 import { PUBLIC_URL } from '../../lib/share';
-import { persist } from '../../lib/persist';
 import { navigate, TopBarSlot, type Slots } from '../shell/Nav';
 import { CaptureStudio } from '../paywall/CaptureStudio';
 import { CREATE_EVENT } from '../paywall/LiveChecks';
@@ -22,9 +21,7 @@ import { exportToCaptures, takePendingFigma, FIGMA_IMPORT_EVENT, type FigmaExpor
 import { FigmaImport, ConfirmFigma, Layers, layerAt } from './FigmaPanels';
 import type { LayerNode } from '../../live/capture';
 
-const INDEX_KEY = 'conversion-studio/audit/pages/v1';
-interface PageRef { captureId: string; url: string; title: string; capturedAt: string; pageType: string; overall: number | null; devices: number; source?: 'figma' }
-const readIndex = (): PageRef[] => { try { const v = JSON.parse(localStorage.getItem(INDEX_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => x && typeof x.captureId === 'string').slice(0, 200) : []; } catch { return []; } };
+import { readIndex, writeIndex, refOf, sessionCaptures, takeAuditOpen, type PageRef } from '../../audit/pages';
 
 const SEV: Record<Severity, { label: string; dot: string; chip: string; ring: string }> = {
   critical: { label: 'Critical', dot: 'bg-red-600', chip: 'bg-red-100 text-red-900', ring: 'border-red-600 bg-red-500/10' },
@@ -38,13 +35,13 @@ const scoreTone = (v: number) => (v >= 85 ? 'text-green-700' : v >= 65 ? 'text-a
 
 export function AuditWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
   const [pages, setPages] = useState<PageRef[]>(readIndex);
-  const [current, setCurrent] = useState<string | null>(pages[0]?.captureId ?? null);
+  const [current, setCurrent] = useState<string | null>(() => takeAuditOpen() ?? pages[0]?.captureId ?? null);
   const [cap, setCap] = useState<Capture | null>(null);
   const [missing, setMissing] = useState(false);
   const [pane, setPane] = useState<'pages' | 'canvas' | 'results'>('canvas');
-  const savePages = (p: PageRef[]) => { setPages(p); persist(INDEX_KEY, JSON.stringify(p)); };
+  const savePages = (p: PageRef[]) => { setPages(p); writeIndex(p); };
   // Captures made in this session, in case the browser refuses IndexedDB (private windows).
-  const memory = useRef(new Map<string, Capture>());
+  const memory = useRef(sessionCaptures);
 
   useEffect(() => {
     let stop = false; setMissing(false);
@@ -63,8 +60,7 @@ export function AuditWorkspace({ flash, slots }: { flash: (m: string) => void; s
     for (const c of list) {
       memory.current.set(c.id, c);
       try { await saveCapture(c); } catch { failed = true; }
-      const a = auditPage(c);
-      refs.push({ captureId: c.id, url: c.url, title: c.title, capturedAt: c.capturedAt, pageType: PAGE_TYPE_LABEL[a.pageType], overall: a.overall, devices: c.shots.length, source: c.mode === 'figma' ? 'figma' : undefined });
+      refs.push(refOf(c));
     }
     if (failed) flash('Couldn’t store this in the browser; it will be gone after a reload.');
     const ids = new Set(refs.map((r) => r.captureId));
