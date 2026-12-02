@@ -11,7 +11,7 @@ import { unzipSync } from 'fflate';
 export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 export const DIST = path.join(ROOT, 'dist'), SITE = path.join(ROOT, 'e2e', 'site'), OUT = path.join(ROOT, 'e2e', 'out');
 // Branded Google Chrome 137+ ignores --load-extension, so CI uses Playwright's Chromium build
-// (`npx playwright-core install chromium`); CHROME_PATH can point at another Chromium-based browser.
+// in new-headless mode (channel 'chromium'; the headless shell can't load extensions). CHROME_PATH overrides.
 const CHROME = process.env.CHROME_PATH || undefined;
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -38,7 +38,7 @@ const EXT_DIR = path.join(EXT, 'conversion-studio-reader');
 
 export const APP = 'http://localhost:8123/', SITE_URL = 'http://127.0.0.1:8124/';
 export async function open(viewport = { width: 1440, height: 900 }) {
-  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'cs-profile-')), { executablePath: CHROME, headless: true, viewport, acceptDownloads: true, args: [`--disable-extensions-except=${EXT_DIR}`, `--load-extension=${EXT_DIR}`, '--no-sandbox'] });
+  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'cs-profile-')), { ...(CHROME ? { executablePath: CHROME } : { channel: 'chromium' }), headless: true, viewport, acceptDownloads: true, args: [`--disable-extensions-except=${EXT_DIR}`, `--load-extension=${EXT_DIR}`, '--no-sandbox'] });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
