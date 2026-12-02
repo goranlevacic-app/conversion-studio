@@ -322,7 +322,7 @@ function Benchmark({ p, items, st, set, onAudit }: Sub & { items: Paywall[]; onA
   const gaps = benchmarkGaps(rows);
   const toggle = (id: string, on: boolean) => set((s) => ({ ...s, benchmark: on ? [...s.benchmark.filter((x) => x !== id), id] : s.benchmark.filter((x) => x !== id) }));
   const attrs: [string, (r: (typeof rows)[number]) => ReactNode][] = [
-    ['Overall score', (r) => r.overall], ['Conversion potential (est.)', (r) => r.conversion], ['Ethics issues', (r) => (r.ethics ? <span className="font-semibold text-red-700">{r.ethics}</span> : '0')],
+    ['Overall score', (r) => r.overall], ['Ethics issues', (r) => (r.ethics ? <span className="font-semibold text-red-700">{r.ethics}</span> : '0')],
     ['Plans', (r) => r.plans], ['Cheapest paid', (r) => r.cheapest], ['Recommended', (r) => r.recommended], ['Free trial', (r) => r.trial], ['Money-back guarantee', (r) => r.guarantee], ['Cancellation', (r) => r.cancel], ['Renewal terms', (r) => r.renewal],
   ];
   return (
@@ -341,7 +341,7 @@ function Benchmark({ p, items, st, set, onAudit }: Sub & { items: Paywall[]; onA
               <thead><tr className="border-b border-ink-200 text-left"><th scope="col" className="px-3 py-2 font-medium text-ink-500"> </th>{rows.map((r, i) => <th key={r.id} scope="col" className={cx('px-3 py-2 font-semibold', i === 0 && 'text-accent-700')}>{r.name}{i === 0 && ' (yours)'}</th>)}</tr></thead>
               <tbody>
                 {attrs.map(([k, f]) => <tr key={k} className="border-t border-ink-100"><th scope="row" className="px-3 py-1.5 text-left font-medium text-ink-600">{k}</th>{rows.map((r) => <td key={r.id} className="px-3 py-1.5 tabular-nums">{f(r)}</td>)}</tr>)}
-                {DIMS.filter((d) => d.id !== 'conversion').map((d) => {
+                {DIMS.map((d) => {
                   const best = Math.max(...rows.map((r) => r.dims[d.id]));
                   return <tr key={d.id} className="border-t border-ink-100"><th scope="row" className="px-3 py-1.5 text-left font-medium text-ink-600">{d.short}</th>{rows.map((r) => <td key={r.id} className={cx('px-3 py-1.5 tabular-nums', r.dims[d.id] === best && 'font-semibold text-emerald-700')}>{r.dims[d.id]}</td>)}</tr>;
                 })}

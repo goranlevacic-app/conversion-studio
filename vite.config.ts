@@ -15,6 +15,8 @@ const collector = () => ({
     const files: Record<string, Uint8Array> = { 'collector.js': strToU8(code) };
     for (const f of readdirSync('extension')) files[f] = new Uint8Array(readFileSync(`extension/${f}`));
     this.emitFile({ type: 'asset', fileName: 'conversion-studio-reader.zip', source: zipSync({ 'conversion-studio-reader': files }) });
+    // For the Chrome Web Store, which wants manifest.json at the root of the zip.
+    this.emitFile({ type: 'asset', fileName: 'conversion-studio-reader-store.zip', source: zipSync({ ...files }) });
     // The Figma plugin (Send to audit, build designs, score frames, tokens, Code Connect), ready to import from its manifest.
     const plugin = buildSync({ entryPoints: ['figma-plugin/src/code.ts'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2017' }).outputFiles[0].text;
     this.emitFile({ type: 'asset', fileName: 'conversion-studio-figma-plugin.zip', source: zipSync({ 'conversion-studio-figma-plugin': { 'manifest.json': new Uint8Array(readFileSync('figma-plugin/manifest.json')), dist: { 'code.js': strToU8(plugin), 'ui.html': new Uint8Array(readFileSync('figma-plugin/src/ui.html')) } } }) });
@@ -32,5 +34,5 @@ export default defineConfig({
   build: single ? { outDir: 'dist-single' } : {
     rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom'] } } },
   },
-  test: { environment: 'jsdom', include: ['tests/**/*.test.ts?(x)', 'figma-plugin/tests/**/*.test.ts'] },
+  test: { environment: 'jsdom', setupFiles: ['tests/setup.ts'], include: ['tests/**/*.test.ts?(x)', 'figma-plugin/tests/**/*.test.ts'] },
 } as any);

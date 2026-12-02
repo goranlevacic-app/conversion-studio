@@ -222,3 +222,15 @@ describe('cloud sync (GitHub gist), end-to-end encrypted', () => {
     await expect(createGist('bad', PASS)).rejects.toThrow(/rejected the token/);
   }, 20000);
 });
+
+describe('Phase 0: no single conversion number', () => {
+  it('shows quality by area instead, in the studio and in exports', async () => {
+    const { DIMS } = await import('../src/paywall/scoring');
+    const { paywallReport } = await import('../src/paywall/export');
+    expect(DIMS.some((d) => d.id === 'conversion')).toBe(false);
+    expect(paywallReport(newPaywall('saas-tiers'))).not.toMatch(/conversion potential/i);
+    boot();
+    expect(screen.queryByText(/conversion potential/i)).toBeNull();
+    expect(screen.getByRole('region', { name: 'Quality by area' })).toBeTruthy();
+  });
+});

@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acme Pricing</title><link rel="stylesheet" href="style.css"></head><body>
+<header class="nav">Acme</header>
+<h1>Choose your plan</h1><p class="sub">Simple pricing for teams</p><p id="t">Offer ends in 00:10:00</p>
+<div class="cards"><div class="card"><h3>Starter</h3><div class="price">$0</div><ul><li>1 project</li><li>Basic support</li></ul><button>Get started</button></div>
+<div class="card hi"><h3>Pro</h3><span class="badge">Most popular</span><div class="price">$12/mo</div><ul><li>Unlimited projects</li><li>Priority support</li></ul><a class="btn" href="/flow-signup.html">Start trial</a></div>
+<div class="card team"><h3>Team</h3><div class="price">$29/mo</div><ul><li>SSO</li><li>Audit log</li></ul><button>Contact sales</button></div></div>
+<p class="fine">Renews automatically every month until cancelled.</p>
+<label><input type="checkbox" checked> Add priority onboarding (+$49)</label>
+<table class="cmp"><tr><td>Feature</td><td>Starter</td><td>Pro</td><td>Team</td><td>Enterprise</td><td>Notes about everything</td></tr></table>
+<div id="lazy"></div>
+<div class="cookie">We use cookies. <button class="ck">Accept all</button></div>
+<script>let s=600;setInterval(()=>{s--;document.getElementById('t').textContent='Offer ends in 00:'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},500);
+new IntersectionObserver((e)=>{if(e[0].isIntersecting)document.getElementById('lazy').innerHTML='<p class=lz>Trusted by 12,000 teams · 30-day money-back guarantee</p>'}).observe(document.getElementById('lazy'));</script>
+</body></html>

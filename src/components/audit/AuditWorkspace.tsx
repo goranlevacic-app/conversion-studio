@@ -24,6 +24,7 @@ import { OptimiseLive, Compare } from './OptimiseLive';
 import { Modal } from '../ui';
 import type { LayerNode } from '../../live/capture';
 
+import { readRoute, writeRoute, onRouteChange, routeUrl } from '../../lib/route';
 import { readIndex, writeIndex, refOf, sessionCaptures, takeAuditOpen, type PageRef } from '../../audit/pages';
 
 const SEV: Record<Severity, { label: string; dot: string; chip: string; ring: string }> = {
@@ -36,9 +37,12 @@ const LEVEL: Record<Level, string> = { low: 'Low', medium: 'Medium', high: 'High
 const labelOf = (s: Shot) => sizeLabel(s);
 const scoreTone = (v: number) => (v >= 85 ? 'text-green-700' : v >= 65 ? 'text-amber-700' : 'text-red-700');
 
-export function AuditWorkspace({ flash, slots, intent }: { flash: (m: string) => void; slots?: Slots; intent?: { kind: 'live' | 'figma'; nonce: number } | null }) {
+export function AuditWorkspace({ flash, slots, intent }: { flash: (m: string) => void; slots?: Slots; intent?: { kind: 'live' | 'figma'; nonce: number; tabId?: number } | null }) {
   const [pages, setPages] = useState<PageRef[]>(readIndex);
-  const [current, setCurrent] = useState<string | null>(() => takeAuditOpen() ?? pages[0]?.captureId ?? null);
+  const [current, setCurrent] = useState<string | null>(() => { const r = readRoute(); return takeAuditOpen() ?? (r?.mode === 'audit' && r.id && pages.some((p) => p.captureId === r.id) ? r.id : null) ?? pages[0]?.captureId ?? null; });
+  // The address follows the open page (#/audit/<id>); back/forward and edited addresses open that page.
+  useEffect(() => { const r = readRoute(); if (current && r?.id !== current) writeRoute({ mode: 'audit', id: current, params: {} }, !!r?.id); }, [current]);
+  useEffect(() => onRouteChange((r) => { if (r?.mode === 'audit' && r.id && r.id !== current && readIndex().some((p) => p.captureId === r.id)) { setCurrent(r.id); setPane('canvas'); } }), [current]);
   const [cap, setCap] = useState<Capture | null>(null);
   const [missing, setMissing] = useState(false);
   const [pane, setPane] = useState<'pages' | 'canvas' | 'results'>('canvas');
@@ -104,7 +108,7 @@ export function AuditWorkspace({ flash, slots, intent }: { flash: (m: string) =>
       </div>
       <div className="grid min-h-0 flex-1 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside aria-label="Audited pages" className={cx('min-h-0 overflow-y-auto border-r border-ink-200 bg-surface p-3', pane !== 'pages' && 'max-lg:hidden')}>
-          <div className={cx('-m-1 rounded-lg p-1 transition-shadow duration-300', spot === 'live' && 'ring-2 ring-accent-500')}><AddPage onAdded={added} /></div>
+          <div className={cx('-m-1 rounded-lg p-1 transition-shadow duration-300', spot === 'live' && 'ring-2 ring-accent-500')}><AddPage onAdded={added} offerTab={intent?.tabId != null ? { id: intent.tabId, nonce: intent.nonce } : null} /></div>
           <div className={cx('-mx-1 mt-1 rounded-lg px-1 pb-1 transition-shadow duration-300', spot === 'figma' && 'ring-2 ring-accent-500')}><FigmaImport onExport={(data) => setIncoming({ data })} /></div>
           <h2 className="mb-1 mt-4 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Pages</h2>
           {pages.length === 0 ? <p className="text-[12px] text-ink-500">No pages yet. Add a page address above to capture and audit it.</p> : (
@@ -132,7 +136,7 @@ export function AuditWorkspace({ flash, slots, intent }: { flash: (m: string) =>
 
 const Empty = ({ title, body }: { title: string; body: string }) => <div className="grid h-full place-items-center p-6"><div className="max-w-md text-center"><h2 className="text-[15px] font-semibold text-ink-900">{title}</h2><p className="mt-1 text-[12.5px] text-ink-600">{body}</p></div></div>;
 
-function AddPage({ onAdded }: { onAdded: (c: Capture) => void }) {
+function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTab?: { id: number; nonce: number } | null }) {
   const [url, setUrl] = useState('');
   const [sizes, setSizes] = useState<Set<string>>(() => new Set(DEVICE_SIZES.map((d) => d.id)));
   const [custom, setCustom] = useState<DeviceSize[]>([]);
@@ -143,6 +147,14 @@ function AddPage({ onAdded }: { onAdded: (c: Capture) => void }) {
   const [maj, min] = (ext ?? '0.0').split('.').map(Number);
   const ready = !!ext && extensionMajor() >= 2;
   const outdated = !!ext && (maj < 2 || (maj === 2 && min < 2));
+  // From the extension's toolbar button: the tab to audit, confirmed here before anything is captured.
+  const [offer, setOffer] = useState<{ id: number; title: string; url: string } | null>(null);
+  useEffect(() => {
+    if (!offerTab) return;
+    let stop = false;
+    void listOpenTabs().then((all) => { if (stop) return; const t = all.find((x) => x.id === offerTab.id); if (t) setOffer(t); else setErr('That tab is no longer open.'); }, (e) => { if (!stop) setErr((e as Error).message); });
+    return () => { stop = true; };
+  }, [offerTab?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = async (target: { url: string } | { tabId: number }) => {
     setBusy(true); setErr('');
     try { onAdded(await capturePage(target, [...DEVICE_SIZES, ...custom].filter((d) => sizes.has(d.id)), setProgress)); setUrl(''); setTabs(null); }
@@ -158,6 +170,15 @@ function AddPage({ onAdded }: { onAdded: (c: Capture) => void }) {
       </form>
       {ready && <button type="button" disabled={busy} onClick={() => void listOpenTabs().then(setTabs, (e) => setErr((e as Error).message))} className="mt-1.5 text-[12px] text-accent-700 underline">Audit a tab that’s already open…</button>}
       {tabs && <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto">{tabs.length ? tabs.map((t) => <li key={t.id}><button type="button" disabled={busy} onClick={() => void run({ tabId: t.id })} className="w-full truncate rounded border border-ink-200 px-2 py-1 text-left text-[11.5px] hover:border-accent-400">{t.title || t.url}</button></li>) : <li className="text-[12px] text-ink-500">No other web pages are open.</li>}</ul>}
+      {offer && !busy && (
+        <div role="group" aria-label="Audit the open tab" className="mt-2 rounded-md border border-accent-300 bg-accent-50/60 p-2 text-[12px]">
+          <p>Audit the tab you came from?</p>
+          <p className="truncate font-medium">{offer.title || offer.url}</p>
+          <p className="truncate text-ink-500">{offer.url}</p>
+          <p className="mt-0.5 text-ink-600">It is captured at the sizes ticked above, without reloading, so speed isn’t measured.</p>
+          <div className="mt-1.5 flex gap-1.5"><Btn size="xs" variant="primary" disabled={!sizes.size} onClick={() => { const t = offer; setOffer(null); void run({ tabId: t.id }); }}>Capture and audit</Btn><Btn size="xs" onClick={() => setOffer(null)}>Not now</Btn></div>
+        </div>
+      )}
       {busy && <p role="status" className="mt-1.5 text-[12px] text-ink-600">{progress || 'Starting…'}</p>}
       {err && <p role="alert" className="mt-1.5 text-[12px] text-red-700">{err}</p>}
       {!ext ? (
@@ -175,7 +196,8 @@ type Filters = { cat: AuditCategory | 'all'; sev: Set<Severity>; effort: Level |
 function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: PageAudit; pane: string; flash: (m: string) => void; onAdded: (c: Capture) => void }) {
   const [opt, setOpt] = useState(false), [base, setBase] = useState<Capture | null>(null);
   useEffect(() => { let stop = false; if (cap.variant) void loadCapture(cap.variant.of).then((c) => { if (!stop) setBase(c ?? sessionCaptures.get(cap.variant!.of) ?? null); }, () => setBase(sessionCaptures.get(cap.variant!.of) ?? null)); return () => { stop = true; }; }, [cap]);
-  const [device, setDevice] = useState(defaultDevice(cap.shots));
+  const initial = (() => { const r = readRoute(); return r?.mode === 'audit' && r.id === cap.id ? r.params : {}; })();
+  const [device, setDevice] = useState(cap.shots.some((s) => s.device === initial.size) ? initial.size : defaultDevice(cap.shots));
   const [side, setSide] = useState(false);
   const [marks, setMarks] = useState(true), [inspect, setInspect] = useState(false);
   const [tab, setTab] = useState<'scores' | 'issues' | 'viewports' | 'layers'>('issues');
@@ -184,7 +206,10 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
   const [sideSet, setSideSet] = useState<Set<string>>(() => new Set(cap.shots.map((s) => s.device)));
   const [sideScale, setSideScale] = useState<number | null>(null);
   const [liveMsg, setLiveMsg] = useState('');
-  const [sel, setSel] = useState<string | null>(null), [selEl, setSelEl] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(audit.issues.some((i) => i.id === initial.issue) ? initial.issue : null), [selEl, setSelEl] = useState<string | null>(null);
+  // A link to this page at this size, with the open finding: #/audit/<id>?size=…&issue=…
+  useEffect(() => { writeRoute({ mode: 'audit', id: cap.id, params: { size: device, ...(sel ? { issue: sel } : {}) } }); }, [device, sel, cap.id]);
+  const copyLink = () => { const url = routeUrl({ mode: 'audit', id: cap.id, params: { size: device, ...(sel ? { issue: sel } : {}) } }); void navigator.clipboard?.writeText(url).then(() => flash('Link copied. It opens this page and finding in this browser; use Reports to share with others.'), () => flash(url)); };
   const [studio, setStudio] = useState(false);
   const [f, setF] = useState<Filters>({ cat: 'all', sev: new Set(['critical', 'major', 'minor', 'info']), effort: 'all', impact: 'all', kind: 'all', here: false });
   const shot = cap.shots.find((s) => s.device === device) ?? cap.shots[0];
@@ -217,7 +242,7 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
             {figma && <Btn size="xs" title="Notes and an optimised copy of each frame, applied by the Figma plugin" onClick={() => { const n = notesFor([{ cap, audit }]); download(`${slug}.csnotes.json`, JSON.stringify(n), 'application/json'); flash(`Saved: ${n.frames.length} frame(s), ${n.frames.reduce((x, f) => x + f.fixes.length, 0)} fixes. In Figma: plugin → Send to audit → Bring the audit back.`); }}>Export to Figma</Btn>}
           </div>
         </div>
-        <PageHeader cap={cap} audit={audit} onStudio={() => setStudio(true)} />
+        <PageHeader cap={cap} audit={audit} onStudio={() => setStudio(true)} onCopyLink={copyLink} />
         {!side && (
           <div className="flex flex-none flex-wrap items-center gap-x-3 gap-y-1 border-b border-ink-200 bg-surface px-3 py-1 text-[12px]">
             {figma ? <span><strong>{shot.frameName ?? labelOf(shot)}</strong> · Figma frame {shot.page.w}×{shot.page.h} · first screen taken as {shot.width}×{shot.height}</span>
@@ -254,12 +279,12 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
   );
 }
 
-function PageHeader({ cap, audit, onStudio }: { cap: Capture; audit: PageAudit; onStudio: () => void }) {
+function PageHeader({ cap, audit, onStudio, onCopyLink }: { cap: Capture; audit: PageAudit; onStudio: () => void; onCopyLink: () => void }) {
   // Warnings stand out; the full list of what this audit can't see is one click away.
   const notes = audit.limits.filter((l) => /open tab|were captured|keyboard pass|couldn’t be captured|missing|Not imported|left out/i.test(l));
   return (
     <div className="flex-none border-b border-ink-200 bg-ink-50 px-3 py-1.5 text-[12px]">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><strong className="text-ink-900">{audit.title}</strong>{cap.mode === 'figma' ? <span className="text-ink-500">Figma · {cap.figma?.fileName}{cap.figma?.page ? ` / ${cap.figma.page}` : ''}{cap.figma?.fileKey && <> · <a className="text-accent-700 underline" href={audit.url} target="_blank" rel="noreferrer">open in Figma</a></>}</span> : <span className="text-ink-500">{audit.url.replace(/^https?:\/\//, '')}</span>}<span className="rounded bg-ink-200/70 px-1.5 text-[11px]">{PAGE_TYPE_LABEL[audit.pageType]}</span><span className="text-[11px] text-ink-500">({audit.pageTypeReason}) · {cap.mode === 'figma' ? 'exported' : 'captured'} {new Date(cap.capturedAt).toLocaleString()}</span></div>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><strong className="text-ink-900">{audit.title}</strong>{cap.mode === 'figma' ? <span className="text-ink-500">Figma · {cap.figma?.fileName}{cap.figma?.page ? ` / ${cap.figma.page}` : ''}{cap.figma?.fileKey && <> · <a className="text-accent-700 underline" href={audit.url} target="_blank" rel="noreferrer">open in Figma</a></>}</span> : <span className="text-ink-500">{audit.url.replace(/^https?:\/\//, '')}</span>}<span className="rounded bg-ink-200/70 px-1.5 text-[11px]">{PAGE_TYPE_LABEL[audit.pageType]}</span><span className="text-[11px] text-ink-500">({audit.pageTypeReason}) · {cap.mode === 'figma' ? 'exported' : 'captured'} {new Date(cap.capturedAt).toLocaleString()}</span><button type="button" onClick={onCopyLink} className="ml-auto rounded px-1.5 text-[11.5px] font-medium text-accent-700 hover:bg-accent-50">Copy link</button></div>
       {audit.specialised && <p className="mt-0.5 text-ink-700">{audit.specialised.kind === 'checkout' ? 'Checkout' : 'Pricing or paywall'} detected: the specialised module ran ({audit.specialised.summary}). <button type="button" onClick={onStudio} className="font-medium text-accent-700 underline">Original vs optimised, or open in Paywall Studio</button></p>}
       {notes.length > 0 && <ul className="mt-0.5 text-[11.5px] text-amber-900">{notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       <details className="mt-0.5 text-[11.5px] text-ink-600"><summary className="cursor-pointer">What this audit can’t see ({audit.limits.length})</summary><ul className="list-disc pl-4">{audit.limits.map((l) => <li key={l}>{l}</li>)}</ul></details>

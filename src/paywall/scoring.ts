@@ -3,8 +3,8 @@
 // Every significant decision becomes a "Decision" with a signed impact on one or more
 // dimensions, an explanation, the principles behind it, an improvement, trade-offs and a
 // confidence level. Dimension score = 65 + Σ impacts (clamped 0–100). Higher = better handled.
-// "Estimated conversion potential" is a heuristic composite. It is NOT a prediction and is
-// shown next to validated test results only when real results exist.
+// scores.conversion is an internal composite kept for compatibility. It is never shown: a single
+// "conversion" number reads as a forecast. The UI shows quality by area instead (Phase 0).
 
 import type { Paywall } from './types';
 import type { Evidence } from '../engine/types';
@@ -21,7 +21,6 @@ export type Dim =
   | 'value' | 'cta' | 'emotion' | 'friction' | 'mobile' | 'checkout' | 'abandonment';
 
 export const DIMS: { id: Dim; label: string; short: string; help: string }[] = [
-  { id: 'conversion', label: 'Estimated conversion potential', short: 'Conversion (est.)', help: 'Heuristic composite of value, pricing, trust, CTA, friction, checkout and abandonment. Not a prediction; validate with tests.' },
   { id: 'hierarchy', label: 'Visual hierarchy', short: 'Hierarchy', help: 'Is it obvious what to look at first and which option is recommended?' },
   { id: 'cognitive', label: 'Cognitive load', short: 'Cognitive load', help: 'How much reading, comparing and remembering the page demands. Higher score = lighter load.' },
   { id: 'complexity', label: 'Decision complexity', short: 'Decision', help: 'Number and similarity of options, defaults and recommendations. Higher score = simpler decision.' },

@@ -58,5 +58,5 @@ export const FORMULAS = [
   'Decision effort = 10 + 18·log₂(plans+1) + 1.6·feature lines (+3 with a decoy)',
   'Cognitive effort = 8 + 2.2·feature lines + 8·log₂(plans+1) + 2·fields + 3·steps',
   'Purchase confidence = 52 + proof 10 + guarantee 9 + clear renewal 7 (hidden −12) + trial & discount terms − price drag − 9 per deceptive pattern',
-  'Conversion potential = weighted mix of the above, minus friction (4/step, 1.4/field) and price drag',
+  'Combined index = weighted mix of the above, minus friction (4/step, 1.4/field) and price drag',
 ];

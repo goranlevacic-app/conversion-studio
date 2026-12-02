@@ -1,4 +1,4 @@
-// "Analyze a live design": read a live web page (bookmarklet), a Figma frame (REST API) or pasted
+// "Import a live design": read a live web page (bookmarklet), a Figma frame (REST API) or pasted
 // HTML, show what was found and measured, let the user correct the answers, then create a scored design.
 import { useEffect, useRef, useState } from 'react';
 import type { Paywall } from '../../paywall/types';
@@ -233,7 +233,7 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts, initia
 
   // ---------------------------------------------------------------- source
   return (
-    <Modal size="xl" title="Analyze a live design" onClose={onClose} footer={<><Btn variant="ghost" onClick={onManual}>Answer questions instead</Btn><Btn onClick={onClose}>Cancel</Btn></>}>
+    <Modal size="xl" title="Import a live design" onClose={onClose} footer={<><Btn variant="ghost" onClick={onManual}>Answer questions instead</Btn><Btn onClick={onClose}>Cancel</Btn></>}>
       <p className="mb-3 text-[12.5px] leading-relaxed text-ink-600">Read an existing paywall or checkout (yours or a competitor’s): its text, prices, buttons, form fields and colours. You get measured checks (contrast, text and button sizes, pre-ticked boxes, timers) and a rebuilt design scored on every decision. Reading happens in your browser; nothing is sent to us.</p>
       <Segmented label="Source" value={src} onChange={(v: Src) => { setSrc(v); setErr(''); }} options={[{ value: 'web', label: 'Web page link' }, { value: 'figma', label: 'Figma' }, { value: 'html', label: 'Paste HTML' }]} />
       <div className="mt-3 max-h-[56vh] overflow-y-auto pr-1">

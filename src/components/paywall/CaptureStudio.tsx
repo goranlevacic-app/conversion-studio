@@ -230,7 +230,7 @@ const Block = ({ title, children }: { title: string; children: ReactNode }) => <
 
 // ---------------------------------------------------------------- original vs optimised
 
-const KEY_DIMS: Dim[] = ['conversion', 'hierarchy', 'cta', 'trust', 'pricing', 'accessibility', 'friction', 'mobile'];
+const KEY_DIMS: Dim[] = ['value', 'hierarchy', 'cta', 'trust', 'pricing', 'accessibility', 'friction', 'mobile'];
 function CompareOptimise({ cur, url, rebuilt, onCreate }: { cur: Audited; url: string; rebuilt: Paywall; onCreate: (p: Paywall) => void }) {
   const recs = useMemo(() => decisions(rebuilt).filter((d) => d.polarity === 'negative' && d.fix), [rebuilt]);
   const [on, setOn] = useState<Set<string>>(() => new Set(recs.map((r) => r.title)));
@@ -259,7 +259,7 @@ function CompareOptimise({ cur, url, rebuilt, onCreate }: { cur: Audited; url: s
           <p className="mb-1 text-[11.5px] text-ink-500">Heuristic scores from Conversion Studio’s model (0 to 100). They are predictions from design rules, not measured results. The original is scored from its rebuilt version.</p>
           <table className="w-full text-[12px]"><thead><tr className="text-left text-ink-500"><th scope="col" className="font-medium"> </th><th scope="col" className="font-medium">Original</th><th scope="col" className="font-medium">Optimised</th></tr></thead><tbody>
             <ScoreRow label="Overall UX score" a={e0.overall} b={e1.overall} />
-            {KEY_DIMS.map((d) => <ScoreRow key={d} label={d === 'conversion' ? 'Conversion potential (est.)' : DIMS.find((x) => x.id === d)!.short} a={e0.scores[d]} b={e1.scores[d]} />)}
+            {KEY_DIMS.map((d) => <ScoreRow key={d} label={DIMS.find((x) => x.id === d)!.short} a={e0.scores[d]} b={e1.scores[d]} />)}
           </tbody></table>
           <p className="mt-1.5 rounded bg-ink-100 px-2 py-1 text-[11.5px] text-ink-700"><strong>Measured results:</strong> none yet. Create both versions as designs and run them in <strong>Test</strong> to measure real behaviour.</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5"><Btn size="xs" onClick={() => onCreate(rebuilt)}>Create original as design</Btn><Btn size="xs" variant="primary" onClick={() => onCreate(optimised)}>Create optimised as design</Btn></div>

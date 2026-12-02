@@ -218,8 +218,8 @@ describe('in-app flow', () => {
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /SaaS pricing/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Analyze a live page or Figma file/ }));
-    let d = screen.getByRole('dialog', { name: 'Analyze a live design' });
+    fireEvent.click(screen.getByRole('menuitem', { name: /Import a live page or Figma frame/ }));
+    let d = screen.getByRole('dialog', { name: 'Import a live design' });
     fireEvent.click(within(d).getByRole('radio', { name: 'Paste HTML' }));
     fireEvent.change(within(d).getByLabelText(/or paste the HTML/), { target: { value: PRICING } });
     fireEvent.click(within(d).getByRole('button', { name: 'Analyze HTML' }));
@@ -255,8 +255,8 @@ describe('Analyze page button (Reader extension 1.x)', () => {
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /SaaS pricing/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Analyze a live page or Figma file/ }));
-    const d = screen.getByRole('dialog', { name: 'Analyze a live design' });
+    fireEvent.click(screen.getByRole('menuitem', { name: /Import a live page or Figma frame/ }));
+    const d = screen.getByRole('dialog', { name: 'Import a live design' });
     fireEvent.change(within(d).getByLabelText('Page address'), { target: { value: 'acme.test/pricing' } });
     expect((within(d).getByRole('button', { name: 'Analyze page' }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(d).getByRole('link', { name: 'Download the extension' }).getAttribute('href')).toBe('https://goranlevacic-app.github.io/conversion-studio/conversion-studio-reader.zip');
@@ -267,8 +267,8 @@ describe('Analyze page button (Reader extension 1.x)', () => {
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /SaaS pricing/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Analyze a live page or Figma file/ }));
-    const d = screen.getByRole('dialog', { name: 'Analyze a live design' });
+    fireEvent.click(screen.getByRole('menuitem', { name: /Import a live page or Figma frame/ }));
+    const d = screen.getByRole('dialog', { name: 'Import a live design' });
     expect(within(d).getByText(/Reader extension 1.0.0 is installed/)).toBeTruthy();
     fireEvent.change(within(d).getByLabelText('Page address'), { target: { value: 'acme.test/pricing' } });
     fireEvent.click(within(d).getByRole('button', { name: 'Analyze page' }));

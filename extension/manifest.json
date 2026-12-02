@@ -30,14 +30,21 @@
     }
   ],
   "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
     "128": "icon128.png"
   },
   "action": {
     "default_title": "Conversion Studio Reader",
     "default_popup": "popup.html",
     "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
       "128": "icon128.png"
     }
   },
-  "homepage_url": "https://goranlevacic-app.github.io/conversion-studio/"
+  "homepage_url": "https://goranlevacic-app.github.io/conversion-studio/",
+  "short_name": "CS Reader"
 }

@@ -1,0 +1,86 @@
+// End-to-end tests in real Chrome with the Reader extension loaded (run in CI after `npm run build`).
+// Serves the built app (dist/) on :8123 and a test site with planted problems (e2e/site/) on :8124.
+//   node e2e/run.mjs            all scenarios
+//   node e2e/run.mjs audit      one scenario by name
+// Chrome: CHROME_PATH, else /usr/bin/google-chrome. Screenshots of failures go to e2e/out/.
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { open, servers, APP, SITE_URL, OUT } from './lib.mjs';
+
+export const scenarios = {
+  // Design Analysis entry → capture at three sizes → measured findings from the planted problems → link to a finding.
+  async audit({ page }) {
+    await page.getByRole('button', { name: /^Analyze live website/ }).click();
+    await page.getByRole('button', { name: /^Quick set/ }).click();
+    await page.getByLabel('Page address').fill(`${SITE_URL}index.html`);
+    await page.getByRole('button', { name: 'Capture and audit' }).click();
+    const results = page.getByRole('complementary', { name: 'Audit results' });
+    await results.waitFor({ timeout: 180000 });
+    const text = await results.innerText();
+    assert.match(text, /contrast/i, 'low-contrast text is found');
+    assert.match(await page.locator('body').innerText(), /lang/i, 'missing page language is found');
+    assert.match(page.url(), /#\/audit\/[^?]+\?size=/, 'the address names the audited page and size');
+    const url = page.url();
+    await page.goto(APP + '#/reports'); await page.goto(url);
+    await results.waitFor({ timeout: 20000 });
+  },
+  // Live optimised version: fixes applied in the browser, recaptured and compared with measured scores.
+  async optimise({ page }) {
+    await scenarios.audit({ page });
+    await page.getByRole('button', { name: 'Optimised version' }).click();
+    const dlg = page.getByRole('dialog', { name: /Original vs optimised/ });
+    await dlg.getByRole('button', { name: /Render optimised version/ }).click();
+    await dlg.getByText(/^Resolved \(/).waitFor({ timeout: 240000 });
+    assert.doesNotMatch(await dlg.getByText(/^Resolved \(/).innerText(), /\(0\)/, 'at least one issue is resolved');
+  },
+  // A recorded journey through a sign-up and payment flow becomes a mapped flow with a route.
+  async record({ page, ctx }) {
+    await page.getByRole('radio', { name: 'Flows' }).first().click();
+    await page.getByRole('radio', { name: 'Record' }).click();
+    await page.getByLabel('Start page').fill(`${SITE_URL}flow-pricing.html`);
+    const [rec] = await Promise.all([ctx.waitForEvent('page'), page.getByRole('button', { name: 'Start recording' }).click()]);
+    await rec.waitForLoadState(); await rec.waitForTimeout(1500);
+    await rec.getByRole('link', { name: 'Start trial' }).click(); await rec.waitForLoadState(); await rec.waitForTimeout(1200);
+    await rec.getByLabel('Email').fill('a@b.co'); await rec.getByLabel('Password').fill('secret12');
+    await rec.getByRole('button', { name: 'Continue' }).click(); await rec.waitForLoadState(); await rec.waitForTimeout(1200);
+    await rec.getByRole('link', { name: 'Next' }).click(); await rec.waitForLoadState(); await rec.waitForTimeout(1500);
+    await page.getByRole('button', { name: /Finish recording/ }).click();
+    const diagram = page.getByRole('group', { name: /Flow diagram with \d+ screens/ });
+    await diagram.waitFor({ timeout: 180000 });
+    assert.match(await diagram.getAttribute('aria-label'), /with [3-9] screens/);
+    assert.match(page.url(), /#\/flows\//);
+  },
+  // Figma plugin → app hand-off through the plugin's real UI in a stand-in Figma host page.
+  async figma({ page, ctx }) {
+    await page.goto(`${SITE_URL}plugin-host.html`);
+    const ui = page.frameLocator('#ui');
+    await ui.locator('#appUrl').fill(APP);
+    const [app] = await Promise.all([ctx.waitForEvent('page'), ui.getByRole('button', { name: 'Open in Conversion Studio' }).click()]);
+    const dialog = app.getByRole('dialog', { name: 'Import frames from Figma?' });
+    await dialog.waitFor({ timeout: 30000 });
+    await dialog.getByRole('button', { name: 'Import and audit' }).click();
+    await app.getByRole('complementary', { name: 'Audit results' }).waitFor({ timeout: 20000 });
+    await ui.getByText(/Done\./).waitFor({ timeout: 10000 });
+  },
+};
+
+if (process.argv[1] && process.argv[1].endsWith('run.mjs')) {
+const only = process.argv.slice(2);
+let failed = 0;
+for (const [name, run] of Object.entries(scenarios)) {
+  if (only.length && !only.includes(name)) continue;
+  const t0 = Date.now();
+  const env = await open();
+  try {
+    await run(env);
+    assert.deepEqual(env.errors, [], 'no uncaught page errors');
+    console.log(`✓ ${name} (${Math.round((Date.now() - t0) / 1000)}s)`);
+  } catch (e) {
+    failed++;
+    console.log(`✗ ${name}: ${e.message}`);
+    await env.page.screenshot({ path: path.join(OUT, `${name}.png`) }).catch(() => {});
+  } finally { await env.ctx.close(); }
+}
+servers.forEach((s) => s.close());
+process.exit(failed ? 1 : 0);
+}

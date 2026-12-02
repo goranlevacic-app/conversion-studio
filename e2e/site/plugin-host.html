@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Fake Figma host</title>
+<iframe id="ui" src="plugin-ui.html" style="width:440px;height:680px"></iframe>
+<script>
+const ui = document.getElementById('ui');
+window.log = [];
+window.addEventListener('message', async (ev) => {
+  const m = ev.data && ev.data.pluginMessage; if (!m) return;
+  window.log.push(m.type);
+  const post = (type, data) => ui.contentWindow.postMessage({ pluginMessage: { type, data } }, '*');
+  if (m.type === 'send-init') { post('send-url', ''); post('send-frames', { selected: true, frames: [{ name: 'Pricing / Mobile', width: 390, height: 1217 }, { name: 'Pricing / Desktop', width: 1440, height: 687 }, { name: 'Checkout / Mobile', width: 390, height: 600 }] }); }
+  if (m.type === 'send') { window.appUrl = m.data.appUrl; post('send-progress', 'Rendering…'); const r = await fetch('payload-rendered.json'); const p = await (r.ok ? r : await fetch('payload.json')).json(); setTimeout(() => post('exported', p), 300); }
+});
+</script>

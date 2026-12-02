@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { CompareView } from './CompareView';
 import { VersionHistory } from './VersionHistory';
 import { autoSnapshot, forgetDesign } from '../../lib/history';
-import { TopBarSlot, type PaywallMode, type Slots } from '../shell/Nav';
+import { TopBarSlot, type PaywallMode, type Slots, startAnalysis } from '../shell/Nav';
 import { AuditWizard } from './AuditWizard';
 import { LiveAnalysis } from './LiveAnalysis';
 import { CREATE_EVENT } from './LiveChecks';
@@ -125,7 +125,8 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, incomi
           ...st.items.filter((x) => x.id !== p.id).map((x) => ({ label: `Open “${x.name}”`, onSelect: () => st.open(x.id) })),
           ...(st.items.length > 1 ? ['sep' as const] : []),
           { label: 'New from template…', onSelect: () => setModal('new') },
-          { label: 'Analyze a live page or Figma file…', hint: 'Read and score an existing design', onSelect: () => { setLiveFacts(null); setModal('live'); } },
+          { label: 'Audit a live page or Figma design', hint: 'Design Analysis: full audit at every screen size', onSelect: () => startAnalysis('live') },
+          { label: 'Import a live page or Figma frame…', hint: 'Rebuild it here as an editable design to redesign and score', onSelect: () => { setLiveFacts(null); setModal('live'); } },
           { label: 'Audit by answering questions…', hint: 'Score a page from quick answers', onSelect: () => setModal('audit') },
           { label: 'Rename…', onSelect: () => setModal('rename') },
           { label: 'Duplicate', hint: 'Make a version to compare', onSelect: () => { st.duplicate(); flash('Duplicated'); } },
@@ -235,7 +236,7 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, incomi
               </button></li>
             ))}
           </ul>
-          <button type="button" onClick={() => { setLiveFacts(null); setModal('live'); }} className="mt-2 w-full rounded-lg border border-dashed border-ink-300 p-2.5 text-left hover:border-accent-400"><div className="text-[13px] font-medium text-ink-900">Analyze a live design</div><div className="text-[12px] text-ink-500">Read an existing page (link), Figma frame or HTML, measure it and score it.</div></button>
+          <button type="button" onClick={() => { setLiveFacts(null); setModal('live'); }} className="mt-2 w-full rounded-lg border border-dashed border-ink-300 p-2.5 text-left hover:border-accent-400"><div className="text-[13px] font-medium text-ink-900">Import a live design</div><div className="text-[12px] text-ink-500">Rebuild an existing page (link), Figma frame or HTML here as an editable design. For a full audit, use Design Analysis in the sidebar.</div></button>
           <p className="mt-3 text-[11px] text-ink-500">Templates include placeholder testimonials and numbers. They’re flagged until you replace them with real ones.</p>
         </Modal>
       )}

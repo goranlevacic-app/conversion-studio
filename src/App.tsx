@@ -22,6 +22,7 @@ import { Sidebar, PaywallSwitch, BottomTabs, ANALYSES, ANALYZE_EVENT, MODES, NAV
 import { useTheme, type ThemePref } from './lib/theme';
 import { readConfig as readSyncConfig } from './lib/sync';
 import { decodeFacts, readFactsFromHash, type PageFacts } from './live/facts';
+import { readRoute, writeRoute, onRouteChange } from './lib/route';
 import { installFigmaBridge, FIGMA_IMPORT_HASH, FIGMA_IMPORT_EVENT } from './live/figmaImport';
 
 // Frames sent from the Figma plugin can arrive as soon as the page loads.
@@ -45,15 +46,23 @@ const IconBtn = ({ label, d, onClick }: { label: string; d: string; onClick: () 
 );
 
 export default function App() {
-  const [mode, setModeState] = useState<Mode>(() => readMode(read(VIEW_KEY)));
+  // The address says which workspace (and object) is open: #/audit/<id>, #/flows/<id>, #/system… (lib/route.ts)
+  const [mode, setModeState] = useState<Mode>(() => { const r = readRoute(); return r && MODES.some((m) => m.id === r.mode) ? (r.mode as Mode) : readMode(read(VIEW_KEY)); });
   const setMode = (m: Mode) => { setModeState(m); write(VIEW_KEY, m); };
+  const firstRoute = useRef(true);
+  useEffect(() => {
+    const r = readRoute();
+    if (r?.mode !== mode) writeRoute({ mode, params: {} }, !firstRoute.current);
+    firstRoute.current = false;
+  }, [mode]);
+  useEffect(() => onRouteChange((r) => { if (r && MODES.some((m) => m.id === r.mode)) setMode(r.mode as Mode); }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [learnTab, setLearnTab] = useState<'library' | 'exercises'>('library');
   const [welcome, setWelcome] = useState(() => !read(ONBOARD_KEY) && !(typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)));
   const [tour, setTour] = useState(false);
   const [help, setHelp] = useState(false);
   // Design analysis entry points (sidebar, phone top bar, or startAnalysis() from anywhere): one click opens the Audit ready to start.
-  const [analysis, setAnalysis] = useState<{ kind: AnalysisKind; nonce: number } | null>(null);
-  const analyze = (kind: AnalysisKind) => { setWelcome(false); setMode('audit'); setAnalysis({ kind, nonce: Date.now() }); };
+  const [analysis, setAnalysis] = useState<{ kind: AnalysisKind; nonce: number; tabId?: number } | null>(null);
+  const analyze = (kind: AnalysisKind, tabId?: number) => { setWelcome(false); setMode('audit'); setAnalysis({ kind, nonce: Date.now(), tabId }); };
   useEffect(() => {
     const on = (e: Event) => { const k = (e as CustomEvent<{ kind?: AnalysisKind }>).detail?.kind; if (k === 'live' || k === 'figma') analyze(k); };
     window.addEventListener(ANALYZE_EVENT, on); return () => window.removeEventListener(ANALYZE_EVENT, on);
@@ -80,14 +89,14 @@ export default function App() {
   const [incomingCta, setIncomingCta] = useState<{ design: unknown; nonce: number } | null>(null);
   // Page data from the bookmarklet: #analyze=… (untrusted; validated in decodeFacts).
   const [incomingFacts, setIncomingFacts] = useState<{ facts: PageFacts; nonce: number } | null>(null);
-  const [incomingTab, setIncomingTab] = useState<{ tabId: number; nonce: number } | null>(null);
+  const [incomingTab] = useState<{ tabId: number; nonce: number } | null>(null);
   useEffect(() => {
     const check = () => {
       // Opened by the Figma plugin: frames arrive by postMessage (see figmaImport.ts).
       if (window.location.hash.startsWith(FIGMA_IMPORT_HASH)) { history.replaceState(null, '', window.location.pathname + window.location.search); setWelcome(false); setMode('audit'); return; }
       // From the Reader extension's toolbar button: a tab to capture (the app asks before capturing).
       const tab = /capture-tab=(\d{1,10})/.exec(window.location.hash);
-      if (tab) { history.replaceState(null, '', window.location.pathname + window.location.search); setWelcome(false); setMode('design'); setIncomingTab({ tabId: Number(tab[1]), nonce: Date.now() }); return; }
+      if (tab) { history.replaceState(null, '', window.location.pathname + window.location.search); analyze('live', Number(tab[1])); return; }
       const raw = readFactsFromHash(window.location.hash); if (!raw) return;
       history.replaceState(null, '', window.location.pathname + window.location.search);
       decodeFacts(raw).then((facts) => { setWelcome(false); setMode('design'); setIncomingFacts({ facts, nonce: Date.now() }); }, (e) => flash(`Couldn’t read the page data: ${(e as Error).message}`));
@@ -128,7 +137,8 @@ export default function App() {
 
   const pm = toPaywallMode(mode);
   // Leaving the Audit clears which analysis entry point is highlighted.
-  useEffect(() => { if (mode !== 'audit') setAnalysis(null); }, [mode]);
+  const prevMode = useRef(mode);
+  useEffect(() => { if (prevMode.current === 'audit' && mode !== 'audit') setAnalysis(null); prevMode.current = mode; }, [mode]);
   const label = MODES.find((m) => m.id === mode)!.label;
 
   return (

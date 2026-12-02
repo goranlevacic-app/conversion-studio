@@ -1,0 +1,6 @@
+body{font-family:Georgia,serif;background:#fff;color:#111;margin:0;padding:24px 40px 120px}.nav{height:64px;font-weight:700}
+h1{font-size:44px;margin:0 0 8px}.cards{display:flex;gap:16px;margin-top:24px}.card{border:1px solid #ddd;border-radius:12px;padding:20px;width:260px;min-height:300px}
+.card.hi{border:2px solid #6d4ae6}.price{font-size:32px;font-weight:700}button{background:#6d4ae6;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:16px}
+.fine{font-size:10px;color:#aaa}.sub{color:#999}#lazy{margin-top:900px;min-height:40px}.cmp{width:640px;border:1px solid #ccc}
+.cookie{position:fixed;left:0;right:0;bottom:0;background:#222;color:#eee;padding:24px;font-size:15px}.ck{padding:6px 8px;font-size:13px}
+@media (max-width:700px){body{padding:16px}h1{font-size:28px;margin-top:220px}.cards{flex-direction:column}.card{width:auto}.card.team{display:none}button{padding:8px 10px;font-size:14px}}

@@ -195,8 +195,8 @@ describe('in the app', () => {
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /SaaS pricing/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Analyze a live page or Figma file/ }));
-    let d = screen.getByRole('dialog', { name: 'Analyze a live design' });
+    fireEvent.click(screen.getByRole('menuitem', { name: /Import a live page or Figma frame/ }));
+    let d = screen.getByRole('dialog', { name: 'Import a live design' });
     fireEvent.click(within(d).getByRole('radio', { name: 'Figma' }));
     paste(within(d).getByLabelText('Paste Figma layers here'), '<p>hello</p>', 'hello');
     expect(within(d).getByRole('alert').textContent).toMatch(/No Figma layers/);
@@ -215,8 +215,8 @@ describe('in the app', () => {
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /SaaS pricing/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Analyze a live page or Figma file/ }));
-    const d = screen.getByRole('dialog', { name: 'Analyze a live design' });
+    fireEvent.click(screen.getByRole('menuitem', { name: /Import a live page or Figma frame/ }));
+    const d = screen.getByRole('dialog', { name: 'Import a live design' });
     fireEvent.click(within(d).getByRole('radio', { name: 'Figma' }));
     paste(within(d).getByLabelText('Paste Figma layers here'), '', 'https://www.figma.com/proto/AbCdEfGhIjKlMnOp/App?starting-point-node-id=1%3A2');
     expect((within(d).getByLabelText(/Figma link/) as HTMLInputElement).value).toMatch(/figma.com\/proto/);

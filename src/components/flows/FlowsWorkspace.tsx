@@ -19,12 +19,15 @@ import { navigate, TopBarSlot, type Slots } from '../shell/Nav';
 import { Btn, Segmented, cx } from '../ui';
 
 import { readFlows, flowFacts, FLOWS_KEY as KEY } from '../../flows/store';
+import { readRoute, writeRoute, onRouteChange, routeUrl } from '../../lib/route';
 const SEV: Record<FlowSeverity, { label: string; dot: string }> = { critical: { label: 'Critical', dot: 'bg-red-600' }, major: { label: 'Major', dot: 'bg-orange-500' }, minor: { label: 'Minor', dot: 'bg-amber-400' }, info: { label: 'Note', dot: 'bg-sky-500' } };
 const getCapture = async (id?: string): Promise<Capture | undefined> => (id ? sessionCaptures.get(id) ?? (await loadCapture(id).catch(() => undefined)) : undefined);
 
 export function FlowsWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
   const [flows, setFlows] = useState<Flow[]>(readFlows);
-  const [current, setCurrent] = useState<string | null>(flows[0]?.id ?? null);
+  const [current, setCurrent] = useState<string | null>(() => { const r = readRoute(); return r?.mode === 'flows' && r.id && flows.some((f) => f.id === r.id) ? r.id : flows[0]?.id ?? null; });
+  useEffect(() => { const r = readRoute(); if (current && r?.id !== current) writeRoute({ mode: 'flows', id: current, params: {} }, !!r?.id); }, [current]);
+  useEffect(() => onRouteChange((r) => { if (r?.mode === 'flows' && r.id && r.id !== current && readFlows().some((f) => f.id === r.id)) setCurrent(r.id); }), [current]);
   const [pane, setPane] = useState<'list' | 'diagram' | 'results'>('diagram');
   const save = (f: Flow[]) => { setFlows(f); persist(KEY, JSON.stringify(f)); };
   const flow = flows.find((f) => f.id === current) ?? null;
@@ -149,7 +152,9 @@ function NewFlow({ onFlow, flash }: { onFlow: (f: Flow) => void; flash: (m: stri
 
 function FlowView({ flow, onChange, pane, flash }: { flow: Flow; onChange: (f: Flow) => void; pane: string; flash: (m: string) => void }) {
   const [caps, setCaps] = useState<Map<string, Capture>>(new Map());
-  const [sel, setSel] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(() => { const r = readRoute(); return r?.mode === 'flows' && r.id === flow.id && flow.nodes.some((n) => n.id === r.params.screen) ? r.params.screen : null; });
+  useEffect(() => { writeRoute({ mode: 'flows', id: flow.id, params: sel ? { screen: sel } : {} }); }, [sel, flow.id]);
+  const copyLink = () => { const url = routeUrl({ mode: 'flows', id: flow.id, params: sel ? { screen: sel } : {} }); void navigator.clipboard?.writeText(url).then(() => flash('Link copied. It opens this flow in this browser; use Reports to share with others.'), () => flash(url)); };
   const [tab, setTab] = useState<'issues' | 'steps' | 'optimised'>('issues');
   useEffect(() => {
     let stop = false;
@@ -169,7 +174,7 @@ function FlowView({ flow, onChange, pane, flash }: { flow: Flow; onChange: (f: F
           <strong className="text-ink-900">{flow.name}</strong>
           <span className="text-ink-500">{flow.nodes.length} screens · {flow.edges.length} connections</span>
           <Legend />
-          <Btn size="xs" className="ml-auto" onClick={download}>Export report</Btn>
+          <Btn size="xs" className="ml-auto" onClick={copyLink}>Copy link</Btn><Btn size="xs" onClick={download}>Export report</Btn>
         </div>
         <Diagram flow={flow} a={a} caps={caps} sel={sel} onSel={setSel} />
       </section>

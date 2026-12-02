@@ -8,6 +8,7 @@ import { sourceById, shortName } from '../../data/sources';
 import { Btn, EvidenceBadge, Tabs, Range, Toggle, Select, Icon, I, cx } from '../ui';
 import { InfoTip } from '../onboarding/InfoTip';
 import { LiveReportCard } from './LiveChecks';
+const BUY_AREAS = ['value', 'pricing', 'trust', 'cta', 'friction', 'checkout'] as const;
 
 type Up = (fn: (p: Paywall) => Paywall, key?: string) => void;
 export type InsightTab = 'score' | 'ethics' | 'psychology';
@@ -96,7 +97,7 @@ function ScoreTab({ p, e, up, flash, onA11y }: { p: Paywall; e: PaywallEvaluatio
   const fixable = e.decisions.filter((d) => d.polarity === 'negative' && d.fix).length;
   const todo = e.decisions.filter((d) => d.title.startsWith('To fill in')).length;
   const b = band(e.overall);
-  const dims = DIMS.slice(1).map((d) => d.id).sort((x, y) => e.scores[x] - e.scores[y]);
+  const dims = DIMS.map((d) => d.id).sort((x, y) => e.scores[x] - e.scores[y]);
   const weakest = dims.slice(0, 3);
   return (
     <div className="space-y-4 p-3">
@@ -109,11 +110,11 @@ function ScoreTab({ p, e, up, flash, onA11y }: { p: Paywall; e: PaywallEvaluatio
           {fixable > 0 && <Btn size="xs" variant="primary" className="mt-1.5" onClick={() => { const r = fixAll(p); up(() => r.paywall); flash(`Applied ${r.applied} fix${r.applied > 1 ? 'es' : ''} (undo available)`); }}><Icon d={I.wand} size={12} /> Apply {fixable} safe fix{fixable > 1 ? 'es' : ''}</Btn>}
         </div>
       </div>
-      <div className="rounded-lg border border-dashed border-ink-300 p-2.5">
-        <div className="flex items-center justify-between text-[12px]"><span className="flex items-center gap-1 font-medium">Estimated conversion potential <InfoTip title="Estimated, not measured">{DIMS[0].help} It never uses real visitor data. Compare against real results in Test → Live results.</InfoTip></span><span className="font-semibold tabular-nums">{e.scores.conversion}</span></div>
-        <div className="mt-1 h-1.5 rounded-full bg-ink-100" aria-hidden><div className={cx('h-1.5 rounded-full', barCls(e.scores.conversion))} style={{ width: `${e.scores.conversion}%` }} /></div>
-        <p className="mt-1 text-[11px] text-ink-500">Heuristic index · not a conversion rate · validate with an A/B test</p>
-      </div>
+      {/* No single "conversion" number: design quality by the areas that matter most for buying, each on its own. */}
+      <section aria-label="Quality by area" className="rounded-lg border border-ink-200 p-2.5">
+        <div className="flex items-center justify-between text-[12px]"><span className="flex items-center gap-1 font-medium">Quality by area <InfoTip title="Design quality, not a forecast">Each area is scored on its own from the design. There is deliberately no combined conversion number: design scores don’t predict a conversion rate. Compare designs with real results in Test → Live results.</InfoTip></span></div>
+        <ul className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1">{BUY_AREAS.map((id) => { const d = DIMS.find((x) => x.id === id)!; return <li key={id} className="text-[11.5px]"><span className="flex justify-between"><span>{d.short}</span><span className="font-semibold tabular-nums">{e.scores[id]}</span></span><span className="mt-0.5 block h-1 rounded-full bg-ink-100" aria-hidden><span className={cx('block h-1 rounded-full', barCls(e.scores[id]))} style={{ width: `${e.scores[id]}%` }} /></span></li>; })}</ul>
+      </section>
 
       {p.live && <LiveReportCard report={p.live} />}
 
@@ -206,7 +207,7 @@ function PsychologyTab({ p, e }: { p: Paywall; e: PaywallEvaluation }) {
         <Meter label="Decision effort" cur={cur.decisionEffort} val={out.decisionEffort} invert help="Effort to choose a plan. Lower is easier." />
         <Meter label="Cognitive effort" cur={cur.cognitiveEffort} val={out.cognitiveEffort} invert help="Reading, comparing and form-filling load. Lower is easier." />
         <Meter label="Purchase confidence" cur={cur.confidence} val={out.confidence} help="How safe the decision is likely to feel." />
-        <Meter label="Conversion potential" cur={cur.potential} val={out.potential} help="Composite of the above. An index, not a rate." />
+        <Meter label="Combined index" cur={cur.potential} val={out.potential} help="Weighted mix of the above, for comparing scenarios. An index, not a conversion rate." />
       </div>
       <div className="space-y-3">
         {nums.map((k) => { const [mn, mx, st] = RANGES[k]; return (

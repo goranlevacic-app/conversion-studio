@@ -430,7 +430,7 @@ function ParticipantRun({ study, items, onSave, onClose }: { study: Study; items
 function LiveTab({ items, active, updateById, flash }: { items: Paywall[]; active: Paywall; updateById: (id: string, fn: (p: Paywall) => Paywall) => void; flash: (m: string) => void }) {
   const [editing, setEditing] = useState<Paywall | null>(null);
   const [importing, setImporting] = useState(false);
-  const est = useMemo(() => Object.fromEntries(items.map((p) => [p.id, evaluatePaywall(p).scores.conversion])), [items]);
+  const est = useMemo(() => Object.fromEntries(items.map((p) => [p.id, evaluatePaywall(p).overall])), [items]);
   const withData = items.filter((p) => p.measured && p.measured.visitors > 0);
   const rho = withData.length >= 3 ? spearman(withData.map((p) => est[p.id]), withData.map((p) => p.measured!.conversions / p.measured!.visitors)) : NaN;
   const [cmp, setCmp] = useState<{ a: string; b: string }>({ a: withData[0]?.id ?? '', b: withData[1]?.id ?? '' });
@@ -450,13 +450,13 @@ function LiveTab({ items, active, updateById, flash }: { items: Paywall[]; activ
       <section className="overflow-x-auto rounded-xl border border-ink-200 bg-surface">
         <div className="flex items-center gap-2 border-b border-ink-200 p-3"><h3 className="flex-1 text-[13px] font-semibold">Designs</h3><Btn variant="primary" onClick={() => setImporting(true)}><Icon d={I.upload} size={12} /> Import CSV</Btn></div>
         <table className="w-full text-[12px]">
-          <thead><tr className="text-left text-ink-500"><th scope="col" className="px-3 py-2 font-medium">Design</th><th scope="col" className="font-medium">Estimated potential</th><th scope="col" className="font-medium">Visitors</th><th scope="col" className="font-medium">Conversions</th><th scope="col" className="font-medium">Real rate (95% range)</th><th scope="col" className="font-medium">Source</th><th /></tr></thead>
+          <thead><tr className="text-left text-ink-500"><th scope="col" className="px-3 py-2 font-medium">Design</th><th scope="col" className="font-medium">Design score</th><th scope="col" className="font-medium">Visitors</th><th scope="col" className="font-medium">Conversions</th><th scope="col" className="font-medium">Real rate (95% range)</th><th scope="col" className="font-medium">Source</th><th /></tr></thead>
           <tbody>{items.map((p) => {
             const m = p.measured; const w = m && m.visitors > 0 ? wilson(m.conversions, m.visitors) : null;
             return (
               <tr key={p.id} className="border-t border-ink-100">
                 <th scope="row" className="px-3 py-2 text-left font-medium">{p.name}</th>
-                <td><span className="tabular-nums">{est[p.id]}</span> <span className="text-[11px] text-ink-400">index</span></td>
+                <td><span className="tabular-nums">{est[p.id]}</span> <span className="text-[11px] text-ink-400">/100</span></td>
                 <td className="tabular-nums">{m ? m.visitors.toLocaleString() : '—'}</td>
                 <td className="tabular-nums">{m ? `${m.conversions.toLocaleString()} ${m.metric.toLowerCase()}` : '—'}</td>
                 <td className="tabular-nums">{w ? <>{pct(w.est, 2)} <span className="text-ink-400">({pct(w.lo, 2)}–{pct(w.hi, 2)})</span></> : '—'}</td>
@@ -470,13 +470,13 @@ function LiveTab({ items, active, updateById, flash }: { items: Paywall[]; activ
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-xl border border-ink-200 bg-surface p-3">
-          <h3 className="mb-1 text-[13px] font-semibold">Do the estimates match reality?</h3>
+          <h3 className="mb-1 text-[13px] font-semibold">Do the design scores match reality?</h3>
           {withData.length < 3 ? (
-            <p className="text-[12px] leading-relaxed text-ink-600">Add real results for at least 3 designs ({withData.length} so far). The app then checks whether a higher estimated potential goes with a higher real conversion rate.</p>
+            <p className="text-[12px] leading-relaxed text-ink-600">Add real results for at least 3 designs ({withData.length} so far). The app then checks whether a higher design score goes with a higher real conversion rate.</p>
           ) : (
             <>
               <div className="text-[24px] font-semibold tabular-nums">ρ = {rho.toFixed(2)}</div>
-              <p className="mt-1 text-[12px] leading-relaxed text-ink-700">{rho >= 0.6 ? 'The estimates rank your designs in roughly the same order as your real results.' : rho >= 0.2 ? 'Weak agreement. The estimates only partly match how your designs actually performed.' : 'The estimates don’t match your real results. Trust the real data and treat the scores as a checklist, not a forecast.'}</p>
+              <p className="mt-1 text-[12px] leading-relaxed text-ink-700">{rho >= 0.6 ? 'The design scores rank your designs in roughly the same order as your real results.' : rho >= 0.2 ? 'Weak agreement. The design scores only partly match how your designs actually performed.' : 'The design scores don’t match your real results. Trust the real data and treat the scores as a checklist, not a forecast.'}</p>
               <p className="mt-1 text-[11px] text-ink-500">Spearman rank correlation over {withData.length} designs. With so few designs this is a rough signal, and results measured at different times or on different traffic aren’t strictly comparable.</p>
             </>
           )}

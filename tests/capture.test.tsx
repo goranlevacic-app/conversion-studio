@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeAll } from 'vitest';
-import { cleanup, render, screen, fireEvent, within } from '@testing-library/react';
+import { act, cleanup, render, screen, fireEvent, within } from '@testing-library/react';
 import App from '../src/App';
 import m from './fixtures/capture/facts-mobile.json';
 import t from './fixtures/capture/facts-tablet.json';
@@ -107,8 +107,8 @@ describe('in the app with Reader extension 2', () => {
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /SaaS pricing/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Analyze a live page or Figma file/ }));
-    const d0 = screen.getByRole('dialog', { name: 'Analyze a live design' });
+    fireEvent.click(screen.getByRole('menuitem', { name: /Import a live page or Figma frame/ }));
+    const d0 = screen.getByRole('dialog', { name: 'Import a live design' });
     expect(within(d0).getByText(/Reader extension 2.0.0 is installed/)).toBeTruthy();
     fireEvent.click(within(d0).getByLabelText(/Tablet 768/));
     fireEvent.change(within(d0).getByLabelText('Page address'), { target: { value: '127.0.0.1:8124/pricing.html' } });
@@ -121,7 +121,7 @@ describe('in the app with Reader extension 2', () => {
     expect(screen.getByRole('button', { name: 'Open the capture with annotations' })).toBeTruthy();
     window.removeEventListener('message', h);
   });
-  it('a tab sent from the extension’s toolbar button is captured only after confirming', async () => {
+  it('a tab sent from the extension’s toolbar button opens the Audit and is captured only after confirming', async () => {
     document.documentElement.setAttribute('data-cs-reader', '2.1.0');
     const asked: { type: string; tabId?: number }[] = [];
     const h = (e: MessageEvent) => { const msg = e.data; if (!msg?.type?.startsWith('cs-reader-') || msg.type === 'cs-reader-response' || msg.type === 'cs-reader-progress') return; asked.push(msg); const reply = msg.type === 'cs-reader-tabs' ? { tabs: [{ id: 42, title: 'Acme Pricing', url: 'https://acme.test/pricing' }] } : { ...RAW, mode: 'tab' }; setTimeout(() => window.dispatchEvent(new MessageEvent('message', { data: { type: 'cs-reader-response', id: msg.id, ...reply }, source: window })), 0); };
@@ -129,13 +129,14 @@ describe('in the app with Reader extension 2', () => {
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     window.history.replaceState(null, '', '/#capture-tab=42');
     render(<App />);
-    expect(await screen.findByRole('heading', { name: 'Analyze “Acme Pricing”?' })).toBeTruthy();
-    expect(window.location.hash).toBe('');
+    const offer = await screen.findByRole('group', { name: 'Audit the open tab' }, { timeout: 8000 });
+    expect(within(offer).getByText('Acme Pricing')).toBeTruthy();
+    expect(window.location.hash).toBe('#/audit'); // the hand-off hash is replaced by the Audit's own address
     expect(asked.map((x) => x.type)).toEqual(['cs-reader-tabs']); // nothing captured yet
-    fireEvent.click(screen.getByRole('button', { name: 'Capture this tab' }));
-    const dlg = await screen.findByRole('dialog', { name: /Production capture/ });
+    expect(screen.getByRole('radio', { name: 'Audit' }).getAttribute('aria-checked')).toBe('true');
+    await act(async () => { fireEvent.click(within(offer).getByRole('button', { name: 'Capture and audit' })); });
     expect(asked[1]).toMatchObject({ type: 'cs-reader-capture', tabId: 42 });
-    expect(within(dlg).getByText(/Captured from an open tab/)).toBeTruthy();
+    expect((await screen.findAllByText(/Captured from an open tab without reloading/, {}, { timeout: 8000 })).length).toBeGreaterThan(0);
     window.removeEventListener('message', h);
-  });
+  }, 25000);
 });

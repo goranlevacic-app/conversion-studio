@@ -193,8 +193,8 @@ export function paywallReport(p: Paywall): string {
   const L: string[] = [];
   const used = new Set<string>();
   L.push(`# Paywall evaluation: ${p.name}`, '', `Generated ${new Date().toISOString().slice(0, 10)} by Conversion Studio.`, '');
-  L.push('> Scores are heuristic design assessments based on published research, standards and conventions. They are **not** measured or predicted conversion rates. “Estimated conversion potential” is a composite index; validate it with a controlled experiment before acting on it.', '');
-  L.push(`## Summary`, `- Overall: **${e.overall}/100** (${band(e.overall).label})`, `- Estimated conversion potential (heuristic): ${e.scores.conversion}/100`, `- Deceptive patterns: ${e.ethics.length}`, '');
+  L.push('> Scores are heuristic design assessments based on published research, standards and conventions. They are **not** measured or predicted conversion rates, and there is deliberately no combined conversion number; validate changes with a controlled experiment or real data.', '');
+  L.push(`## Summary`, `- Overall: **${e.overall}/100** (${band(e.overall).label})`, `- Deceptive patterns: ${e.ethics.length}`, '');
   L.push('## Dimension scores', '', '| Dimension | Score | What it measures |', '|---|---|---|');
   for (const d of DIMS) L.push(`| ${d.label} | ${e.scores[d.id]} | ${d.help} |`);
   L.push('', '## Ethics check', '');

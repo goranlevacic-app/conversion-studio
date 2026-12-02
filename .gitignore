@@ -3,3 +3,7 @@ node_modules
 /dist-single
 
 figma-plugin/test-build
+e2e/out/
+e2e/site/hero.png
+e2e/site/plugin-ui.html
+e2e/site/payload-rendered.json
