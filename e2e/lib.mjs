@@ -10,7 +10,9 @@ import { unzipSync } from 'fflate';
 
 export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 export const DIST = path.join(ROOT, 'dist'), SITE = path.join(ROOT, 'e2e', 'site'), OUT = path.join(ROOT, 'e2e', 'out');
-const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
+// Branded Google Chrome 137+ ignores --load-extension, so CI uses Playwright's Chromium build
+// (`npx playwright-core install chromium`); CHROME_PATH can point at another Chromium-based browser.
+const CHROME = process.env.CHROME_PATH || undefined;
 fs.mkdirSync(OUT, { recursive: true });
 
 // A deliberately heavy hero image (planted problem: page weight), generated so it isn't stored in git.

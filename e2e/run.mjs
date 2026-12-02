@@ -2,7 +2,7 @@
 // Serves the built app (dist/) on :8123 and a test site with planted problems (e2e/site/) on :8124.
 //   node e2e/run.mjs            all scenarios
 //   node e2e/run.mjs audit      one scenario by name
-// Chrome: CHROME_PATH, else /usr/bin/google-chrome. Screenshots of failures go to e2e/out/.
+// Browser: Playwright's Chromium (npx playwright-core install chromium), or CHROME_PATH. Screenshots of failures go to e2e/out/.
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { open, servers, APP, SITE_URL, OUT } from './lib.mjs';
@@ -70,16 +70,17 @@ let failed = 0;
 for (const [name, run] of Object.entries(scenarios)) {
   if (only.length && !only.includes(name)) continue;
   const t0 = Date.now();
-  const env = await open();
+  let env;
   try {
+    env = await open();
     await run(env);
     assert.deepEqual(env.errors, [], 'no uncaught page errors');
     console.log(`✓ ${name} (${Math.round((Date.now() - t0) / 1000)}s)`);
   } catch (e) {
     failed++;
     console.log(`✗ ${name}: ${e.message}`);
-    await env.page.screenshot({ path: path.join(OUT, `${name}.png`) }).catch(() => {});
-  } finally { await env.ctx.close(); }
+    await env?.page.screenshot({ path: path.join(OUT, `${name}.png`) }).catch(() => {});
+  } finally { await env?.ctx.close(); }
 }
 servers.forEach((s) => s.close());
 process.exit(failed ? 1 : 0);
