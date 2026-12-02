@@ -50,6 +50,18 @@ export const scenarios = {
     assert.match(await diagram.getAttribute('aria-label'), /with [3-9] screens/);
     assert.match(page.url(), /#\/flows\//);
   },
+  // The page crashes mid-capture: the extension reconnects, retries that size and finishes all sizes.
+  async recover({ page, ctx }) {
+    const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent('serviceworker');
+    await page.getByRole('button', { name: /^Analyze live website/ }).click();
+    await page.getByRole('button', { name: /^Quick set/ }).click();
+    await page.getByLabel('Page address').fill(`${SITE_URL}index.html`);
+    await page.getByRole('button', { name: 'Capture and audit' }).click();
+    await page.waitForTimeout(4500);
+    await sw.evaluate(async () => { const t = (await chrome.tabs.query({})).find((x) => /8124/.test(x.url || '')); if (t) chrome.debugger.sendCommand({ tabId: t.id }, 'Page.crash').catch(() => {}); });
+    await page.getByRole('complementary', { name: 'Audit results' }).waitFor({ timeout: 180000 });
+    assert.equal(await page.getByText(/couldn’t be captured/).count(), 0, 'every size captured after the crash');
+  },
   // Figma plugin → app hand-off through the plugin's real UI in a stand-in Figma host page.
   async figma({ page, ctx }) {
     await page.goto(`${SITE_URL}plugin-host.html`);

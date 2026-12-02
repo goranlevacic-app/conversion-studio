@@ -147,6 +147,8 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
   const [maj, min] = (ext ?? '0.0').split('.').map(Number);
   const ready = !!ext && extensionMajor() >= 2;
   const outdated = !!ext && (maj < 2 || (maj === 2 && min < 2));
+  const patch = Number((ext ?? '0.0.0').split('.')[2] ?? 0);
+  const oldCapture = !!ext && !outdated && maj === 2 && (min < 5 || (min === 5 && patch < 1));
   // From the extension's toolbar button: the tab to audit, confirmed here before anything is captured.
   const [offer, setOffer] = useState<{ id: number; title: string; url: string } | null>(null);
   useEffect(() => {
@@ -181,10 +183,13 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
       )}
       {busy && <p role="status" className="mt-1.5 text-[12px] text-ink-600">{progress || 'Starting…'}</p>}
       {err && <p role="alert" className="mt-1.5 text-[12px] text-red-700">{err}</p>}
+      {err && /Capture stopped|crashed|stopped responding|interrupted/i.test(err) && <p className="mt-1 text-[11.5px] text-ink-600">If it keeps happening on this site: open the page in a normal tab yourself, then use <strong>Audit a tab that’s already open</strong>. Fewer sizes at once also helps on heavy pages.</p>}
       {!ext ? (
         <p className="mt-2 rounded-md bg-accent-50/60 p-2 text-[11.5px] text-ink-700">Live pages are captured by the Reader extension in your own browser. <a className="font-medium text-accent-700 underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download it</a>, unzip, open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked, then reload this page.</p>
       ) : outdated ? (
         <p className="mt-2 rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900">Reader extension {ext} is installed. Version 2.2 adds performance and keyboard measurements. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
+      ) : oldCapture ? (
+        <p className="mt-2 rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900">Reader extension {ext} is installed. Version 2.5.1 recovers when Chrome interrupts a capture (heavy or self-reloading pages). <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
       ) : null}
     </section>
   );

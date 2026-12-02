@@ -58,9 +58,10 @@ const loaded = (tabId, timeoutMs) => new Promise((resolve) => {
 const checkUrl = (url) => { let u; try { u = new URL(url); } catch { return null; } return /^https?:$/.test(u.protocol) ? u : null; };
 const readable = (e) => /Cannot access|chrome:\/\/|webstore|extensions gallery/i.test(String(e && e.message)) ? 'This page can’t be read by extensions (browser pages and the Chrome Web Store are protected).' : String(e && e.message || e).slice(0, 200);
 
+const timed = (p, ms, what) => Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error(`The page stopped responding (${what}).`)), ms))]);
 async function collect(tabId) {
-  await chrome.scripting.executeScript({ target: { tabId }, files: ['collector.js'] });
-  const [res] = await chrome.scripting.executeScript({ target: { tabId }, func: () => window.__csCollect() });
+  await timed(chrome.scripting.executeScript({ target: { tabId }, files: ['collector.js'] }), 30000, 'reading the page');
+  const [res] = await timed(chrome.scripting.executeScript({ target: { tabId }, func: () => window.__csCollect() }), 30000, 'reading the page');
   return res && res.result;
 }
 
@@ -79,17 +80,39 @@ async function read(url, device) {
 }
 
 // ------------------------------------------------------------------ capture (v2)
+// Why Chrome stopped the capture, in words the user can act on.
+const detachText = (reason) => reason === 'canceled_by_user'
+  ? 'Capture stopped because the “Conversion Studio Reader started debugging this browser” bar was cancelled. Leave that bar alone; it closes by itself when the capture ends.'
+  : reason === 'target_closed'
+    ? 'Capture stopped because the capture window was closed, or the page replaced or crashed its own tab.'
+    : `Capture stopped because Chrome disconnected it (${reason}).`;
+const CRASH_TEXT = 'The page crashed while it was being captured (heavy pages can run out of memory at large sizes).';
 function cdp(tabId) {
   const target = { tabId };
   const waiters = [];
   const onEvent = (src, method, params) => { if (src.tabId !== tabId) return; for (const w of [...waiters]) if (w.method === method) { waiters.splice(waiters.indexOf(w), 1); w.resolve(params); } };
-  let detached = false;
-  const onDetach = (src, reason) => { if (src.tabId === tabId) { detached = reason || true; for (const w of waiters.splice(0)) w.reject(new Error('Capture was interrupted (the debugger was detached). Keep the capture window open until it finishes.')); } };
+  let detached = false, crashed = false;
+  // Commands in flight are failed at once when the page crashes or Chrome disconnects (a crashed page
+  // never answers), and none waits longer than a minute.
+  const inflight = new Set();
+  const failAll = (err) => { for (const r of [...inflight]) r(err); inflight.clear(); for (const w of waiters.splice(0)) w.reject(err); };
+  const onEvent2 = (src, method) => { if (src.tabId === tabId && method === 'Inspector.targetCrashed') { crashed = true; failAll(new Error(CRASH_TEXT)); } };
+  const onDetach = (src, reason) => { if (src.tabId === tabId) { detached = reason || 'unknown'; failAll(new Error(detachText(detached))); } };
   return {
-    async attach() { await chrome.debugger.attach(target, '1.3'); chrome.debugger.onEvent.addListener(onEvent); chrome.debugger.onDetach.addListener(onDetach); },
-    send: (method, params = {}) => { if (detached) return Promise.reject(new Error('Capture was interrupted.')); return chrome.debugger.sendCommand(target, method, params); },
+    get detached() { return detached; },
+    get crashed() { return crashed; },
+    async attach() { await chrome.debugger.attach(target, '1.3'); chrome.debugger.onEvent.addListener(onEvent); chrome.debugger.onEvent.addListener(onEvent2); chrome.debugger.onDetach.addListener(onDetach); },
+    send: (method, params = {}, ms = 60000) => {
+      if (detached) return Promise.reject(new Error(detachText(detached)));
+      if (crashed) return Promise.reject(new Error(CRASH_TEXT));
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => { inflight.delete(reject); reject(new Error(`The page stopped responding (${method} took over ${Math.round(ms / 1000)} s).`)); }, ms);
+        inflight.add(reject);
+        chrome.debugger.sendCommand(target, method, params).then((v) => { clearTimeout(t); inflight.delete(reject); resolve(v); }, (e) => { clearTimeout(t); inflight.delete(reject); reject(detached ? new Error(detachText(detached)) : crashed ? new Error(CRASH_TEXT) : e); });
+      });
+    },
     once: (method, ms) => new Promise((resolve, reject) => { const w = { method, resolve, reject }; waiters.push(w); setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); resolve(null); } }, ms); }),
-    async detach() { chrome.debugger.onEvent.removeListener(onEvent); chrome.debugger.onDetach.removeListener(onDetach); if (!detached) await chrome.debugger.detach(target).catch(() => {}); },
+    async detach() { chrome.debugger.onEvent.removeListener(onEvent); chrome.debugger.onEvent.removeListener(onEvent2); chrome.debugger.onDetach.removeListener(onDetach); if (!detached) await chrome.debugger.detach(target).catch(() => {}); },
   };
 }
 
@@ -181,17 +204,42 @@ async function capture(msg, reply) {
     win = await chrome.windows.create({ url: 'about:blank', type: 'normal', focused: false, width: 520, height: 640 });
     tabId = win.tabs[0].id;
   }
-  const c = cdp(tabId);
+  let c = cdp(tabId);
   const shots = [];
+  const patches = Array.isArray(msg.patches) ? msg.patches.filter((x) => typeof x === 'string').slice(0, 12) : null;
+  // Chrome can drop the connection mid-capture (a heavy page crashing at a large size, a site that
+  // swaps its own tab, a closed window). Reconnect and try that size once more, then carry on.
+  const reconnect = async () => {
+    await c.detach().catch(() => {});
+    if (!(await chrome.tabs.get(tabId).catch(() => null))) return false;
+    if (c.crashed && url) await chrome.tabs.update(tabId, { url: 'about:blank' }).catch(() => {});
+    c = cdp(tabId);
+    try { await c.attach(); await c.send('Page.enable'); return true; } catch { return false; }
+  };
   try {
     await c.attach();
     await c.send('Page.enable');
     const origUA = (await c.send('Runtime.evaluate', { expression: 'navigator.userAgent', returnByValue: true })).result.value;
+    let stopped = null;
     for (let i = 0; i < devices.length; i++) {
       const d = devices[i];
+      if (stopped) { shots.push({ device: d.id, width: d.width, height: d.height, error: stopped }); continue; }
       progress(`Capturing ${d.id} (${d.width}×${d.height}), ${i + 1} of ${devices.length}…`);
-      try { const sh = await captureOne(c, tabId, d, url, origUA, Array.isArray(msg.patches) ? msg.patches.filter((x) => typeof x === 'string').slice(0, 12) : null); if (sh.perf) sh.perf.cold = i === 0; shots.push(sh); }
-      catch (e) { shots.push({ device: d.id, width: d.width, height: d.height, error: readable(e) }); }
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try { const sh = await captureOne(c, tabId, d, url, origUA, patches); if (sh.perf) sh.perf.cold = i === 0; if (attempt) sh.retried = true; shots.push(sh); break; }
+        catch (e) {
+          const lost = c.detached || c.crashed;
+          const msgText = readable(e);
+          if (!lost) { shots.push({ device: d.id, width: d.width, height: d.height, error: msgText }); break; }
+          if (c.detached === 'canceled_by_user') { stopped = msgText; shots.push({ device: d.id, width: d.width, height: d.height, error: msgText }); break; }
+          if (attempt === 1 || !(await reconnect())) {
+            shots.push({ device: d.id, width: d.width, height: d.height, error: msgText });
+            if (!(await chrome.tabs.get(tabId).catch(() => null))) stopped = msgText;
+            break;
+          }
+          progress(`Reconnecting and retrying ${d.id}…`);
+        }
+      }
     }
     if (!url) { await c.send('Emulation.clearDeviceMetricsOverride').catch(() => {}); await c.send('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {}); }
     const tab = await chrome.tabs.get(tabId).catch(() => null);
