@@ -3,6 +3,7 @@
 // estimate label. Scores are computed only for categories that were actually checked.
 // Reuses the device audit (live/visual.ts), the paywall/checkout analysis and the capture data
 // (structure, styles, performance, keyboard) from the Reader extension.
+import { SEVERITY_POINTS } from '../evidence/finding';
 import type { Box, PageFacts } from '../live/facts';
 import type { Capture, LayerNode, Shot } from '../live/capture';
 import { auditDevice, crossDevice, type Finding, type DeviceAudit } from '../live/visual';
@@ -64,7 +65,8 @@ export interface PageAudit {
 export interface ViewportScore { device: string; label: string; width: number; height: number; score: number | null; counts: { critical: number; major: number; minor: number; info: number }; scores: CategoryScore[]; ctaInFirstScreen: boolean | null; overflow: boolean; usedWidth: number | null }
 
 const SEV_ORDER: Record<Severity, number> = { critical: 0, major: 1, minor: 2, info: 3 };
-const PENALTY: Record<Severity, number> = { critical: 30, major: 15, minor: 6, info: 0 };
+// The same points the backlog uses to weigh findings (evidence/finding.ts).
+const PENALTY: Record<Severity, number> = SEVERITY_POINTS;
 const labelOf = (s: Shot) => sizeLabel(s);
 
 function estimateFor(cat: AuditCategory, impact: Level, basis: Basis): string {

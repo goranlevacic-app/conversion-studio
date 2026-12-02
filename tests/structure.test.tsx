@@ -13,13 +13,13 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); documen
 const boot = () => { localStorage.setItem('conversion-studio/onboarded/v1', '1'); render(<App />); };
 
 describe('one main switch', () => {
-  it('has seven workspaces (Audit first, the paywall studio grouped) in the sidebar and a bottom tab bar', () => {
+  it('has eight workspaces (Audit first, the paywall studio grouped) in the sidebar and a bottom tab bar', () => {
     boot();
     const sw = screen.getByRole('radiogroup', { name: 'Workspace' });
-    expect(within(sw).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Audit', 'Flows', 'Paywall & Checkout', 'CTA Studio', 'Design System', 'Reports', 'Learn']);
+    expect(within(sw).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Audit', 'Flows', 'Paywall & Checkout', 'CTA Studio', 'Decisions', 'Design System', 'Reports', 'Learn']);
     expect(within(screen.getByRole('radiogroup', { name: 'Paywall & Checkout' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Design', 'Strategy', 'Compare', 'Test']);
     const tabs = screen.getByRole('navigation', { name: 'Workspaces' });
-    expect(within(tabs).getAllByRole('button')).toHaveLength(7);
+    expect(within(tabs).getAllByRole('button')).toHaveLength(8);
     expect(within(tabs).getByRole('button', { name: 'Paywall' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getAllByRole('banner')).toHaveLength(1);
   });
@@ -27,7 +27,9 @@ describe('one main switch', () => {
     boot();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     const analysis = within(nav).getByRole('region', { name: 'Design Analysis' });
-    expect(nav.firstElementChild!.firstElementChild).toBe(analysis);
+    // The project switcher sits above it; Design Analysis is the first navigation section.
+    expect(within(nav).getByRole('button', { name: /^Project: / })).toBeTruthy();
+    expect(nav.firstElementChild!.children[1]).toBe(analysis);
     await act(async () => { fireEvent.click(within(analysis).getByRole('button', { name: /^Analyze live website/ })); });
     const url = await screen.findByLabelText('Page address', {}, { timeout: 8000 });
     await act(async () => { await new Promise((r) => setTimeout(r, 120)); });

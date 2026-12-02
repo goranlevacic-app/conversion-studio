@@ -90,7 +90,7 @@ describe('navigation', () => {
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
     const sw = screen.getByRole('radiogroup', { name: 'Workspace' });
-    expect(within(sw).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Audit', 'Flows', 'Paywall & Checkout', 'CTA Studio', 'Design System', 'Reports', 'Learn']);
+    expect(within(sw).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Audit', 'Flows', 'Paywall & Checkout', 'CTA Studio', 'Decisions', 'Design System', 'Reports', 'Learn']);
     fireEvent.click(within(sw).getByRole('radio', { name: 'Paywall & Checkout' }));
     const sub = screen.getByRole('radiogroup', { name: 'Paywall & Checkout' });
     fireEvent.click(within(sub).getByRole('radio', { name: 'Strategy' }));

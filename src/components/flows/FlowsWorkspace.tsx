@@ -19,38 +19,46 @@ import { navigate, TopBarSlot, type Slots } from '../shell/Nav';
 import { Btn, Segmented, cx } from '../ui';
 
 import { readFlows, flowFacts, FLOWS_KEY as KEY } from '../../flows/store';
+import { inProject, projectOf, setActiveProject, stamp, useActiveProject } from '../../project/store';
+import { DecideButton } from '../decisions/DecideButton';
+import { fromFlowIssue } from '../../evidence/finding';
 import { readRoute, writeRoute, onRouteChange, routeUrl } from '../../lib/route';
 const SEV: Record<FlowSeverity, { label: string; dot: string }> = { critical: { label: 'Critical', dot: 'bg-red-600' }, major: { label: 'Major', dot: 'bg-orange-500' }, minor: { label: 'Minor', dot: 'bg-amber-400' }, info: { label: 'Note', dot: 'bg-sky-500' } };
 const getCapture = async (id?: string): Promise<Capture | undefined> => (id ? sessionCaptures.get(id) ?? (await loadCapture(id).catch(() => undefined)) : undefined);
 
 export function FlowsWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
   const [flows, setFlows] = useState<Flow[]>(readFlows);
-  const [current, setCurrent] = useState<string | null>(() => { const r = readRoute(); return r?.mode === 'flows' && r.id && flows.some((f) => f.id === r.id) ? r.id : flows[0]?.id ?? null; });
+  const [current, setCurrent] = useState<string | null>(() => { const r = readRoute(); return r?.mode === 'flows' && r.id && flows.some((f) => f.id === r.id) ? r.id : flows.find((f) => inProject(f))?.id ?? null; });
+  const project = useActiveProject();
+  const shown = flows.filter((f) => inProject(f, project.id));
+  const firstProject = useRef(project.id);
+  useEffect(() => { const f = flows.find((x) => x.id === current); if (f && !inProject(f)) setActiveProject(projectOf(f)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (firstProject.current === project.id) return; firstProject.current = project.id; const all = readFlows(); setFlows(all); if (!all.some((f) => f.id === current && inProject(f, project.id))) setCurrent(all.find((f) => inProject(f, project.id))?.id ?? null); }, [project.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const r = readRoute(); if (current && r?.id !== current) writeRoute({ mode: 'flows', id: current, params: {} }, !!r?.id); }, [current]);
   useEffect(() => onRouteChange((r) => { if (r?.mode === 'flows' && r.id && r.id !== current && readFlows().some((f) => f.id === r.id)) setCurrent(r.id); }), [current]);
   const [pane, setPane] = useState<'list' | 'diagram' | 'results'>('diagram');
   const save = (f: Flow[]) => { setFlows(f); persist(KEY, JSON.stringify(f)); };
   const flow = flows.find((f) => f.id === current) ?? null;
-  const added = (f: Flow) => { save([f, ...flows]); setCurrent(f.id); setPane('diagram'); flash(`Flow “${f.name}” mapped: ${f.nodes.length} screens`); };
+  const added = (f: Flow) => { f = stamp(f, project.id); save([f, ...flows]); setCurrent(f.id); setPane('diagram'); flash(`Flow “${f.name}” mapped: ${f.nodes.length} screens`); };
   const update = (f: Flow) => save(flows.map((x) => (x.id === f.id ? f : x)));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <TopBarSlot slots={slots} left={<span className="text-[13px] font-semibold text-ink-900">User flows</span>} />
       <div className="flex flex-none border-b border-ink-200 bg-surface px-2 py-1 lg:hidden">
-        <Segmented label="Panel" value={pane} onChange={(v: typeof pane) => setPane(v)} options={[{ value: 'list', label: `Flows (${flows.length})` }, { value: 'diagram', label: 'Diagram' }, { value: 'results', label: 'Results' }]} />
+        <Segmented label="Panel" value={pane} onChange={(v: typeof pane) => setPane(v)} options={[{ value: 'list', label: `Flows (${shown.length})` }, { value: 'diagram', label: 'Diagram' }, { value: 'results', label: 'Results' }]} />
       </div>
       <div className="grid min-h-0 flex-1 lg:grid-cols-[270px_minmax(0,1fr)]">
         <aside aria-label="Flows" className={cx('min-h-0 overflow-y-auto border-r border-ink-200 bg-surface p-3', pane !== 'list' && 'max-lg:hidden')}>
           <NewFlow onFlow={added} flash={flash} />
           <h2 className="mb-1 mt-4 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Flows</h2>
-          {!flows.length ? <p className="text-[12px] text-ink-500">No flows yet.</p> : (
-            <ul className="space-y-1">{flows.map((f) => (
+          {!shown.length ? <p className="text-[12px] text-ink-500">No flows in “{project.name}” yet.</p> : (
+            <ul className="space-y-1">{shown.map((f) => (
               <li key={f.id} className={cx('rounded-md border', current === f.id ? 'border-accent-400 bg-accent-50/50' : 'border-transparent hover:bg-ink-100')}>
                 <button type="button" onClick={() => { setCurrent(f.id); setPane('diagram'); }} aria-current={current === f.id ? 'page' : undefined} className="block w-full px-2 py-1.5 text-left">
                   <span className="block truncate text-[12.5px] font-medium text-ink-900">{f.name}</span>
                   <span className="block text-[11px] text-ink-500">{f.source === 'figma' ? 'Figma prototype' : f.source === 'record' ? 'Recorded journey' : 'Site crawl'} · {f.nodes.length} screens</span>
                 </button>
-                <button type="button" onClick={() => { const rest = flows.filter((x) => x.id !== f.id); save(rest); if (current === f.id) setCurrent(rest[0]?.id ?? null); }} className="mb-1 ml-2 text-[11px] text-ink-500 underline">Remove</button>
+                <button type="button" onClick={() => { const rest = flows.filter((x) => x.id !== f.id); save(rest); if (current === f.id) setCurrent(rest.find((x) => inProject(x, project.id))?.id ?? null); }} className="mb-1 ml-2 text-[11px] text-ink-500 underline">Remove</button>
               </li>
             ))}</ul>
           )}
@@ -74,7 +82,7 @@ function NewFlow({ onFlow, flash }: { onFlow: (f: Flow) => void; flash: (m: stri
   const stopRef = useRef(false), finishRef = useRef<(() => void) | null>(null);
   const ext = extensionVersion();
   const dev = DEVICE_SIZES.find((d) => d.id === size)!;
-  const figmaPages = readIndex().filter((p) => p.source === 'figma');
+  const figmaPages = readIndex().filter((p) => p.source === 'figma' && inProject(p));
   const [pick, setPick] = useState<Set<string>>(new Set());
   const finishPages = async (caps: Capture[], failed: string[], source: 'crawl' | 'record', rec?: RecordedStep[]) => {
     if (!caps.length) throw new Error(failed[0] ?? 'No page could be captured.');
@@ -192,7 +200,7 @@ function FlowView({ flow, onChange, pane, flash }: { flow: Flow; onChange: (f: F
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3 text-[12.5px]">
           {node ? <NodeDetail node={node} flow={flow} a={a} cap={node.captureId ? caps.get(node.captureId) : undefined} onClose={() => setSel(null)} onRole={(r) => onChange({ ...flow, nodes: flow.nodes.map((n) => (n.id === node.id ? { ...n, role: r } : n)) })} name={name} />
-            : tab === 'issues' ? <Issues a={a} name={name} onSel={setSel} />
+            : tab === 'issues' ? <Issues a={a} name={name} onSel={setSel} flow={flow} flash={flash} />
             : tab === 'steps' ? <Steps a={a} onSel={setSel} />
             : <Optimised a={a} />}
           {!node && <details className="mt-3 text-[11.5px] text-ink-600"><summary className="cursor-pointer">What this flow can’t see ({flow.notes.length + 1})</summary><ul className="list-disc pl-4">{flow.notes.map((n) => <li key={n}>{n}</li>)}<li>Hover, error and loading states appear only if they were captured or drawn.</li></ul></details>}
@@ -268,7 +276,7 @@ function Diagram({ flow, a, caps, sel, onSel }: { flow: Flow; a: FlowAnalysis; c
   );
 }
 
-function Issues({ a, name, onSel }: { a: FlowAnalysis; name: (id: string) => string; onSel: (id: string) => void }) {
+function Issues({ a, name, onSel, flow, flash }: { a: FlowAnalysis; name: (id: string) => string; onSel: (id: string) => void; flow: Flow; flash: (m: string) => void }) {
   if (!a.issues.length) return <p className="text-ink-600">No flow problems found by the checks that ran.</p>;
   return (
     <ul className="space-y-2.5">{a.issues.map((i) => (
@@ -278,6 +286,7 @@ function Issues({ a, name, onSel }: { a: FlowAnalysis; name: (id: string) => str
         <p className="mt-0.5"><strong>Do:</strong> {i.recommendation}</p>
         <p className="mt-0.5 text-[11px] text-ink-500">{i.measured ? 'Measured from the flow' : 'Judgement'} · {i.basis}{i.source ? ` · ${i.source}` : ''}</p>
         {i.nodes.length > 0 && <p className="mt-0.5 flex flex-wrap gap-1">{[...new Set(i.nodes)].slice(0, 6).map((id) => <button key={id} type="button" onClick={() => onSel(id)} className="rounded bg-ink-100 px-1.5 text-[11.5px] hover:bg-accent-100">{name(id)}</button>)}</p>}
+        <div className="mt-1.5"><DecideButton finding={fromFlowIssue(i, flow)} flash={flash} /></div>
       </li>
     ))}</ul>
   );

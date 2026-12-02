@@ -3,8 +3,9 @@
 import { createPortal } from 'react-dom';
 import { useState, type ReactNode } from 'react';
 import { Icon, cx } from '../ui';
+import { ProjectSwitcher } from './ProjectSwitcher';
 
-export type Mode = 'audit' | 'flows' | 'design' | 'strategy' | 'compare' | 'test' | 'buttons' | 'system' | 'reports' | 'learn';
+export type Mode = 'audit' | 'flows' | 'design' | 'strategy' | 'compare' | 'test' | 'buttons' | 'decisions' | 'system' | 'reports' | 'learn';
 export type PaywallMode = 'edit' | 'strategy' | 'compare' | 'test';
 
 export const MODES: { id: Mode; label: string; hint: string; icon: string; group: 'audit' | 'paywall' | 'tool' }[] = [
@@ -15,6 +16,7 @@ export const MODES: { id: Mode; label: string; hint: string; icon: string; group
   { id: 'compare', label: 'Compare', hint: 'Two paywall designs side by side', icon: 'M4 5h7v14H4zM13 5h7v14h-7z', group: 'paywall' },
   { id: 'test', label: 'Test', hint: 'Test paywall designs with people, add live results', icon: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3', group: 'paywall' },
   { id: 'buttons', label: 'CTA Studio', hint: 'Design and test individual buttons (calls to action)', icon: 'M4 9h16v6H4zM8 12h8', group: 'tool' },
+  { id: 'decisions', label: 'Decisions', hint: 'Every finding in the project ranked, the decisions made about them, experiments with sample size and duration, and imported analytics', icon: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9', group: 'tool' },
   { id: 'system', label: 'Design System', hint: 'Colours, type, spacing, radii and button styles across audited pages; proposed tokens', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z', group: 'tool' },
   { id: 'reports', label: 'Reports', hint: 'Shareable audit and flow reports (HTML, PDF, Markdown, CSV)', icon: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5', group: 'tool' },
   { id: 'learn', label: 'Learn', hint: 'Principles behind buying decisions, and exercises', icon: 'M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4zM20 5h-4a3 3 0 0 0-3 3', group: 'tool' },
@@ -68,12 +70,12 @@ export function PaywallSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) 
 /** Phones and small tablets: a bottom tab bar with icons and labels (each tab ≥ 48 px tall). */
 export function BottomTabs({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void }) {
   return (
-    <nav aria-label="Workspaces" className="grid flex-none grid-cols-7 border-t border-ink-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Workspaces" className="grid flex-none grid-cols-8 border-t border-ink-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       {MAIN.map((m) => (
         <button key={m.label} type="button" aria-current={active(m, mode) ? 'page' : undefined} onClick={() => onMode(m.paywall && isPaywall(mode) ? mode : m.id)}
           className={cx('flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[10.5px] font-medium leading-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500', active(m, mode) ? 'text-accent-700' : 'text-ink-500')}>
           <span className={cx('grid h-7 w-11 place-items-center rounded-full transition-colors', active(m, mode) && 'bg-accent-100')}><Icon d={m.icon} size={18} /></span>
-          {m.paywall ? 'Paywall' : m.id === 'system' ? 'System' : m.id === 'buttons' ? 'CTA' : m.label}
+          {m.paywall ? 'Paywall' : m.id === 'system' ? 'System' : m.id === 'buttons' ? 'CTA' : m.id === 'decisions' ? 'Decide' : m.label}
         </button>
       ))}
     </nav>
@@ -111,18 +113,19 @@ const readCollapsed = () => { try { return localStorage.getItem(SIDEBAR_KEY) ===
 const Tip = ({ show, children }: { show: boolean; children: ReactNode }) => (show ? <span aria-hidden className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-ink-950 px-2 py-1 text-[12px] font-medium text-canvas shadow-lg group-hover:block group-focus-visible:block">{children}</span> : null);
 
 /** Desktop navigation: Design Analysis entry points first, then the workspaces. Collapses to icons with tooltips. */
-export function Sidebar({ mode, onMode, analysis, onAnalyze }: { mode: Mode; onMode: (m: Mode) => void; analysis: AnalysisKind | null; onAnalyze: (k: AnalysisKind) => void }) {
+export function Sidebar({ mode, onMode, analysis, onAnalyze, flash }: { mode: Mode; onMode: (m: Mode) => void; analysis: AnalysisKind | null; onAnalyze: (k: AnalysisKind) => void; flash?: (m: string) => void }) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const toggle = () => { const n = !collapsed; setCollapsed(n); try { localStorage.setItem(SIDEBAR_KEY, n ? 'collapsed' : 'open'); } catch { /* private mode */ } };
   const groups: { title: string; items: typeof MAIN }[] = [
     { title: 'Audit', items: MAIN.filter((m) => m.group === 'audit') },
     { title: 'Studios', items: MAIN.filter((m) => m.group === 'paywall' || m.id === 'buttons') },
-    { title: 'Insights', items: MAIN.filter((m) => m.id === 'system' || m.id === 'reports' || m.id === 'learn') },
+    { title: 'Insights', items: MAIN.filter((m) => m.id === 'decisions' || m.id === 'system' || m.id === 'reports' || m.id === 'learn') },
   ];
   const item = 'group relative flex w-full items-center rounded-lg text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500';
   return (
     <nav aria-label="Main" className={cx('hidden flex-none flex-col border-r border-ink-200 bg-surface transition-[width] duration-150 lg:flex', collapsed ? 'w-[60px]' : 'w-[236px]')}>
       <div className={cx('flex-1 space-y-4 py-3', collapsed ? 'px-2' : 'overflow-y-auto px-3')}>
+        <ProjectSwitcher collapsed={collapsed} flash={flash} />
         <section aria-labelledby="nav-analysis">
           <h2 id="nav-analysis" className={cx('mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wide text-accent-700', collapsed && 'sr-only')}>Design Analysis</h2>
           <ul className="space-y-1.5">

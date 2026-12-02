@@ -2,6 +2,7 @@
 // prints to PDF), or Markdown and CSV per item.
 import { useMemo, useState } from 'react';
 import { readIndex, loadCaptures } from '../../audit/pages';
+import { inProject, useActiveProject } from '../../project/store';
 import { auditPage } from '../../audit/engine';
 import { auditReportMarkdown, auditIssuesCsv } from '../../audit/report';
 import { readFlows, flowFacts } from '../../flows/store';
@@ -30,7 +31,8 @@ export async function buildReport(pageIds: string[], flowIds: string[], title: s
 }
 
 export function ReportsWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
-  const pages = useMemo(readIndex, []), flows = useMemo(readFlows, []);
+  const project = useActiveProject();
+  const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id)), [project.id]), flows = useMemo(() => readFlows().filter((f) => inProject(f, project.id)), [project.id]);
   const [pp, setPP] = useState<Set<string>>(() => new Set(pages.filter((p) => !p.variant).map((p) => p.captureId)));
   const [ff, setFF] = useState<Set<string>>(() => new Set(flows.map((f) => f.id)));
   const [title, setTitle] = useState('Design & UX audit');

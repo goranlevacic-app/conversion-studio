@@ -35,6 +35,7 @@ export const HYP_METRIC_LABEL: Record<HypMetric, string> = { completion: 'comple
 export interface Hypothesis { change: string; arm: Arm; metric: HypMetric; direction: 'higher' | 'lower'; reason: string }
 
 export interface Study {
+  projectId?: string;
   id: string;
   name: string;
   /** Legacy two-version fields; `designIds` wins when present. */

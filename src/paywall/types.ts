@@ -103,6 +103,8 @@ export interface Segment {
 }
 
 export interface Paywall {
+  /** The project this design belongs to (missing = the first project). */
+  projectId?: string;
   id: string;
   name: string;
   kind: ExperienceKind;

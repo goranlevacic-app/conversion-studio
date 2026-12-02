@@ -26,6 +26,9 @@ import type { LayerNode } from '../../live/capture';
 
 import { readRoute, writeRoute, onRouteChange, routeUrl } from '../../lib/route';
 import { readIndex, writeIndex, refOf, sessionCaptures, takeAuditOpen, type PageRef } from '../../audit/pages';
+import { inProject, projectOf, setActiveProject, activeProjectId, useActiveProject } from '../../project/store';
+import { DecideButton } from '../decisions/DecideButton';
+import { fromAuditIssue } from '../../evidence/finding';
 
 const SEV: Record<Severity, { label: string; dot: string; chip: string; ring: string }> = {
   critical: { label: 'Critical', dot: 'bg-red-600', chip: 'bg-red-100 text-red-900', ring: 'border-red-600 bg-red-500/10' },
@@ -39,10 +42,20 @@ const scoreTone = (v: number) => (v >= 85 ? 'text-green-700' : v >= 65 ? 'text-a
 
 export function AuditWorkspace({ flash, slots, intent }: { flash: (m: string) => void; slots?: Slots; intent?: { kind: 'live' | 'figma'; nonce: number; tabId?: number } | null }) {
   const [pages, setPages] = useState<PageRef[]>(readIndex);
-  const [current, setCurrent] = useState<string | null>(() => { const r = readRoute(); return takeAuditOpen() ?? (r?.mode === 'audit' && r.id && pages.some((p) => p.captureId === r.id) ? r.id : null) ?? pages[0]?.captureId ?? null; });
+  const [current, setCurrent] = useState<string | null>(() => {
+    const r = readRoute(); const want = takeAuditOpen() ?? (r?.mode === 'audit' && r.id && pages.some((p) => p.captureId === r.id) ? r.id : null);
+    return want ?? pages.find((p) => inProject(p))?.captureId ?? null;
+  });
+  // Only the active project's pages are listed. Switching project opens its first page.
+  const project = useActiveProject();
+  const shown = pages.filter((p) => inProject(p, project.id));
+  const firstProject = useRef(project.id);
+  // A link to a page in another project opens that project.
+  useEffect(() => { const ref = pages.find((p) => p.captureId === current); if (ref && !inProject(ref)) setActiveProject(projectOf(ref)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (firstProject.current === project.id) return; firstProject.current = project.id; const cur = readIndex(); setPages(cur); if (!cur.some((p) => p.captureId === current && inProject(p, project.id))) setCurrent(cur.find((p) => inProject(p, project.id))?.captureId ?? null); }, [project.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // The address follows the open page (#/audit/<id>); back/forward and edited addresses open that page.
   useEffect(() => { const r = readRoute(); if (current && r?.id !== current) writeRoute({ mode: 'audit', id: current, params: {} }, !!r?.id); }, [current]);
-  useEffect(() => onRouteChange((r) => { if (r?.mode === 'audit' && r.id && r.id !== current && readIndex().some((p) => p.captureId === r.id)) { setCurrent(r.id); setPane('canvas'); } }), [current]);
+  useEffect(() => onRouteChange((r) => { if (r?.mode === 'audit' && r.id && r.id !== current && readIndex().some((p) => p.captureId === r.id)) { const ref = readIndex().find((p) => p.captureId === r.id); if (ref && projectOf(ref) !== activeProjectId()) setActiveProject(projectOf(ref)); setCurrent(r.id); setPane('canvas'); } }), [current]);
   const [cap, setCap] = useState<Capture | null>(null);
   const [missing, setMissing] = useState(false);
   const [pane, setPane] = useState<'pages' | 'canvas' | 'results'>('canvas');
@@ -98,21 +111,21 @@ export function AuditWorkspace({ flash, slots, intent }: { flash: (m: string) =>
     try { const caps = await exportToCaptures(inc.data, { group }); await addMany(caps); inc.reply?.({ type: 'cs-figma-received', count: caps.length }); flash(`${caps.length} Figma page${caps.length === 1 ? '' : 's'} added to the audit`); }
     catch (e) { inc.reply?.({ type: 'cs-figma-declined', error: (e as Error).message }); flash(`Couldn’t import: ${(e as Error).message}`); }
   };
-  const remove = (id: string) => { void deleteCapture(id).catch(() => {}); const rest = pages.filter((p) => p.captureId !== id); savePages(rest); if (current === id) setCurrent(rest[0]?.captureId ?? null); };
+  const remove = (id: string) => { void deleteCapture(id).catch(() => {}); const rest = pages.filter((p) => p.captureId !== id); savePages(rest); if (current === id) setCurrent(rest.find((p) => inProject(p, project.id))?.captureId ?? null); };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <TopBarSlot slots={slots} left={<span className="text-[13px] font-semibold text-ink-900">Design &amp; UX Audit</span>} />
       <div className="flex flex-none border-b border-ink-200 bg-surface px-2 py-1 lg:hidden">
-        <Segmented label="Panel" value={pane} onChange={(v: typeof pane) => setPane(v)} options={[{ value: 'pages', label: `Pages (${pages.length})` }, { value: 'canvas', label: 'Design' }, { value: 'results', label: 'Results' }]} />
+        <Segmented label="Panel" value={pane} onChange={(v: typeof pane) => setPane(v)} options={[{ value: 'pages', label: `Pages (${shown.length})` }, { value: 'canvas', label: 'Design' }, { value: 'results', label: 'Results' }]} />
       </div>
       <div className="grid min-h-0 flex-1 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside aria-label="Audited pages" className={cx('min-h-0 overflow-y-auto border-r border-ink-200 bg-surface p-3', pane !== 'pages' && 'max-lg:hidden')}>
           <div className={cx('-m-1 rounded-lg p-1 transition-shadow duration-300', spot === 'live' && 'ring-2 ring-accent-500')}><AddPage onAdded={added} offerTab={intent?.tabId != null ? { id: intent.tabId, nonce: intent.nonce } : null} /></div>
           <div className={cx('-mx-1 mt-1 rounded-lg px-1 pb-1 transition-shadow duration-300', spot === 'figma' && 'ring-2 ring-accent-500')}><FigmaImport onExport={(data) => setIncoming({ data })} /></div>
           <h2 className="mb-1 mt-4 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Pages</h2>
-          {pages.length === 0 ? <p className="text-[12px] text-ink-500">No pages yet. Add a page address above to capture and audit it.</p> : (
-            <ul className="space-y-1">{pages.map((p) => (
+          {shown.length === 0 ? <p className="text-[12px] text-ink-500">No pages in “{project.name}” yet. Add a page address above to capture and audit it.</p> : (
+            <ul className="space-y-1">{shown.map((p) => (
               <li key={p.captureId} className={cx('group rounded-md border', current === p.captureId ? 'border-accent-400 bg-accent-50/50' : 'border-transparent hover:bg-ink-100')}>
                 <button type="button" onClick={() => { setCurrent(p.captureId); setPane('canvas'); }} aria-current={current === p.captureId ? 'page' : undefined} className="block w-full px-2 py-1.5 text-left">
                   <span className="flex items-center justify-between gap-2"><span className="truncate text-[12.5px] font-medium text-ink-900">{p.title}</span>{p.overall !== null && <span className={cx('text-[12px] font-semibold tabular-nums', scoreTone(p.overall))}>{p.overall}</span>}</span>
@@ -270,7 +283,7 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3 text-[12.5px]">
           {selElement ? <Inspector el={selElement} issues={audit.issues.filter((i) => (i.boxes[shot.device] ?? []).some((b) => overlaps(b, selElement.box)))} number={number} onPick={pick} onClose={() => setSelEl(null)} />
-            : selIssue ? <IssueDetail i={selIssue} n={number(selIssue)} onClose={() => setSel(null)} onStudio={() => setStudio(true)} labelFor={(d) => labelOf(cap.shots.find((s) => s.device === d) ?? shot)} />
+            : selIssue ? <IssueDetail i={selIssue} n={number(selIssue)} page={{ captureId: cap.id, title: cap.title, url: cap.url }} flash={flash} onClose={() => setSel(null)} onStudio={() => setStudio(true)} labelFor={(d) => labelOf(cap.shots.find((s) => s.device === d) ?? shot)} />
             : tab === 'layers' && shot.layers ? <Layers key={shot.device} root={shot.layers} cap={cap} sel={layer?.id ?? null} onSel={setLayer} />
             : tab === 'viewports' ? <Viewports audit={audit} current={shot.device} onPick={(d) => { setSide(false); setDevice(d); setF({ ...f, here: true }); setTab('issues'); }} />
             : tab === 'scores' ? <><Segmented label="Score for" value={scoreScope} onChange={(v: 'page' | 'size') => setScoreScope(v)} options={[{ value: 'page', label: 'All sizes' }, { value: 'size', label: labelOf(shot) }]} /><div className="mt-2"><Scores audit={scoreScope === 'page' ? audit : { ...audit, scores: vp.scores }} onCat={(c) => { setF({ ...f, cat: c, here: scoreScope === 'size' }); setTab('issues'); }} /></div></>
@@ -390,7 +403,7 @@ function IssueList({ issues, all, f, setF, number, onPick, device }: { issues: I
   );
 }
 
-function IssueDetail({ i, n, onClose, onStudio, labelFor }: { i: Issue; n: number; onClose: () => void; onStudio: () => void; labelFor: (d: string) => string }) {
+function IssueDetail({ i, n, page, flash, onClose, onStudio, labelFor }: { i: Issue; n: number; page: { captureId: string; title: string; url: string }; flash: (m: string) => void; onClose: () => void; onStudio: () => void; labelFor: (d: string) => string }) {
   return (
     <div className="space-y-2.5">
       <button type="button" onClick={onClose} className="text-[12px] font-medium text-accent-700 underline">← All issues</button>
@@ -404,6 +417,7 @@ function IssueDetail({ i, n, onClose, onStudio, labelFor }: { i: Issue; n: numbe
       <div className="grid grid-cols-2 gap-2"><Block title="Effort">{LEVEL[i.effort]}</Block><Block title="Impact">{LEVEL[i.impact]}</Block></div>
       <Block title="Expected improvement"><span className="text-ink-700">{i.estimate}</span></Block>
       {i.module && <Block title="From module">{i.module} <button type="button" onClick={onStudio} className="ml-1 font-medium text-accent-700 underline">Open original vs optimised</button></Block>}
+      <Block title="Decision"><DecideButton finding={fromAuditIssue(i, { ...page, projectId: activeProjectId() })} flash={flash} /></Block>
     </div>
   );
 }

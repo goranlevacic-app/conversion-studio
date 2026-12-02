@@ -7,6 +7,8 @@ import { DEFAULT_WEIGHTS, defaultCTA, uid } from '../engine/defaults';
 import { persist } from './persist';
 
 export interface Project {
+  /** The workspace project (see project/store.ts) this CTA project belongs to. */
+  projectId?: string;
   id: string;
   name: string;
   variants: CTAConfig[];

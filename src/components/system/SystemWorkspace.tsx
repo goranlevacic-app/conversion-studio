@@ -2,6 +2,7 @@
 // buttons, components), near-duplicates to merge, and a proposed token set to export.
 import { useEffect, useMemo, useState } from 'react';
 import { readIndex, loadCaptures } from '../../audit/pages';
+import { inProject, useActiveProject } from '../../project/store';
 import { analyzeSystem, tokensJson, parseColor, hex, type SystemReport } from '../../system/analyze';
 import type { Capture } from '../../live/capture';
 import { navigate, TopBarSlot, type Slots } from '../shell/Nav';
@@ -11,7 +12,8 @@ const Swatch = ({ c, size = 22 }: { c: string; size?: number }) => <span aria-hi
 const label = (c: string) => { const p = parseColor(c); return p ? `${hex(p)}${p.a < 0.99 ? ` · ${Math.round(p.a * 100)}%` : ''}` : c; };
 
 export function SystemWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
-  const pages = useMemo(readIndex, []);
+  const project = useActiveProject();
+  const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id)), [project.id]);
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(pages.filter((p) => !p.variant).map((p) => p.captureId)));
   const [caps, setCaps] = useState<Capture[] | null>(null);
   useEffect(() => { let stop = false; setCaps(null); void loadCaptures([...chosen]).then((c) => { if (!stop) setCaps(c); }); return () => { stop = true; }; }, [chosen]);

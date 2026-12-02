@@ -10,6 +10,7 @@ const LearnHub = lazy(() => import('./components/LearnHub').then((m) => ({ defau
 const FlowsWorkspace = lazy(() => import('./components/flows/FlowsWorkspace').then((m) => ({ default: m.FlowsWorkspace })));
 const SystemWorkspace = lazy(() => import('./components/system/SystemWorkspace').then((m) => ({ default: m.SystemWorkspace })));
 const ReportsWorkspace = lazy(() => import('./components/reports/ReportsWorkspace').then((m) => ({ default: m.ReportsWorkspace })));
+const DecisionsWorkspace = lazy(() => import('./components/decisions/DecisionsWorkspace').then((m) => ({ default: m.DecisionsWorkspace })));
 const AuditWorkspace = lazy(() => import('./components/audit/AuditWorkspace').then((m) => ({ default: m.AuditWorkspace })));
 const SyncPanel = lazy(() => import('./components/SyncPanel').then((m) => ({ default: m.SyncPanel })));
 const AutoSync = lazy(() => import('./components/SyncPanel').then((m) => ({ default: m.AutoSync })));
@@ -19,6 +20,8 @@ import { Modal, Icon, Segmented, cx } from './components/ui';
 import { persist } from './lib/persist';
 import { DataBackup, SaveFailedBanner } from './components/DataBackup';
 import { Sidebar, PaywallSwitch, BottomTabs, ANALYSES, ANALYZE_EVENT, MODES, NAV_EVENT, type AnalysisKind, readMode, toPaywallMode, fromPaywallMode, type Mode, type Slots } from './components/shell/Nav';
+import { ProjectSwitcher } from './components/shell/ProjectSwitcher';
+import { useActiveProject } from './project/store';
 import { useTheme, type ThemePref } from './lib/theme';
 import { readConfig as readSyncConfig } from './lib/sync';
 import { decodeFacts, readFactsFromHash, type PageFacts } from './live/facts';
@@ -56,6 +59,8 @@ export default function App() {
     firstRoute.current = false;
   }, [mode]);
   useEffect(() => onRouteChange((r) => { if (r && MODES.some((m) => m.id === r.mode)) setMode(r.mode as Mode); }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Design System and Reports start over with the new project's pages when the project changes.
+  const projectId = useActiveProject().id;
   const [learnTab, setLearnTab] = useState<'library' | 'exercises'>('library');
   const [welcome, setWelcome] = useState(() => !read(ONBOARD_KEY) && !(typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)));
   const [tour, setTour] = useState(false);
@@ -119,7 +124,7 @@ export default function App() {
   };
 
   const steps: TourStep[] = [
-    { anchor: 'modes', title: 'One switch for everything', body: 'Start a design analysis from the top of the sidebar: a live website or a Figma design. Audit and Flows check live pages, Figma frames and journeys. Paywall & Checkout has its own Design, Strategy, Compare and Test views. CTA Studio is for single buttons, Design System and Reports gather results across pages, and Learn explains the principles. On a phone the workspaces sit at the bottom and the two analysis buttons in the top bar.', before: () => setMode('design') },
+    { anchor: 'modes', title: 'One switch for everything', body: 'The project at the top of the sidebar keeps one product’s work together. Start a design analysis below it: a live website or a Figma design. Audit and Flows check live pages, Figma frames and journeys. Paywall & Checkout has its own Design, Strategy, Compare and Test views. CTA Studio is for single buttons, Decisions ranks every finding and tracks what you decided and tested, Design System and Reports gather results across pages, and Learn explains the principles. On a phone the workspaces sit at the bottom and the two analysis buttons in the top bar.', before: () => setMode('design') },
     { anchor: 'sections', title: 'Edit one thing at a time', body: 'Pick a section: plans, pricing, copy, trust, checkout, style or audience. A number shows how many issues each section has.' },
     { anchor: 'canvas', title: 'A working prototype', body: 'Click plans, switch billing, go through checkout. Dashed amber tags mark things to fix or fill in, such as placeholder reviews or fake timers.' },
     { anchor: 'device', title: 'Check every screen size', body: 'Switch between desktop, tablet and mobile right above the prototype. Mobile checks are part of the score.' },
@@ -148,6 +153,7 @@ export default function App() {
       {/* Top bar: logo · workspace controls · (phones: analysis shortcuts) · help · settings. The navigation is the sidebar (desktop) or the bottom tabs (phones). */}
       <header className="flex h-12 flex-none items-center gap-2 border-b border-ink-200 bg-surface px-2 sm:px-3">
         <div aria-hidden className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-gradient-to-br from-accent-400 to-accent-600 font-display text-[17px] italic leading-none text-white shadow-[0_6px_20px_-6px_rgb(var(--accent-500))]">C</div>
+        <span className="lg:hidden"><ProjectSwitcher compact flash={flash} /></span>
         <div ref={setSlotL} className="flex min-w-0 items-center gap-1" />
         <div ref={setSlotR} className="ml-auto flex flex-none items-center gap-2" />
         <div className="flex flex-none items-center">
@@ -158,7 +164,7 @@ export default function App() {
       </header>
 
       <div className="flex min-h-0 flex-1">
-      <Sidebar mode={mode} onMode={setMode} analysis={analysis?.kind ?? null} onAnalyze={analyze} />
+      <Sidebar mode={mode} onMode={setMode} analysis={analysis?.kind ?? null} onAnalyze={analyze} flash={flash} />
       <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col focus:outline-none">
         <h1 className="sr-only">Conversion Studio: {label}</h1>
         <PaywallSwitch mode={mode} onMode={setMode} />
@@ -166,8 +172,9 @@ export default function App() {
         <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}>
           {mode === 'audit' && <AuditWorkspace flash={flash} slots={slots} intent={analysis} />}
           {mode === 'flows' && <FlowsWorkspace flash={flash} slots={slots} />}
-          {mode === 'system' && <SystemWorkspace flash={flash} slots={slots} />}
-          {mode === 'reports' && <ReportsWorkspace flash={flash} slots={slots} />}
+          {mode === 'decisions' && <DecisionsWorkspace flash={flash} slots={slots} />}
+          {mode === 'system' && <SystemWorkspace key={projectId} flash={flash} slots={slots} />}
+          {mode === 'reports' && <ReportsWorkspace key={projectId} flash={flash} slots={slots} />}
           {mode === 'buttons' && <CtaStudio flash={flash} incoming={incomingCta} slots={slots} />}
           {mode === 'learn' && <LearnHub tab={learnTab} onTab={setLearnTab} onOpenStudio={() => { setMode('design'); window.setTimeout(() => studio.current?.setInsight('psychology'), 50); }} />}
         </Suspense>

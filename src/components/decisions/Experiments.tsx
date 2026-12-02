@@ -1,0 +1,128 @@
+// Experiments: plan (hypothesis, sample size, duration), run, enter results, conclude.
+import { useMemo, useState } from 'react';
+import { Btn, Field, Segmented, Select, Text, cx } from '../ui';
+import { useLedger, addExperiment, updateExperiment, removeExperiment, concludeExperiment, STATUS, type ExperimentRecord, type ExperimentDesign } from '../../decisions/store';
+import { advise, evaluate } from '../../decisions/experiments';
+import { reachOf } from '../../decisions/data';
+import type { ArmResult, PlanInput } from '../../engine/stats';
+
+const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
+const inputCls = 'w-full rounded-md border border-ink-200 bg-surface px-2 py-1.5 text-[12px] text-ink-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30';
+
+function Num({ label, value, onChange, min, max, step, suffix, hint }: { label: string; value: number; onChange: (v: number) => void; min: number; max?: number; step?: number; suffix?: string; hint?: string }) {
+  return (
+    <Field label={label + (suffix ? ` (${suffix})` : '')} hint={hint}>
+      {(id) => <input id={id} type="number" inputMode="decimal" className={inputCls} value={Number.isFinite(value) ? value : ''} min={min} max={max} step={step ?? 'any'} onChange={(e) => onChange(e.target.value === '' ? NaN : Number(e.target.value))} />}
+    </Field>
+  );
+}
+
+export function Experiments({ flash, planFor, onPlanned }: { flash: (m: string) => void; planFor: string | null; onPlanned: () => void }) {
+  const { experiments, decisions } = useLedger();
+  const [creating, setCreating] = useState(!!planFor);
+  return (
+    <div className="space-y-3">
+      {creating ? <Planner decisionId={planFor} onCancel={() => { setCreating(false); onPlanned(); }} onSaved={() => { setCreating(false); onPlanned(); flash('Experiment planned'); }} />
+        : <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[12.5px] text-ink-600">Plan a test before running it: the hypothesis, the metric, and how many visitors and days it needs to detect the change you care about.</p><Btn variant="primary" onClick={() => setCreating(true)}>New experiment…</Btn></div>}
+      {!experiments.length && !creating && <div className="rounded-lg border border-dashed border-ink-300 p-6 text-center text-[13px] text-ink-600">No experiments yet. Accept a decision and plan an experiment from it, or start one here.</div>}
+      <ul className="space-y-2">{experiments.map((e) => <ExperimentCard key={e.id} e={e} decision={decisions.find((d) => d.id === e.decisionId)?.title} decisionStatus={decisions.find((d) => d.id === e.decisionId)?.status} flash={flash} />)}</ul>
+    </div>
+  );
+}
+
+function Planner({ decisionId, onCancel, onSaved }: { decisionId: string | null; onCancel: () => void; onSaved: () => void }) {
+  const { decisions, datasets } = useLedger();
+  const [dec, setDec] = useState(decisionId ?? '');
+  const decision = decisions.find((d) => d.id === dec);
+  // Traffic data for the decision's pages, if any was imported.
+  const reach = useMemo(() => { if (!decision) return null; let best: ReturnType<typeof reachOf> = null; for (const f of decision.findings) { const r = reachOf(f, datasets); if (r && (!best || r.sessions > best.sessions)) best = r; } return best; }, [decision, datasets]);
+  const reachDays = reach ? datasets.find((d) => d.name === reach.dataset)?.days : undefined;
+  const [name, setName] = useState(decision ? decision.title.slice(0, 80) : '');
+  const [h, setH] = useState({ change: decision?.title ?? '', audience: 'All visitors to the page', metric: '', expected: '' });
+  const [design, setDesign] = useState<ExperimentDesign>('ab');
+  const [plan, setPlan] = useState<PlanInput>({ baseline: 0.03, mde: 0.1, alpha: 0.05, power: 0.8, variants: 2, dailyTraffic: 1000, allocation: 1 });
+  const eff: PlanInput = design === 'ab' ? plan : { ...plan, variants: 2, allocation: 1 };
+  const a = advise(eff, design);
+  const set = (k: keyof PlanInput) => (v: number) => setPlan({ ...plan, [k]: v });
+  const useData = () => { if (!reach) return; setPlan({ ...plan, ...(reach.rate !== undefined ? { baseline: Math.round(reach.rate * 10000) / 10000 } : {}), ...(reachDays ? { dailyTraffic: Math.round(reach.sessions / reachDays) } : {}) }); };
+  const save = () => {
+    addExperiment({ name: name.trim() || 'Untitled experiment', decisionId: dec || undefined, hypothesis: h, design, plan: eff, arms: design === 'ab' ? [{ name: 'Control', visitors: 0, conversions: 0 }, ...Array.from({ length: plan.variants - 1 }, (_, i) => ({ name: `Variant ${String.fromCharCode(66 + i)}`, visitors: 0, conversions: 0 }))] : [{ name: 'Before', visitors: 0, conversions: 0 }, { name: 'After', visitors: 0, conversions: 0 }] });
+    onSaved();
+  };
+  return (
+    <section aria-labelledby="plan-h" className="space-y-3 rounded-lg border border-accent-300 bg-surface p-3">
+      <h2 id="plan-h" className="text-[14px] font-semibold">Plan an experiment</h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Text label="Name" value={name} onChange={setName} placeholder="e.g. Higher-contrast main button" />
+        <Select label="Tests the decision" value={dec} onChange={setDec} options={[{ value: '', label: '(none)' }, ...decisions.filter((d) => d.status !== 'dropped').map((d) => ({ value: d.id, label: `${d.title.slice(0, 60)} (${STATUS[d.status].label})` }))]} />
+      </div>
+      <fieldset className="grid gap-3 sm:grid-cols-2">
+        <legend className="mb-1 text-[12px] font-semibold text-ink-700">Hypothesis</legend>
+        <Text label="If we…" value={h.change} onChange={(v) => setH({ ...h, change: v })} placeholder="the change" />
+        <Text label="for…" value={h.audience} onChange={(v) => setH({ ...h, audience: v })} placeholder="who sees it" />
+        <Text label="then this metric…" value={h.metric} onChange={(v) => setH({ ...h, metric: v })} placeholder="e.g. trial sign-ups per visitor" />
+        <Text label="will change because…" value={h.expected} onChange={(v) => setH({ ...h, expected: v })} placeholder="the finding or reason" />
+      </fieldset>
+      <Segmented label="Design" value={design} onChange={setDesign} options={[{ value: 'ab', label: 'A/B test', title: 'Visitors split at random between versions at the same time' }, { value: 'before-after', label: 'Before / after', title: 'Compare a period before the change with a period after' }]} />
+      {reach && <p className="rounded-md bg-sky-50 p-2 text-[12px] text-sky-900">Data for {reach.path} in “{reach.dataset}”: {reach.sessions.toLocaleString()} sessions{reach.rate !== undefined ? `, ${pct(reach.rate, 2)} converted` : ''}{reachDays ? ` over ${reachDays} days` : ' (period unknown; set it in Data to get visitors per day)'}. <button type="button" onClick={useData} className="font-medium underline">Use these numbers</button></p>}
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Num label="Current conversion rate" suffix="%" value={Math.round(plan.baseline * 10000) / 100} onChange={(v) => set('baseline')(v / 100)} min={0.01} max={99} step={0.1} />
+        <Num label="Smallest change worth detecting" suffix="% relative" value={Math.round(plan.mde * 1000) / 10} onChange={(v) => set('mde')(v / 100)} min={1} step={1} hint={`${pct(plan.baseline, 2)} → ${pct(plan.baseline * (1 + plan.mde), 2)}`} />
+        <Num label="Visitors per day" value={plan.dailyTraffic} onChange={set('dailyTraffic')} min={1} step={10} />
+ {design === 'ab' && <Num label="Share of traffic in the test" suffix="%" value={Math.round(plan.allocation * 100)} onChange={(v) => set('allocation')(Math.min(1, Math.max(0.01, v / 100)))} min={1} max={100} step={5} />}
+        {design === 'ab' && <Num label="Versions incl. control" value={plan.variants} onChange={(v) => set('variants')(Math.max(2, Math.min(6, Math.round(v))))} min={2} max={6} step={1} />}
+        <Num label="Significance level α" value={plan.alpha} onChange={set('alpha')} min={0.001} max={0.2} step={0.01} />
+        <Num label="Power" value={plan.power} onChange={set('power')} min={0.5} max={0.99} step={0.05} />
+      </div>
+      <div className="rounded-md border border-ink-200 bg-ink-50 p-3" aria-live="polite">
+        {Number.isFinite(a.perVariant) && <p className="text-[13px]"><strong className="tabular-nums">{a.perVariant.toLocaleString()}</strong> visitors per version · <strong className="tabular-nums">{a.total.toLocaleString()}</strong> in total · about <strong className="tabular-nums">{a.days.toLocaleString()}</strong> day{a.days === 1 ? '' : 's'}</p>}
+        <ul className="mt-1.5 space-y-1 text-[12px]">{a.notes.map((n, i) => <li key={i} className={cx(n.tone === 'bad' ? 'text-red-800' : n.tone === 'warn' ? 'text-amber-900' : 'text-green-800')}>{n.text}</li>)}</ul>
+        <p className="mt-2 text-[11px] text-ink-500">Two-sided two-proportion z-test; with more than two versions the significance level is divided between the comparisons (Bonferroni). Cross-check with any standard A/B sample-size calculator.</p>
+      </div>
+      <div className="flex justify-end gap-2"><Btn onClick={onCancel}>Cancel</Btn><Btn variant="primary" onClick={save} disabled={!Number.isFinite(a.perVariant)}>Save plan</Btn></div>
+    </section>
+  );
+}
+
+function ExperimentCard({ e, decision, decisionStatus, flash }: { e: ExperimentRecord; decision?: string; decisionStatus?: string; flash: (m: string) => void }) {
+  const a = advise(e.plan, e.design);
+  const [arms, setArms] = useState<ArmResult[]>(e.arms);
+  const dirty = JSON.stringify(arms) !== JSON.stringify(e.arms);
+  const v = evaluate(e.design, arms, e.plan.alpha, Number.isFinite(a.perVariant) ? a.perVariant : Infinity);
+  const setArm = (i: number, k: 'visitors' | 'conversions', n: number) => setArms(arms.map((x, j) => (j === i ? { ...x, [k]: Math.max(0, Math.round(n) || 0) } : x)));
+  const conclusive = v.verdict.status === 'winner' || v.verdict.status === 'loser' || v.verdict.status === 'inconclusive';
+  return (
+    <li className="rounded-lg border border-ink-200 bg-surface p-3 text-[12.5px]">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div><h3 className="text-[14px] font-semibold text-ink-950">{e.name}</h3><p className="text-[11.5px] text-ink-500">{e.design === 'ab' ? 'A/B test' : 'Before / after'} · {e.status === 'draft' ? 'Planned' : e.status === 'running' ? `Running since ${new Date(e.startedAt!).toLocaleDateString()}` : `Concluded ${e.endedAt ? new Date(e.endedAt).toLocaleDateString() : ''}`}{decision ? ` · tests “${decision}”${decisionStatus ? ` (${decisionStatus})` : ''}` : ''}</p></div>
+        <span className="text-[11.5px] tabular-nums text-ink-600">{Number.isFinite(a.perVariant) ? `${a.perVariant.toLocaleString()} per version · ~${a.days} days` : 'Plan incomplete'}</span>
+      </div>
+      {(e.hypothesis.change || e.hypothesis.metric) && <p className="mt-1.5 text-ink-700">If we <strong>{e.hypothesis.change || '…'}</strong> for {e.hypothesis.audience || 'everyone'}, then <strong>{e.hypothesis.metric || 'the metric'}</strong> will change{e.hypothesis.expected ? ` because ${e.hypothesis.expected}` : ''}.</p>}
+      {e.status === 'draft' && <div className="mt-2"><Btn size="xs" variant="primary" onClick={() => { updateExperiment(e.id, (x) => ({ ...x, status: 'running', startedAt: new Date().toISOString() })); flash('Marked as running'); }}>Mark as started</Btn></div>}
+      {e.status !== 'draft' && (
+        <div className="mt-2 space-y-2">
+          <table className="w-full text-left text-[12px]">
+            <thead><tr className="text-ink-500"><th scope="col" className="py-1 font-medium">Version</th><th scope="col" className="font-medium">Visitors</th><th scope="col" className="font-medium">Conversions</th><th scope="col" className="font-medium">Rate</th></tr></thead>
+            <tbody>{arms.map((r, i) => (
+              <tr key={i} className="border-t border-ink-100">
+                <th scope="row" className="py-1 pr-2 font-medium">{r.name}</th>
+                <td className="pr-2"><input aria-label={`${r.name} visitors`} type="number" min={0} className={cx(inputCls, 'w-28')} value={r.visitors} disabled={e.status === 'done'} onChange={(ev) => setArm(i, 'visitors', Number(ev.target.value))} /></td>
+                <td className="pr-2"><input aria-label={`${r.name} conversions`} type="number" min={0} className={cx(inputCls, 'w-28')} value={r.conversions} disabled={e.status === 'done'} onChange={(ev) => setArm(i, 'conversions', Number(ev.target.value))} /></td>
+                <td className="tabular-nums">{r.visitors ? pct(r.conversions / r.visitors, 2) : '–'}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+          {v.comparisons.length > 0 && <ul className="space-y-0.5 text-[12px] text-ink-700">{v.comparisons.map((c) => <li key={c.name}>{c.name} vs {arms[0].name}: {c.lift >= 0 ? '+' : ''}{pct(c.lift)} relative ({c.diff >= 0 ? '+' : ''}{(c.diff * 100).toFixed(2)} points; 95% interval {(c.ciLow * 100).toFixed(2)} to {(c.ciHigh * 100).toFixed(2)} points), p = {c.p < 0.0001 ? '<0.0001' : c.p.toFixed(4)}</li>)}</ul>}
+          <p className={cx('rounded-md p-2 text-[12px]', v.verdict.status === 'winner' ? 'bg-green-50 text-green-900' : v.verdict.status === 'loser' || v.verdict.status === 'srm' || v.verdict.status === 'invalid' ? 'bg-red-50 text-red-900' : 'bg-ink-50 text-ink-800')} role="status">{v.verdict.message}</p>
+          {e.status === 'running' && (
+            <div className="flex flex-wrap gap-2">
+              {dirty && <Btn size="xs" onClick={() => { updateExperiment(e.id, (x) => ({ ...x, arms })); flash('Results saved'); }}>Save results</Btn>}
+              <Btn size="xs" variant="primary" disabled={!conclusive} title={conclusive ? undefined : 'Available when each version has reached the planned sample'} onClick={() => { updateExperiment(e.id, (x) => ({ ...x, arms })); const to = concludeExperiment(e.id, v.verdict); flash(to ? `Experiment concluded; decision marked ${STATUS[to].label.toLowerCase()}` : 'Experiment concluded; the result is noted on the decision'); }}>Conclude</Btn>
+            </div>
+          )}
+        </div>
+      )}
+      <div className="mt-2 border-t border-ink-100 pt-2"><Btn size="xs" variant="ghost" onClick={() => { if (window.confirm('Delete this experiment?')) { removeExperiment(e.id); flash('Experiment deleted'); } }}>Delete</Btn></div>
+    </li>
+  );
+}

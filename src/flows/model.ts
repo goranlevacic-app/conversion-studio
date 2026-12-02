@@ -11,6 +11,8 @@ export interface FlowNode { id: string; title: string; url?: string; captureId?:
 export type EdgeKind = 'link' | 'click' | 'form' | 'navigate' | 'overlay' | 'swap' | 'back';
 export interface FlowEdge { from: string; to: string; label: string; kind: EdgeKind }
 export interface Flow {
+  /** The project this flow belongs to (missing = the first project). */
+  projectId?: string;
   id: string; name: string; source: 'crawl' | 'record' | 'figma'; createdAt: string;
   start: string; goal: string | null; nodes: FlowNode[]; edges: FlowEdge[];
   /** What the source could not see (stated in the flow and its report). */

@@ -13,6 +13,7 @@ import { uid } from '../../engine/defaults';
 import { download } from '../../lib/download';
 import { Btn, Modal, Select, Text, Tabs, Icon, I, cx } from '../ui';
 import { persist } from '../../lib/persist';
+import { inProject, useActiveProject } from '../../project/store';
 
 const KEY = 'conversion-studio/studies/v1';
 const loadStudies = (): Study[] => { try { const s = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(s) ? s : []; } catch { return []; } };
@@ -42,7 +43,9 @@ export function TestLab({ items, active, updateById, flash, onDuplicate }: { ite
 // ====================================================================== people
 
 function PeopleTab({ items, active, flash, onDuplicate }: { items: Paywall[]; active: Paywall; flash: (m: string) => void; onDuplicate?: (id: string, suffix?: string) => string }) {
-  const [studies, setStudies] = useStudies();
+  const [allStudies, setStudies] = useStudies();
+  const ws = useActiveProject();
+  const studies = allStudies.filter((s) => inProject(s, ws.id));
   const [sel, setSel] = useState<string>(studies[0]?.id ?? '');
   const [creating, setCreating] = useState(!studies.length);
   const [running, setRunning] = useState(false);
@@ -55,7 +58,7 @@ function PeopleTab({ items, active, flash, onDuplicate }: { items: Paywall[]; ac
 
   const save = (s: Study) => setStudies((all) => all.map((x) => (x.id === s.id ? s : x)));
   const create = () => {
-    const s: Study = { id: uid(), name: draft.name.trim() || 'Study', aId: draft.ids[0], bId: draft.ids[1], designIds: draft.ids, task: draft.task.trim() || DEFAULT_TASK, hypothesis: hyp.change.trim() ? { ...hyp, arm: draft.ids.length > ARM_LETTERS.indexOf(hyp.arm as 'A') ? hyp.arm : 'B' } : undefined, createdAt: Date.now(), sessions: [] };
+    const s: Study = { id: uid(), name: draft.name.trim() || 'Study', aId: draft.ids[0], bId: draft.ids[1], designIds: draft.ids, task: draft.task.trim() || DEFAULT_TASK, hypothesis: hyp.change.trim() ? { ...hyp, arm: draft.ids.length > ARM_LETTERS.indexOf(hyp.arm as 'A') ? hyp.arm : 'B' } : undefined, createdAt: Date.now(), sessions: [], projectId: ws.id };
     setStudies((all) => [...all, s]); setSel(s.id); setCreating(false); flash('Study created');
   };
 

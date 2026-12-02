@@ -6,6 +6,7 @@ import { evaluate } from './engine/scoring';
 import { THEMES } from './scenarios/scenarios';
 import { ShareDialog } from './components/ShareDialog';
 import { makeShareLink } from './lib/share';
+import { inProject, stamp, useActiveProject } from './project/store';
 import { loadProjects, saveProjects, loadActiveId, saveActiveId, newProject, loadPresets, savePresets, validateProject, type Project } from './lib/storage';
 import { ConfigPanel } from './components/ConfigPanel';
 import { AnalysisPanel } from './components/AnalysisPanel';
@@ -24,16 +25,23 @@ import { TopBarSlot, type Slots } from './components/shell/Nav';
 type WTab = 'preview' | 'states' | 'compare' | 'experiment' | 'behavior' | 'generate' | 'export';
 
 function useProjects() {
-  const [projects, setProjects] = useState<Project[]>(() => { const p = loadProjects(); return p.length ? p : [newProject('My first CTA project')]; });
-  const [activeId, setActiveId] = useState<string>(() => { const id = loadActiveId(); return id && loadProjects().some((p) => p.id === id) ? id : projects[0].id; });
-  useEffect(() => { const t = setTimeout(() => saveProjects(projects), 250); return () => clearTimeout(t); }, [projects]);
+  // CTA projects live inside the active workspace project (project/store.ts).
+  const ws = useActiveProject();
+  const [all, setProjects] = useState<Project[]>(() => { const p = loadProjects(); return p.length ? p : [newProject('My first CTA project')]; });
+  const [activeId, setActiveId] = useState<string>(() => { const id = loadActiveId(); return id && loadProjects().some((p) => p.id === id) ? id : all[0].id; });
+  useEffect(() => { const t = setTimeout(() => saveProjects(all), 250); return () => clearTimeout(t); }, [all]);
   useEffect(() => { saveActiveId(activeId); }, [activeId]);
-  const project = projects.find((p) => p.id === activeId) ?? projects[0];
-  return { projects, setProjects, project, activeId, setActiveId };
+  const projects = all.filter((p) => inProject(p, ws.id));
+  useEffect(() => {
+    if (!projects.length) { const p = stamp(newProject('My first CTA project'), ws.id); setProjects((ps) => [...ps, p]); setActiveId(p.id); }
+    else if (!projects.some((p) => p.id === activeId)) setActiveId(projects[0].id);
+  }, [ws.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const project = projects.find((p) => p.id === activeId) ?? projects[0] ?? all[0];
+  return { projects, setProjects, project, activeId, setActiveId, wsId: ws.id };
 }
 
 export function CtaStudio({ flash: shellFlash, incoming, slots }: { flash?: (m: string) => void; incoming?: { design: unknown; nonce: number } | null; slots?: Slots } = {}) {
-  const { projects, setProjects, project, setActiveId } = useProjects();
+  const { projects, setProjects, project, setActiveId, wsId } = useProjects();
   const [past, setPast] = useState<Project[]>([]);
   const [future, setFuture] = useState<Project[]>([]);
   const last = useRef<{ key: string; t: number }>({ key: '', t: 0 });
@@ -107,13 +115,13 @@ export function CtaStudio({ flash: shellFlash, incoming, slots }: { flash?: (m: 
   });
 
   const switchProject = (id: string) => { setActiveId(id); setPast([]); setFuture([]); };
-  const createProject = () => { const p = newProject(`Project ${projects.length + 1}`); setProjects((ps) => [...ps, p]); switchProject(p.id); flash('New project created'); };
-  const duplicateProject = () => { const p: Project = { ...clone(project), id: uid(), name: `${project.name} (copy)` }; setProjects((ps) => [...ps, p]); switchProject(p.id); flash('Project duplicated'); };
-  const deleteProject = () => { try { localStorage.removeItem(`cta-lab/behavior/v1/${project.id}`); } catch { /* ignore */ } const rest = projects.filter((p) => p.id !== project.id); const next = rest.length ? rest : [newProject()]; setProjects(next); switchProject(next[0].id); setModal(null); flash('Project deleted'); };
+  const createProject = () => { const p = stamp(newProject(`Project ${projects.length + 1}`), wsId); setProjects((ps) => [...ps, p]); switchProject(p.id); flash('New project created'); };
+  const duplicateProject = () => { const p: Project = { ...clone(project), id: uid(), name: `${project.name} (copy)`, projectId: wsId }; setProjects((ps) => [...ps, p]); switchProject(p.id); flash('Project duplicated'); };
+  const deleteProject = () => { try { localStorage.removeItem(`cta-lab/behavior/v1/${project.id}`); } catch { /* ignore */ } const rest = projects.filter((p) => p.id !== project.id); const fresh = rest.length ? null : stamp(newProject(), wsId); setProjects((ps) => [...ps.filter((p) => p.id !== project.id), ...(fresh ? [fresh] : [])]); switchProject((rest[0] ?? fresh!).id); setModal(null); flash('Project deleted'); };
   const importProject = (text: string) => {
     try {
       const data = JSON.parse(text);
-      if (validateProject(data)) { const p = { ...data, id: uid(), name: data.name + ' (imported)' }; setProjects((ps) => [...ps, p]); switchProject(p.id); setModal(null); flash('Project imported'); return; }
+      if (validateProject(data)) { const p = { ...data, id: uid(), name: data.name + ' (imported)', projectId: wsId }; setProjects((ps) => [...ps, p]); switchProject(p.id); setModal(null); flash('Project imported'); return; }
       if (data && data.visual && data.copy && data.context) { addVariants([{ ...data, id: uid() }]); setModal(null); return; }
       setImportErr('Not a CTA Lab project or configuration file.');
     } catch { setImportErr('Invalid JSON.'); }
@@ -122,7 +130,7 @@ export function CtaStudio({ flash: shellFlash, incoming, slots }: { flash?: (m: 
   useEffect(() => {
     if (!incoming) return;
     const d = incoming.design as Project;
-    if (validateProject(d)) { const p = { ...d, id: uid(), name: `${d.name} (shared)` }; setProjects((ps) => [...ps, p]); switchProject(p.id); flash('Opened a copy of the shared project'); }
+    if (validateProject(d)) { const p = { ...d, id: uid(), name: `${d.name} (shared)`, projectId: wsId }; setProjects((ps) => [...ps, p]); switchProject(p.id); flash('Opened a copy of the shared project'); }
     else flash('That link doesn’t contain a valid CTA project');
   }, [incoming?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
 

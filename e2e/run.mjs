@@ -24,6 +24,31 @@ export const scenarios = {
     await page.goto(APP + '#/reports'); await page.goto(url);
     await results.waitFor({ timeout: 20000 });
   },
+  // A new project, an audited page in it, the backlog ranks its findings, a decision, traffic data weighs them.
+  async decide({ page }) {
+    await page.getByRole('button', { name: /^Project: / }).first().click();
+    await page.getByRole('menuitem', { name: 'New project…' }).click();
+    const dlg = page.getByRole('dialog', { name: 'New project' });
+    await dlg.getByLabel('Name').fill('E2E shop'); await dlg.getByRole('button', { name: 'Save' }).click();
+    await scenarios.audit({ page });
+    await page.getByRole('radio', { name: 'Decisions' }).first().click();
+    const list = page.locator('main ol').first();
+    await list.waitFor({ timeout: 20000 });
+    assert.ok(await list.locator(':scope > li').count() > 0, 'the backlog lists the page’s findings');
+    await page.getByRole('radio', { name: 'Data' }).click();
+    await page.getByLabel('…or paste CSV').fill(`path,sessions,conversions\n/index.html,5000,150\n/other,1000,10`);
+    await page.getByRole('button', { name: 'Import' }).click();
+    await page.getByRole('radio', { name: 'Backlog' }).click();
+    await list.waitFor({ timeout: 20000 });
+    await page.screenshot({ path: path.join(OUT, 'decisions-backlog.png') });
+    assert.match(await list.innerText(), /priority \d/, 'rows show their priority');
+    await list.locator(':scope > li').first().getByRole('button').nth(0).click();
+    assert.match(await page.locator('main').innerText(), /of sessions|No traffic data/, 'the opportunity formula is shown');
+    await page.getByRole('button', { name: 'Make a decision…' }).first().click();
+    await page.getByRole('dialog', { name: 'Record a decision' }).getByRole('button', { name: 'Save decision' }).click();
+    await page.getByText(/Based on 1 finding/).waitFor({ timeout: 10000 });
+    await page.screenshot({ path: path.join(OUT, 'decisions-ledger.png') });
+  },
   // Live optimised version: fixes applied in the browser, recaptured and compared with measured scores.
   async optimise({ page }) {
     await scenarios.audit({ page });
