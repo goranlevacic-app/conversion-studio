@@ -1,4 +1,4 @@
-// Settings → Cloud sync (end-to-end encrypted), and the background auto-sync that runs while the app is open.
+// Settings → Device sync (end-to-end encrypted), and the background auto-sync that runs while the app is open.
 import { useEffect, useRef, useState } from 'react';
 import { readConfig, saveConfig, readState, disconnect, createGist, unlock, syncNow, pull, push, changePassphrase, migrateFromPlaintext, hasLocalChanges, NeedsPassphrase, LegacyPlaintext, type SyncConfig, type Remote } from '../lib/sync';
 import { passphraseHint, MIN_PASSPHRASE } from '../lib/syncCrypto';
@@ -77,9 +77,9 @@ export function SyncPanel({ flash }: { flash: (m: string) => void }) {
   });
 
   if (!cfg) return (
-    <section aria-label="Cloud sync" className="rounded-md border border-ink-200 p-3">
-      <h3 className="text-[13px] font-semibold">Cloud sync <span className="ml-1 rounded bg-ink-100 px-1.5 py-px text-[11px] font-medium text-ink-600">optional</span></h3>
-      <p className="mt-1 text-[12px] leading-relaxed text-ink-600">Keep designs, studies and button projects in step across your devices, using a secret gist in your own GitHub account. Everything is <strong>encrypted on this device with your passphrase</strong> before it’s uploaded: anyone who sees the gist, including GitHub, only gets unreadable data. Conversion Studio has no server.</p>
+    <section aria-label="Device sync" className="rounded-md border border-ink-200 p-3">
+      <h3 className="text-[13px] font-semibold">Device sync <span className="ml-1 rounded bg-ink-100 px-1.5 py-px text-[11px] font-medium text-ink-600">optional</span></h3>
+      <p className="mt-1 text-[12px] leading-relaxed text-ink-600">Keep designs, studies and button projects in step across your devices, using a secret gist in your own GitHub account. Everything is <strong>encrypted on this device with your passphrase</strong> before it’s uploaded: anyone who sees the gist, including GitHub, only gets unreadable data. Separate from sharing a project with your team (project menu → Share with your team).</p>
       <ol className="mt-2 list-decimal space-y-1 pl-5 text-[12px] text-ink-700">
         <li><a className="font-medium text-accent-700 underline" href={TOKEN_URL} target="_blank" rel="noreferrer">Create a fine-grained token</a> with only the account permission <strong>Gists: Read and write</strong>, and an expiry date.</li>
         <li>Choose a sync passphrase and use the same one on every device. Four or more random words work well.</li>
@@ -104,8 +104,8 @@ export function SyncPanel({ flash }: { flash: (m: string) => void }) {
   const gid = cfg.gistId ?? '';
   const gistUrl = `https://gist.github.com/${gid}`;
   return (
-    <section aria-label="Cloud sync" className="rounded-md border border-ink-200 p-3">
-      <h3 className="text-[13px] font-semibold">Cloud sync
+    <section aria-label="Device sync" className="rounded-md border border-ink-200 p-3">
+      <h3 className="text-[13px] font-semibold">Device sync
         {state === 'ok' && <span className="ml-1 rounded bg-green-100 px-1.5 py-px text-[11px] font-medium text-green-900">connected · end-to-end encrypted</span>}
         {state === 'needs-pass' && <span className="ml-1 rounded bg-amber-100 px-1.5 py-px text-[11px] font-medium text-amber-900">passphrase needed</span>}
         {state === 'legacy' && <span className="ml-1 rounded bg-red-100 px-1.5 py-px text-[11px] font-medium text-red-900">not encrypted</span>}
@@ -170,12 +170,12 @@ export function AutoSync({ flash }: { flash: (m: string) => void }) {
       try {
         const r = await syncNow(cfg, { allowPull: onOpen });
         if (r.kind === 'pulled') { flash('Loaded newer data from your other device'); window.setTimeout(() => window.location.reload(), 600); }
-        else if (r.kind === 'conflict') flash('Sync conflict: open Settings → Cloud sync to choose which copy to keep');
-        else if (r.kind === 'remote-newer') flash('Another device has newer data: Settings → Cloud sync → Sync now');
+        else if (r.kind === 'conflict') flash('Sync conflict: open Settings → Device sync to choose which copy to keep');
+        else if (r.kind === 'remote-newer') flash('Another device has newer data: Settings → Device sync → Sync now');
       } catch (e) {
         // Don't retry with a key that can't work, and never upload into an unencrypted gist.
         if (e instanceof NeedsPassphrase || e instanceof LegacyPlaintext) paused.current = true;
-        flash(e instanceof NeedsPassphrase ? 'Sync paused: enter your sync passphrase in Settings' : e instanceof LegacyPlaintext ? 'Sync paused: your sync gist isn’t encrypted. Open Settings → Cloud sync to fix it.' : `Sync paused: ${(e as Error).message}`);
+        flash(e instanceof NeedsPassphrase ? 'Sync paused: enter your sync passphrase in Settings' : e instanceof LegacyPlaintext ? 'Sync paused: your sync gist isn’t encrypted. Open Settings → Device sync to fix it.' : `Sync paused: ${(e as Error).message}`);
       } finally { busy.current = false; }
     };
     void run(true);

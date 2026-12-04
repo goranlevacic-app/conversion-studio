@@ -12,6 +12,7 @@ import { auditSection, flowSection, reportDocument } from '../../reports/html';
 import type { Capture } from '../../live/capture';
 import { navigate, TopBarSlot, type Slots } from '../shell/Nav';
 import { Btn } from '../ui';
+import { PublishedReports } from '../cloud/PublishedReports';
 
 const save = (name: string, body: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
 const slug = (s: string) => s.replace(/[^\w]+/g, '-').toLowerCase().replace(/^-|-$/g, '').slice(0, 40) || 'report';
@@ -62,6 +63,7 @@ export function ReportsWorkspace({ flash, slots }: { flash: (m: string) => void;
             <label className="mt-2 block">Title<input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 h-8 w-full rounded-md border border-ink-200 bg-surface px-2" /></label>
             <div className="mt-2 flex flex-wrap gap-2"><Btn variant="primary" disabled={busy || (!pp.size && !ff.size)} onClick={() => void run('html')}>{busy ? 'Building…' : 'Download HTML report'}</Btn><Btn disabled={busy || (!pp.size && !ff.size)} onClick={() => void run('print')}>Print or save as PDF</Btn></div>
             {err && <p role="alert" className="mt-1.5 text-red-700">{err}</p>}
+            <PublishedReports pages={[...pp]} flows={[...ff]} title={title} flash={flash} />
           </section>
           <section aria-label="Audited pages">
             <h2 className="text-[13px] font-semibold">Audited pages ({pages.length})</h2>

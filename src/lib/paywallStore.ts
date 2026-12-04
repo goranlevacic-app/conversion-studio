@@ -5,6 +5,7 @@ import type { Paywall } from '../paywall/types';
 import { newPaywall } from '../paywall/templates';
 import { clone, uid } from '../engine/defaults';
 import { persist } from './persist';
+import { useOnSynced } from '../cloud/onSynced';
 import { inProject, stamp, useActiveProject } from '../project/store';
 
 const KEY = 'conversion-studio/paywalls/v1';
@@ -25,6 +26,7 @@ export function validatePaywall(x: any): x is Paywall {
 
 export function usePaywalls() {
   const [state, setState] = useState<Stored>(load);
+  useOnSynced('paywall', () => setState(load()));
   const [past, setPast] = useState<Paywall[]>([]);
   const [future, setFuture] = useState<Paywall[]>([]);
   const last = useRef({ key: '', t: 0 });

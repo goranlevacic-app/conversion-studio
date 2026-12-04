@@ -20,6 +20,7 @@ import { Btn, Segmented, cx } from '../ui';
 
 import { readFlows, flowFacts, FLOWS_KEY as KEY } from '../../flows/store';
 import { inProject, projectOf, setActiveProject, stamp, useActiveProject } from '../../project/store';
+import { useOnSynced } from '../../cloud/onSynced';
 import { DecideButton } from '../decisions/DecideButton';
 import { fromFlowIssue } from '../../evidence/finding';
 import { readRoute, writeRoute, onRouteChange, routeUrl } from '../../lib/route';
@@ -28,6 +29,7 @@ const getCapture = async (id?: string): Promise<Capture | undefined> => (id ? se
 
 export function FlowsWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
   const [flows, setFlows] = useState<Flow[]>(readFlows);
+  useOnSynced('flow', () => setFlows(readFlows()));
   const [current, setCurrent] = useState<string | null>(() => { const r = readRoute(); return r?.mode === 'flows' && r.id && flows.some((f) => f.id === r.id) ? r.id : flows.find((f) => inProject(f))?.id ?? null; });
   const project = useActiveProject();
   const shown = flows.filter((f) => inProject(f, project.id));

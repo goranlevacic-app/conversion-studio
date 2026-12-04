@@ -7,6 +7,7 @@ import { evaluatePaywall } from '../paywall/scoring';
 import type { Paywall } from '../paywall/types';
 import type { Capture } from '../live/capture';
 import { inProject } from '../project/store';
+import { snapshotOf } from '../cloud/kinds';
 import { fromAuditIssue, fromFlowIssue, fromPaywallDecision, type Finding } from './finding';
 
 export interface Collected { findings: Finding[]; sources: { pages: number; flows: number; paywalls: number; missing: number } }
@@ -24,7 +25,12 @@ export async function collectFindings(projectId: string): Promise<Collected> {
   let missing = 0;
   for (const p of pages) {
     const c = caps.get(p.captureId);
-    if (!c) { missing++; continue; }
+    if (!c) {
+      // A page shared by a teammate: its summary carries the findings.
+      const snap = snapshotOf(p.captureId);
+      if (snap) { for (const f of snap.findings) add({ ...f, projectId }); continue; }
+      missing++; continue;
+    }
     try { for (const i of auditPage(c).issues) add(fromAuditIssue(i, { ...p, projectId })); } catch { missing++; }
   }
   for (const f of flows) {

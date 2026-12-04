@@ -7,6 +7,7 @@ import { THEMES } from './scenarios/scenarios';
 import { ShareDialog } from './components/ShareDialog';
 import { makeShareLink } from './lib/share';
 import { inProject, stamp, useActiveProject } from './project/store';
+import { useOnSynced } from './cloud/onSynced';
 import { loadProjects, saveProjects, loadActiveId, saveActiveId, newProject, loadPresets, savePresets, validateProject, type Project } from './lib/storage';
 import { ConfigPanel } from './components/ConfigPanel';
 import { AnalysisPanel } from './components/AnalysisPanel';
@@ -31,6 +32,7 @@ function useProjects() {
   const [activeId, setActiveId] = useState<string>(() => { const id = loadActiveId(); return id && loadProjects().some((p) => p.id === id) ? id : all[0].id; });
   useEffect(() => { const t = setTimeout(() => saveProjects(all), 250); return () => clearTimeout(t); }, [all]);
   useEffect(() => { saveActiveId(activeId); }, [activeId]);
+  useOnSynced('cta', () => setProjects(loadProjects()));
   const projects = all.filter((p) => inProject(p, ws.id));
   useEffect(() => {
     if (!projects.length) { const p = stamp(newProject('My first CTA project'), ws.id); setProjects((ps) => [...ps, p]); setActiveId(p.id); }

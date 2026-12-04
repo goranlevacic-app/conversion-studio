@@ -13,6 +13,7 @@ import { uid } from '../../engine/defaults';
 import { download } from '../../lib/download';
 import { Btn, Modal, Select, Text, Tabs, Icon, I, cx } from '../ui';
 import { persist } from '../../lib/persist';
+import { useOnSynced } from '../../cloud/onSynced';
 import { inProject, useActiveProject } from '../../project/store';
 
 const KEY = 'conversion-studio/studies/v1';
@@ -22,6 +23,7 @@ const DEFAULT_TASK = 'Your team of 5 people wants to use this product. Choose th
 
 function useStudies() {
   const [studies, setStudies] = useState<Study[]>(loadStudies);
+  useOnSynced('study', () => setStudies(loadStudies()));
   useEffect(() => { persist(KEY, JSON.stringify(studies)); }, [studies]);
   return [studies, setStudies] as const;
 }

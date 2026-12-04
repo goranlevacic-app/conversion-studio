@@ -11,9 +11,11 @@
     "build:single": "tsc --noEmit && SINGLE=1 vite build",
     "build:figma": "node figma-plugin/build.mjs",
     "typecheck:figma": "tsc -p figma-plugin/tsconfig.json",
-    "e2e": "node e2e/run.mjs"
+    "e2e": "node e2e/run.mjs",
+    "test:db": "vitest run --config supabase/test/vitest.config.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "axe-core": "^4.14.1",
     "fflate": "^0.8.3",
     "fzstd": "^0.1.1",
@@ -26,12 +28,14 @@
     "@figma/plugin-typings": "^1.143.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
+    "@types/pg": "^8.23.1",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.7.1",
     "esbuild": "^0.28.2",
     "jsdom": "^31.0.1",
+    "pg": "^8.23.1",
     "playwright-core": "1.63",
     "postcss": "^8.5.34",
     "tailwindcss": "^3.4.19",

@@ -14,6 +14,7 @@ import { Ledger } from './Ledger';
 import { Experiments } from './Experiments';
 import { DataPanel } from './DataPanel';
 import { SEV_DOT, openSource } from './shared';
+import { CommentCount, CommentThread } from '../cloud/Comments';
 
 export type DecisionsTab = 'backlog' | 'decisions' | 'experiments' | 'data';
 const TABS: { value: DecisionsTab; label: string }[] = [{ value: 'backlog', label: 'Backlog' }, { value: 'decisions', label: 'Decisions' }, { value: 'experiments', label: 'Experiments' }, { value: 'data', label: 'Data' }];
@@ -113,7 +114,7 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
                       <span className="w-6 flex-none pt-px text-right text-[11.5px] tabular-nums text-ink-400">{idx + 1}</span>
                       <span aria-hidden className={cx('mt-1.5 h-2.5 w-2.5 flex-none rounded-full', SEV_DOT[f.severity])} />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[13px] font-medium text-ink-900"><span className="sr-only">{SEVERITY_LABEL[f.severity]}: </span>{f.title}</span>
+                        <span className="block text-[13px] font-medium text-ink-900"><span className="sr-only">{SEVERITY_LABEL[f.severity]}: </span>{f.title} <CommentCount kind="finding" id={f.key} /></span>
                         <span className="block truncate text-[11.5px] text-ink-500">{SOURCE_LABEL[f.source.kind]} · {f.source.label}{f.where ? ` · ${f.where}` : ''}</span>
                       </span>
                       <span className="flex-none text-right text-[11.5px] tabular-nums">
@@ -137,6 +138,7 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
                       {!d && <Btn size="xs" variant="primary" onClick={() => setDeciding([f])}>Make a decision…</Btn>}
                       <Btn size="xs" onClick={() => openSource(f)}>Open in {f.source.kind === 'audit' ? 'Audit' : f.source.kind === 'flow' ? 'Flows' : 'Paywall & Checkout'}</Btn>
                     </div>
+                    <CommentThread kind="finding" id={f.key} flash={flash} />
                   </div>
                 )}
               </li>

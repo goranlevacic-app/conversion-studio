@@ -27,6 +27,9 @@ import type { LayerNode } from '../../live/capture';
 import { readRoute, writeRoute, onRouteChange, routeUrl } from '../../lib/route';
 import { readIndex, writeIndex, refOf, sessionCaptures, takeAuditOpen, type PageRef } from '../../audit/pages';
 import { inProject, projectOf, setActiveProject, activeProjectId, useActiveProject } from '../../project/store';
+import { useOnSynced } from '../../cloud/onSynced';
+import { snapshotOf } from '../../cloud/kinds';
+import { PageSummary } from '../cloud/PageSummary';
 import { DecideButton } from '../decisions/DecideButton';
 import { fromAuditIssue } from '../../evidence/finding';
 
@@ -42,6 +45,7 @@ const scoreTone = (v: number) => (v >= 85 ? 'text-green-700' : v >= 65 ? 'text-a
 
 export function AuditWorkspace({ flash, slots, intent }: { flash: (m: string) => void; slots?: Slots; intent?: { kind: 'live' | 'figma'; nonce: number; tabId?: number } | null }) {
   const [pages, setPages] = useState<PageRef[]>(readIndex);
+  useOnSynced('page', () => setPages(readIndex()));
   const [current, setCurrent] = useState<string | null>(() => {
     const r = readRoute(); const want = takeAuditOpen() ?? (r?.mode === 'audit' && r.id && pages.some((p) => p.captureId === r.id) ? r.id : null);
     return want ?? pages.find((p) => inProject(p))?.captureId ?? null;
@@ -137,7 +141,7 @@ export function AuditWorkspace({ flash, slots, intent }: { flash: (m: string) =>
           )}
         </aside>
         <div className={cx('min-h-0', pane === 'pages' && 'max-lg:hidden')}>
-          {missing ? <Empty title="This capture isn’t stored in this browser" body="Captures stay in the browser that made them. Capture the page again from the left." />
+          {missing ? (current && snapshotOf(current) ? <PageSummary captureId={current} flash={flash} /> : <Empty title="This capture isn’t stored in this browser" body="Captures stay in the browser that made them. Capture the page again from the left." />)
             : !cap || !audit ? <Empty title="Audit a live page" body="Enter an address on the left, or send frames from Figma. The Reader extension loads a live page at phone, tablet and desktop sizes in your browser, takes full-page screenshots and measures layout, styles, accessibility, keyboard focus and loading. Figma frames are rendered by Figma and read from their layers. Every finding says whether it was measured or is a judgement." />
             : <AuditView key={cap.id} cap={cap} audit={audit} pane={pane} flash={flash} onAdded={(c) => void addMany([c], false)} />}
         </div>

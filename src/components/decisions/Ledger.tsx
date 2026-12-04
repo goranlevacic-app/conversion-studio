@@ -4,6 +4,7 @@ import { Btn, Text, cx } from '../ui';
 import { useLedger, moveDecision, removeDecision, updateDecision, STATUS, MANUAL_NEXT, type DecisionRecord, type DecisionStatus } from '../../decisions/store';
 import { CONFIDENCE, SEVERITY_LABEL } from '../../evidence/finding';
 import { SEV_DOT, openSource } from './shared';
+import { CommentCount, CommentThread } from '../cloud/Comments';
 
 const ORDER: DecisionStatus[] = ['proposed', 'accepted', 'shipped', 'validated', 'refuted', 'dropped'];
 const VERB: Record<DecisionStatus, string> = { proposed: 'Back to proposed', accepted: 'Accept', shipped: 'Mark shipped', validated: '', refuted: '', dropped: 'Drop' };
@@ -42,7 +43,7 @@ function DecisionCard({ d, focus, hasExperiment, flash, onPlan, onExperiment }: 
   return (
     <li ref={ref} tabIndex={-1} className={cx('rounded-lg border bg-surface p-3 focus:outline-none', focus ? 'border-accent-500 ring-2 ring-accent-500/30' : 'border-ink-200')}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="text-[14px] font-semibold text-ink-950">{d.title}</h3>
+        <h3 className="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-ink-950">{d.title} <CommentCount kind="decision" id={d.id} /></h3>
         <span title={STATUS[d.status].help} className={cx('rounded px-1.5 py-px text-[11.5px] font-medium', STATUS[d.status].tone)}>{STATUS[d.status].label}</span>
       </div>
       {editing ? (
@@ -58,6 +59,7 @@ function DecisionCard({ d, focus, hasExperiment, flash, onPlan, onExperiment }: 
         <summary className="cursor-pointer font-medium text-ink-700">History ({d.history.length})</summary>
         <ol className="mt-1 space-y-0.5 border-l border-ink-200 pl-3">{d.history.map((h, i) => <li key={i}><span className="text-ink-500">{when(h.at)}</span> · {STATUS[h.status].label}{h.note ? `: ${h.note}` : ''}</li>)}</ol>
       </details>
+      <div className="mt-2"><CommentThread kind="decision" id={d.id} flash={flash} /></div>
       <div className="mt-2 flex flex-wrap items-end gap-2 border-t border-ink-100 pt-2">
         {MANUAL_NEXT[d.status].length > 0 && <div className="min-w-[180px] flex-1"><Text label="Note for the next change (optional; required to drop)" value={note} onChange={setNote} /></div>}
         {MANUAL_NEXT[d.status].map((s) => <Btn key={s} size="xs" variant={s === 'dropped' ? 'danger' : 'default'} onClick={() => move(s)}>{VERB[s]}</Btn>)}

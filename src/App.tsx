@@ -22,6 +22,8 @@ import { DataBackup, SaveFailedBanner } from './components/DataBackup';
 import { Sidebar, PaywallSwitch, BottomTabs, ANALYSES, ANALYZE_EVENT, MODES, NAV_EVENT, type AnalysisKind, readMode, toPaywallMode, fromPaywallMode, type Mode, type Slots } from './components/shell/Nav';
 import { ProjectSwitcher } from './components/shell/ProjectSwitcher';
 import { useActiveProject } from './project/store';
+import { cloudConfig } from './cloud/config';
+import { startCloud, startAutoSync } from './cloud/session';
 import { useTheme, type ThemePref } from './lib/theme';
 import { readConfig as readSyncConfig } from './lib/sync';
 import { decodeFacts, readFactsFromHash, type PageFacts } from './live/facts';
@@ -58,6 +60,8 @@ export default function App() {
     if (r?.mode !== mode) writeRoute({ mode, params: {} }, !firstRoute.current);
     firstRoute.current = false;
   }, [mode]);
+  // Team sharing: connects when a cloud is configured (also completes a sign-in link) and syncs in the background.
+  useEffect(() => { if (cloudConfig()) { void startCloud(); startAutoSync(); } }, []);
   useEffect(() => onRouteChange((r) => { if (r && MODES.some((m) => m.id === r.mode)) setMode(r.mode as Mode); }), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Design System and Reports start over with the new project's pages when the project changes.
   const projectId = useActiveProject().id;

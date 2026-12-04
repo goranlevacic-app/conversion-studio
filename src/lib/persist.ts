@@ -23,6 +23,10 @@ export function persist(key: string, value: string): boolean {
 // ------------------------------------------------------------ backup & restore
 
 const PREFIXES = ['conversion-studio/', 'cta-lab/'];
+// Team-sharing state belongs to this browser: the sign-in session and what was last synced. It is
+// never put in backups or personal sync, and a restore leaves it alone.
+const LOCAL_ONLY = 'conversion-studio/cloud/';
+const ours = (k: string) => PREFIXES.some((p) => k.startsWith(p)) && !k.startsWith(LOCAL_ONLY);
 export const BACKUP_FORMAT = 'conversion-studio/backup';
 
 export interface Backup { format: typeof BACKUP_FORMAT; version: 1; createdAt: string; data: Record<string, string> }
@@ -32,7 +36,7 @@ export function makeBackup(): Backup {
   const data: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && PREFIXES.some((p) => k.startsWith(p))) data[k] = localStorage.getItem(k) ?? '';
+    if (k && ours(k)) data[k] = localStorage.getItem(k) ?? '';
   }
   return { format: BACKUP_FORMAT, version: 1, createdAt: new Date().toISOString(), data };
 }
@@ -52,11 +56,11 @@ export function parseBackup(text: string): Backup {
 /** Replaces this app's data in the browser with the backup. Other sites' data is untouched. */
 export function restoreBackup(b: Backup): void {
   const old: string[] = [];
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && PREFIXES.some((p) => k.startsWith(p))) old.push(k); }
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && ours(k)) old.push(k); }
   const prev = Object.fromEntries(old.map((k) => [k, localStorage.getItem(k) ?? '']));
   try {
     old.forEach((k) => localStorage.removeItem(k));
-    for (const [k, v] of Object.entries(b.data)) localStorage.setItem(k, v);
+    for (const [k, v] of Object.entries(b.data)) if (ours(k)) localStorage.setItem(k, v);
   } catch (e) {
     // Roll back so a half-restored state never replaces working data.
     Object.keys(b.data).forEach((k) => localStorage.removeItem(k));
