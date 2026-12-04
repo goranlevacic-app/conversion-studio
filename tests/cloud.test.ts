@@ -164,6 +164,6 @@ describe('two devices sharing a project', () => {
   });
 
   it('covers every kind the schema allows', () => {
-    expect(ADAPTERS.map((a) => a.kind).sort()).toEqual(['cta', 'dataset', 'decision', 'experiment', 'flow', 'page', 'paywall', 'study']);
+    expect(ADAPTERS.map((a) => a.kind).sort()).toEqual(['cta', 'dataset', 'decision', 'experiment', 'flow', 'monitor', 'page', 'paywall', 'study']);
   });
 });

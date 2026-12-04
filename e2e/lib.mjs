@@ -28,7 +28,10 @@ noisePng(path.join(SITE, 'hero.png'));
 fs.copyFileSync(path.join(ROOT, 'figma-plugin', 'src', 'ui.html'), path.join(SITE, 'plugin-ui.html'));
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.zip': 'application/zip' };
-const serve = (root, port) => http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' }); r.end(d); }); }).listen(port);
+// /changing.html: a page that gets worse after /changing-break is requested (for the monitoring scenario).
+let broken = false;
+const CHANGING = (bad) => `<!doctype html><html lang="en"><head><title>Changing page</title><meta name="viewport" content="width=device-width"></head><body style="font:16px sans-serif;margin:24px"><h1>Plans</h1><p style="color:${bad ? '#c8c8c8' : '#222'}">Start your free trial today and cancel any time.</p>${bad ? '<button></button>' : '<button>Start trial</button>'}</body></html>`;
+const serve = (root, port) => http.createServer((q, r) => { if (q.url.startsWith('/changing-break')) { broken = true; r.writeHead(204); r.end(); return; } if (q.url.startsWith('/changing.html')) { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); r.end(CHANGING(broken)); return; } let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' }); r.end(d); }); }).listen(port);
 // A stand-in for PostHog's query API: checks the key the extension sends and answers in PostHog's shape.
 export const posthogCalls = [];
 const posthog = http.createServer((q, r) => {

@@ -32,10 +32,10 @@ Private by design: everything happens in your own browser. Screenshots and measu
   - `debugger`: Emulates phone, tablet and desktop screen sizes for the page the user chose, takes full-page screenshots, and measures loading performance and keyboard focus. Attached only to the tab or window opened for a capture the user started, and detached when it ends.
   - `tabs`: Opens the page the user asked to capture, lists open tabs when the user chooses to audit one of them, and opens Conversion Studio from the toolbar popup.
   - `scripting`: Reads the layout, text, colours and structure of the page being captured; during a journey recording the user started, notes the text of the link or button clicked.
-  - `storage`: Keeps the state of a journey recording (session storage) while the user clicks through a site.
+  - `storage`: Keeps the state of a journey recording (session storage) while the user clicks through a site, and, if the user connects PostHog, their PostHog address, project number and personal API key (local storage), so the key never has to be kept by the web page.
   - **Host permissions (all sites):** The user can audit a page on any website, so the extension must be able to open and read the site they name. It reads a site only when the user starts a capture or recording.
 - **Remote code:** No, the extension does not use remote code.
-- **Data usage:** The extension does not collect or transmit user data. Captured page content is passed only to the Conversion Studio page in the same browser that requested it. Tick no data categories; certify the three disclosures (not sold, not used for unrelated purposes, not used for creditworthiness).
+- **Data usage:** The extension does not send data to the developer. Captured page content is passed only to the Conversion Studio page in the same browser that requested it. If the user connects PostHog, the extension stores their PostHog API key on the device and sends it only to the PostHog address the user entered, to run the read-only queries the user asks for. Tick **Authentication information** (the user's own PostHog key, handled as described); certify the three disclosures (not sold, not used for unrelated purposes, not used for creditworthiness).
 - **Privacy policy URL:** https://goranlevacic-app.github.io/conversion-studio/privacy.html
 
 ## Package to upload

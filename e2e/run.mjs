@@ -75,6 +75,25 @@ export const scenarios = {
     assert.match(await page.locator('main').innerText(), /3 pages · 8,000 sessions/);
     await page.screenshot({ path: path.join(OUT, 'posthog-data.png') });
   },
+  // Continuous audit: monitor a page, re-run it after the page got worse, see the regressions.
+  async monitor({ page }) {
+    await page.getByRole('button', { name: /^Analyze live website/ }).click();
+    await page.getByRole('button', { name: /^Quick set/ }).click();
+    await page.getByLabel('Page address').fill(`${SITE_URL}changing.html`);
+    await page.getByRole('button', { name: 'Capture and audit' }).click();
+    await page.getByRole('complementary', { name: 'Audit results' }).waitFor({ timeout: 180000 });
+    await page.getByRole('button', { name: 'Monitor this page' }).click();
+    const mon = page.getByRole('region', { name: /Monitoring/ });
+    await mon.getByRole('button', { name: /Changing page/ }).click();
+    await mon.getByRole('button', { name: 'Run now' }).click();
+    await mon.getByText(/No change since the previous run/).waitFor({ timeout: 180000 });
+    await fetch(`${SITE_URL}changing-break`);
+    await mon.getByRole('button', { name: 'Run now' }).click();
+    await mon.getByText(/New critical problem|fell from/).first().waitFor({ timeout: 180000 });
+    const text = await mon.innerText();
+    assert.match(text, /fell from|New critical/, 'the regression is reported');
+    await page.screenshot({ path: path.join(OUT, 'monitoring.png') });
+  },
   // Live optimised version: fixes applied in the browser, recaptured and compared with measured scores.
   async optimise({ page }) {
     await scenarios.audit({ page });

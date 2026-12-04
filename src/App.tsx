@@ -62,6 +62,13 @@ export default function App() {
   }, [mode]);
   // Team sharing: connects when a cloud is configured (also completes a sign-in link) and syncs in the background.
   useEffect(() => { if (cloudConfig()) { void startCloud(); startAutoSync(); } }, []);
+  // Continuous audit: due monitors run while the app is open; regressions are announced.
+  useEffect(() => {
+    // Loaded later so the audit engine stays out of the first download; only starts if this browser runs monitors.
+    const t = setTimeout(() => { if (localStorage.getItem('conversion-studio/monitors/v1')?.length) void import('./monitor/scheduler').then((m) => m.startMonitorScheduler()); }, 3000);
+    const on = (e: Event) => flash((e as CustomEvent<string>).detail); window.addEventListener('cs:monitor-alert', on);
+    return () => { clearTimeout(t); window.removeEventListener('cs:monitor-alert', on); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onRouteChange((r) => { if (r && MODES.some((m) => m.id === r.mode)) setMode(r.mode as Mode); }), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Design System and Reports start over with the new project's pages when the project changes.
   const projectId = useActiveProject().id;

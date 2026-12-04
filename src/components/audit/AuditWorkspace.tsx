@@ -30,6 +30,7 @@ import { inProject, projectOf, setActiveProject, activeProjectId, useActiveProje
 import { useOnSynced } from '../../cloud/onSynced';
 import { snapshotOf } from '../../cloud/kinds';
 import { PageSummary } from '../cloud/PageSummary';
+import { Monitoring, MonitorButton } from './Monitoring';
 import { DecideButton } from '../decisions/DecideButton';
 import { fromAuditIssue } from '../../evidence/finding';
 
@@ -139,6 +140,7 @@ export function AuditWorkspace({ flash, slots, intent }: { flash: (m: string) =>
               </li>
             ))}</ul>
           )}
+          <Monitoring flash={flash} />
         </aside>
         <div className={cx('min-h-0', pane === 'pages' && 'max-lg:hidden')}>
           {missing ? (current && snapshotOf(current) ? <PageSummary captureId={current} flash={flash} /> : <Empty title="This capture isn’t stored in this browser" body="Captures stay in the browser that made them. Capture the page again from the left." />)
@@ -164,8 +166,7 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
   const [maj, min] = (ext ?? '0.0').split('.').map(Number);
   const ready = !!ext && extensionMajor() >= 2;
   const outdated = !!ext && (maj < 2 || (maj === 2 && min < 2));
-  const patch = Number((ext ?? '0.0.0').split('.')[2] ?? 0);
-  const oldCapture = !!ext && !outdated && maj === 2 && (min < 5 || (min === 5 && patch < 1));
+  const oldCapture = !!ext && !outdated && maj === 2 && min < 6;
   // From the extension's toolbar button: the tab to audit, confirmed here before anything is captured.
   const [offer, setOffer] = useState<{ id: number; title: string; url: string } | null>(null);
   useEffect(() => {
@@ -206,7 +207,7 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
       ) : outdated ? (
         <p className="mt-2 rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900">Reader extension {ext} is installed. Version 2.2 adds performance and keyboard measurements. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
       ) : oldCapture ? (
-        <p className="mt-2 rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900">Reader extension {ext} is installed. Version 2.5.1 recovers when Chrome interrupts a capture (heavy or self-reloading pages). <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
+        <p className="mt-2 rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900">Reader extension {ext} is installed. Version 2.6 recovers when Chrome interrupts a capture and connects PostHog analytics. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
       ) : null}
     </section>
   );
@@ -260,6 +261,7 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
             <Btn size="xs" onClick={() => { download(`audit-${slug}.md`, auditReportMarkdown(audit, cap), 'text/markdown'); flash('Report downloaded'); }}>Export report</Btn>
             <Btn size="xs" onClick={() => download(`audit-${slug}-issues.csv`, auditIssuesCsv(audit), 'text/csv')}>Issues CSV</Btn>
             {cap.mode === 'url' && !cap.variant && <Btn size="xs" onClick={() => setOpt(true)}>Optimised version</Btn>}
+            <MonitorButton cap={cap} flash={flash} />
             {cap.variant && base && <Btn size="xs" onClick={() => setOpt(true)}>Compare with original</Btn>}
             {figma && <Btn size="xs" title="Notes and an optimised copy of each frame, applied by the Figma plugin" onClick={() => { const n = notesFor([{ cap, audit }]); download(`${slug}.csnotes.json`, JSON.stringify(n), 'application/json'); flash(`Saved: ${n.frames.length} frame(s), ${n.frames.reduce((x, f) => x + f.fixes.length, 0)} fixes. In Figma: plugin → Send to audit → Bring the audit back.`); }}>Export to Figma</Btn>}
           </div>

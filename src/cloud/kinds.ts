@@ -9,6 +9,7 @@ import { fromAuditIssue, type Finding } from '../evidence/finding';
 import { readDecisions, readExperiments, readDatasets, DECISIONS_KEY, EXPERIMENTS_KEY, DATASETS_KEY, LEDGER_EVENT } from '../decisions/store';
 import type { Capture } from '../live/capture';
 import type { ItemKind } from './remote';
+import { readMonitors, MONITORS_KEY, MONITOR_EVENT } from '../monitor/store';
 
 export const SYNCED_EVENT = 'cs:synced';
 export const PAGE_SNAPSHOTS_KEY = 'conversion-studio/cloud/pages/v1';
@@ -146,4 +147,5 @@ export const ADAPTERS: Adapter[] = [
   listAdapter('decision', DECISIONS_KEY, readDecisions, ledger),
   listAdapter('experiment', EXPERIMENTS_KEY, readExperiments, ledger),
   listAdapter('dataset', DATASETS_KEY, readDatasets, ledger),
+  listAdapter('monitor', MONITORS_KEY, readMonitors, () => window.dispatchEvent(new CustomEvent(MONITOR_EVENT))),
 ];
