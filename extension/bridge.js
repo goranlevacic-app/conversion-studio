@@ -4,7 +4,7 @@
   const VERSION = chrome.runtime.getManifest().version;
   const mark = () => document.documentElement && document.documentElement.setAttribute('data-cs-reader', VERSION);
   mark(); document.addEventListener('DOMContentLoaded', mark);
-  const TYPES = { 'cs-reader-request': 'read', 'cs-reader-capture': 'capture', 'cs-reader-tabs': 'tabs', 'cs-reader-live': 'live', 'cs-reader-record': 'record', 'cs-reader-record-status': 'record-status', 'cs-reader-record-stop': 'record-stop' };
+  const TYPES = { 'cs-reader-request': 'read', 'cs-reader-capture': 'capture', 'cs-reader-tabs': 'tabs', 'cs-reader-live': 'live', 'cs-reader-record': 'record', 'cs-reader-record-status': 'record-status', 'cs-reader-record-stop': 'record-stop', 'cs-reader-analytics-set': 'analytics-set', 'cs-reader-analytics-status': 'analytics-status', 'cs-reader-analytics-clear': 'analytics-clear', 'cs-reader-analytics-query': 'analytics-query' };
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.origin !== location.origin) return;
     const m = e.data;

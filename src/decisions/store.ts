@@ -74,6 +74,8 @@ export interface Dataset {
   name: string; importedAt: string;
   /** What the columns were read as, in plain words. */
   mapping: string;
+  /** Where the data came from. */
+  source?: 'csv' | 'posthog' | 'ga4';
   rows: DataRow[];
   skipped: number;
   /** How many days the data covers, if the person said (gives visitors per day for test planning). */

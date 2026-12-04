@@ -21,6 +21,7 @@ import { Btn, Segmented, cx } from '../ui';
 import { readFlows, flowFacts, FLOWS_KEY as KEY } from '../../flows/store';
 import { inProject, projectOf, setActiveProject, stamp, useActiveProject } from '../../project/store';
 import { useOnSynced } from '../../cloud/onSynced';
+import { FlowTraffic } from './FlowTraffic';
 import { DecideButton } from '../decisions/DecideButton';
 import { fromFlowIssue } from '../../evidence/finding';
 import { readRoute, writeRoute, onRouteChange, routeUrl } from '../../lib/route';
@@ -165,7 +166,7 @@ function FlowView({ flow, onChange, pane, flash }: { flow: Flow; onChange: (f: F
   const [sel, setSel] = useState<string | null>(() => { const r = readRoute(); return r?.mode === 'flows' && r.id === flow.id && flow.nodes.some((n) => n.id === r.params.screen) ? r.params.screen : null; });
   useEffect(() => { writeRoute({ mode: 'flows', id: flow.id, params: sel ? { screen: sel } : {} }); }, [sel, flow.id]);
   const copyLink = () => { const url = routeUrl({ mode: 'flows', id: flow.id, params: sel ? { screen: sel } : {} }); void navigator.clipboard?.writeText(url).then(() => flash('Link copied. It opens this flow in this browser; use Reports to share with others.'), () => flash(url)); };
-  const [tab, setTab] = useState<'issues' | 'steps' | 'optimised'>('issues');
+  const [tab, setTab] = useState<'issues' | 'steps' | 'traffic' | 'optimised'>('issues');
   useEffect(() => {
     let stop = false;
     void Promise.all([...new Set(flow.nodes.map((n) => n.captureId).filter(Boolean) as string[])].map(async (id) => [id, await getCapture(id)] as const)).then((list) => { if (!stop) setCaps(new Map(list.filter((x) => x[1]) as [string, Capture][])); });
@@ -198,12 +199,13 @@ function FlowView({ flow, onChange, pane, flash }: { flow: Flow; onChange: (f: F
             {[['Steps', a.totals.steps - 1], ['Est. time', `${a.totals.seconds}s`], ['Fields', a.totals.fields], ['Decision', `${a.totals.decisions}s`]].map(([k, v]) => <div key={k} className="rounded-md bg-ink-50 py-1"><dt className="text-[10.5px] text-ink-500">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>)}
           </dl> : flow.goal ? <p className="text-red-700">No route from the start to the goal.</p> : <p className="text-ink-500">Choose a goal to check the route.</p>}
           {a.path && <p className="text-[11px] text-ink-500">Times are Keystroke-Level Model estimates for a practised user (clicks, typing, thinking); decision time from Hick–Hyman. Not measured; reading time not included.</p>}
-          <Segmented label="Results" value={tab} onChange={(v: typeof tab) => { setTab(v); setSel(null); }} options={[{ value: 'issues', label: `Issues (${a.issues.length})` }, { value: 'steps', label: 'Steps' }, { value: 'optimised', label: 'Optimised' }]} />
+          <Segmented label="Results" value={tab} onChange={(v: typeof tab) => { setTab(v); setSel(null); }} options={[{ value: 'issues', label: `Issues (${a.issues.length})` }, { value: 'steps', label: 'Steps' }, { value: 'traffic', label: 'Traffic' }, { value: 'optimised', label: 'Optimised' }]} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3 text-[12.5px]">
           {node ? <NodeDetail node={node} flow={flow} a={a} cap={node.captureId ? caps.get(node.captureId) : undefined} onClose={() => setSel(null)} onRole={(r) => onChange({ ...flow, nodes: flow.nodes.map((n) => (n.id === node.id ? { ...n, role: r } : n)) })} name={name} />
             : tab === 'issues' ? <Issues a={a} name={name} onSel={setSel} flow={flow} flash={flash} />
             : tab === 'steps' ? <Steps a={a} onSel={setSel} />
+            : tab === 'traffic' ? <FlowTraffic flow={flow} a={a} caps={caps} onChange={onChange} onSel={setSel} flash={flash} />
             : <Optimised a={a} />}
           {!node && <details className="mt-3 text-[11.5px] text-ink-600"><summary className="cursor-pointer">What this flow can’t see ({flow.notes.length + 1})</summary><ul className="list-disc pl-4">{flow.notes.map((n) => <li key={n}>{n}</li>)}<li>Hover, error and loading states appear only if they were captured or drawn.</li></ul></details>}
         </div>

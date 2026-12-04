@@ -17,6 +17,17 @@ export interface Flow {
   start: string; goal: string | null; nodes: FlowNode[]; edges: FlowEdge[];
   /** What the source could not see (stated in the flow and its report). */
   notes: string[];
+  /** Real traffic through the flow's main path, from analytics (see analytics/ and FlowTraffic). */
+  funnel?: FlowFunnel;
+}
+
+export interface FlowFunnel {
+  source: 'posthog';
+  /** True for an ordered funnel: each count is people who did every step before it, in order. */
+  strict: boolean;
+  days: number;
+  fetchedAt: string;
+  steps: { nodeId: string; path: string; count: number }[];
 }
 
 export const normUrl = (u: string) => { try { const x = new URL(u); x.hash = ''; let s = x.toString(); if (s.endsWith('/') && x.pathname !== '/') s = s.slice(0, -1); return s; } catch { return u; } };

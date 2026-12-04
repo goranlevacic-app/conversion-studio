@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Btn, Field, Text } from '../ui';
 import { readPagesCsv, type ParsedData } from '../../decisions/data';
 import { addDataset, removeDataset, useLedger } from '../../decisions/store';
+import { Connectors } from './Connectors';
 
 const POSTHOG_SQL = "SELECT properties.$pathname AS path, count() AS views\nFROM events\nWHERE event = '$pageview' AND timestamp > now() - INTERVAL 30 DAY\nGROUP BY path ORDER BY views DESC";
 
@@ -24,12 +25,13 @@ export function DataPanel({ flash }: { flash: (m: string) => void }) {
   const save = () => {
     if (!parsed) return;
     const d = Number(days);
-    addDataset({ name: name.trim() || `Pages ${new Date().toLocaleDateString()}`, mapping: parsed.mapping, rows: parsed.rows, skipped: parsed.skipped, days: Number.isFinite(d) && d > 0 ? Math.round(d) : undefined });
+    addDataset({ name: name.trim() || `Pages ${new Date().toLocaleDateString()}`, source: 'csv', mapping: parsed.mapping, rows: parsed.rows, skipped: parsed.skipped, days: Number.isFinite(d) && d > 0 ? Math.round(d) : undefined });
     setText(''); setParsed(null); setName(''); flash('Data imported. The backlog now weighs findings by traffic.');
   };
   const total = (rows: ParsedData['rows']) => rows.reduce((n, r) => n + r.sessions, 0);
   return (
     <div className="space-y-4">
+      <Connectors flash={flash} />
       <section aria-labelledby="import-h" className="space-y-3 rounded-lg border border-ink-200 bg-surface p-3">
         <h2 id="import-h" className="text-[14px] font-semibold">Import page traffic (CSV)</h2>
         <p className="text-[12.5px] text-ink-600">One row per page with a page column (page, path or URL) and a traffic column (sessions, visitors, users or views). A conversions column (conversions, key events, orders, sign-ups) is optional. The file is read in this browser and stays here.</p>

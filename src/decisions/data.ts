@@ -73,9 +73,10 @@ export function readPagesCsv(text: string): ParsedData {
 
 export interface Reach { path: string; sessions: number; share: number; rate?: number; dataset: string }
 /** The busiest matching page in any of the project's datasets. */
-export function reachOf(f: Finding, sets: Dataset[]): Reach | null {
-  if (!f.urls?.length || !sets.length) return null;
-  const paths = new Set(f.urls.map(normPath));
+export const reachOf = (f: Finding, sets: Dataset[]): Reach | null => reachOfUrls(f.urls ?? [], sets);
+export function reachOfUrls(urls: string[], sets: Dataset[]): Reach | null {
+  if (!urls.length || !sets.length) return null;
+  const paths = new Set(urls.map(normPath));
   let best: Reach | null = null;
   for (const d of sets) {
     const total = d.rows.reduce((n, r) => n + r.sessions, 0);

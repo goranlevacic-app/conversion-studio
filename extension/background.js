@@ -5,6 +5,8 @@
 //             lazy content scrolled in, a full-page screenshot and the reader's measurements per device.
 //             Or capture a tab the user already has open (after logging in or triggering a paywall).
 //  - tabs:    list open tabs for that choice.
+//  - analytics-*: keeps a PostHog personal API key in the extension (the app never reads it back) and
+//             runs read-only queries against that PostHog project for the app.
 const APP = /^https:\/\/goranlevacic-app\.github\.io\/conversion-studio\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//;
 const UA = {
   iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
@@ -332,6 +334,45 @@ async function recordStatus(msg, stop) {
   return { steps: rec.steps, done: rec.done };
 }
 
+
+// ---------------------------------------------------------------- analytics (PostHog)
+// The key is stored here, in extension storage, and is only ever sent to the PostHog host it was saved
+// with. The page can ask for queries of two kinds (HogQL and funnels) on that project; it can't pick
+// another host, another endpoint or read the key.
+const PH_KEY = 'cs-posthog';
+const okHost = (h) => { try { const u = new URL(h); return (u.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(u.hostname)) && !u.username && !u.password && u.pathname === '/' && !u.search ? u.origin : null; } catch { return null; } };
+async function phGet() { const v = (await chrome.storage.local.get(PH_KEY))[PH_KEY]; return v && v.host && v.key && v.projectId ? v : null; }
+async function analyticsSet(msg) {
+  const host = okHost(String(msg.host || ''));
+  if (!host) throw new Error('The PostHog address must be like https://us.posthog.com');
+  const projectId = String(msg.projectId || '').trim();
+  if (!/^\d{1,12}$/.test(projectId)) throw new Error('The project ID is the number in your PostHog project settings.');
+  const key = String(msg.key || '').trim();
+  if (!/^phx_[A-Za-z0-9_-]{10,200}$/.test(key)) throw new Error(/^phc_/.test(key) ? 'That is the project (capture) key. Create a personal API key with query read access.' : 'Paste a PostHog personal API key (it starts with phx_).');
+  await chrome.storage.local.set({ [PH_KEY]: { host, projectId, key } });
+  return analyticsStatus();
+}
+async function analyticsStatus() { const v = await phGet(); return v ? { connected: true, host: v.host, projectId: v.projectId, hint: '…' + v.key.slice(-4) } : { connected: false }; }
+async function analyticsClear() { await chrome.storage.local.remove(PH_KEY); return { connected: false }; }
+async function analyticsQuery(msg) {
+  const v = await phGet();
+  if (!v) throw new Error('PostHog isn’t connected in the extension.');
+  const q = msg.query;
+  if (!q || typeof q !== 'object' || !['HogQLQuery', 'FunnelsQuery'].includes(q.kind)) throw new Error('Only HogQL and funnel queries can be run.');
+  const body = JSON.stringify({ query: q });
+  if (body.length > 20000) throw new Error('The query is too long.');
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 60000);
+  try {
+    const r = await fetch(`${v.host}/api/projects/${v.projectId}/query/`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${v.key}` }, body, signal: ctl.signal, credentials: 'omit' });
+    const text = await r.text();
+    if (text.length > 8_000_000) throw new Error('PostHog returned too much data. Shorten the period.');
+    let j; try { j = JSON.parse(text); } catch { throw new Error(`PostHog answered ${r.status} without JSON.`); }
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'PostHog refused the key. Check it has query read access to this project.' : `PostHog: ${String(j.detail || j.error || r.status).slice(0, 200)}`);
+    return { columns: Array.isArray(j.columns) ? j.columns : null, results: Array.isArray(j.results) ? j.results : j.result ?? null };
+  } catch (e) { throw new Error(e.name === 'AbortError' ? 'PostHog took longer than a minute.' : e.message); }
+  finally { clearTimeout(t); }
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg && msg.type === 'rec-click' && sender.tab) {
     recs().then((r) => { const rec = r[sender.tab.id]; if (rec && !rec.done) { rec.click = { text: String(msg.text || '').slice(0, 80), href: String(msg.href || '').slice(0, 300), form: !!msg.form }; return saveRecs(r); } });
@@ -344,7 +385,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     : msg.type === 'live' ? () => openLive(msg)
     : msg.type === 'record' ? () => recordStart(msg)
     : msg.type === 'record-status' ? () => recordStatus(msg, false)
-    : msg.type === 'record-stop' ? () => recordStatus(msg, true) : null;
+    : msg.type === 'record-stop' ? () => recordStatus(msg, true)
+    : msg.type === 'analytics-set' ? () => analyticsSet(msg)
+    : msg.type === 'analytics-status' ? () => analyticsStatus()
+    : msg.type === 'analytics-clear' ? () => analyticsClear()
+    : msg.type === 'analytics-query' ? () => analyticsQuery(msg) : null;
   if (!run) return false;
   run().then(reply, (e) => reply({ error: readable(e) }));
   return true;

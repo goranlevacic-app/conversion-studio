@@ -29,7 +29,21 @@ fs.copyFileSync(path.join(ROOT, 'figma-plugin', 'src', 'ui.html'), path.join(SIT
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.zip': 'application/zip' };
 const serve = (root, port) => http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' }); r.end(d); }); }).listen(port);
-export const servers = [serve(DIST, 8123), serve(SITE, 8124)];
+// A stand-in for PostHog's query API: checks the key the extension sends and answers in PostHog's shape.
+export const posthogCalls = [];
+const posthog = http.createServer((q, r) => {
+  let body = ''; q.on('data', (c) => { body += c; }); q.on('end', () => {
+    posthogCalls.push({ url: q.url, auth: q.headers.authorization, body: body ? JSON.parse(body) : null, origin: q.headers.origin ?? null });
+    if (q.url !== '/api/projects/7/query/' || q.method !== 'POST') { r.writeHead(404); r.end('{}'); return; }
+    if (q.headers.authorization !== 'Bearer phx_e2e_test_key_123456') { r.writeHead(401, { 'content-type': 'application/json' }); r.end('{"detail":"bad key"}'); return; }
+    const { query } = JSON.parse(body);
+    r.writeHead(200, { 'content-type': 'application/json' });
+    r.end(JSON.stringify(query.kind === 'FunnelsQuery'
+      ? { results: query.series.map((_, i) => ({ order: i, count: [1000, 420, 130, 90, 60][i] ?? 10, name: '$pageview' })) }
+      : { columns: ['path', 'sessions', 'conversions'], results: [['/index.html', 5200, 160], ['/pricing.html', 2100, 120], ['/signup.html', 700, 210]] }));
+  });
+}).listen(8125);
+export const servers = [serve(DIST, 8123), serve(SITE, 8124), posthog];
 
 // The extension exactly as users download it: unzipped from the built zip.
 const EXT = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-ext-'));

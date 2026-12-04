@@ -5,7 +5,7 @@
 // Browser: Playwright's Chromium (npx playwright-core install chromium), or CHROME_PATH. Screenshots of failures go to e2e/out/.
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { open, servers, APP, SITE_URL, OUT } from './lib.mjs';
+import { open, servers, APP, SITE_URL, OUT, posthogCalls } from './lib.mjs';
 
 export const scenarios = {
   // Design Analysis entry → capture at three sizes → measured findings from the planted problems → link to a finding.
@@ -48,6 +48,32 @@ export const scenarios = {
     await page.getByRole('dialog', { name: 'Record a decision' }).getByRole('button', { name: 'Save decision' }).click();
     await page.getByText(/Based on 1 finding/).waitFor({ timeout: 10000 });
     await page.screenshot({ path: path.join(OUT, 'decisions-ledger.png') });
+  },
+  // PostHog through the extension: the key is kept by the extension, queries come back as page data.
+  async posthog({ page }) {
+    await page.getByRole('radio', { name: 'Decisions' }).first().click();
+    await page.getByRole('radio', { name: 'Data' }).click();
+    await page.getByLabel('PostHog cloud').selectOption('custom');
+    await page.getByLabel('Address').fill('http://127.0.0.1:8125');
+    await page.getByLabel('Project ID').fill('7');
+    await page.getByLabel('Personal API key').fill('phx_wrong_key_0000000000');
+    await page.getByRole('button', { name: 'Connect PostHog' }).click();
+    await page.getByText(/PostHog refused the key/).waitFor({ timeout: 10000 });
+    await page.getByLabel('Personal API key').fill('phx_e2e_test_key_123456');
+    await page.getByRole('button', { name: 'Connect PostHog' }).click();
+    await page.getByText(/key …3456/).waitFor({ timeout: 10000 });
+    await page.getByLabel('Conversion event (optional)').fill('signed_up');
+    await page.getByRole('button', { name: 'Import page traffic' }).click();
+    await page.getByText(/PostHog · last 30 days/).first().waitFor({ timeout: 20000 });
+    const call = posthogCalls.at(-1);
+    assert.equal(call.auth, 'Bearer phx_e2e_test_key_123456', 'the extension sends the stored key');
+    assert.equal(call.body.query.kind, 'HogQLQuery');
+    assert.match(call.body.query.query, /event = 'signed_up'/);
+    assert.ok(!call.origin || call.origin.startsWith('chrome-extension://'), 'the request comes from the extension, not the page');
+    const leaked = await page.evaluate(() => JSON.stringify(localStorage).includes('phx_e2e'));
+    assert.equal(leaked, false, 'the key is not stored by the page');
+    assert.match(await page.locator('main').innerText(), /3 pages · 8,000 sessions/);
+    await page.screenshot({ path: path.join(OUT, 'posthog-data.png') });
   },
   // Live optimised version: fixes applied in the browser, recaptured and compared with measured scores.
   async optimise({ page }) {
