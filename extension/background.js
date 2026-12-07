@@ -155,7 +155,84 @@ const PATCH_FN = String.raw`(ids, mobile) => {
   return JSON.stringify(done);
 }`;
 
-async function captureOne(c, tabId, d, url, origUA, patches) {
+
+// A frozen copy of the page for the design canvas: the rendered DOM with scripts removed, every
+// address made absolute, styles kept (inline sheets as their live rules), and each element stamped
+// with data-cs-id. map[n] is a CSS selector for element n on the live page, so canvas edits can be
+// applied to the real page for a re-capture.
+const SNAPSHOT_FN = String.raw`(() => {
+  const MAX = 6000000, doc = document, base = location.href;
+  const abs = (u) => { try { return u ? new URL(u, base).href : u; } catch { return u; } };
+  const absSet = (v) => v ? v.split(',').map((p) => { const t = p.trim().split(/\s+/); t[0] = abs(t[0]); return t.join(' '); }).join(', ') : v;
+  const absCss = (t) => t.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q, u) => /^(data:|#)/.test(u) ? m : 'url("' + abs(u) + '")');
+  const esc = (v) => (window.CSS && CSS.escape) ? CSS.escape(v) : v.replace(/[^\w-]/g, '\\$&');
+  const selOf = (el) => {
+    if (el === doc.documentElement) return 'html';
+    if (el.id && doc.querySelectorAll('#' + esc(el.id)).length === 1) return '#' + esc(el.id);
+    const parts = [];
+    for (let e = el; e && e.nodeType === 1 && e !== doc.documentElement; e = e.parentElement) {
+      if (e.id && doc.querySelectorAll('#' + esc(e.id)).length === 1) { parts.unshift('#' + esc(e.id)); return parts.join(' > '); }
+      let i = 1; for (let s = e.previousElementSibling; s; s = s.previousElementSibling) if (s.tagName === e.tagName) i++;
+      parts.unshift(e.tagName.toLowerCase() + ':nth-of-type(' + i + ')');
+    }
+    return 'html > ' + parts.join(' > ');
+  };
+  // Live rules of inline style sheets (CSS-in-JS inserts rules without text) and adopted sheets.
+  const sheetText = (sh) => { try { return Array.from(sh.cssRules).map((r) => r.cssText).join('\n'); } catch { return null; } };
+  const live = new Map();
+  for (const sh of Array.from(doc.styleSheets)) if (sh.ownerNode && sh.ownerNode.tagName === 'STYLE') { const t = sheetText(sh); if (t != null) live.set(sh.ownerNode, t); }
+  const adopted = (doc.adoptedStyleSheets || []).map(sheetText).filter(Boolean).join('\n');
+  const map = [];
+  const all = doc.body ? [doc.documentElement, ...doc.documentElement.querySelectorAll('*')] : [];
+  all.forEach((el, i) => { el.setAttribute('data-cs-id', String(i)); map[i] = selOf(el); });
+  const clone = doc.documentElement.cloneNode(true);
+  all.forEach((el) => el.removeAttribute('data-cs-id'));
+  const cAll = [clone, ...clone.querySelectorAll('*')];
+  const origById = new Map(all.map((el, i) => [String(i), el]));
+  for (const el of cAll) {
+    const tag = el.tagName;
+    if (tag === 'SCRIPT' || tag === 'NOSCRIPT' || (tag === 'LINK' && /preload|modulepreload|prefetch/i.test(el.getAttribute('rel') || ''))) { el.remove(); continue; }
+    for (const a of Array.from(el.attributes)) if (/^on/i.test(a.name) || (/^(href|src|action|formaction)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) el.removeAttribute(a.name);
+    for (const a of ['src', 'href', 'poster', 'action']) if (el.hasAttribute(a) && tag !== 'A') el.setAttribute(a, abs(el.getAttribute(a)));
+    if (tag === 'A' && el.hasAttribute('href')) el.setAttribute('href', abs(el.getAttribute('href')));
+    if (el.hasAttribute('srcset')) el.setAttribute('srcset', absSet(el.getAttribute('srcset')));
+    if (el.hasAttribute('style')) el.setAttribute('style', absCss(el.getAttribute('style')));
+    const orig = origById.get(el.getAttribute('data-cs-id'));
+    if (tag === 'STYLE' && orig && live.has(orig)) el.textContent = absCss(live.get(orig));
+    if ((tag === 'INPUT' || tag === 'TEXTAREA') && orig) { if (orig.type === 'checkbox' || orig.type === 'radio') { if (orig.checked) el.setAttribute('checked', ''); else el.removeAttribute('checked'); } else if (tag === 'INPUT') el.setAttribute('value', orig.value); else el.textContent = orig.value; }
+    if (tag === 'IMG' && orig && orig.currentSrc && !el.getAttribute('src')) el.setAttribute('src', orig.currentSrc);
+    if (tag === 'IMG') el.removeAttribute('loading');
+    if (tag === 'CANVAS' && orig) { try { const img = doc.createElement('img'); img.src = orig.toDataURL(); img.setAttribute('style', el.getAttribute('style') || ''); img.width = orig.width; img.height = orig.height; img.setAttribute('data-cs-id', el.getAttribute('data-cs-id')); el.replaceWith(img); } catch {} }
+    if (tag === 'IFRAME' && orig) { const r = orig.getBoundingClientRect(); const ph = doc.createElement('div'); ph.setAttribute('data-cs-id', el.getAttribute('data-cs-id')); ph.setAttribute('data-cs-frame', ''); ph.setAttribute('style', 'display:block;width:' + Math.round(r.width) + 'px;height:' + Math.round(r.height) + 'px;background:repeating-linear-gradient(45deg,#e5e7eb 0 8px,#f3f4f6 8px 16px);'); el.replaceWith(ph); }
+  }
+  const head = clone.querySelector('head') || clone.insertBefore(doc.createElement('head'), clone.firstChild);
+  for (const b of Array.from(head.querySelectorAll('base'))) b.remove();
+  const b = doc.createElement('base'); b.setAttribute('href', base); head.insertBefore(b, head.firstChild);
+  if (adopted) { const st = doc.createElement('style'); st.setAttribute('data-cs-adopted', ''); st.textContent = absCss(adopted); head.appendChild(st); }
+  const html = '<!doctype html>\n' + clone.outerHTML;
+  return JSON.stringify(html.length > MAX ? { error: 'The page is too large to keep an editable copy (' + Math.round(html.length / 1e6) + ' MB).', count: map.length } : { html, map, count: map.length });
+})()`;
+
+// Canvas edits applied to the live page before a re-capture: styles per selector, text, hiding.
+const EDIT_FN = String.raw`(edits) => {
+  const out = { applied: 0, missing: 0 };
+  const css = [];
+  for (const e of edits) {
+    let el = null; try { el = document.querySelector(e.sel); } catch {}
+    if (!el) { out.missing++; continue; }
+    el.setAttribute('data-cs-edit', String(out.applied));
+    const decl = Object.entries(e.styles || {}).map(([k, v]) => k + ':' + v + ' !important').join(';');
+    if (decl) css.push('[data-cs-edit="' + out.applied + '"]{' + decl + '}');
+    if (typeof e.text === 'string' && el.children.length === 0) el.textContent = e.text;
+    if (e.hide) css.push('[data-cs-edit="' + out.applied + '"]{display:none !important}');
+    if (e.duplicate) { const c = el.cloneNode(true); c.removeAttribute('id'); el.after(c); }
+    out.applied++;
+  }
+  const st = document.createElement('style'); st.setAttribute('data-cs-edits', ''); st.textContent = css.join('\n'); document.head.appendChild(st);
+  return JSON.stringify(out);
+}`;
+
+async function captureOne(c, tabId, d, url, origUA, patches, edits) {
   const mobile = !!d.mobile;
   await c.send('Emulation.setDeviceMetricsOverride', { width: d.width, height: d.height, deviceScaleFactor: d.dsf || 1, mobile, screenWidth: d.width, screenHeight: d.height });
   await c.send('Emulation.setTouchEmulationEnabled', mobile ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
@@ -178,6 +255,8 @@ async function captureOne(c, tabId, d, url, origUA, patches) {
   await c.send('Runtime.evaluate', { awaitPromise: true, expression: `(async()=>{const s=(ms)=>new Promise(r=>setTimeout(r,ms));const se=document.scrollingElement||document.documentElement;let y=0;const max=Math.min(se.scrollHeight,${MAX_H});while(y<max){window.scrollTo(0,y);await s(110);y+=Math.max(300,innerHeight*0.8)}window.scrollTo(0,0);await s(700);return true})()` }).catch(() => {});
   let applied = null;
   if (patches && patches.length) { try { applied = JSON.parse((await c.send('Runtime.evaluate', { expression: `(${PATCH_FN})(${JSON.stringify(patches)}, ${mobile})`, returnByValue: true })).result.value); } catch (e) { applied = { error: readable(e) }; } await wait(400); }
+  let edited = null;
+  if (edits && edits.length) { try { edited = JSON.parse((await c.send('Runtime.evaluate', { expression: `(${EDIT_FN})(${JSON.stringify(edits)})`, returnByValue: true })).result.value); } catch (e) { edited = { error: readable(e) }; } await wait(300); }
   const facts = await collect(tabId);
   const m = await c.send('Page.getLayoutMetrics');
   const cs = m.cssContentSize || m.contentSize;
@@ -187,12 +266,16 @@ async function captureOne(c, tabId, d, url, origUA, patches) {
   const shot = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 72, captureBeyondViewport: true, clip: { x: 0, y: 0, width: clipW, height: clipH, scale: 1 } });
   let keyboard = null;
   if (d.keyboard) { try { keyboard = await keyboardPass(c); } catch (e) { keyboard = { error: readable(e) }; } }
-  return { device: d.id, width: d.width, height: d.height, dsf: d.dsf || 1, mobile, image: `data:image/jpeg;base64,${shot.data}`, imageW: clipW, imageH: clipH, page: { w: pageW, h: pageH }, truncated: pageH > clipH, loaded: loadedOk, facts, perf: url ? perf : null, keyboard, applied };
+  // The editable copy is taken once, at the widest size, after the scroll pass loaded lazy content.
+  let snapshot = null;
+  if (d.snapshot) { try { snapshot = JSON.parse((await c.send('Runtime.evaluate', { expression: SNAPSHOT_FN, returnByValue: true })).result.value); } catch (e) { snapshot = { error: readable(e) }; } }
+  return { snapshot, edited, device: d.id, width: d.width, height: d.height, dsf: d.dsf || 1, mobile, image: `data:image/jpeg;base64,${shot.data}`, imageW: clipW, imageH: clipH, page: { w: pageW, h: pageH }, truncated: pageH > clipH, loaded: loadedOk, facts, perf: url ? perf : null, keyboard, applied };
 }
 
 async function capture(msg, reply) {
-  const devices = (Array.isArray(msg.devices) ? msg.devices : []).slice(0, 12).map((d) => ({ id: String(d.id || 'custom').slice(0, 20), width: Math.max(240, Math.min(2560, Math.round(+d.width || 0))), height: Math.max(320, Math.min(2000, Math.round(+d.height || 0))), dsf: Math.max(1, Math.min(2, +d.dsf || 1)), mobile: !!d.mobile, keyboard: false }));
+  const devices = (Array.isArray(msg.devices) ? msg.devices : []).slice(0, 12).map((d) => ({ id: String(d.id || 'custom').slice(0, 20), width: Math.max(240, Math.min(2560, Math.round(+d.width || 0))), height: Math.max(320, Math.min(2000, Math.round(+d.height || 0))), dsf: Math.max(1, Math.min(2, +d.dsf || 1)), mobile: !!d.mobile, keyboard: false, snapshot: false }));
   if (msg.keyboard !== false) { const widest = devices.reduce((a, b) => (b.width > a.width ? b : a)); widest.keyboard = true; }
+  if (msg.snapshot && devices.length) devices.reduce((a, b) => (b.width > a.width ? b : a)).snapshot = true;
   if (!devices.length) return { error: 'No device sizes requested.' };
   const progress = (text) => msg.appTab != null && chrome.tabs.sendMessage(msg.appTab, { type: 'progress', id: msg.id, text }).catch(() => {});
   let win = null, tabId, url = null;
@@ -209,6 +292,8 @@ async function capture(msg, reply) {
   let c = cdp(tabId);
   const shots = [];
   const patches = Array.isArray(msg.patches) ? msg.patches.filter((x) => typeof x === 'string').slice(0, 12) : null;
+  const okProp = (k) => /^-?[a-z][a-z-]{0,40}$/.test(k), okVal = (v) => typeof v === 'string' && v.length < 300 && !/[{}<>;]|url\(|expression|@import/i.test(v);
+  const edits = Array.isArray(msg.edits) ? msg.edits.slice(0, 500).filter((e) => e && typeof e.sel === 'string' && e.sel.length < 600).map((e) => ({ sel: e.sel, styles: Object.fromEntries(Object.entries(e.styles || {}).filter(([k, v]) => okProp(k) && okVal(v)).slice(0, 40)), text: typeof e.text === 'string' ? e.text.slice(0, 2000) : undefined, hide: !!e.hide, duplicate: !!e.duplicate })) : null;
   // Chrome can drop the connection mid-capture (a heavy page crashing at a large size, a site that
   // swaps its own tab, a closed window). Reconnect and try that size once more, then carry on.
   const reconnect = async () => {
@@ -228,7 +313,7 @@ async function capture(msg, reply) {
       if (stopped) { shots.push({ device: d.id, width: d.width, height: d.height, error: stopped }); continue; }
       progress(`Capturing ${d.id} (${d.width}×${d.height}), ${i + 1} of ${devices.length}…`);
       for (let attempt = 0; attempt < 2; attempt++) {
-        try { const sh = await captureOne(c, tabId, d, url, origUA, patches); if (sh.perf) sh.perf.cold = i === 0; if (attempt) sh.retried = true; shots.push(sh); break; }
+        try { const sh = await captureOne(c, tabId, d, url, origUA, patches, edits); if (sh.perf) sh.perf.cold = i === 0; if (attempt) sh.retried = true; shots.push(sh); break; }
         catch (e) {
           const lost = c.detached || c.crashed;
           const msgText = readable(e);

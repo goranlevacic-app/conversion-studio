@@ -1,0 +1,472 @@
+// The design canvas: an editable copy of a captured page (or a Figma frame rebuilt from its layers) at a
+// real device size. Select elements on the page or in the layer tree, change their styles, text, size and
+// position, and see measured values and the audit's findings for the selected element. Every change is
+// listed (element, property, before, after), can be undone, saved as a named version, exported as CSS, and,
+// for live pages, measured for real by capturing the live page again with the changes applied.
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { capturePage, saveCapture, presetOf, customSize, DEVICE_SIZES, sizeLabel, type Capture, type LayerNode } from '../../live/capture';
+import { auditPage, CATEGORIES, type Issue, type PageAudit } from '../../audit/engine';
+import { extensionAtLeast, EXTENSION_ZIP } from '../../live/extension';
+import { PUBLIC_URL } from '../../lib/share';
+import { apply, canRedo, canUndo, canvasCss, changeList, effective, handoffCss, live, loadDoc, redo, restoreVersion, saveDoc, saveVersion, toEdits, undo, type CanvasDoc, type Op } from '../../canvas/model';
+import { checksFor, findingsOn, layerLabel, measure, ROLE_LABEL, tokensOf, toHex, type Measures, type Tokens } from '../../canvas/measure';
+import { EDIT_STYLE_ID, layersToSnapshot, prepareHtml } from '../../canvas/snapshot';
+import { figmaEdits, figmaPayload } from '../../canvas/figma';
+import { Compare } from '../audit/OptimiseLive';
+import { Btn, Modal, Segmented, cx } from '../ui';
+
+type Tab = 'properties' | 'component' | 'changes' | 'versions';
+type Source = { html: string; map: string[]; width: number; height: number; kind: 'live' | 'figma'; frame?: { id: string; name: string; root: LayerNode } };
+
+export function DesignCanvas({ cap, audit, onClose, onAdded, flash, initialDevice }: { cap: Capture; audit: PageAudit; onClose: () => void; onAdded: (c: Capture) => void; flash: (m: string) => void; initialDevice?: string }) {
+  const figma = cap.mode === 'figma';
+  const [current, setCurrent] = useState(cap);
+  const frames = figma ? cap.shots.filter((s) => s.layers) : [];
+  const [frameDevice, setFrameDevice] = useState(frames.find((s) => s.device === initialDevice)?.device ?? frames[0]?.device);
+  const source: Source | null = useMemo(() => {
+    if (figma) { const s = frames.find((x) => x.device === frameDevice); if (!s?.layers) return null; const r = layersToSnapshot(s.layers); return { ...r, kind: 'figma', frame: { id: s.frameId ?? s.layers.id, name: s.frameName ?? cap.title, root: s.layers } }; }
+    const sn = current.snapshot; if (!sn) return null;
+    return { html: sn.html, map: sn.map, width: sn.width, height: 900, kind: 'live' };
+  }, [current.snapshot, frameDevice]); // eslint-disable-line react-hooks/exhaustive-deps
+  const docKey = figma ? `${cap.id}:${frameDevice}` : cap.id;
+  if (!source) return <Modal title="Design canvas" size="xl" onClose={onClose}><NoSnapshot cap={current} onTaken={(c) => setCurrent(c)} /></Modal>;
+  return (
+    <Modal title={`Design canvas · ${cap.title}`} size="full" onClose={onClose}>
+      <Editor key={docKey} docKey={docKey} cap={current} audit={audit} source={source} flash={flash} onAdded={onAdded}
+        frames={figma ? frames.map((s) => ({ id: s.device, label: s.frameName ?? sizeLabel(s) })) : null} frame={frameDevice} onFrame={setFrameDevice} />
+    </Modal>
+  );
+}
+
+function NoSnapshot({ cap, onTaken }: { cap: Capture; onTaken: (c: Capture) => void }) {
+  const ok = extensionAtLeast(2, 7);
+  const [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [err, setErr] = useState('');
+  const take = async () => {
+    setBusy(true); setErr('');
+    try {
+      const widest = cap.shots.reduce((a, b) => (b.width > a.width ? b : a));
+      const size = presetOf(widest.device)?.width === widest.width ? presetOf(widest.device)! : customSize(widest.width, widest.height);
+      const c = await capturePage({ url: cap.url }, [size], setProgress, { snapshot: true });
+      if (!c.snapshot) throw new Error(c.snapshotError ?? 'The extension didn’t return an editable copy.');
+      const next = { ...cap, snapshot: c.snapshot };
+      await saveCapture(next).catch(() => undefined); onTaken(next);
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setProgress(''); }
+  };
+  return (
+    <div className="space-y-2 text-[13px]">
+      <p>This capture has no editable copy of the page. Captures made with Reader extension 2.7 or later keep one at the widest size.</p>
+      {cap.snapshotError && <p className="text-amber-900">When it was captured: {cap.snapshotError}</p>}
+      {cap.mode !== 'url' ? <p>Pages audited from an already-open tab can be made editable by capturing their address again.</p> : null}
+      {ok ? <Btn variant="primary" disabled={busy} onClick={() => void take()}>{busy ? 'Taking a copy…' : 'Take an editable copy now'}</Btn>
+        : <p className="rounded-md bg-amber-50 p-2 text-amber-900">Install Reader extension 2.7: <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>download it</a>, unzip over the old folder and press reload in <code>chrome://extensions</code>.</p>}
+      <p className="text-[12px] text-ink-500">The copy is today’s page, so it can differ from the screenshots if the page changed since.</p>
+      {busy && <p role="status" className="text-ink-600">{progress || 'Starting…'}</p>}
+      {err && <p role="alert" className="text-red-700">{err}</p>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- the editor
+
+interface Node { id: string; label: string; depth: number; kids: string[]; parent: string | null }
+
+function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onFrame }: { docKey: string; cap: Capture; audit: PageAudit; source: Source; flash: (m: string) => void; onAdded: (c: Capture) => void; frames: { id: string; label: string }[] | null; frame?: string; onFrame: (d: string) => void }) {
+  const figma = source.kind === 'figma';
+  const [doc, setDocState] = useState<CanvasDoc>(() => loadDoc(docKey));
+  const setDoc = useCallback((f: (d: CanvasDoc) => CanvasDoc) => setDocState((d) => { const n = f(d); saveDoc(docKey, n); return n; }), [docKey]);
+  const [size, setSize] = useState(() => {
+    if (figma) return { id: 'frame', width: source.width, height: Math.min(source.height, 1400) };
+    const p = DEVICE_SIZES.find((d) => d.width === source.width);
+    return p ? { id: p.id, width: p.width, height: p.height } : { id: 'custom', width: source.width, height: 900 };
+  });
+  const [sel, setSel] = useState<string[]>([]);
+  const [hover, setHover] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('properties');
+  const [ready, setReady] = useState(0);
+  const [tick, setTick] = useState(0); // re-measure after edits, scrolling and resizing
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(0.6);
+  const srcDoc = useMemo(() => prepareHtml(source.html), [source.html]);
+  const win = () => frameRef.current?.contentWindow ?? null;
+  const idoc = () => frameRef.current?.contentDocument ?? null;
+  const elOf = (id: string) => idoc()?.querySelector(`[data-cs-id="${id}"]:not([data-cs-dup])`) ?? null;
+
+  // Fit the device into the available space.
+  useEffect(() => {
+    const el = area.current; if (!el) return;
+    const m = () => setFit(Math.min(1, (el.clientWidth - 32) / size.width, (el.clientHeight - 32) / size.height));
+    m(); if (typeof ResizeObserver === 'undefined') return; const ro = new ResizeObserver(m); ro.observe(el); return () => ro.disconnect();
+  }, [size.width, size.height]);
+
+  // Write the current edits into the copy: CSS for styles and hiding, the DOM for text and duplicates.
+  const origText = useRef(new Map<string, string>());
+  const render = useCallback(() => {
+    const d = idoc(); if (!d) return;
+    const eff = effective(live(doc));
+    const st = d.getElementById(EDIT_STYLE_ID); if (st) st.textContent = canvasCss(eff);
+    d.querySelectorAll('[data-cs-dup]').forEach((e) => e.remove());
+    for (const [id, orig] of origText.current) { const e = elOf(id); if (e && !eff.get(id)?.text) e.textContent = orig; }
+    for (const [id, s] of eff) {
+      const e = elOf(id); if (!e) continue;
+      if (s.text !== undefined && e.children.length === 0) { if (!origText.current.has(id)) origText.current.set(id, e.textContent ?? ''); e.textContent = s.text; }
+      if (s.duplicate) { const c = e.cloneNode(true) as Element; c.setAttribute('data-cs-dup', ''); c.removeAttribute('id'); e.after(c); }
+    }
+    setTick((t) => t + 1);
+  }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ready) render(); }, [ready, render]);
+
+  // Events inside the copy: hover, pick (shift adds), no navigation or form submission.
+  useEffect(() => {
+    const d = idoc(), w = win(); if (!d || !w || !ready) return;
+    const target = (e: Event) => { const t = e.target as Element | null; const el = t?.closest?.('[data-cs-id]'); return el && !el.hasAttribute('data-cs-dup') ? el.getAttribute('data-cs-id') : null; };
+    const over = (e: Event) => setHover(target(e));
+    const click = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); area.current?.focus({ preventScroll: true }); const id = target(e); if (!id) return; setSel((s) => (e.shiftKey ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : [id])); };
+    const stop = (e: Event) => e.preventDefault();
+    const moved = () => setTick((t) => t + 1);
+    d.addEventListener('mouseover', over); d.addEventListener('click', click, true); d.addEventListener('submit', stop, true); d.addEventListener('auxclick', stop, true);
+    w.addEventListener('scroll', moved, { passive: true });
+    return () => { d.removeEventListener('mouseover', over); d.removeEventListener('click', click, true); d.removeEventListener('submit', stop, true); d.removeEventListener('auxclick', stop, true); w.removeEventListener('scroll', moved); };
+  }, [ready]);
+  useEffect(() => { setTick((t) => t + 1); }, [size.width, size.height]);
+
+  // The layer tree, built once the copy has loaded.
+  const tree = useMemo(() => {
+    const d = idoc(); const nodes = new Map<string, Node>(); if (!d?.body || !ready) return { nodes, root: null as string | null };
+    const w = win()!;
+    const walk = (el: Element, depth: number, parent: string | null): string | null => {
+      if (/^(SCRIPT|STYLE|LINK|META|TITLE|HEAD|BR|TEMPLATE)$/.test(el.tagName) || el.hasAttribute('data-cs-dup')) return null;
+      const id = el.getAttribute('data-cs-id'); if (id === null) return null;
+      if (depth > 0 && w.getComputedStyle(el).display === 'none' && !effective(live(doc)).get(id)?.hide) return null;
+      const n: Node = { id, label: layerLabel(el), depth, kids: [], parent };
+      nodes.set(id, n);
+      for (const c of Array.from(el.children)) { const k = walk(c, depth + 1, id); if (k) n.kids.push(k); }
+      return id;
+    };
+    const root = walk(figma ? d.body.firstElementChild ?? d.body : d.body, 0, null);
+    return { nodes, root };
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tokens = useMemo<Tokens | null>(() => { const d = idoc(), w = win(); return d && w && ready ? tokensOf(d, w) : null; }, [ready, size.width]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Measurements of the selection and positions for the outlines (recomputed on every tick).
+  const primary = sel[sel.length - 1] ?? null;
+  const rectOf = (id: string) => { const e = elOf(id); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+  const m: Measures | null = useMemo(() => { const e = primary ? elOf(primary) : null, w = win(); return e && w ? measure(e, w) : null; }, [primary, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Findings are marked on the captured sizes; they apply when the canvas is at a captured width.
+  const shot = figma ? cap.shots.find((s) => s.device === frame) : cap.shots.find((s) => s.width === size.width);
+  const onIt = useMemo(() => (m && shot ? findingsOn(m.box, audit.issues, shot.device) : []), [m, shot?.device]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const valueOf = (id: string, prop: string) => { const e = elOf(id), w = win(); if (!e || !w) return ''; return prop === 'text' ? e.textContent ?? '' : w.getComputedStyle(e).getPropertyValue(prop); };
+  const set = (prop: string, value: string) => {
+    if (!sel.length) return;
+    const ops: Op[] = sel.map((id) => (prop === 'text' ? { el: id, kind: 'text', value, before: origText.current.get(id) ?? valueOf(id, 'text') } : { el: id, kind: 'style', prop, value, before: effective(live(doc)).get(id)?.styles[prop] ?? valueOf(id, prop) }));
+    setDoc((d) => apply(d, ops));
+  };
+  const act = (kind: 'hide' | 'duplicate') => { if (sel.length) setDoc((d) => apply(d, sel.map((id) => ({ el: id, kind })))); if (kind === 'hide') setSel([]); };
+  const nudge = (dx: number, dy: number) => {
+    if (!sel.length) return;
+    const ops: Op[] = [];
+    for (const id of sel) {
+      const cur = effective(live(doc)).get(id)?.styles ?? {};
+      const l = parseFloat(cur.left ?? '0') || 0, t = parseFloat(cur.top ?? '0') || 0;
+      if (!cur.position) ops.push({ el: id, kind: 'style', prop: 'position', value: valueOf(id, 'position') === 'static' ? 'relative' : valueOf(id, 'position'), before: valueOf(id, 'position') });
+      if (dx) ops.push({ el: id, kind: 'style', prop: 'left', value: `${l + dx}px`, before: cur.left ?? valueOf(id, 'left') });
+      if (dy) ops.push({ el: id, kind: 'style', prop: 'top', value: `${t + dy}px`, before: cur.top ?? valueOf(id, 'top') });
+    }
+    setDoc((d) => apply(d, ops));
+  };
+
+  // Drag the grip to move, the corner to resize (one undo step per drag).
+  const drag = useRef<{ mode: 'move' | 'size'; x: number; y: number; w: number; h: number } | null>(null);
+  const [ghost, setGhost] = useState<{ dx: number; dy: number; dw: number; dh: number } | null>(null);
+  const startDrag = (mode: 'move' | 'size') => (e: RPointerEvent) => { if (!primary) return; e.preventDefault(); const r = rectOf(primary)!; drag.current = { mode, x: e.clientX, y: e.clientY, w: r.w, h: r.h }; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); setGhost({ dx: 0, dy: 0, dw: 0, dh: 0 }); };
+  const moveDrag = (e: RPointerEvent) => { const g = drag.current; if (!g) return; const dx = (e.clientX - g.x) / fit, dy = (e.clientY - g.y) / fit; setGhost(g.mode === 'move' ? { dx, dy, dw: 0, dh: 0 } : { dx: 0, dy: 0, dw: dx, dh: dy }); };
+  const endDrag = () => {
+    const g = drag.current; drag.current = null; const gh = ghost; setGhost(null); if (!g || !gh || !primary) return;
+    if (g.mode === 'move') { const dx = Math.round(gh.dx), dy = Math.round(gh.dy); if (dx || dy) nudge(dx, dy); }
+    else { const w = Math.max(4, Math.round(g.w + gh.dw)), h = Math.max(4, Math.round(g.h + gh.dh)); setDoc((d) => apply(d, sel.flatMap((id): Op[] => [{ el: id, kind: 'style', prop: 'width', value: `${w}px`, before: valueOf(id, 'width') }, { el: id, kind: 'style', prop: 'height', value: `${h}px`, before: valueOf(id, 'height') }]))); }
+  };
+
+  const keys = (e: RKeyboardEvent) => {
+    const tag = (e.target as HTMLElement).tagName; if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); setDoc(e.shiftKey ? redo : undo); return; }
+    if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); setDoc(redo); return; }
+    if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); act('duplicate'); return; }
+    if (!sel.length) return;
+    if (e.key === 'Escape') { e.stopPropagation(); setSel([]); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); act('hide'); return; }
+    const step = e.shiftKey ? 10 : 1;
+    if (e.altKey && e.key === 'ArrowUp' && primary) { e.preventDefault(); const p = tree.nodes.get(primary)?.parent; if (p) setSel([p]); return; }
+    if (e.altKey && e.key === 'ArrowDown' && primary) { e.preventDefault(); const k = tree.nodes.get(primary)?.kids[0]; if (k) setSel([k]); return; }
+    const d = ({ ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] } as Record<string, [number, number]>)[e.key];
+    if (d) { e.preventDefault(); nudge(d[0], d[1]); }
+  };
+
+  const rows = changeList(live(doc), source.map);
+  const outline = (id: string) => rectOf(id);
+  void tick;
+  return (
+    <div className="grid h-full min-h-0 grid-cols-[220px_minmax(0,1fr)_340px] gap-0 max-lg:grid-cols-1" onKeyDown={keys}>
+      <aside aria-label="Layers" className="flex min-h-0 flex-col border-r border-ink-200 max-lg:max-h-48">
+        <h3 className="flex-none px-2 py-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Layers</h3>
+        <div className="min-h-0 flex-1 overflow-auto pb-2 text-[12px]">{tree.root && <LayerTree nodes={tree.nodes} root={tree.root} sel={sel} onSel={(id, add) => setSel((s) => (add ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : [id]))} onHover={setHover} hidden={new Set([...effective(live(doc))].filter(([, s]) => s.hide).map(([k]) => k))} />}</div>
+      </aside>
+      <section aria-label="Canvas" className="flex min-h-0 flex-col">
+        <div className="flex flex-none flex-wrap items-center gap-1.5 border-b border-ink-200 px-2 py-1.5 text-[12px]">
+          {frames ? <label className="flex items-center gap-1">Frame<select className="h-7 rounded border border-ink-200 bg-surface px-1" value={frame} onChange={(e) => onFrame(e.target.value)}>{frames.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+            : <label className="flex items-center gap-1">Size<select aria-label="Canvas size" className="h-7 rounded border border-ink-200 bg-surface px-1" value={size.id} onChange={(e) => { const p = DEVICE_SIZES.find((d) => d.id === e.target.value); if (p) setSize({ id: p.id, width: p.width, height: p.height }); }}>{size.id === 'custom' && <option value="custom">{size.width}px</option>}{DEVICE_SIZES.map((d) => <option key={d.id} value={d.id}>{d.label} · {d.width}×{d.height}</option>)}</select></label>}
+          <Btn size="xs" disabled={!canUndo(doc)} onClick={() => setDoc(undo)} title="Undo (Ctrl+Z)">Undo</Btn>
+          <Btn size="xs" disabled={!canRedo(doc)} onClick={() => setDoc(redo)} title="Redo (Ctrl+Shift+Z)">Redo</Btn>
+          <span className="mx-1 h-4 w-px bg-ink-200" aria-hidden />
+          <Btn size="xs" disabled={!sel.length} onClick={() => act('duplicate')} title="Ctrl+D">Duplicate</Btn>
+          <Btn size="xs" disabled={!sel.length} onClick={() => act('hide')} title="Delete">Delete</Btn>
+          {primary && tree.nodes.get(primary)?.parent && <Btn size="xs" onClick={() => setSel([tree.nodes.get(primary)!.parent!])} title="Alt+↑">Select parent</Btn>}
+          <span className="ml-auto text-ink-500">{sel.length ? `${sel.length} selected · arrows move, Shift+click adds` : 'Click an element to select it'} · {Math.round(fit * 100)}%</span>
+        </div>
+        <div ref={area} tabIndex={0} aria-label="Canvas: arrow keys move the selection, Delete removes it, Escape clears it" className="relative min-h-0 flex-1 overflow-hidden bg-ink-100/60 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500">
+          <div className="absolute left-1/2 top-4 origin-top" style={{ width: size.width, height: size.height, transform: `translateX(-50%) scale(${fit})` }}>
+            <iframe ref={frameRef} title={`Editable copy of ${cap.title} at ${size.width}px`} srcDoc={srcDoc} sandbox="allow-same-origin" onLoad={() => setReady((r) => r + 1)} className="block bg-white shadow-[0_10px_40px_-20px_rgba(0,0,0,.6)]" style={{ width: size.width, height: size.height, border: 0 }} />
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" onPointerMove={moveDrag} onPointerUp={endDrag}>
+              {hover && !sel.includes(hover) && (() => { const r = outline(hover); return r && <div className="absolute border border-accent-500/80" style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />; })()}
+              {sel.map((id) => { const r = outline(id); if (!r) return null; const g = id === primary && ghost ? ghost : { dx: 0, dy: 0, dw: 0, dh: 0 }; return (
+                <div key={id} className="absolute border-2 border-accent-600" style={{ left: r.x + g.dx, top: r.y + g.dy, width: r.w + g.dw, height: r.h + g.dh }}>
+                  {id === primary && <>
+                    <span onPointerDown={startDrag('move')} onPointerMove={moveDrag} onPointerUp={endDrag} title="Drag to move" className="pointer-events-auto absolute -top-6 left-[-2px] cursor-move whitespace-nowrap rounded-t bg-accent-600 px-1.5 text-white" style={{ fontSize: 11 / fit, lineHeight: `${18 / fit}px`, top: -20 / fit }}>⠿ {m ? `${ROLE_LABEL[m.role]} · ${Math.round(r.w)}×${Math.round(r.h)}` : ''}</span>
+                    <span onPointerDown={startDrag('size')} onPointerMove={moveDrag} onPointerUp={endDrag} title="Drag to resize" className="pointer-events-auto absolute cursor-nwse-resize rounded-sm border-2 border-accent-600 bg-white" style={{ width: 10 / fit, height: 10 / fit, right: -6 / fit, bottom: -6 / fit }} />
+                  </>}
+                </div>); })}
+            </div>
+          </div>
+        </div>
+        <p className="flex-none border-t border-ink-200 px-2 py-1 text-[11px] text-ink-500">{figma ? 'Rebuilt from the frame’s layers: image fills, effects and vector shapes are placeholders. Your changes go back to Figma through the plugin, onto a copy of the frame.' : 'A copy of the page without its scripts: menus, carousels and anything drawn by JavaScript stay as they were captured. Measured values come from this copy; “Measure on the live page” checks them for real.'}</p>
+      </section>
+      <aside aria-label="Inspector" className="flex min-h-0 flex-col border-l border-ink-200 bg-surface">
+        <div className="flex-none border-b border-ink-200 px-2 py-1.5"><Segmented label="Inspector" value={tab} onChange={(v: Tab) => setTab(v)} options={[{ value: 'properties', label: 'Properties' }, { value: 'component', label: 'Component' }, { value: 'changes', label: `Changes (${rows.length})` }, { value: 'versions', label: 'Versions' }]} /></div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-2.5 text-[12.5px]">
+          {tab === 'properties' && (primary ? <Properties key={sel.join(',')} value={(p) => valueOf(primary, p)} leaf={(elOf(primary)?.children.length ?? 1) === 0} count={sel.length} tokens={tokens} onSet={set} tick={tick} /> : <Empty>Select an element on the canvas or in the layer list.</Empty>)}
+          {tab === 'component' && (m ? <Component m={m} issues={onIt} shotLabel={shot ? sizeLabel(shot) : null} mobile={size.width < 768} bodySize={tokens?.bodySize ?? 16} captured={cap.shots.map((s) => s.width)} /> : <Empty>Select an element to see its measurements, findings and the principles that apply.</Empty>)}
+          {tab === 'changes' && <Changes rows={rows} doc={doc} cap={cap} source={source} flash={flash} onAdded={onAdded} onSel={(id) => { setSel([id]); setTab('properties'); }} onReset={() => setDoc((d) => apply({ ...d, ops: [], cursor: 0 }, []))} />}
+          {tab === 'versions' && <Versions doc={doc} onSave={(n) => { setDoc((d) => saveVersion(d, n)); flash('Version saved'); }} onRestore={(v) => { setDoc((d) => restoreVersion(d, v)); flash(`Restored “${v.name}”`); }} />}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+const Empty = ({ children }: { children: ReactNode }) => <p className="text-ink-500">{children}</p>;
+
+function LayerTree({ nodes, root, sel, onSel, onHover, hidden }: { nodes: Map<string, Node>; root: string; sel: string[]; onSel: (id: string, add: boolean) => void; onHover: (id: string | null) => void; hidden: Set<string> }) {
+  const [open, setOpen] = useState<Set<string>>(() => new Set([root, ...(nodes.get(root)?.kids.slice(0, 1) ?? [])]));
+  // Opening a selection made on the canvas reveals it in the list.
+  useEffect(() => { const last = sel[sel.length - 1]; if (!last) return; setOpen((o) => { const n = new Set(o); for (let p = nodes.get(last)?.parent; p; p = nodes.get(p)?.parent ?? null) n.add(p); return n; }); requestAnimationFrame(() => document.getElementById(`layer-${last}`)?.scrollIntoView?.({ block: 'nearest' })); }, [sel.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const row = (id: string): ReactNode => {
+    const n = nodes.get(id); if (!n) return null;
+    const isOpen = open.has(id);
+    return (
+      <li key={id} role="treeitem" aria-expanded={n.kids.length ? isOpen : undefined} aria-selected={sel.includes(id)}>
+        <div className={cx('flex items-center', sel.includes(id) && 'bg-accent-100')} style={{ paddingLeft: Math.min(n.depth, 14) * 10 }}>
+          {n.kids.length ? <button type="button" aria-label={isOpen ? 'Collapse' : 'Expand'} onClick={() => setOpen((o) => { const x = new Set(o); if (isOpen) x.delete(id); else x.add(id); return x; })} className="h-5 w-4 flex-none text-ink-500">{isOpen ? '▾' : '▸'}</button> : <span className="w-4 flex-none" />}
+          <button id={`layer-${id}`} type="button" onClick={(e) => onSel(id, e.shiftKey)} onMouseEnter={() => onHover(id)} onMouseLeave={() => onHover(null)} onFocus={() => onHover(id)} className={cx('min-w-0 flex-1 truncate py-0.5 pr-1 text-left font-mono text-[11px] hover:bg-ink-100', hidden.has(id) && 'text-ink-400 line-through')}>{n.label}</button>
+        </div>
+        {isOpen && n.kids.length > 0 && <ul role="group">{n.kids.slice(0, 300).map(row)}{n.kids.length > 300 && <li className="pl-6 text-ink-500">{n.kids.length - 300} more</li>}</ul>}
+      </li>
+    );
+  };
+  return <ul role="tree" aria-label="Page elements">{row(root)}</ul>;
+}
+
+// ---------------------------------------------------------------- properties
+
+const WEIGHTS = ['300', '400', '500', '600', '700', '800'];
+const SHADOWS: [string, string][] = [['none', 'None'], ['0 1px 2px rgba(0,0,0,.08)', 'Small'], ['0 4px 12px rgba(0,0,0,.12)', 'Medium'], ['0 12px 32px rgba(0,0,0,.18)', 'Large']];
+function Properties({ value, leaf, count, tokens, onSet, tick }: { value: (p: string) => string; leaf: boolean; count: number; tokens: Tokens | null; onSet: (p: string, v: string) => void; tick: number }) {
+  void tick;
+  const F = (p: string, label: string, tok?: [string, number][]) => <Field key={p} p={p} label={label} value={value(p)} onSet={onSet} tok={tok} />;
+  const sel = (p: string, label: string, opts: string[]) => (
+    <label className="flex flex-col gap-0.5 text-[11px] text-ink-600">{label}
+      <select className="h-7 rounded border border-ink-200 bg-surface px-1 text-[12px] text-ink-900" value={opts.includes(value(p)) ? value(p) : ''} onChange={(e) => onSet(p, e.target.value)}>{!opts.includes(value(p)) && <option value="">{value(p) || '–'}</option>}{opts.map((o) => <option key={o} value={o}>{o}</option>)}</select>
+    </label>
+  );
+  const flex = /flex|grid/.test(value('display'));
+  return (
+    <div className="space-y-3">
+      {count > 1 && <p className="rounded bg-accent-50 px-2 py-1 text-[11.5px]">Changes apply to all {count} selected elements. Values shown are the last one’s.</p>}
+      {leaf && <Group title="Text"><TextField value={value('text')} onSet={(v) => onSet('text', v)} /></Group>}
+      <Group title="Typography">
+        {F('font-size', 'Size', tokens?.fontSize)}
+        {sel('font-weight', 'Weight', WEIGHTS)}
+        {F('line-height', 'Line height')}
+        {F('letter-spacing', 'Letter spacing')}
+        {sel('text-align', 'Align', ['left', 'center', 'right', 'justify', 'start'])}
+        <ColorField p="color" label="Text colour" value={value('color')} onSet={onSet} tok={tokens?.color} />
+      </Group>
+      <Group title="Fill and border">
+        <ColorField p="background-color" label="Background" value={value('background-color')} onSet={onSet} tok={tokens?.background} />
+        {F('border-top-width', 'Border width')}
+        {sel('border-top-style', 'Border style', ['none', 'solid', 'dashed', 'dotted'])}
+        <ColorField p="border-top-color" label="Border colour" value={value('border-top-color')} onSet={(_, v) => { onSet('border-color', v); }} />
+        {F('border-radius', 'Radius', tokens?.radius)}
+        <label className="flex flex-col gap-0.5 text-[11px] text-ink-600">Shadow<select className="h-7 rounded border border-ink-200 bg-surface px-1 text-[12px] text-ink-900" value={SHADOWS.find(([v]) => v === value('box-shadow'))?.[0] ?? ''} onChange={(e) => onSet('box-shadow', e.target.value)}>{!SHADOWS.some(([v]) => v === value('box-shadow')) && <option value="">Current</option>}{SHADOWS.map(([v, l]) => <option key={l} value={v}>{l}</option>)}</select></label>
+        {F('opacity', 'Opacity')}
+      </Group>
+      <Group title="Spacing">
+        {F('padding-top', 'Padding top', tokens?.spacing)}{F('padding-right', 'Padding right', tokens?.spacing)}
+        {F('padding-bottom', 'Padding bottom', tokens?.spacing)}{F('padding-left', 'Padding left', tokens?.spacing)}
+        {F('margin-top', 'Margin top', tokens?.spacing)}{F('margin-bottom', 'Margin bottom', tokens?.spacing)}
+      </Group>
+      <Group title="Size and layout">
+        {F('width', 'Width')}{F('height', 'Height')}
+        {F('min-height', 'Min height')}{F('max-width', 'Max width')}
+        {sel('display', 'Display', ['block', 'inline-block', 'inline', 'flex', 'inline-flex', 'grid', 'none'])}
+        {flex && <>{sel('flex-direction', 'Direction', ['row', 'column', 'row-reverse', 'column-reverse'])}{sel('justify-content', 'Justify', ['normal', 'flex-start', 'center', 'flex-end', 'space-between', 'space-around'])}{sel('align-items', 'Align items', ['normal', 'stretch', 'flex-start', 'center', 'flex-end', 'baseline'])}{F('gap', 'Gap', tokens?.spacing)}</>}
+      </Group>
+      <p className="text-[11px] text-ink-500">Suggestions under a field are values this page already uses, most used first, so changes stay consistent with it.</p>
+    </div>
+  );
+}
+const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="grid grid-cols-2 gap-1.5 rounded-md border border-ink-200 p-2"><legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">{title}</legend>{children}</fieldset>;
+
+function Field({ p, label, value, onSet, tok }: { p: string; label: string; value: string; onSet: (p: string, v: string) => void; tok?: [string, number][] }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  const commit = () => { const x = v.trim(); if (x && x !== value && /^[\w.%#(),\s/-]{1,80}$/.test(x)) onSet(p, x); else setV(value); };
+  return (
+    <div className="flex flex-col gap-0.5">
+      <label className="text-[11px] text-ink-600" htmlFor={`f-${p}`}>{label}</label>
+      <input id={`f-${p}`} value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { e.stopPropagation(); setV(value); } }} className="h-7 rounded border border-ink-200 bg-surface px-1.5 font-mono text-[11.5px]" />
+      {tok && tok.length > 0 && <div className="flex flex-wrap gap-0.5">{tok.slice(0, 4).map(([t, n]) => <button key={t} type="button" title={`Used ${n} times on this page`} onClick={() => onSet(p, t)} className={cx('rounded border px-1 font-mono text-[10px]', t === value ? 'border-accent-500 bg-accent-50' : 'border-ink-200 hover:border-accent-400')}>{t}</button>)}</div>}
+    </div>
+  );
+}
+function ColorField({ p, label, value, onSet, tok }: { p: string; label: string; value: string; onSet: (p: string, v: string) => void; tok?: [string, number][] }) {
+  const hex = toHex(value) ?? '#000000';
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-[11px] text-ink-600" id={`c-${p}`}>{label}</span>
+      <span className="flex items-center gap-1"><input type="color" aria-labelledby={`c-${p}`} value={hex} onChange={(e) => onSet(p, e.target.value)} className="h-7 w-8 rounded border border-ink-200" /><span className="truncate font-mono text-[10.5px] text-ink-600">{hex}</span></span>
+      {tok && tok.length > 0 && <div className="flex flex-wrap gap-0.5">{tok.slice(0, 6).map(([t, n]) => <button key={t} type="button" aria-label={`Use ${toHex(t) ?? t}, used ${n} times on this page`} title={`${toHex(t) ?? t} · used ${n} times`} onClick={() => onSet(p, t)} className="h-4 w-4 rounded-sm border border-ink-300" style={{ background: t }} />)}</div>}
+    </div>
+  );
+}
+function TextField({ value, onSet }: { value: string; onSet: (v: string) => void }) {
+  const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
+  return <label className="col-span-2 flex flex-col gap-0.5 text-[11px] text-ink-600">Content<textarea rows={2} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v !== value) onSet(v.slice(0, 2000)); }} className="rounded border border-ink-200 bg-surface px-1.5 py-1 text-[12px] text-ink-900" /></label>;
+}
+
+// ---------------------------------------------------------------- component analytics
+
+function Component({ m, issues, shotLabel, mobile, bodySize, captured }: { m: Measures; issues: Issue[]; shotLabel: string | null; mobile: boolean; bodySize: number; captured: number[] }) {
+  const checks = checksFor(m, { mobile, bodySize });
+  const mark = (p: boolean | null) => (p === true ? <span className="text-green-700">✓ Meets</span> : p === false ? <span className="text-red-700">✗ Below</span> : <span className="text-amber-700">~ Borderline</span>);
+  return (
+    <div className="space-y-3">
+      <div><p className="text-[11px] uppercase tracking-wide text-ink-500">{ROLE_LABEL[m.role]} · &lt;{m.tag}&gt;</p>{m.name && <p className="font-medium text-ink-900">“{m.name}”</p>}</div>
+      <section><h4 className="mb-1 text-[11.5px] font-semibold">Measured in the copy</h4>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12px]">
+          <dt className="text-ink-500">Size</dt><dd>{m.box.w}×{m.box.h}px at x {m.box.x}, y {m.box.y}</dd>
+          {m.role !== 'image' && <><dt className="text-ink-500">Font</dt><dd>{m.font.family}, {m.font.size}px, weight {m.font.weight}{m.font.lineHeight ? `, line height ${m.font.lineHeight}` : ''}</dd>
+          <dt className="text-ink-500">Colours</dt><dd className="flex items-center gap-1"><Swatch c={m.color} /> on <Swatch c={m.bg ?? 'transparent'} />{m.contrast !== null ? ` ${m.contrast}:1` : ''}</dd></>}
+          <dt className="text-ink-500">Padding</dt><dd className="font-mono text-[11px]">{m.padding}</dd>
+          <dt className="text-ink-500">Radius</dt><dd className="font-mono text-[11px]">{m.radius}</dd>
+          {m.lines && <><dt className="text-ink-500">Lines</dt><dd>{m.lines.lines}, ~{m.lines.perLine} characters each</dd></>}
+        </dl>
+      </section>
+      <section><h4 className="mb-1 text-[11.5px] font-semibold">Checks and the principles behind them</h4>
+        {checks.length ? <ul className="space-y-1.5">{checks.map((c) => <li key={c.id} className="rounded-md border border-ink-200 p-1.5"><div className="flex items-baseline justify-between gap-2"><span className="font-medium">{c.label}</span><span className="text-[11.5px]">{mark(c.pass)}</span></div><p className="text-[12px]">{c.value}</p><p className="text-[11px] text-ink-500"><span className={cx('mr-1 rounded px-1', c.kind === 'standard' ? 'bg-sky-100 text-sky-900' : 'bg-ink-100 text-ink-700')}>{c.kind === 'standard' ? 'Standard' : 'Guideline'}</span>{c.basis}</p></li>)}</ul> : <p className="text-ink-500">No measurable checks apply to this kind of element.</p>}
+      </section>
+      <section><h4 className="mb-1 text-[11.5px] font-semibold">Audit findings on this element</h4>
+        {!shotLabel ? <p className="text-ink-500">Findings are marked on the captured sizes ({[...new Set(captured)].join(', ')}px). Switch the canvas to one of them to see the ones on this element.</p>
+          : issues.length ? <ul className="space-y-1">{issues.map((i) => <li key={i.id} className="rounded-md bg-ink-50 p-1.5"><p className="font-medium">{i.title}</p><p className="text-[11px] text-ink-500">{CATEGORIES.find((c) => c.id === i.category)?.label} · {i.measured ? 'measured' : 'judged'} · {i.severity}</p><p className="mt-0.5 text-[12px]">{i.recommendation}</p></li>)}</ul>
+          : <p className="text-ink-500">None marked here at {shotLabel}. Findings that apply to the whole page aren’t tied to one element.</p>}
+        <p className="mt-1 text-[11px] text-ink-500">Findings come from the original capture. After edits, use “Measure on the live page” to audit again.</p>
+      </section>
+    </div>
+  );
+}
+const Swatch = ({ c }: { c: string }) => <span className="inline-block h-3.5 w-3.5 rounded-sm border border-ink-300 align-middle" style={{ background: c }} title={toHex(c) ?? c} />;
+
+// ---------------------------------------------------------------- changes, re-audit, export
+
+function Changes({ rows, doc, cap, source, flash, onAdded, onSel, onReset }: { rows: ReturnType<typeof changeList>; doc: CanvasDoc; cap: Capture; source: Source; flash: (m: string) => void; onAdded: (c: Capture) => void; onSel: (id: string) => void; onReset: () => void }) {
+  const [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [err, setErr] = useState('');
+  const [after, setAfter] = useState<Capture | null>(null);
+  const ok = extensionAtLeast(2, 7);
+  const css = () => handoffCss(live(doc), source.map, cap.url);
+  const download = (name: string, body: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  const remeasure = async () => {
+    setBusy(true); setErr('');
+    try {
+      const sizes = cap.shots.map((s) => { const p = presetOf(s.device); return p && p.width === s.width ? p : customSize(s.width, s.height); });
+      const c = await capturePage({ url: cap.url }, sizes, setProgress, { edits: toEdits(live(doc), source.map) });
+      const r = c.editResult ?? { applied: 0, missing: 0 };
+      const v: Capture = { ...c, title: `${cap.title} · canvas edits`, variant: { of: cap.id, patches: [] }, edited: { of: cap.id, version: `${rows.length} change(s)`, ...r } };
+      onAdded(v); setAfter(v);
+      if (r.missing) flash(`${r.missing} edited element(s) weren’t found on the live page; the page may have changed since it was captured.`);
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setProgress(''); }
+  };
+  const toFigma = () => {
+    if (!source.frame) return;
+    const ed = figmaEdits(live(doc), source.map, source.frame.root);
+    const p = figmaPayload(source.frame, cap.figma?.fileKey ?? null, ed);
+    download(`${source.frame.name.replace(/[^\w]+/g, '-').toLowerCase()}.csnotes.json`, JSON.stringify(p), 'application/json');
+    flash(`Saved: ${ed.fixes.length} change(s) the plugin applies, ${ed.notes.length} as notes. In Figma: plugin → Send to audit → Bring the audit back.`);
+  };
+  return (
+    <div className="space-y-2.5">
+      {rows.length ? (
+        <table className="w-full text-[11.5px]"><thead><tr className="text-left text-ink-500"><th className="font-medium">Element</th><th className="font-medium">Property</th><th className="font-medium">Before → after</th></tr></thead>
+          <tbody>{rows.map((r) => <tr key={`${r.el}-${r.prop}`} className="border-t border-ink-100 align-top"><td className="max-w-[90px] py-0.5"><button type="button" onClick={() => onSel(r.el)} title={r.selector} className="max-w-full truncate font-mono text-[10.5px] text-accent-700 underline">{r.selector.split(' > ').slice(-1)[0]}</button></td><td className="py-0.5 font-mono text-[10.5px]">{r.prop}</td><td className="break-all py-0.5 font-mono text-[10.5px]"><span className="text-ink-500">{r.before.slice(0, 40)}</span> → {r.after.slice(0, 40)}</td></tr>)}</tbody></table>
+      ) : <Empty>No changes yet. Edits you make on the canvas are listed here.</Empty>}
+      {rows.length > 0 && <div className="flex flex-wrap gap-1.5">
+        <Btn size="xs" onClick={() => void navigator.clipboard?.writeText(css()).then(() => flash('CSS copied'), () => download('canvas-changes.css', css(), 'text/css'))}>Copy CSS</Btn>
+        <Btn size="xs" onClick={() => download('canvas-changes.css', css(), 'text/css')}>Download CSS</Btn>
+        <Btn size="xs" onClick={() => download('canvas-changes.json', JSON.stringify({ url: cap.url, capturedAt: cap.capturedAt, changes: rows }, null, 2), 'application/json')}>Change list (JSON)</Btn>
+        <Btn size="xs" variant="ghost" onClick={onReset}>Clear all</Btn>
+      </div>}
+      {source.kind === 'live' ? (
+        <section className="rounded-md border border-ink-200 p-2">
+          <h4 className="font-semibold">Measure on the live page</h4>
+          <p className="text-[12px] text-ink-600">Captures the real page again at the {cap.shots.length} audited size(s) with these changes applied in your browser, then audits it. The result is measured, and saved as a new page you can compare with the original.</p>
+          {ok ? <Btn size="xs" variant="primary" className="mt-1.5" disabled={busy || !rows.length} onClick={() => void remeasure()}>{busy ? 'Measuring…' : 'Measure on the live page'}</Btn>
+            : <p className="mt-1 text-[12px] text-amber-900">Needs Reader extension 2.7. <a className="underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>.</p>}
+          {busy && <p role="status" className="mt-1 text-[12px] text-ink-600">{progress || 'Starting…'}</p>}
+          {err && <p role="alert" className="mt-1 text-[12px] text-red-700">{err}</p>}
+        </section>
+      ) : (
+        <section className="rounded-md border border-ink-200 p-2">
+          <h4 className="font-semibold">Send to Figma</h4>
+          <p className="text-[12px] text-ink-600">Text colour, font size, minimum height and auto-layout spacing are applied by the plugin to a copy of the frame. Other changes are added to the copy as notes.</p>
+          <Btn size="xs" variant="primary" className="mt-1.5" disabled={!rows.length} onClick={toFigma}>Export changes for the plugin</Btn>
+        </section>
+      )}
+      {after && <AfterResult before={cap} after={after} />}
+    </div>
+  );
+}
+function AfterResult({ before, after }: { before: Capture; after: Capture }) {
+  const [open, setOpen] = useState(false);
+  const a = useMemo(() => auditPage(before), [before]), b = useMemo(() => auditPage(after), [after]);
+  return (
+    <div role="status" className="rounded-md bg-green-50 p-2 text-[12px]">
+      <p>Measured: overall {a.overall ?? '–'} → <strong>{b.overall ?? '–'}</strong>, {a.issues.length} → {b.issues.length} findings. {after.edited ? `${after.edited.applied} change(s) applied${after.edited.missing ? `, ${after.edited.missing} not found` : ''}.` : ''}</p>
+      <Btn size="xs" className="mt-1" onClick={() => setOpen(true)}>Compare side by side</Btn>
+      {open && <Modal title="Original vs canvas edits (live, measured)" size="full" onClose={() => setOpen(false)}><Compare before={before} beforeAudit={a} after={after} /></Modal>}
+    </div>
+  );
+}
+
+function Versions({ doc, onSave, onRestore }: { doc: CanvasDoc; onSave: (name: string) => void; onRestore: (v: CanvasDoc['versions'][number]) => void }) {
+  const [name, setName] = useState('');
+  return (
+    <div className="space-y-2">
+      <form className="flex gap-1.5" onSubmit={(e) => { e.preventDefault(); onSave(name); setName(''); }}>
+        <label className="sr-only" htmlFor="version-name">Version name</label>
+        <input id="version-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={`Version ${doc.versions.length + 1}`} className="h-7 min-w-0 flex-1 rounded border border-ink-200 bg-surface px-1.5 text-[12px]" />
+        <Btn size="xs" type="submit" variant="primary">Save version</Btn>
+      </form>
+      {doc.versions.length ? <ul className="space-y-1">{[...doc.versions].reverse().map((v) => <li key={v.name} className="flex items-center justify-between gap-2 rounded border border-ink-200 px-2 py-1"><span><span className="font-medium">{v.name}</span> <span className="text-[11px] text-ink-500">{v.ops.length} edit(s) · {v.at ? new Date(v.at).toLocaleString() : ''}</span></span><Btn size="xs" onClick={() => onRestore(v)}>Restore</Btn></li>)}</ul> : <Empty>No saved versions. A version keeps the current set of changes under a name so you can go back to it.</Empty>}
+      <p className="text-[11px] text-ink-500">Changes and versions are kept in this browser, per page.</p>
+    </div>
+  );
+}

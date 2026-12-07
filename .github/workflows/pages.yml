@@ -44,6 +44,8 @@ jobs:
       - run: npm run e2e
       # Accuracy benchmark: seeded problems must still be found (bench/baseline.json).
       - run: npm run bench -- --gate
+      # Design canvas fidelity: selectors, layout of the copy at 390/768/1440, edits landing (bench/canvas-results.json).
+      - run: npm run bench:canvas -- --gate
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

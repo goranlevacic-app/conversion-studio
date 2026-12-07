@@ -60,7 +60,23 @@ export interface FigmaMeta { fileName: string; fileKey: string | null; page: str
 export interface ShotError { device: string; width: number; height: number; error: string }
 export interface Capture { id: string; url: string; title: string; capturedAt: string; mode: 'url' | 'tab' | 'figma'; shots: Shot[]; failed: ShotError[]; figma?: FigmaMeta;
   /** An optimised preview of another capture: the same page with fixes applied in the browser. */
-  variant?: { of: string; patches: string[] } }
+  variant?: { of: string; patches: string[] };
+  /** An editable copy of the page for the design canvas (extension 2.7+), taken at the widest size. */
+  snapshot?: Snapshot;
+  /** A re-capture of another capture with canvas edits applied in the browser. */
+  edited?: { of: string; version: string; applied: number; missing: number };
+  snapshotError?: string; editResult?: { applied: number; missing: number } }
+/** The rendered page with scripts removed; every element carries data-cs-id, map[id] is its selector on the live page. */
+export interface Snapshot { html: string; map: string[]; width: number; at: string }
+/** A change the extension applies to the live page before measuring (canvas re-audit). */
+export interface PageEdit { sel: string; styles: Record<string, string>; text?: string; hide?: boolean; duplicate?: boolean }
+
+export function snapshotOf(v: unknown, width: number): Snapshot | { error: string } | undefined {
+  const o = v as Record<string, unknown>; if (!o || typeof o !== 'object') return undefined;
+  if (typeof o.error === 'string') return { error: o.error.slice(0, 200) };
+  if (typeof o.html !== 'string' || !Array.isArray(o.map)) return undefined;
+  return { html: o.html, map: o.map.map((x) => (typeof x === 'string' ? x.slice(0, 600) : '')), width, at: new Date().toISOString() };
+}
 
 const dataUrlToBlob = async (u: string) => (await fetch(u)).blob();
 const n = (v: unknown, d = 0) => (typeof v === 'number' && isFinite(v) ? v : d);
@@ -76,7 +92,7 @@ function keyboardOf(v: unknown): Keyboard | undefined {
   return { steps: o.steps.slice(0, 60).map((x) => { const r = x as Record<string, unknown>; return { tag: String(r.tag ?? '').slice(0, 12), name: String(r.name ?? '').slice(0, 60), box: bx(r.box) ?? { x: 0, y: 0, w: 0, h: 0 }, visible: r.visible === true, size: r.size !== false, tabindex: n(r.tabindex) }; }), cycled: o.cycled === true, trapped: o.trapped === true, focusable: n(o.focusable), positive: n(o.positive), limit: n(o.limit, 60) };
 }
 
-type RawShot = { device?: string; width?: number; height?: number; dsf?: number; mobile?: boolean; image?: string; imageW?: number; imageH?: number; page?: { w: number; h: number }; truncated?: boolean; loaded?: boolean; facts?: unknown; error?: string; perf?: unknown; keyboard?: unknown; applied?: unknown };
+type RawShot = { device?: string; width?: number; height?: number; dsf?: number; mobile?: boolean; image?: string; imageW?: number; imageH?: number; page?: { w: number; h: number }; truncated?: boolean; loaded?: boolean; facts?: unknown; error?: string; perf?: unknown; keyboard?: unknown; applied?: unknown; snapshot?: unknown; edited?: unknown };
 export async function toCapture(raw: { shots?: RawShot[]; title?: string; url?: string; mode?: string }, sizes: DeviceSize[]): Promise<Capture> {
   const shots: Shot[] = [], failed: ShotError[] = [];
   for (const r of raw.shots ?? []) {
@@ -89,13 +105,20 @@ export async function toCapture(raw: { shots?: RawShot[]; title?: string; url?: 
   }
   if (!shots.length) throw new Error(failed[0]?.error ?? 'Nothing could be captured.');
   const title = shots[0].facts.source.title || raw.title || 'Captured page';
-  return { id: `cap-${Date.now().toString(36)}`, url: String(raw.url ?? shots[0].facts.source.url ?? ''), title, capturedAt: new Date().toISOString(), mode: raw.mode === 'tab' ? 'tab' : 'url', shots, failed };
+  let snapshot: Snapshot | undefined, snapshotError: string | undefined, edited: { applied: number; missing: number } | undefined;
+  for (const r of raw.shots ?? []) {
+    const sn = snapshotOf(r.snapshot, n(r.width));
+    if (sn && 'error' in sn) snapshotError = sn.error; else if (sn) snapshot = sn;
+    const e = r.edited as Record<string, unknown> | undefined;
+    if (e && typeof e === 'object' && typeof e.applied === 'number') edited = { applied: n(e.applied), missing: n(e.missing) };
+  }
+  return { id: `cap-${Date.now().toString(36)}`, url: String(raw.url ?? shots[0].facts.source.url ?? ''), title, capturedAt: new Date().toISOString(), mode: raw.mode === 'tab' ? 'tab' : 'url', shots, failed, ...(snapshot ? { snapshot } : {}), ...(snapshotError ? { snapshotError } : {}), ...(edited ? { editResult: edited } : {}) } as Capture;
 }
 
 /** Renders the page at each size in the user's browser and returns screenshots + measurements. */
-export async function capturePage(target: { url: string } | { tabId: number }, sizes: DeviceSize[], onProgress?: (t: string) => void, opts: { patches?: string[] } = {}): Promise<Capture> {
+export async function capturePage(target: { url: string } | { tabId: number }, sizes: DeviceSize[], onProgress?: (t: string) => void, opts: { patches?: string[]; snapshot?: boolean; edits?: PageEdit[] } = {}): Promise<Capture> {
   const payload = 'url' in target ? { url: normaliseUrl(target.url) } : { tabId: target.tabId };
-  const raw = await ask<{ shots?: RawShot[]; title?: string; url?: string; mode?: string; error?: string }>('cs-reader-capture', { ...payload, devices: sizes, ...(opts.patches?.length ? { patches: opts.patches } : {}) }, 60000 + sizes.length * 45000, onProgress);
+  const raw = await ask<{ shots?: RawShot[]; title?: string; url?: string; mode?: string; error?: string }>('cs-reader-capture', { ...payload, devices: sizes, ...(opts.patches?.length ? { patches: opts.patches } : {}), ...(opts.snapshot ? { snapshot: true } : {}), ...(opts.edits?.length ? { edits: opts.edits } : {}) }, 60000 + sizes.length * 45000, onProgress);
   return toCapture(raw, sizes);
 }
 

@@ -21,6 +21,7 @@ import { exportToCaptures, takePendingFigma, FIGMA_IMPORT_EVENT, type FigmaExpor
 import { FigmaImport, ConfirmFigma, Layers, layerAt } from './FigmaPanels';
 import { notesFor } from '../../live/figmaNotes';
 import { OptimiseLive, Compare } from './OptimiseLive';
+import { DesignCanvas } from '../canvas/DesignCanvas';
 import { Modal } from '../ui';
 import type { LayerNode } from '../../live/capture';
 
@@ -167,7 +168,7 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
   const [maj, min] = (ext ?? '0.0').split('.').map(Number);
   const ready = !!ext && extensionMajor() >= 2;
   const outdated = !!ext && (maj < 2 || (maj === 2 && min < 2));
-  const oldCapture = !!ext && !outdated && maj === 2 && min < 6;
+  const oldCapture = !!ext && !outdated && maj === 2 && min < 7;
   // From the extension's toolbar button: the tab to audit, confirmed here before anything is captured.
   const [offer, setOffer] = useState<{ id: number; title: string; url: string } | null>(null);
   useEffect(() => {
@@ -178,7 +179,7 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
   }, [offerTab?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = async (target: { url: string } | { tabId: number }) => {
     setBusy(true); setErr('');
-    try { onAdded(await capturePage(target, [...DEVICE_SIZES, ...custom].filter((d) => sizes.has(d.id)), setProgress)); setUrl(''); setTabs(null); }
+    try { onAdded(await capturePage(target, [...DEVICE_SIZES, ...custom].filter((d) => sizes.has(d.id)), setProgress, { snapshot: true })); setUrl(''); setTabs(null); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); setProgress(''); }
   };
   return (
@@ -208,7 +209,7 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
       ) : outdated ? (
         <p className="mt-2 rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900">Reader extension {ext} is installed. Version 2.2 adds performance and keyboard measurements. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
       ) : oldCapture ? (
-        <p className="mt-2 rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900">Reader extension {ext} is installed. Version 2.6 recovers when Chrome interrupts a capture and connects PostHog analytics. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
+        <p className="mt-2 rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900">Reader extension {ext} is installed. Version 2.7 keeps an editable copy of each page for the design canvas, and recovers when Chrome interrupts a capture. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
       ) : null}
     </section>
   );
@@ -218,7 +219,7 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
 
 type Filters = { cat: AuditCategory | 'all'; sev: Set<Severity>; effort: Level | 'all'; impact: Level | 'all'; kind: 'all' | 'measured' | 'heuristic'; here: boolean };
 function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: PageAudit; pane: string; flash: (m: string) => void; onAdded: (c: Capture) => void }) {
-  const [opt, setOpt] = useState(false), [base, setBase] = useState<Capture | null>(null);
+  const [opt, setOpt] = useState(false), [base, setBase] = useState<Capture | null>(null), [canvas, setCanvas] = useState(false);
   useEffect(() => { let stop = false; if (cap.variant) void loadCapture(cap.variant.of).then((c) => { if (!stop) setBase(c ?? sessionCaptures.get(cap.variant!.of) ?? null); }, () => setBase(sessionCaptures.get(cap.variant!.of) ?? null)); return () => { stop = true; }; }, [cap]);
   const initial = (() => { const r = readRoute(); return r?.mode === 'audit' && r.id === cap.id ? r.params : {}; })();
   const [device, setDevice] = useState(cap.shots.some((s) => s.device === initial.size) ? initial.size : defaultDevice(cap.shots));
@@ -259,6 +260,7 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
           <label className="flex min-h-[28px] items-center gap-1.5 text-[12px]"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={marks} onChange={(e) => setMarks(e.target.checked)} />Annotations</label>
           {!side && <label className="flex min-h-[28px] items-center gap-1.5 text-[12px]"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={inspect} onChange={(e) => { setInspect(e.target.checked); setSelEl(null); }} />Inspect</label>}
           <div className="ml-auto flex items-center gap-1.5">
+            {(cap.snapshot || figma || cap.mode === 'url') && <Btn size="xs" variant="primary" title="Edit an editable copy of the page and measure the result" onClick={() => setCanvas(true)}>Edit on canvas</Btn>}
             <Btn size="xs" onClick={() => { download(`audit-${slug}.md`, auditReportMarkdown(audit, cap), 'text/markdown'); flash('Report downloaded'); }}>Export report</Btn>
             <Btn size="xs" onClick={() => download(`audit-${slug}-issues.csv`, auditIssuesCsv(audit), 'text/csv')}>Issues CSV</Btn>
             {cap.mode === 'url' && !cap.variant && <Btn size="xs" onClick={() => setOpt(true)}>Optimised version</Btn>}
@@ -297,6 +299,7 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
             : <IssueList issues={shown} all={audit.issues.length} f={f} setF={setF} number={number} onPick={pick} device={shot.device} missed={{ captureId: cap.id, url: cap.url, flash }} />}
         </div>
       </aside>
+      {canvas && <DesignCanvas cap={cap} audit={audit} initialDevice={shot.device} flash={flash} onClose={() => setCanvas(false)} onAdded={onAdded} />}
       {opt && !cap.variant && <OptimiseLive cap={cap} audit={audit} onClose={() => setOpt(false)} onAdded={(c) => { onAdded(c); }} />}
       {opt && cap.variant && base && <Modal title="Original vs optimised (live, measured)" size="full" onClose={() => setOpt(false)}><Compare before={base} beforeAudit={auditPage(base)} after={cap} /></Modal>}
       {studio && <CaptureStudio capture={cap} onClose={() => setStudio(false)} onCreate={(p) => { setStudio(false); navigate('design'); setTimeout(() => window.dispatchEvent(new CustomEvent(CREATE_EVENT, { detail: p })), 120); flash('Design created in Paywall Studio'); }} />}

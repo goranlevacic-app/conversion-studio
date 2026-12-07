@@ -22,7 +22,7 @@ export interface LiveReport {
 // ---------------------------------------------------------------- colour
 
 interface RGBA { r: number; g: number; b: number; a: number }
-function parseColor(c?: string): RGBA | null {
+export function parseColor(c?: string): RGBA | null {
   if (!c) return null;
   const m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)$/i.exec(c.trim());
   if (m) { const a = m[4] === undefined ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]); return { r: +m[1], g: +m[2], b: +m[3], a }; }

@@ -169,6 +169,72 @@ export const scenarios = {
     await app.getByRole('complementary', { name: 'Audit results' }).waitFor({ timeout: 20000 });
     await ui.getByText(/Done\./).waitFor({ timeout: 10000 });
   },
+
+  // Design canvas on a live page: the editable copy, selection, component checks, an edit, undo,
+  // persistence across a reload, then the edit measured on the live page.
+  async canvas({ page }) {
+    await scenarios.audit({ page });
+    await page.getByRole('button', { name: 'Edit on canvas' }).click();
+    const dlg = page.getByRole('dialog', { name: /^Design canvas/ });
+    const frame = page.frameLocator('iframe[title^="Editable copy"]');
+    await frame.locator('button.cta1').waitFor({ timeout: 20000 });
+    assert.equal(await frame.locator('script').count(), 0, 'the copy has no scripts');
+    await frame.locator('button.cta1').click();
+    await dlg.getByRole('radio', { name: 'Component' }).click();
+    const insp = dlg.getByRole('complementary', { name: 'Inspector' });
+    await insp.getByText('Target size', { exact: true }).waitFor({ timeout: 10000 });
+    assert.match(await insp.innerText(), /button · <button>/i, 'the role is named');
+    assert.match(await insp.innerText(), /WCAG 2\.2 2\.5\.8/, 'the principle behind the check is shown');
+    // At phone size the touch guideline applies too.
+    await dlg.getByLabel('Canvas size').selectOption('m390');
+    await frame.locator('button.cta1').click();
+    await insp.getByText('Comfortable touch target', { exact: true }).waitFor({ timeout: 10000 });
+    await dlg.getByLabel('Canvas size').selectOption('d1440');
+    await frame.locator('button.cta1').click();
+    await dlg.getByRole('radio', { name: 'Properties' }).click();
+    await insp.getByLabel('Min height').fill('48px'); await insp.getByLabel('Min height').press('Enter');
+    assert.equal(await frame.locator('button.cta1').evaluate((e) => getComputedStyle(e).minHeight), '48px', 'the copy shows the edit');
+    await page.getByLabel(/^Canvas: arrow keys/).focus();
+    await page.keyboard.press('ArrowRight');
+    await dlg.getByRole('radio', { name: /^Changes/ }).click();
+    assert.match(await insp.innerText(), /min-height[\s\S]*48px/, 'the change list names property and value');
+    assert.match(await insp.innerText(), /left/, 'arrow keys move the selection');
+    await dlg.getByRole('button', { name: 'Undo' }).click();
+    assert.doesNotMatch(await insp.innerText(), /\bleft\b/, 'undo takes back the move');
+    // Survives a reload.
+    await page.reload();
+    await page.getByRole('button', { name: 'Edit on canvas' }).click();
+    await frame.locator('button.cta1').waitFor({ timeout: 20000 });
+    await page.waitForFunction(() => { const f = document.querySelector('iframe[title^="Editable copy"]'); const b = f?.contentDocument?.querySelector('button.cta1'); return b && getComputedStyle(b).minHeight === '48px'; }, null, { timeout: 10000 });
+    await dlg.getByRole('radio', { name: /^Changes \(1\)/ }).click();
+    await dlg.getByRole('radio', { name: 'Versions' }).click();
+    await insp.getByLabel('Version name').fill('Taller buttons'); await insp.getByRole('button', { name: 'Save version' }).click();
+    await insp.getByText('Taller buttons').waitFor();
+    // Measured on the live page.
+    await dlg.getByRole('radio', { name: /^Changes/ }).click();
+    await insp.getByRole('button', { name: 'Measure on the live page' }).click();
+    await insp.getByText(/^Measured: overall/).waitFor({ timeout: 240000 });
+    assert.match(await insp.innerText(), /1 change\(s\) applied/, 'the edit was applied to the live page');
+    await page.screenshot({ path: path.join(OUT, 'canvas.png') });
+  },
+  // Design canvas on an imported Figma frame: rebuilt from layers, edits exported for the plugin.
+  async canvasFigma({ page, ctx }) {
+    await scenarios.figma({ page, ctx });
+    const app = ctx.pages().find((p) => p.url().startsWith(APP) && p !== page) ?? ctx.pages().at(-1);
+    await app.getByRole('button', { name: 'Edit on canvas' }).click();
+    const dlg = app.getByRole('dialog', { name: /^Design canvas/ });
+    const frame = app.frameLocator('iframe[title^="Editable copy"]');
+    const text = frame.locator('[data-cs-id]').filter({ hasNotText: /^$/ }).last();
+    await text.waitFor({ timeout: 20000 });
+    await text.click();
+    const insp = dlg.getByRole('complementary', { name: 'Inspector' });
+    await insp.getByLabel('Size').fill('22px'); await insp.getByLabel('Size').press('Enter');
+    await dlg.getByRole('radio', { name: /^Changes \(1\)/ }).click();
+    const [dl] = await Promise.all([app.waitForEvent('download'), insp.getByRole('button', { name: 'Export changes for the plugin' }).click()]);
+    const body = JSON.parse(await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8'));
+    assert.equal(body.kind, 'conversion-studio/figma-notes');
+    assert.ok(body.frames[0].fixes.length + body.frames[0].notes.length > 1, 'the change is in the export');
+  },
 };
 
 if (process.argv[1] && process.argv[1].endsWith('run.mjs')) {

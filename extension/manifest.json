@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Conversion Studio Reader",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Lets Conversion Studio capture and measure a live page at phone, tablet and desktop sizes in your own browser, only when you ask it to.",
   "permissions": [
     "scripting",

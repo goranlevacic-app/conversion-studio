@@ -1,0 +1,167 @@
+{
+  "at": "2026-12-07T13:45:40.284Z",
+  "results": [
+    {
+      "url": "http://127.0.0.1:8128/landing.html",
+      "elements": 30,
+      "mb": 0,
+      "selectors": 1,
+      "layout": {
+        "390": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 25
+        },
+        "768": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 25
+        },
+        "1440": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 25
+        }
+      },
+      "edits": {
+        "applied": 20,
+        "missing": 0
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8128/pricing.html",
+      "elements": 36,
+      "mb": 0,
+      "selectors": 1,
+      "layout": {
+        "390": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 31
+        },
+        "768": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 31
+        },
+        "1440": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 31
+        }
+      },
+      "edits": {
+        "applied": 20,
+        "missing": 0
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8128/signup.html",
+      "elements": 34,
+      "mb": 0,
+      "selectors": 1,
+      "layout": {
+        "390": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 29
+        },
+        "768": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 29
+        },
+        "1440": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 29
+        }
+      },
+      "edits": {
+        "applied": 20,
+        "missing": 0
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8128/checkout.html",
+      "elements": 35,
+      "mb": 0,
+      "selectors": 1,
+      "layout": {
+        "390": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 30
+        },
+        "768": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 30
+        },
+        "1440": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 30
+        }
+      },
+      "edits": {
+        "applied": 20,
+        "missing": 0
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8124/index.html",
+      "elements": 61,
+      "mb": 0.01,
+      "selectors": 1,
+      "layout": {
+        "390": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 44
+        },
+        "768": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 54
+        },
+        "1440": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 54
+        }
+      },
+      "edits": {
+        "applied": 20,
+        "missing": 0
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8124/landing.html",
+      "elements": 34,
+      "mb": 0,
+      "selectors": 1,
+      "layout": {
+        "390": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 22
+        },
+        "768": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 28
+        },
+        "1440": {
+          "within4px": 1,
+          "median": 0,
+          "compared": 28
+        }
+      },
+      "edits": {
+        "applied": 20,
+        "missing": 0
+      }
+    }
+  ]
+}
