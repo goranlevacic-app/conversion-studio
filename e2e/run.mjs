@@ -105,6 +105,7 @@ export const scenarios = {
     await dlg.getByLabel('API address').fill('http://127.0.0.1:8127/v1');
     await dlg.getByLabel(/API key/).fill('test-key');
     await dlg.getByRole('button', { name: 'Load models' }).click();
+    await dlg.locator('select').filter({ has: page.locator('option[value="mock-model"]') }).waitFor({ timeout: 10000 });
     await dlg.getByLabel('Model').selectOption('mock-model');
     await dlg.getByRole('button', { name: 'Done' }).click();
     await dlg.getByText(/pieces of evidence in this project/).waitFor({ timeout: 20000 });
