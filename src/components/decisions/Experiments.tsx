@@ -1,9 +1,11 @@
 // Experiments: plan (hypothesis, sample size, duration), run, enter results, conclude.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Btn, Field, Segmented, Select, Text, cx } from '../ui';
 import { useLedger, addExperiment, updateExperiment, removeExperiment, concludeExperiment, STATUS, type ExperimentRecord, type ExperimentDesign } from '../../decisions/store';
 import { advise, evaluate } from '../../decisions/experiments';
 import { reachOf } from '../../decisions/data';
+import { draftHypothesis, rewordDraft } from '../../ai/hypothesis';
+import { currentEngine } from '../../ai/engines';
 import type { ArmResult, PlanInput } from '../../engine/stats';
 
 const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
@@ -39,6 +41,22 @@ function Planner({ decisionId, onCancel, onSaved }: { decisionId: string | null;
   const reachDays = reach ? datasets.find((d) => d.name === reach.dataset)?.days : undefined;
   const [name, setName] = useState(decision ? decision.title.slice(0, 80) : '');
   const [h, setH] = useState({ change: decision?.title ?? '', audience: 'All visitors to the page', metric: '', expected: '' });
+  const [draftNotes, setDraftNotes] = useState<string[]>([]), [aiNote, setAiNote] = useState(''), [aiBusy, setAiBusy] = useState(false);
+  const draft = () => {
+    if (!decision?.findings.length) return;
+    const d = draftHypothesis(decision.findings, datasets);
+    setH({ change: d.change, audience: d.audience, metric: d.metric, expected: d.expected });
+    setPlan((p) => ({ ...p, ...(d.baseline ? { baseline: d.baseline } : {}), ...(d.dailyTraffic ? { dailyTraffic: d.dailyTraffic } : {}), ...(d.mde ? { mde: d.mde } : {}) }));
+    setDraftNotes(d.notes); setAiNote('');
+  };
+  // A decision with findings gets a drafted hypothesis straight away (the person edits and approves it).
+  useEffect(() => { if (decision?.findings.length) draft(); }, [dec]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reword = async () => {
+    if (!decision?.findings.length) return;
+    setAiBusy(true); setAiNote('');
+    try { setH(await rewordDraft(currentEngine(), decision.findings, h)); setAiNote('Reworded by AI from the findings. Review it before saving.'); }
+    catch (e) { setAiNote((e as Error).message); } finally { setAiBusy(false); }
+  };
   const [design, setDesign] = useState<ExperimentDesign>('ab');
   const [plan, setPlan] = useState<PlanInput>({ baseline: 0.03, mde: 0.1, alpha: 0.05, power: 0.8, variants: 2, dailyTraffic: 1000, allocation: 1 });
   const eff: PlanInput = design === 'ab' ? plan : { ...plan, variants: 2, allocation: 1 };
@@ -56,6 +74,14 @@ function Planner({ decisionId, onCancel, onSaved }: { decisionId: string | null;
         <Text label="Name" value={name} onChange={setName} placeholder="e.g. Higher-contrast main button" />
         <Select label="Tests the decision" value={dec} onChange={setDec} options={[{ value: '', label: '(none)' }, ...decisions.filter((d) => d.status !== 'dropped').map((d) => ({ value: d.id, label: `${d.title.slice(0, 60)} (${STATUS[d.status].label})` }))]} />
       </div>
+      {decision && decision.findings.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md bg-ink-50 p-2 text-[12px]">
+          <Btn size="xs" onClick={draft}>Draft from the decision’s {decision.findings.length} finding{decision.findings.length === 1 ? '' : 's'}</Btn>
+          <Btn size="xs" variant="ghost" disabled={aiBusy || !h.change} onClick={() => void reword()}>{aiBusy ? 'Rewording…' : 'Reword with AI'}</Btn>
+          {draftNotes.length > 0 && <ul className="w-full list-disc pl-5 text-ink-600">{draftNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+          {aiNote && <p role="status" className="w-full text-ink-700">{aiNote}</p>}
+        </div>
+      )}
       <fieldset className="grid gap-3 sm:grid-cols-2">
         <legend className="mb-1 text-[12px] font-semibold text-ink-700">Hypothesis</legend>
         <Text label="If we…" value={h.change} onChange={(v) => setH({ ...h, change: v })} placeholder="the change" />

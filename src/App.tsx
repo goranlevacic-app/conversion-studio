@@ -10,6 +10,7 @@ const LearnHub = lazy(() => import('./components/LearnHub').then((m) => ({ defau
 const FlowsWorkspace = lazy(() => import('./components/flows/FlowsWorkspace').then((m) => ({ default: m.FlowsWorkspace })));
 const SystemWorkspace = lazy(() => import('./components/system/SystemWorkspace').then((m) => ({ default: m.SystemWorkspace })));
 const ReportsWorkspace = lazy(() => import('./components/reports/ReportsWorkspace').then((m) => ({ default: m.ReportsWorkspace })));
+const AssistantPanel = lazy(() => import('./components/ai/AssistantPanel').then((m) => ({ default: m.AssistantPanel })));
 const DecisionsWorkspace = lazy(() => import('./components/decisions/DecisionsWorkspace').then((m) => ({ default: m.DecisionsWorkspace })));
 const AuditWorkspace = lazy(() => import('./components/audit/AuditWorkspace').then((m) => ({ default: m.AuditWorkspace })));
 const SyncPanel = lazy(() => import('./components/SyncPanel').then((m) => ({ default: m.SyncPanel })));
@@ -72,6 +73,8 @@ export default function App() {
   useEffect(() => onRouteChange((r) => { if (r && MODES.some((m) => m.id === r.mode)) setMode(r.mode as Mode); }), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Design System and Reports start over with the new project's pages when the project changes.
   const projectId = useActiveProject().id;
+  const [ask, setAsk] = useState(false);
+  useEffect(() => { const on = () => setAsk(true); window.addEventListener('cs:ask', on); return () => window.removeEventListener('cs:ask', on); }, []);
   const [learnTab, setLearnTab] = useState<'library' | 'exercises'>('library');
   const [welcome, setWelcome] = useState(() => !read(ONBOARD_KEY) && !(typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)));
   const [tour, setTour] = useState(false);
@@ -169,6 +172,10 @@ export default function App() {
         <div ref={setSlotR} className="ml-auto flex flex-none items-center gap-2" />
         <div className="flex flex-none items-center">
           {ANALYSES.map((a) => <span key={a.kind} className="lg:hidden"><IconBtn label={a.label} d={a.icon} onClick={() => analyze(a.kind)} /></span>)}
+          <button type="button" onClick={() => setAsk(true)} className="mr-1 flex h-8 items-center gap-1.5 rounded-md border border-ink-200 px-2 text-[12.5px] font-medium text-ink-800 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" title="Ask a question about this project, answered from its own evidence">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M9 10h6M9 13.5h4" /></svg>
+            <span className="hidden sm:inline">Ask</span><span className="sr-only sm:hidden">Ask the project</span>
+          </button>
           <IconBtn label="Help" d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" onClick={() => setHelp(true)} />
           <IconBtn label="Settings" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" onClick={() => setSettings(true)} />
         </div>
@@ -197,6 +204,7 @@ export default function App() {
       <div role="status" aria-live="polite" className={cx('pointer-events-none fixed bottom-20 left-1/2 z-[70] -translate-x-1/2 rounded-full border border-ink-200 bg-surface-2 px-3.5 py-1.5 text-[12px] text-ink-900 shadow-xl transition-opacity lg:bottom-6', toast ? 'opacity-100' : 'opacity-0')}>{toast}</div>
 
       <SaveFailedBanner flash={flash} onHelp={() => setSettings(true)} />
+      {ask && <Suspense fallback={null}><AssistantPanel onClose={() => setAsk(false)} /></Suspense>}
       {syncOn && <Suspense fallback={null}><AutoSync flash={flash} /></Suspense>}
       {welcome && <Welcome onDone={onWelcome} />}
       {shared && (

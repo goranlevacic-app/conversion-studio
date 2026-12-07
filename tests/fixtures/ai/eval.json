@@ -1,0 +1,26 @@
+{
+  "evidence": [
+    { "id": "F1", "kind": "F", "text": "Critical accessibility finding (measured; WCAG 4.1.2) on Checkout · Pay step: 1 control without a name. Problem: The pay button is an icon with no accessible name, so screen readers announce only 'button'. Recommendation: Give the button a visible label or aria-label such as 'Pay now'." },
+    { "id": "F2", "kind": "F", "text": "Major colour finding (standard; WCAG 1.4.3) on Pricing: 4 texts below WCAG contrast. Problem: Plan descriptions are #9a9a9a on white (2.8:1). Recommendation: Darken them to at least #767676 (4.5:1)." },
+    { "id": "F3", "kind": "F", "text": "Major responsive finding (measured) on Checkout at mobile 390: Main button is below the first screen. Problem: On a 390 px phone the Pay button starts at 1,140 px, below the 844 px first screen. Recommendation: Move the order summary below the button on small screens." },
+    { "id": "F4", "kind": "F", "text": "Minor content finding (judgement) on Pricing: First screen is missing a price. Problem: Prices appear only after scrolling. Recommendation: Show the starting price in the first screen." },
+    { "id": "P1", "kind": "P", "text": "Page \"Checkout\" (https://shop.test/checkout), checkout, overall score 61 out of 100, captured 2026-12-01; category scores: Accessibility 55, Colour 80, Responsive design 58." },
+    { "id": "D1", "kind": "D", "text": "Decision \"Label the pay button\", status accepted; why: Quick fix, critical for screen-reader users; based on F1; last change 2026-12-02 (Agreed in review)." },
+    { "id": "D2", "kind": "D", "text": "Decision \"Move the pay button up on mobile\", status shipped; based on F3; last change 2026-12-03." },
+    { "id": "X1", "kind": "X", "text": "Experiment \"Pay button above summary\" (A/B test, running): hypothesis \"Move the pay button up on mobile\" for mobile visitors on completed purchases; planned 14,200 per version, about 21 days; results Control 310/9800 (3.16%) vs Variant B 352/9750 (3.61%); relative lift +14.1%, p=0.084; verdict: Not enough data yet: each arm needs ≥14,200 visitors." },
+    { "id": "T1", "kind": "T", "text": "Traffic data \"GA4\" (30 days): /pricing had 21,000 sessions, 42.0% of the file, 2.10% converted." },
+    { "id": "T2", "kind": "T", "text": "Traffic data \"GA4\" (30 days): /checkout had 6,400 sessions, 12.8% of the file, 38.50% converted." },
+    { "id": "N1", "kind": "N", "text": "Ordered funnel for flow \"Purchase\" from PostHog, last 30 days: / 50,000 → /pricing 21,000 (42% of previous) → /checkout 6,400 (30% of previous) → /thanks 2,464 (39% of previous)." },
+    { "id": "M1", "kind": "M", "text": "Monitor of \"Pricing\" (https://shop.test/pricing), daily: last run 2026-12-06, score 70; since the run before: Colour fell from 90 to 70; New major problem: 4 texts below WCAG contrast." }
+  ],
+  "questions": [
+    "What should we fix first, and why?",
+    "Why could checkout be weak on mobile?",
+    "Has the pay button experiment shown a result yet?",
+    "Where in the funnel do we lose the most people?",
+    "What changed on the pricing page recently?",
+    "How many sessions does the pricing page get and how well does it convert?",
+    "Which decisions are waiting for evidence?",
+    "What do we know about our email campaigns?"
+  ]
+}

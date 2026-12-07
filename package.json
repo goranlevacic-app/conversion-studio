@@ -12,9 +12,11 @@
     "build:figma": "node figma-plugin/build.mjs",
     "typecheck:figma": "tsc -p figma-plugin/tsconfig.json",
     "e2e": "node e2e/run.mjs",
-    "test:db": "vitest run --config supabase/test/vitest.config.ts"
+    "test:db": "vitest run --config supabase/test/vitest.config.ts",
+    "eval:ai": "vitest run tests/ai-eval.test.ts"
   },
   "dependencies": {
+    "@mlc-ai/web-llm": "^0.2.89",
     "@supabase/supabase-js": "^2.120.0",
     "axe-core": "^4.14.1",
     "fflate": "^0.8.3",

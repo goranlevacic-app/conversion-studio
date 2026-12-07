@@ -5,13 +5,49 @@ import { useLedger, moveDecision, removeDecision, updateDecision, STATUS, MANUAL
 import { CONFIDENCE, SEVERITY_LABEL } from '../../evidence/finding';
 import { SEV_DOT, openSource } from './shared';
 import { CommentCount, CommentThread } from '../cloud/Comments';
+import { weigh, type Context, type Point } from '../../decisions/intelligence';
+import { collectFindings } from '../../evidence/collect';
+import { useActiveProject } from '../../project/store';
+import { useMonitors } from '../../monitor/store';
+import { readIndex } from '../../audit/pages';
+import { readFlows } from '../../flows/store';
+import type { Finding } from '../../evidence/finding';
+
+const readPaywallIds = (): string[] => { try { return (JSON.parse(localStorage.getItem('conversion-studio/paywalls/v1') ?? '{}').items ?? []).map((x: { id: string }) => x.id); } catch { return []; } };
+const SIDE: Record<Point['side'], { title: string; cls: string; mark: string }> = {
+  for: { title: 'For', cls: 'text-green-800', mark: '+' },
+  against: { title: 'Against', cls: 'text-red-800', mark: '−' },
+  open: { title: 'Open questions', cls: 'text-ink-700', mark: '?' },
+};
+function Weighing({ points }: { points: Point[] | null }) {
+  if (!points) return <p className="mt-2 text-[11.5px] text-ink-500">Weighing the evidence…</p>;
+  if (!points.length) return null;
+  const n = (s: Point['side']) => points.filter((p) => p.side === s).length;
+  return (
+    <details className="mt-2 text-[12px]" open={n('against') > 0}>
+      <summary className="cursor-pointer font-medium text-ink-700">Evidence: {n('for')} for, {n('against')} against, {n('open')} open</summary>
+      <div className="mt-1 grid gap-2 sm:grid-cols-3">{(['for', 'against', 'open'] as const).map((side) => (
+        <section key={side} aria-label={SIDE[side].title}>
+          <h4 className={`text-[11px] font-semibold uppercase tracking-wide ${SIDE[side].cls}`}>{SIDE[side].title}</h4>
+          {n(side) ? <ul className="mt-0.5 space-y-0.5">{points.filter((p) => p.side === side).map((p, i) => <li key={i} className="flex gap-1"><span aria-hidden className={SIDE[side].cls}>{SIDE[side].mark}</span><span>{p.text}</span></li>)}</ul> : <p className="text-ink-400">None</p>}
+        </section>
+      ))}</div>
+    </details>
+  );
+}
 
 const ORDER: DecisionStatus[] = ['proposed', 'accepted', 'shipped', 'validated', 'refuted', 'dropped'];
 const VERB: Record<DecisionStatus, string> = { proposed: 'Back to proposed', accepted: 'Accept', shipped: 'Mark shipped', validated: '', refuted: '', dropped: 'Drop' };
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 export function Ledger({ focus, flash, onPlan, onExperiment }: { focus: string | null; flash: (m: string) => void; onPlan: (id: string) => void; onExperiment: () => void }) {
-  const { decisions, experiments } = useLedger();
+  const { decisions, experiments, datasets } = useLedger();
+  const project = useActiveProject();
+  const monitors = useMonitors();
+  // What the project shows now, to weigh each decision against.
+  const [now, setNow] = useState<{ current: Finding[]; sources: Set<string> } | null>(null);
+  useEffect(() => { let stop = false; void collectFindings(project.id).then((r) => { if (!stop) setNow({ current: r.findings, sources: new Set([...readIndex().map((p) => p.captureId), ...readFlows().map((f) => f.id), ...readPaywallIds()]) }); }); return () => { stop = true; }; }, [project.id, decisions.length]);
+  const ctx: Context | null = now ? { ...now, experiments, datasets, monitors, decisions } : null;
   const [filter, setFilter] = useState<DecisionStatus | 'all'>('all');
   const shown = decisions.filter((d) => filter === 'all' || d.status === filter);
   const count = (s: DecisionStatus) => decisions.filter((d) => d.status === s).length;
@@ -25,12 +61,12 @@ export function Ledger({ focus, flash, onPlan, onExperiment }: { focus: string |
           </button>
         ))}
       </div>
-      <ul className="space-y-2">{shown.map((d) => <DecisionCard key={d.id} d={d} focus={focus === d.id} hasExperiment={!!d.experimentId && experiments.some((e) => e.id === d.experimentId)} flash={flash} onPlan={() => onPlan(d.id)} onExperiment={onExperiment} />)}</ul>
+      <ul className="space-y-2">{shown.map((d) => <DecisionCard key={d.id} d={d} ctx={ctx} focus={focus === d.id} hasExperiment={!!d.experimentId && experiments.some((e) => e.id === d.experimentId)} flash={flash} onPlan={() => onPlan(d.id)} onExperiment={onExperiment} />)}</ul>
     </div>
   );
 }
 
-function DecisionCard({ d, focus, hasExperiment, flash, onPlan, onExperiment }: { d: DecisionRecord; focus: boolean; hasExperiment: boolean; flash: (m: string) => void; onPlan: () => void; onExperiment: () => void }) {
+function DecisionCard({ d, ctx, focus, hasExperiment, flash, onPlan, onExperiment }: { d: DecisionRecord; ctx: Context | null; focus: boolean; hasExperiment: boolean; flash: (m: string) => void; onPlan: () => void; onExperiment: () => void }) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => { if (focus) { ref.current?.scrollIntoView?.({ block: 'center' }); ref.current?.focus(); } }, [focus]);
   const [note, setNote] = useState('');
@@ -49,6 +85,7 @@ function DecisionCard({ d, focus, hasExperiment, flash, onPlan, onExperiment }: 
       {editing ? (
         <div className="mt-2 space-y-2"><Text label="Why" value={why} onChange={setWhy} multiline /><div className="flex gap-2"><Btn size="xs" variant="primary" onClick={() => { updateDecision(d.id, (x) => ({ ...x, rationale: why })); setEditing(false); }}>Save</Btn><Btn size="xs" onClick={() => { setWhy(d.rationale); setEditing(false); }}>Cancel</Btn></div></div>
       ) : <p className="mt-1 text-[12.5px] text-ink-700">{d.rationale || <span className="text-ink-400">No reasoning recorded.</span>} <button type="button" onClick={() => setEditing(true)} className="text-[11.5px] text-accent-700 underline">Edit</button></p>}
+      <Weighing points={ctx ? weigh(d, ctx) : null} />
       <details className="mt-2 text-[12px]">
         <summary className="cursor-pointer font-medium text-ink-700">Based on {d.findings.length} finding{d.findings.length === 1 ? '' : 's'}</summary>
         <ul className="mt-1 space-y-1">{d.findings.map((f) => (

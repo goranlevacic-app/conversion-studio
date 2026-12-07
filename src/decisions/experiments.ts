@@ -10,8 +10,10 @@ export interface PlanAdvice { perVariant: number; total: number; days: number; n
 /** The smallest relative lift detectable within `days` (bisection on sampleSize), or null if none under +500%. */
 export function detectableLift(p: PlanInput, days: number): number | null {
   const fits = (mde: number) => sampleSize({ ...p, mde }).days <= days;
-  if (!fits(5)) return null;
-  let lo = 0.001, hi = 5;
+  // The largest possible relative change is limited by the rate reaching 100%.
+  const top = Math.min(5, (1 / Math.max(p.baseline, 1e-6) - 1) * 0.999);
+  if (!(top > 0) || !fits(top)) return null;
+  let lo = 0.001, hi = top;
   for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
   return Math.ceil(hi * 1000) / 1000;
 }
