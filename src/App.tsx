@@ -23,6 +23,11 @@ import { DataBackup, SaveFailedBanner } from './components/DataBackup';
 import { Sidebar, PaywallSwitch, BottomTabs, ANALYSES, ANALYZE_EVENT, MODES, NAV_EVENT, type AnalysisKind, readMode, toPaywallMode, fromPaywallMode, type Mode, type Slots } from './components/shell/Nav';
 import { ProjectSwitcher } from './components/shell/ProjectSwitcher';
 import { useActiveProject } from './project/store';
+import type { LearnTab } from './components/LearnHub';
+import { applyExclusions } from './accuracy/labels';
+
+// Rules measured below the accuracy bar stay out of scores from the first audit on.
+applyExclusions();
 import { cloudConfig } from './cloud/config';
 import { startCloud, startAutoSync } from './cloud/session';
 import { useTheme, type ThemePref } from './lib/theme';
@@ -75,7 +80,7 @@ export default function App() {
   const projectId = useActiveProject().id;
   const [ask, setAsk] = useState(false);
   useEffect(() => { const on = () => setAsk(true); window.addEventListener('cs:ask', on); return () => window.removeEventListener('cs:ask', on); }, []);
-  const [learnTab, setLearnTab] = useState<'library' | 'exercises'>('library');
+  const [learnTab, setLearnTab] = useState<LearnTab>('library');
   const [welcome, setWelcome] = useState(() => !read(ONBOARD_KEY) && !(typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)));
   const [tour, setTour] = useState(false);
   const [help, setHelp] = useState(false);
@@ -98,7 +103,7 @@ export default function App() {
   const slots: Slots = { left: slotL, right: slotR };
 
   useEffect(() => {
-    const on = (e: Event) => { const d = (e as CustomEvent).detail as { mode: Mode; learnTab?: 'library' | 'exercises' }; if (d.learnTab) setLearnTab(d.learnTab); setMode(d.mode); };
+    const on = (e: Event) => { const d = (e as CustomEvent).detail as { mode: Mode; learnTab?: LearnTab }; if (d.learnTab) setLearnTab(d.learnTab); setMode(d.mode); };
     window.addEventListener(NAV_EVENT, on); return () => window.removeEventListener(NAV_EVENT, on);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

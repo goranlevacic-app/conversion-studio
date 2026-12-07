@@ -1,0 +1,144 @@
+{
+ "generatedAt": "2026-12-07T10:16:07.108Z",
+ "pages": [
+  "landing",
+  "pricing",
+  "signup",
+  "checkout"
+ ],
+ "rules": [
+  {
+   "rule": "t-contrast",
+   "also": [],
+   "seeded": 2,
+   "found": 2,
+   "cleanFires": 0,
+   "cleanChecked": 2,
+   "misses": [],
+   "recall": 1
+  },
+  {
+   "rule": "r-targets",
+   "also": [
+    "cta-size"
+   ],
+   "seeded": 2,
+   "found": 0,
+   "cleanFires": 0,
+   "cleanChecked": 2,
+   "misses": [
+    "landing?seed=small-targets",
+    "pricing?seed=small-targets"
+   ],
+   "recall": 0
+  },
+  {
+   "rule": "a-labels",
+   "also": [],
+   "seeded": 2,
+   "found": 2,
+   "cleanFires": 0,
+   "cleanChecked": 2,
+   "misses": [],
+   "recall": 1
+  },
+  {
+   "rule": "a-alt",
+   "also": [],
+   "seeded": 1,
+   "found": 1,
+   "cleanFires": 0,
+   "cleanChecked": 1,
+   "misses": [],
+   "recall": 1
+  },
+  {
+   "rule": "b-prechecked",
+   "also": [],
+   "seeded": 1,
+   "found": 1,
+   "cleanFires": 0,
+   "cleanChecked": 1,
+   "misses": [],
+   "recall": 1
+  },
+  {
+   "rule": "kb-focus",
+   "also": [],
+   "seeded": 2,
+   "found": 2,
+   "cleanFires": 0,
+   "cleanChecked": 2,
+   "misses": [],
+   "recall": 1
+  },
+  {
+   "rule": "a-unnamed",
+   "also": [],
+   "seeded": 2,
+   "found": 2,
+   "cleanFires": 0,
+   "cleanChecked": 2,
+   "misses": [],
+   "recall": 1
+  },
+  {
+   "rule": "a-lang",
+   "also": [],
+   "seeded": 2,
+   "found": 2,
+   "cleanFires": 0,
+   "cleanChecked": 2,
+   "misses": [],
+   "recall": 1
+  }
+ ],
+ "axe": [
+  {
+   "rule": "t-contrast",
+   "axeRules": [
+    "color-contrast"
+   ],
+   "n": 4,
+   "agreement": 1,
+   "disagreements": []
+  },
+  {
+   "rule": "a-labels",
+   "axeRules": [
+    "label"
+   ],
+   "n": 4,
+   "agreement": 1,
+   "disagreements": []
+  },
+  {
+   "rule": "a-alt",
+   "axeRules": [
+    "image-alt"
+   ],
+   "n": 2,
+   "agreement": 1,
+   "disagreements": []
+  },
+  {
+   "rule": "a-unnamed",
+   "axeRules": [
+    "button-name",
+    "link-name"
+   ],
+   "n": 4,
+   "agreement": 1,
+   "disagreements": []
+  },
+  {
+   "rule": "a-lang",
+   "axeRules": [
+    "html-has-lang"
+   ],
+   "n": 4,
+   "agreement": 1,
+   "disagreements": []
+  }
+ ]
+}

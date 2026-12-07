@@ -42,6 +42,8 @@ jobs:
       # Real Chrome with the Reader extension: audit, optimised version, recorded journey, Figma hand-off.
       - run: npx playwright-core install --with-deps chromium
       - run: npm run e2e
+      # Accuracy benchmark: seeded problems must still be found (bench/baseline.json).
+      - run: npm run bench -- --gate
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

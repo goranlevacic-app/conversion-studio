@@ -1,4 +1,5 @@
 // Learning hub: the principle library (with ethics and limits) + hands-on self-experiments.
+import { RuleAccuracy } from './accuracy/RuleAccuracy';
 import { useState } from 'react';
 import { PRINCIPLES } from '../paywall/principles';
 import { PrincipleBody } from './paywall/PaywallInsights';
@@ -6,10 +7,11 @@ import { Learn } from './behavior/Learn';
 import { useLearn } from '../lib/behaviorStore';
 import { Segmented, cx } from './ui';
 
-export function LearnHub({ onOpenStudio, tab: tabProp, onTab }: { onOpenStudio: () => void; tab?: 'library' | 'exercises'; onTab?: (t: 'library' | 'exercises') => void }) {
-  const [localTab, setLocalTab] = useState<'library' | 'exercises'>('library');
+export type LearnTab = 'library' | 'exercises' | 'accuracy';
+export function LearnHub({ onOpenStudio, tab: tabProp, onTab }: { onOpenStudio: () => void; tab?: LearnTab; onTab?: (t: LearnTab) => void }) {
+  const [localTab, setLocalTab] = useState<LearnTab>('library');
   const tab = tabProp ?? localTab;
-  const setTab = (t: 'library' | 'exercises') => (onTab ? onTab(t) : setLocalTab(t));
+  const setTab = (t: LearnTab) => (onTab ? onTab(t) : setLocalTab(t));
   const [open, setOpen] = useState<string>(PRINCIPLES[0].id);
   const [learn, setLearn] = useLearn();
   const pr = PRINCIPLES.find((x) => x.id === open)!;
@@ -19,8 +21,8 @@ export function LearnHub({ onOpenStudio, tab: tabProp, onTab }: { onOpenStudio: 
         <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-700">Learn</div>
         <h2 className="mt-1 font-display text-[40px] leading-tight text-ink-950">How people decide to buy</h2>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-ink-600">Twelve principles from psychology and UX research, each with how to use it ethically, the misuse to avoid, and the limits of the evidence. Then try short experiments with your own measurements. This is the one place for learning: Design’s Psychology tab applies the same principles to your design.</p>
-        <div className="mt-5"><Segmented label="Learn section" value={tab} onChange={setTab} options={[{ value: 'library', label: 'Principle library' }, { value: 'exercises', label: 'Try it yourself' }]} /></div>
-        {tab === 'library' ? (
+        <div className="mt-5"><Segmented label="Learn section" value={tab} onChange={setTab} options={[{ value: 'library', label: 'Principle library' }, { value: 'exercises', label: 'Try it yourself' }, { value: 'accuracy', label: 'Rule accuracy' }]} /></div>
+        {tab === 'accuracy' ? <RuleAccuracy /> : tab === 'library' ? (
           <div className="mt-5 grid items-start gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
             <ul className="space-y-0.5" aria-label="Principles">
               {PRINCIPLES.map((x) => (

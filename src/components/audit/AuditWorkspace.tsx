@@ -4,7 +4,7 @@
 //  Right: scores per category, issues with filters, issue details and the element inspector.
 //  Top: device switching, view options, side by side, export.
 import { useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
-import { auditPage, CATEGORIES, NOT_ASSESSED, PAGE_TYPE_LABEL, type AuditCategory, type Issue, type PageAudit, type Severity, type Level, type ViewportScore } from '../../audit/engine';
+import { auditPage, ruleId, CATEGORIES, NOT_ASSESSED, PAGE_TYPE_LABEL, type AuditCategory, type Issue, type PageAudit, type Severity, type Level, type ViewportScore } from '../../audit/engine';
 import { auditReportMarkdown, auditIssuesCsv } from '../../audit/report';
 import { capturePage, listOpenTabs, loadCapture, saveCapture, deleteCapture, openLive, DEVICE_SIZES, sizeLabel, groupOf, GROUP_LABEL, type Capture, type Shot, type DeviceSize, type SizeGroup } from '../../live/capture';
 import { SizePicker } from './SizePicker';
@@ -31,6 +31,7 @@ import { useOnSynced } from '../../cloud/onSynced';
 import { snapshotOf } from '../../cloud/kinds';
 import { PageSummary } from '../cloud/PageSummary';
 import { Monitoring, MonitorButton } from './Monitoring';
+import { LabelFinding, ReportMissed } from '../accuracy/LabelFinding';
 import { DecideButton } from '../decisions/DecideButton';
 import { fromAuditIssue } from '../../evidence/finding';
 
@@ -293,7 +294,7 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
             : tab === 'layers' && shot.layers ? <Layers key={shot.device} root={shot.layers} cap={cap} sel={layer?.id ?? null} onSel={setLayer} />
             : tab === 'viewports' ? <Viewports audit={audit} current={shot.device} onPick={(d) => { setSide(false); setDevice(d); setF({ ...f, here: true }); setTab('issues'); }} />
             : tab === 'scores' ? <><Segmented label="Score for" value={scoreScope} onChange={(v: 'page' | 'size') => setScoreScope(v)} options={[{ value: 'page', label: 'All sizes' }, { value: 'size', label: labelOf(shot) }]} /><div className="mt-2"><Scores audit={scoreScope === 'page' ? audit : { ...audit, scores: vp.scores }} onCat={(c) => { setF({ ...f, cat: c, here: scoreScope === 'size' }); setTab('issues'); }} /></div></>
-            : <IssueList issues={shown} all={audit.issues.length} f={f} setF={setF} number={number} onPick={pick} device={shot.device} />}
+            : <IssueList issues={shown} all={audit.issues.length} f={f} setF={setF} number={number} onPick={pick} device={shot.device} missed={{ captureId: cap.id, url: cap.url, flash }} />}
         </div>
       </aside>
       {opt && !cap.variant && <OptimiseLive cap={cap} audit={audit} onClose={() => setOpt(false)} onAdded={(c) => { onAdded(c); }} />}
@@ -385,7 +386,7 @@ function Scores({ audit, onCat }: { audit: PageAudit; onCat: (c: AuditCategory) 
   );
 }
 
-function IssueList({ issues, all, f, setF, number, onPick, device }: { issues: Issue[]; all: number; f: Filters; setF: (f: Filters) => void; number: (i: Issue) => number; onPick: (id: string) => void; device: string }) {
+function IssueList({ issues, all, f, setF, number, onPick, device, missed }: { issues: Issue[]; all: number; f: Filters; setF: (f: Filters) => void; number: (i: Issue) => number; onPick: (id: string) => void; device: string; missed?: { captureId: string; url: string; flash: (m: string) => void } }) {
   const sel = 'h-7 rounded border border-ink-200 bg-surface px-1 text-[12px]';
   return (
     <div className="space-y-2">
@@ -399,12 +400,13 @@ function IssueList({ issues, all, f, setF, number, onPick, device }: { issues: I
       </fieldset>
       <p className="text-[11.5px] text-ink-500">{issues.length} of {all} issues · most severe and most impactful first</p>
       <ul className="space-y-1">{issues.map((i) => (
-        <li key={i.id}><button type="button" onClick={() => onPick(i.id)} className="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left hover:bg-ink-100">
+        <li key={i.id}><button type="button" data-rule={ruleId(i.id)} onClick={() => onPick(i.id)} className="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left hover:bg-ink-100">
           <span className={cx('mt-0.5 flex h-5 min-w-5 flex-none items-center justify-center rounded-full text-[10.5px] font-bold text-white', SEV[i.severity].dot)}>{number(i)}</span>
           <span className="min-w-0"><span className="sr-only">{SEV[i.severity].label}: </span><span className="font-medium text-ink-900">{i.title}</span>
-            <span className="block text-[11px] text-ink-500">{CATEGORIES.find((c) => c.id === i.category)!.label} · {i.measured ? 'Measured' : 'Judged'} · effort {LEVEL[i.effort].toLowerCase()} · impact {LEVEL[i.impact].toLowerCase()} · {i.scope === 'page' ? 'all sizes' : i.devices.length === 1 ? `at ${i.devices.length} size` : `at ${i.devices.length} sizes`}{i.devices.includes(device) && !(i.boxes[device] ?? []).length && i.scope !== 'page' ? ' · not marked on this size' : ''}</span></span>
+            <span className="block text-[11px] text-ink-500">{i.experimental && <span className="mr-1 rounded bg-amber-100 px-1 font-medium text-amber-900" title="This rule’s labelled precision is below 90%, so it doesn’t count in scores">Experimental</span>}{CATEGORIES.find((c) => c.id === i.category)!.label} · {i.measured ? 'Measured' : 'Judged'} · effort {LEVEL[i.effort].toLowerCase()} · impact {LEVEL[i.impact].toLowerCase()} · {i.scope === 'page' ? 'all sizes' : i.devices.length === 1 ? `at ${i.devices.length} size` : `at ${i.devices.length} sizes`}{i.devices.includes(device) && !(i.boxes[device] ?? []).length && i.scope !== 'page' ? ' · not marked on this size' : ''}</span></span>
         </button></li>
       ))}</ul>
+      {missed && <ReportMissed captureId={missed.captureId} url={missed.url} flash={missed.flash} />}
     </div>
   );
 }
@@ -423,6 +425,7 @@ function IssueDetail({ i, n, page, flash, onClose, onStudio, labelFor }: { i: Is
       <div className="grid grid-cols-2 gap-2"><Block title="Effort">{LEVEL[i.effort]}</Block><Block title="Impact">{LEVEL[i.impact]}</Block></div>
       <Block title="Expected improvement"><span className="text-ink-700">{i.estimate}</span></Block>
       {i.module && <Block title="From module">{i.module} <button type="button" onClick={onStudio} className="ml-1 font-medium text-accent-700 underline">Open original vs optimised</button></Block>}
+      <Block title="Is this finding right?"><LabelFinding rule={i.id} captureId={page.captureId} url={page.url} title={i.title} /></Block>
       <Block title="Decision"><DecideButton finding={fromAuditIssue(i, { ...page, projectId: activeProjectId() })} flash={flash} /></Block>
     </div>
   );
@@ -434,7 +437,7 @@ function Inspector({ el, issues, number, onPick, onClose }: { el: PageElement; i
       <button type="button" onClick={onClose} className="text-[12px] font-medium text-accent-700 underline">← All issues</button>
       <h3 className="text-[14px] font-semibold">{({ cta: 'Main button', button: 'Button', headline: 'Headline', price: 'Price', plan: 'Plan card', field: 'Form field', checkbox: 'Checkbox', text: 'Text', overlay: 'Fixed layer' } as const)[el.kind]}: “{el.label.slice(0, 60)}”</h3>
       <table className="w-full text-[12px]"><tbody>{el.props.map(([k, v]) => <tr key={k} className="border-t border-ink-100"><th scope="row" className="w-28 py-1 pr-2 text-left font-medium text-ink-600">{k}</th><td className="py-1">{v}</td></tr>)}<tr className="border-t border-ink-100"><th scope="row" className="py-1 pr-2 text-left font-medium text-ink-600">Position</th><td>{Math.round(el.box.x)}, {Math.round(el.box.y)} · {Math.round(el.box.w)}×{Math.round(el.box.h)}px</td></tr></tbody></table>
-      <Block title={issues.length ? `Issues here (${issues.length})` : 'Assessment'}>{issues.length ? <ul className="space-y-1">{issues.map((i) => <li key={i.id}><button type="button" onClick={() => onPick(i.id)} className="text-left"><span className={cx('mr-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full text-[10px] font-bold text-white', SEV[i.severity].dot)}>{number(i)}</span><span className="font-medium underline">{i.title}</span><span className="block text-ink-600">{i.recommendation}</span></button></li>)}</ul> : 'No issues were found on this element by the checks that ran.'}</Block>
+      <Block title={issues.length ? `Issues here (${issues.length})` : 'Assessment'}>{issues.length ? <ul className="space-y-1">{issues.map((i) => <li key={i.id}><button type="button" data-rule={ruleId(i.id)} onClick={() => onPick(i.id)} className="text-left"><span className={cx('mr-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full text-[10px] font-bold text-white', SEV[i.severity].dot)}>{number(i)}</span><span className="font-medium underline">{i.title}</span><span className="block text-ink-600">{i.recommendation}</span></button></li>)}</ul> : 'No issues were found on this element by the checks that ran.'}</Block>
     </div>
   );
 }

@@ -40,6 +40,8 @@ export type Level = 'low' | 'medium' | 'high';
 export type Basis = 'standard' | 'research' | 'convention' | 'heuristic';
 export interface Issue {
   id: string; category: AuditCategory; severity: Severity; title: string;
+  /** The rule's labelled precision is below the accuracy bar: listed, but not counted in scores. */
+  experimental?: boolean;
   problem: string; recommendation: string; why: string;
   /** Measured: an objective measurement of the rendered page against a fixed threshold. Heuristic: a judgement. */
   measured: boolean; basis: Basis; source?: string;
@@ -67,6 +69,13 @@ export interface ViewportScore { device: string; label: string; width: number; h
 const SEV_ORDER: Record<Severity, number> = { critical: 0, major: 1, minor: 2, info: 3 };
 // The same points the backlog uses to weigh findings (evidence/finding.ts).
 const PENALTY: Record<Severity, number> = SEVERITY_POINTS;
+
+// Rules whose labelled precision is below the accuracy bar (accuracy/labels.ts): their findings are still
+// listed, marked experimental, but don't lower scores.
+let excluded = new Set<string>();
+export const setExcludedRules = (s: Set<string>) => { excluded = s; };
+/** The rule behind an issue id: issue ids can carry a suffix per instance; paywall-scoring issues share one rule. */
+export const ruleId = (id: string) => (id.startsWith('pw-') ? 'pw' : mapKey(id) ?? id);
 const labelOf = (s: Shot) => sizeLabel(s);
 
 function estimateFor(cat: AuditCategory, impact: Level, basis: Basis): string {
@@ -370,18 +379,19 @@ export function auditPage(cap: Capture): PageAudit {
   }
 
   // ---- scores
+  for (const i of issues.values()) if (excluded.has(ruleId(i.id))) i.experimental = true;
   const list = [...issues.values()].sort((a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity] || (a.impact === b.impact ? 0 : a.impact === 'high' ? -1 : b.impact === 'high' ? 1 : a.impact === 'medium' ? -1 : 1));
   const scores: CategoryScore[] = CATEGORIES.map((c) => {
-    const mine = list.filter((i) => i.category === c.id), ps = passes.filter((p) => p.category === c.id);
+    const mine = list.filter((i) => i.category === c.id && !i.experimental), ps = passes.filter((p) => p.category === c.id);
     const ok = assessed.has(c.id);
     return { id: c.id, label: c.label, score: ok ? Math.max(0, 100 - mine.reduce((n, i) => n + PENALTY[i.severity], 0)) : null, issues: mine.length, measured: mine.filter((i) => i.measured).length + ps.filter((p) => p.measured).length, heuristic: mine.filter((i) => !i.measured).length + ps.filter((p) => !p.measured).length, passes: ps.length };
   });
   const scored = scores.filter((s) => s.score !== null);
   const overall = scored.length ? Math.round(scored.reduce((n, s) => n + s.score!, 0) / scored.length) : null;
   const counts = { critical: 0, major: 0, minor: 0, info: 0, measured: 0, heuristic: 0 };
-  for (const i of list) { counts[i.severity]++; if (i.measured) counts.measured++; else counts.heuristic++; }
+  for (const i of list) { if (i.experimental) continue; counts[i.severity]++; if (i.measured) counts.measured++; else counts.heuristic++; }
   const viewports: ViewportScore[] = shots.map((sh) => {
-    const mine = list.filter((i) => i.devices.includes(sh.device));
+    const mine = list.filter((i) => i.devices.includes(sh.device) && !i.experimental);
     const vScores: CategoryScore[] = CATEGORIES.map((c) => {
       const iss = mine.filter((i) => i.category === c.id), ps = passes.filter((p) => p.category === c.id && (p.devices.includes(sh.device) || p.devices.includes(widest.device)));
       return { id: c.id, label: c.label, score: assessed.has(c.id) ? Math.max(0, 100 - iss.reduce((n, i) => n + PENALTY[i.severity], 0)) : null, issues: iss.length, measured: iss.filter((i) => i.measured).length, heuristic: iss.filter((i) => !i.measured).length, passes: ps.length };

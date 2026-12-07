@@ -1,0 +1,45 @@
+{
+ "note": "Recall per seeded rule that the benchmark must keep (npm run bench -- --gate). Raise it when the engine improves.",
+ "rules": [
+  {
+   "rule": "t-contrast",
+   "recall": 1,
+   "cleanFires": 0
+  },
+  {
+   "rule": "r-targets",
+   "recall": 0,
+   "cleanFires": 0
+  },
+  {
+   "rule": "a-labels",
+   "recall": 1,
+   "cleanFires": 0
+  },
+  {
+   "rule": "a-alt",
+   "recall": 1,
+   "cleanFires": 0
+  },
+  {
+   "rule": "b-prechecked",
+   "recall": 1,
+   "cleanFires": 0
+  },
+  {
+   "rule": "kb-focus",
+   "recall": 1,
+   "cleanFires": 0
+  },
+  {
+   "rule": "a-unnamed",
+   "recall": 1,
+   "cleanFires": 0
+  },
+  {
+   "rule": "a-lang",
+   "recall": 1,
+   "cleanFires": 0
+  }
+ ]
+}

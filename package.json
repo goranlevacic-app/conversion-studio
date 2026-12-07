@@ -13,7 +13,8 @@
     "typecheck:figma": "tsc -p figma-plugin/tsconfig.json",
     "e2e": "node e2e/run.mjs",
     "test:db": "vitest run --config supabase/test/vitest.config.ts",
-    "eval:ai": "vitest run tests/ai-eval.test.ts"
+    "eval:ai": "vitest run tests/ai-eval.test.ts",
+    "bench": "node bench/run.mjs"
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.89",
