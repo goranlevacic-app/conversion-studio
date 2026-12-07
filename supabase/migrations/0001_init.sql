@@ -340,8 +340,8 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- grants
--- Supabase grants table access to anon and authenticated by default; RLS decides. Anonymous
--- visitors get nothing except opening a report by its link.
+-- Grants are explicit (they also work with Supabase's automatic table access turned off); RLS decides
+-- what each row allows. Anonymous visitors get nothing except opening a report by its link.
 revoke all on all tables in schema public from anon;
 revoke execute on function public.cs_limits(), public.cs_role(uuid), public.cs_is_member(uuid), public.cs_can_edit(uuid), public.cs_is_owner(uuid),
   public.cs_shares_project(uuid), public.cs_accept_invites(), public.cs_open_report(text) from anon, public;

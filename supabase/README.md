@@ -13,6 +13,8 @@ see the projects they are members of; anonymous visitors can only open a report 
 
 1. Sign up at [supabase.com](https://supabase.com) and create a project on the Free plan. Choose a
    region near your users and keep the database password somewhere safe (the app never needs it).
+   Under *Data access*, keep the Data API on, turn **off** “Grant API access to new tables
+   automatically” and turn **on** “Enable RLS on new tables”: the script grants exactly what the app needs.
 2. Open **SQL Editor → New query**, paste all of [`migrations/0001_init.sql`](migrations/0001_init.sql)
    and run it. It can be run again safely.
 3. Open **Authentication → URL Configuration**:
