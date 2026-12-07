@@ -5,7 +5,7 @@
 // Browser: Playwright's Chromium (npx playwright-core install chromium), or CHROME_PATH. Screenshots of failures go to e2e/out/.
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { open, servers, APP, SITE_URL, OUT, posthogCalls } from './lib.mjs';
+import { open, servers, APP, SITE_URL, OUT, posthogCalls, aiCalls } from './lib.mjs';
 
 export const scenarios = {
   // Design Analysis entry → capture at three sizes → measured findings from the planted problems → link to a finding.
@@ -93,6 +93,30 @@ export const scenarios = {
     const text = await mon.innerText();
     assert.match(text, /fell from|New critical/, 'the regression is reported');
     await page.screenshot({ path: path.join(OUT, 'monitoring.png') });
+  },
+  // The assistant with your own key (a stand-in OpenAI-compatible API): cited answer, unsupported sentence greyed.
+  async assistant({ page }) {
+    await scenarios.audit({ page });
+    await page.getByRole('button', { name: /^Ask/ }).first().click();
+    const dlg = page.getByRole('dialog', { name: /Ask the project/ });
+    await dlg.getByRole('button', { name: 'Model' }).click();
+    await dlg.getByRole('radio', { name: /Your own API key/ }).click();
+    await dlg.getByLabel('Provider').selectOption('custom');
+    await dlg.getByLabel('API address').fill('http://127.0.0.1:8127/v1');
+    await dlg.getByLabel(/API key/).fill('test-key');
+    await dlg.getByRole('button', { name: 'Load models' }).click();
+    await dlg.getByLabel('Model').selectOption('mock-model');
+    await dlg.getByRole('button', { name: 'Done' }).click();
+    await dlg.getByText(/pieces of evidence in this project/).waitFor({ timeout: 20000 });
+    await dlg.getByLabel('Question').fill('What should we fix first?');
+    await dlg.getByRole('button', { name: 'Ask', exact: true }).click();
+    await dlg.getByText(/AI-written · Other OpenAI-compatible · mock-model/).waitFor({ timeout: 20000 });
+    const call = aiCalls.at(-1);
+    assert.match(call.messages[0].content, /ONLY the evidence/);
+    assert.match(call.messages[1].content, /\[F1\] /, 'the evidence is sent with ids');
+    assert.ok(await dlg.getByRole('button', { name: /^F\d+$/ }).count() > 0, 'the citation is a link');
+    assert.match(await dlg.innerText(), /1 sentence without valid support is greyed out/);
+    await page.screenshot({ path: path.join(OUT, 'assistant.png') });
   },
   // Live optimised version: fixes applied in the browser, recaptured and compared with measured scores.
   async optimise({ page }) {

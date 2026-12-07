@@ -46,7 +46,23 @@ const posthog = http.createServer((q, r) => {
       : { columns: ['path', 'sessions', 'conversions'], results: [['/index.html', 5200, 160], ['/pricing.html', 2100, 120], ['/signup.html', 700, 210]] }));
   });
 }).listen(8125);
-export const servers = [serve(DIST, 8123), serve(SITE, 8124), posthog];
+// A stand-in for an OpenAI-compatible chat API (streams like the real ones), for the assistant scenario.
+export const aiCalls = [];
+const ai = http.createServer((q, r) => {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+  if (q.method === 'OPTIONS') { r.writeHead(204, cors); r.end(); return; }
+  if (q.url === '/v1/models') { r.writeHead(200, { ...cors, 'content-type': 'application/json' }); r.end('{"data":[{"id":"mock-model"}]}'); return; }
+  let body = ''; q.on('data', (c) => { body += c; }); q.on('end', () => {
+    const j = JSON.parse(body || '{}'); aiCalls.push(j);
+    const prompt = j.messages?.[1]?.content ?? '';
+    const id = /\[(F\d+)\]/.exec(prompt)?.[1] ?? 'F1';
+    const answer = `The most important problem on this page is the one listed as ${id} [${id}]. Fixing it will triple conversions.`;
+    r.writeHead(200, { ...cors, 'content-type': 'text/event-stream' });
+    for (const w of answer.split(/(?<= )/)) r.write(`data: ${JSON.stringify({ choices: [{ delta: { content: w } }] })}\n\n`);
+    r.end('data: [DONE]\n\n');
+  });
+}).listen(8127);
+export const servers = [serve(DIST, 8123), serve(SITE, 8124), posthog, ai];
 
 // The extension exactly as users download it: unzipped from the built zip.
 const EXT = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-ext-'));

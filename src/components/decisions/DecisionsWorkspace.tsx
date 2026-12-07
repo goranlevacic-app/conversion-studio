@@ -13,11 +13,12 @@ import { DecisionForm, takeDecisionOpen } from './DecideButton';
 import { Ledger } from './Ledger';
 import { Experiments } from './Experiments';
 import { DataPanel } from './DataPanel';
+import { Scenarios } from './Scenarios';
 import { SEV_DOT, openSource } from './shared';
 import { CommentCount, CommentThread } from '../cloud/Comments';
 
-export type DecisionsTab = 'backlog' | 'decisions' | 'experiments' | 'data';
-const TABS: { value: DecisionsTab; label: string }[] = [{ value: 'backlog', label: 'Backlog' }, { value: 'decisions', label: 'Decisions' }, { value: 'experiments', label: 'Experiments' }, { value: 'data', label: 'Data' }];
+export type DecisionsTab = 'backlog' | 'decisions' | 'experiments' | 'scenarios' | 'data';
+const TABS: { value: DecisionsTab; label: string }[] = [{ value: 'backlog', label: 'Backlog' }, { value: 'decisions', label: 'Decisions' }, { value: 'experiments', label: 'Experiments' }, { value: 'scenarios', label: 'Scenarios' }, { value: 'data', label: 'Data' }];
 const SOURCE_LABEL: Record<FindingSource, string> = { audit: 'Page audit', flow: 'User flow', paywall: 'Paywall design' };
 
 export function DecisionsWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
@@ -44,6 +45,7 @@ export function DecisionsWorkspace({ flash, slots }: { flash: (m: string) => voi
           {tab === 'backlog' && <Backlog key={project.id} projectId={project.id} flash={flash} onDecided={() => setTab('decisions')} />}
           {tab === 'decisions' && <Ledger focus={focus} flash={flash} onPlan={(id) => { setPlanFor(id); setTab('experiments'); }} onExperiment={() => setTab('experiments')} />}
           {tab === 'experiments' && <Experiments flash={flash} planFor={planFor} onPlanned={() => setPlanFor(null)} />}
+          {tab === 'scenarios' && <Scenarios key={project.id} projectId={project.id} />}
           {tab === 'data' && <DataPanel flash={flash} />}
         </div>
       </div>
