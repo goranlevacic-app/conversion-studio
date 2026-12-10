@@ -138,10 +138,15 @@
   $('#export').addEventListener('click', () => {
     const who = reviewer.value.trim() || 'Reviewer 1', at = new Date().toISOString();
     const out = { format: 'conversion-studio-labels', version: 1, exportedAt: at, source: 'corpus ' + data.generatedAt, labels: items.filter((i) => labels[i.key]).map((i) => ({ rule: i.rule, captureId: i.page.captureId, url: i.page.url, title: i.page.title, verdict: labels[i.key], reviewer: who, at })), missed: [] };
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })); a.download = `labels-${who.replace(/\W+/g, '-').toLowerCase()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const filename = `labels-${who.replace(/\W+/g, '-').toLowerCase()}.json`, body = JSON.stringify(out, null, 1);
+    // Published as an artifact, files are offered through the viewer's downloads capability; opened as a plain page, through a link.
+    const viaPage = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+    if (downloads) downloads.save({ filename, data: body }).catch(() => {}); else viaPage();
   });
   render();
 })();
+let downloads = null;
+try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then((d) => { downloads = d; }, () => {}); } catch {}
 </script>
 </body>
 </html>
