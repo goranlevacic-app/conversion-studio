@@ -219,6 +219,8 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
 
 type Filters = { cat: AuditCategory | 'all'; sev: Set<Severity>; effort: Level | 'all'; impact: Level | 'all'; kind: 'all' | 'measured' | 'heuristic'; here: boolean };
 function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: PageAudit; pane: string; flash: (m: string) => void; onAdded: (c: Capture) => void }) {
+  // Benchmark hook: with conversion-studio/bench set (bench/corpus.mjs), the shown audit is readable by the runner.
+  useEffect(() => { try { if (localStorage.getItem('conversion-studio/bench') === '1') (window as unknown as { __csAudit?: unknown }).__csAudit = { cap, audit, rules: audit.issues.map((i) => ruleId(i.id)) }; } catch { /* storage blocked */ } }, [cap, audit]);
   const [opt, setOpt] = useState(false), [base, setBase] = useState<Capture | null>(null), [canvas, setCanvas] = useState(false);
   useEffect(() => { let stop = false; if (cap.variant) void loadCapture(cap.variant.of).then((c) => { if (!stop) setBase(c ?? sessionCaptures.get(cap.variant!.of) ?? null); }, () => setBase(sessionCaptures.get(cap.variant!.of) ?? null)); return () => { stop = true; }; }, [cap]);
   const initial = (() => { const r = readRoute(); return r?.mode === 'audit' && r.id === cap.id ? r.params : {}; })();

@@ -1,0 +1,41 @@
+name: Real-page proof
+
+# Audits every page in bench/corpus/urls.txt with the real app and Reader extension, checks the
+# design canvas copy against each live page, and uploads a labelling pack (bench/corpus/pack/).
+# Runs when the list changes, or by hand from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['bench/corpus/urls.txt', 'bench/corpus.mjs', 'bench/corpus/label.html']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: corpus
+  cancel-in-progress: true
+
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright-core install --with-deps chromium
+      - run: node bench/corpus.mjs
+      # Canvas fidelity on the same real pages (no gate: real sites change and some block automation).
+      - run: node bench/canvas.mjs $(grep -E '^https?://' bench/corpus/urls.txt | tr '\n' ' ')
+        continue-on-error: true
+      - run: cp bench/canvas-results.json bench/corpus/pack/canvas-results.json || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus-pack
+          path: bench/corpus/pack
+          retention-days: 30

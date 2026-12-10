@@ -39,6 +39,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       # Real Chrome with the Reader extension: audit, optimised version, recorded journey, Figma hand-off.
       - run: npx playwright-core install --with-deps chromium
       - run: npm run e2e

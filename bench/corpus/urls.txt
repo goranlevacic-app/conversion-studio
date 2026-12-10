@@ -1,0 +1,35 @@
+# Real pages for the accuracy and canvas proof. One address per line; lines starting with # are ignored.
+# Public pages from well-known products (pricing, plans, sign-up and landing pages).
+https://stripe.com/pricing
+https://www.notion.com/pricing
+https://linear.app/pricing
+https://www.figma.com/pricing/
+https://github.com/pricing
+https://slack.com/pricing
+https://www.dropbox.com/plans
+https://mailchimp.com/pricing/
+https://www.shopify.com/pricing
+https://www.airtable.com/pricing
+https://www.canva.com/pricing/
+https://zapier.com/pricing
+https://www.atlassian.com/software/jira/pricing
+https://asana.com/pricing
+https://monday.com/pricing
+https://www.hubspot.com/pricing/marketing
+https://www.squarespace.com/pricing
+https://webflow.com/pricing
+https://www.wix.com/plans
+https://vercel.com/pricing
+https://www.netlify.com/pricing/
+https://www.grammarly.com/plans
+https://1password.com/pricing
+https://www.headspace.com/subscriptions
+https://basecamp.com/pricing
+https://www.typeform.com/pricing/
+https://posthog.com/pricing
+https://supabase.com/pricing
+https://www.duolingo.com/
+https://www.spotify.com/us/premium/
+https://www.allbirds.com/
+https://www.patagonia.com/
+# Your own sites and client pages:

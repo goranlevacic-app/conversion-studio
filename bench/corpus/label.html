@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label audit findings</title>
+<style>
+  :root { --ink: #16181d; --muted: #5b616e; --line: #e3e5ea; --bg: #f6f7f9; --card: #fff; --accent: #4f46e5; --ok: #15803d; --bad: #b91c1c; --unsure: #a16207; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e8eaee; --muted: #9aa1ad; --line: #2c3038; --bg: #121418; --card: #1a1d23; --accent: #8b87ff; --ok: #4ade80; --bad: #f87171; --unsure: #facc15; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { position: sticky; top: 0; z-index: 2; background: var(--card); border-bottom: 1px solid var(--line); padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+  h1 { font-size: 16px; margin: 0; }
+  label { font-size: 12.5px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  input, select, button { font: inherit; color: inherit; }
+  input[type=text], select { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 5px 10px; }
+  button:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .bar { flex: 1 1 160px; min-width: 120px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; padding: 20px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } aside { order: -1; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 14px; }
+  @media (max-width: 700px) { .card { grid-template-columns: 1fr; } }
+  .card.done { opacity: .72; }
+  .card img { width: 100%; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); }
+  .noimg { display: grid; place-items: center; min-height: 90px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); font-size: 12px; text-align: center; padding: 8px; }
+  .meta { font-size: 12px; color: var(--muted); }
+  .meta a { color: inherit; }
+  .tag { display: inline-block; font-size: 11px; border-radius: 4px; padding: 0 6px; margin-right: 4px; background: var(--bg); border: 1px solid var(--line); font-family: ui-monospace, monospace; }
+  h2 { font-size: 15px; margin: 4px 0; }
+  p { margin: 4px 0; }
+  .verdicts { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .verdicts button[aria-pressed=true][data-v=correct] { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .verdicts button[aria-pressed=true][data-v=wrong] { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .verdicts button[aria-pressed=true][data-v=unsure] { background: var(--unsure); border-color: var(--unsure); color: #111; }
+  aside { position: sticky; top: 76px; align-self: start; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; max-height: calc(100vh - 96px); overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 3px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; border-top: 0; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  .note { font-size: 12px; color: var(--muted); }
+  .failed { font-size: 12px; color: var(--muted); }
+  kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Label audit findings</h1>
+  <label>Your name <input type="text" id="reviewer" size="12" aria-describedby="reviewer-note"></label>
+  <label>Rule <select id="rule"><option value="">All rules</option></select></label>
+  <label><input type="checkbox" id="todo"> Only unlabelled</label>
+  <div class="bar" role="progressbar" aria-label="Labelled" id="bar"><i></i></div>
+  <span id="count" class="note"></span>
+  <button class="primary" id="export">Download labels</button>
+</header>
+<main>
+  <section aria-label="Findings">
+    <p class="note" id="intro">Loading…</p>
+    <div id="list"></div>
+  </section>
+  <aside aria-label="Precision so far">
+    <h2>Precision so far</h2>
+    <p class="note" id="reviewer-note">Mark a finding <b>correct</b> if the problem is really there and worth fixing as described, <b>wrong</b> if it isn't there or isn't a problem, <b>unsure</b> if you can't tell from what you see. Keys on a focused finding: <kbd>1</kbd> correct, <kbd>2</kbd> wrong, <kbd>3</kbd> unsure, <kbd>j</kbd>/<kbd>k</kbd> next/previous.</p>
+    <table><thead><tr><th>Rule</th><th>Labelled</th><th>Precision (95% range)</th></tr></thead><tbody id="stats"></tbody></table>
+    <p class="note">Unsure labels don't count. A rule needs 20 labels for a status; 90% or more is verified. With one reviewer these figures are unconfirmed: a second person labelling independently gives agreement (kappa) in the app.</p>
+    <p class="note">Your labels are kept in this browser. <b>Download labels</b> and import the file in Conversion Studio → Learn → Rule accuracy.</p>
+    <div id="failed" class="failed"></div>
+  </aside>
+</main>
+<script>
+(async () => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let data;
+  try { data = await (await fetch('data.json')).json(); } catch (e) { $('#intro').textContent = 'The findings file (data.json) could not be loaded.'; return; }
+  const KEY = 'cs-corpus-labels:' + data.generatedAt, RKEY = 'cs-corpus-reviewer';
+  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  let labels = store.get(KEY, {});
+  const reviewer = $('#reviewer'); reviewer.value = store.get(RKEY, 'Reviewer 1');
+  reviewer.addEventListener('change', () => store.set(RKEY, reviewer.value.trim() || 'Reviewer 1'));
+  const items = [];
+  for (const p of data.pages) for (const f of p.findings ?? []) items.push({ ...f, page: p, key: p.captureId + '|' + f.rule + '|' + f.n });
+  const ok = data.pages.filter((p) => !p.error);
+  $('#intro').textContent = `${items.length} findings from ${ok.length} real pages, audited ${new Date(data.generatedAt).toLocaleDateString()} at 390, 768 and 1440px. The red box marks where the finding was placed.`;
+  const failed = data.pages.filter((p) => p.error);
+  if (failed.length) $('#failed').innerHTML = `<h2>Pages that couldn't be audited (${failed.length})</h2>` + failed.map((p) => `<p>${esc(p.url)}: ${esc(p.error)}</p>`).join('');
+  const rules = [...new Set(items.map((i) => i.rule))].sort();
+  $('#rule').innerHTML += rules.map((r) => `<option value="${esc(r)}">${esc(r)} (${items.filter((i) => i.rule === r).length})</option>`).join('');
+
+  const wilson = (k, n, z = 1.96) => { if (!n) return [0, 1]; const p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = (z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / d; return [Math.max(0, c - h), Math.min(1, c + h)]; };
+  const pct = (v) => Math.round(v * 100) + '%';
+  function stats() {
+    const done = Object.keys(labels).length;
+    $('#count').textContent = `${done} of ${items.length} labelled`;
+    $('#bar > i').style.width = (items.length ? (100 * done) / items.length : 0) + '%';
+    $('#bar').setAttribute('aria-valuenow', String(done)); $('#bar').setAttribute('aria-valuemax', String(items.length));
+    const rows = rules.map((r) => { const ls = items.filter((i) => i.rule === r).map((i) => labels[i.key]).filter(Boolean); const n = ls.filter((v) => v !== 'unsure').length, k = ls.filter((v) => v === 'correct').length; return { r, n, k, total: items.filter((i) => i.rule === r).length }; }).sort((a, b) => b.n - a.n || b.total - a.total);
+    $('#stats').innerHTML = rows.map(({ r, n, k, total }) => { const [lo, hi] = wilson(k, n); const status = n >= 20 ? (k / n >= 0.9 ? '<span class="ok">verified</span>' : '<span class="bad">below the bar</span>') : ''; return `<tr><td><span class="tag">${esc(r)}</span></td><td>${n}/${total}</td><td>${n ? `${pct(k / n)} (${pct(lo)}–${pct(hi)}) ${status}` : '–'}</td></tr>`; }).join('');
+  }
+  function render() {
+    const rule = $('#rule').value, todo = $('#todo').checked;
+    const shown = items.filter((i) => (!rule || i.rule === rule) && (!todo || !labels[i.key]));
+    $('#list').innerHTML = shown.length ? shown.map((i) => `
+      <article class="card${labels[i.key] ? ' done' : ''}" tabindex="0" data-key="${esc(i.key)}" aria-label="${esc(i.title)} on ${esc(i.page.title)}">
+        ${i.img ? `<img src="${esc(i.img)}" alt="Screenshot of ${esc(i.page.title)} around the finding, at ${esc(i.size)}" loading="lazy">` : `<div class="noimg">${i.scope === 'page' ? 'Applies to the whole page (page code or loading), so there is no single place to show.' : 'No marked area for this finding.'}</div>`}
+        <div>
+          <p class="meta"><a href="${esc(i.page.url)}" target="_blank" rel="noopener">${esc(i.page.title || i.page.url)}</a>${i.size ? ' · ' + esc(i.size) : ''}${i.devices.length ? ' · at ' + esc(i.devices.join(', ')) : ''}</p>
+          <p><span class="tag">${esc(i.rule)}</span><span class="tag">${i.measured ? 'measured' : 'judged'}</span><span class="tag">${esc(i.severity)}</span>${i.experimental ? '<span class="tag">experimental</span>' : ''}</p>
+          <h2>${esc(i.title)}</h2>
+          <p>${esc(i.problem)}</p>
+          <p class="note">Suggested: ${esc(i.recommendation)}</p>
+          <div class="verdicts" role="group" aria-label="Your verdict">
+            ${['correct', 'wrong', 'unsure'].map((v, n) => `<button type="button" data-v="${v}" aria-pressed="${labels[i.key] === v}">${n + 1} ${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}
+          </div>
+        </div>
+      </article>`).join('') : '<p class="note">Nothing to show with these filters.</p>';
+    stats();
+  }
+  function set(card, v) {
+    const k = card.dataset.key;
+    if (labels[k] === v) delete labels[k]; else labels[k] = v;
+    store.set(KEY, labels);
+    card.classList.toggle('done', !!labels[k]);
+    card.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(labels[k] === b.dataset.v)));
+    stats();
+  }
+  $('#list').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) set(b.closest('.card'), b.dataset.v); });
+  $('#list').addEventListener('keydown', (e) => {
+    const card = e.target.closest('.card'); if (!card || e.target.tagName === 'A') return;
+    const v = { 1: 'correct', 2: 'wrong', 3: 'unsure' }[e.key];
+    if (v) { e.preventDefault(); set(card, v); (card.nextElementSibling ?? card).focus(); return; }
+    if (e.key === 'j') { e.preventDefault(); card.nextElementSibling?.focus(); }
+    if (e.key === 'k') { e.preventDefault(); card.previousElementSibling?.focus(); }
+  });
+  $('#rule').addEventListener('change', render); $('#todo').addEventListener('change', render);
+  $('#export').addEventListener('click', () => {
+    const who = reviewer.value.trim() || 'Reviewer 1', at = new Date().toISOString();
+    const out = { format: 'conversion-studio-labels', version: 1, exportedAt: at, source: 'corpus ' + data.generatedAt, labels: items.filter((i) => labels[i.key]).map((i) => ({ rule: i.rule, captureId: i.page.captureId, url: i.page.url, title: i.page.title, verdict: labels[i.key], reviewer: who, at })), missed: [] };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })); a.download = `labels-${who.replace(/\W+/g, '-').toLowerCase()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  render();
+})();
+</script>
+</body>
+</html>
