@@ -12,6 +12,8 @@ import { useMonitors } from '../../monitor/store';
 import { inProject, useActiveProject } from '../../project/store';
 import { writeRoute } from '../../lib/route';
 import type { AnalysisKind, Mode } from '../shell/Nav';
+import { refOverall, useWeights } from '../../scoring/weights';
+import { presetLabel } from '../scoring/Dimensions';
 import { Badge, Btn, Card, EmptyState, Icon, PageHeader, Stat, cx, scoreToneCls } from '../ui';
 
 const CAT_LABEL: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
@@ -40,6 +42,7 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
   const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id) && !p.variant), [project.id]);
   const flows = useMemo(() => readFlows().filter((f) => inProject(f, project.id)), [project.id]);
   const ledger = useLedger();
+  const weights = useWeights(project.id);
   const decisions = ledger.decisions.filter((d) => inProject(d, project.id));
   const experiments = ledger.experiments.filter((x) => inProject(x, project.id));
   const monitors = useMonitors().filter((m) => inProject(m, project.id));
@@ -145,7 +148,7 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
         </div>
 
         <div className="grid gap-4 lg:grid-cols-3">
-          <Card className="lg:col-span-2" title="Pages" description={scored.length ? 'Design-quality score: a heuristic from 12 categories, not a measured conversion rate.' : undefined} actions={<Btn size="xs" variant="ghost" onClick={() => onMode('audit')}>All pages →</Btn>} bodyClass="px-0 pb-1">
+          <Card className="lg:col-span-2" title="Pages" description={scored.length ? `Design-quality score: a heuristic across 12 dimensions (weights: ${presetLabel(weights.preset)}), not a measured conversion rate.` : undefined} actions={<Btn size="xs" variant="ghost" onClick={() => onMode('audit')}>All pages →</Btn>} bodyClass="px-0 pb-1">
             {pages.length ? (
               <div className="overflow-x-auto border-t border-ink-200">
                 <table className="w-full min-w-[520px] text-[12.5px]">
@@ -157,7 +160,7 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
                         <tr key={p.captureId} className="hover:bg-ink-50">
                           <td className="max-w-[260px] px-4 py-2"><button type="button" onClick={() => openPage(p)} className="block max-w-full text-left focus:outline-none focus-visible:underline"><span className="block truncate font-medium text-ink-950">{p.title}</span><span className="block truncate text-[11.5px] text-ink-500">{p.source === 'figma' ? 'Figma' : host(p.url)}</span></button></td>
                           <td className="px-2 py-2 text-ink-600">{p.pageType}</td>
-                          <td className={cx('px-2 py-2 text-right font-semibold tabular-nums', scoreToneCls(p.overall))}>{p.overall ?? '–'}</td>
+                          <td className={cx('px-2 py-2 text-right font-semibold tabular-nums', scoreToneCls(refOverall(p, weights.weights)))}>{refOverall(p, weights.weights) ?? '–'}</td>
                           <td className="px-2 py-2">{mon ? <Badge tone={mon.unseen ? 'warn' : 'good'}>{mon.unseen ? `${mon.unseen} new change${mon.unseen === 1 ? '' : 's'}` : mon.paused ? 'Paused' : mon.every === 'daily' ? 'Daily' : 'Weekly'}</Badge> : <span className="text-ink-400">–</span>}</td>
                           <td className="whitespace-nowrap px-4 py-2 text-right text-ink-500">{ago(p.capturedAt)}</td>
                         </tr>

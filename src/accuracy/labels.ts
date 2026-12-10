@@ -103,3 +103,9 @@ export function useAccuracy() {
   useEffect(() => { const on = () => setN((x) => x + 1); window.addEventListener(ACCURACY_EVENT, on); return () => window.removeEventListener(ACCURACY_EVENT, on); }, []);
   return n;
 }
+
+/** A rule's labelled precision once it has enough labels (MIN_LABELS), else null. */
+export function precisionOf(rule: string): number | null {
+  const s = ruleStats().find((x) => x.rule === rule);
+  return s && s.n >= MIN_LABELS ? s.precision : null;
+}

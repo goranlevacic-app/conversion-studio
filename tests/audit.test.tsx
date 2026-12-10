@@ -43,10 +43,16 @@ describe('audit engine on a captured page with known flaws', () => {
     expect(a.passes.map((p) => p.id)).toEqual(expect.arrayContaining(['p-cls', 'p-lcp', 'kb-reach']));
     for (const i of a.issues) { expect(i.estimate).toMatch(/^Estimate: /); expect(i.recommendation.length).toBeGreaterThan(5); }
   });
-  it('scores only what was checked; overall is the mean of scored categories', async () => {
+  it('scores only what was checked; overall is the equal-weight mean of evaluated dimensions', async () => {
     const a = auditPage(await home());
-    const scored = a.scores.filter((s) => s.score !== null);
+    const scored = a.dimensions.filter((s) => s.score !== null);
+    expect(a.dimensions).toHaveLength(12);
     expect(a.overall).toBe(Math.round(scored.reduce((n, s) => n + s.score!, 0) / scored.length));
+    for (const d of a.dimensions) {
+      if (d.score === null) { expect(d.checks).toBeLessThan(2); expect(d.confidence).toBeNull(); expect(d.reason).toBeTruthy(); }
+      else expect(d.checks).toBeGreaterThanOrEqual(2);
+    }
+    expect(a.dimensions.find((d) => d.id === 'accessibility')!.found).toBeGreaterThan(0);
     expect(a.scores.find((s) => s.id === 'accessibility')!.score).toBeLessThan(50);
     expect(a.scores.every((s) => s.score === null || (s.score >= 0 && s.score <= 100))).toBe(true);
   });
@@ -106,20 +112,24 @@ describe('audit workspace', () => {
     fireEvent.change(within(results).getByLabelText('Finding type'), { target: { value: 'all' } });
     // Issue detail with all fields
     fireEvent.click(within(results).getByRole('button', { name: /focus stops show no focus indicator/ }));
-    for (const hd of ['Problem', 'Where', 'Evidence', 'Recommendation', 'Basis', 'Effort', 'Impact', 'Expected improvement']) expect(within(results).getByRole('heading', { name: hd })).toBeTruthy();
+    for (const hd of ['Issue', 'Location', 'Evidence', 'Impact', 'Recommendation', 'Implementation', 'Confidence', 'Validation']) expect(within(results).getByRole('heading', { name: hd })).toBeTruthy();
     expect(within(results).getByText(/WCAG 2.2 2.4.7/)).toBeTruthy();
     // Markers on the canvas open issues
     const canvas = screen.getByRole('region', { name: 'Captured design' });
     fireEvent.click(within(canvas).getAllByRole('button', { name: /^Critical \d+:/ })[0]);
-    expect(within(results).getByRole('heading', { name: 'Problem' })).toBeTruthy();
+    expect(within(results).getByRole('heading', { name: 'Issue' })).toBeTruthy();
     // Inspector
     fireEvent.click(within(canvas).getByLabelText('Inspect'));
     fireEvent.click(within(canvas).getAllByRole('button', { name: /^Inspect cta:/ })[0]);
     expect(within(results).getByRole('heading', { name: /Main button: “Start free”/ })).toBeTruthy();
     // Scores tab
     fireEvent.click(within(results).getByRole('button', { name: '← All issues' }));
-    fireEvent.click(within(results).getByRole('radio', { name: 'Scores' }));
+    fireEvent.click(within(results).getByRole('radio', { name: 'Dimensions' }));
+    // Twelve dimensions, each with a score or "Not evaluated", the criteria and what is not covered.
+    expect(within(results).getAllByRole('listitem').filter((li) => li.querySelector('summary')).length).toBe(12);
     expect(within(results).getByText(/Hover, pressed, disabled and error states/)).toBeTruthy();
+    fireEvent.click(within(results).getByRole('radio', { name: 'By check area' }));
+    expect(within(results).getAllByText(/Hover, pressed, disabled and error states/).length).toBeGreaterThan(0);
     // Zoom
     fireEvent.click(within(canvas).getByRole('button', { name: '100%' }));
     expect(within(canvas).getByText('100%', { selector: 'span' })).toBeTruthy();
@@ -180,7 +190,8 @@ describe('nine viewport sizes (real capture of a responsive landing page)', () =
     expect(within(results).getByText('Headline wraps onto many lines on phones')).toBeTruthy();
     expect(within(results).queryByText('Wide screens leave most of the width empty')).toBeNull();
     // Scores for this size only
-    fireEvent.click(within(results).getByRole('radio', { name: 'Scores' }));
+    fireEvent.click(within(results).getByRole('radio', { name: 'Dimensions' }));
+    fireEvent.click(within(results).getByRole('radio', { name: 'By check area' }));
     fireEvent.click(within(results).getByRole('radio', { name: 'Mobile 375' }));
     // Side by side at one scale
     fireEvent.click(within(sw).getByRole('radio', { name: 'Side by side' }));

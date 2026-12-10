@@ -13,6 +13,8 @@ import type { Capture } from '../../live/capture';
 import { navigate, type Slots } from '../shell/Nav';
 import { Btn, PageHeader } from '../ui';
 import { PublishedReports } from '../cloud/PublishedReports';
+import { PRESETS, weightsFor } from '../../scoring/weights';
+import { activeProjectId } from '../../project/store';
 
 const save = (name: string, body: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
 const slug = (s: string) => s.replace(/[^\w]+/g, '-').toLowerCase().replace(/^-|-$/g, '').slice(0, 40) || 'report';
@@ -20,8 +22,9 @@ const slug = (s: string) => s.replace(/[^\w]+/g, '-').toLowerCase().replace(/^-|
 /** Builds the HTML report for the chosen pages and flows. */
 export async function buildReport(pageIds: string[], flowIds: string[], title: string): Promise<string> {
   const caps = await loadCaptures(pageIds);
+  const ws = weightsFor(activeProjectId()), weights = { weights: ws.weights, label: PRESETS.find((p) => p.id === ws.preset)?.label ?? 'Custom' };
   const sections: string[] = [];
-  for (const c of caps) sections.push(await auditSection(c, auditPage(c)));
+  for (const c of caps) sections.push(await auditSection(c, auditPage(c), weights));
   const flows = readFlows().filter((f) => flowIds.includes(f.id));
   if (flows.length) {
     const need = [...new Set(flows.flatMap((f) => f.nodes.map((n) => n.captureId).filter(Boolean) as string[]))];

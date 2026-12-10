@@ -13,6 +13,10 @@ import { evaluatePaywall } from '../paywall/scoring';
 import { sizeLabel } from '../live/capture';
 
 export type AuditCategory = 'visual' | 'typography' | 'colour' | 'layout' | 'components' | 'ux' | 'navigation' | 'accessibility' | 'responsive' | 'content' | 'conversion' | 'performance';
+import { scoreDimensions, type DimensionScore } from '../scoring/dimensions';
+import { weightedOverall, PRESETS } from '../scoring/weights';
+const BALANCED = PRESETS[0].weights;
+
 export const CATEGORIES: { id: AuditCategory; label: string; criteria: string }[] = [
   { id: 'visual', label: 'Visual design', criteria: 'Composition, balance, aesthetics, consistency' },
   { id: 'typography', label: 'Typography', criteria: 'Hierarchy, readability, font sizes, line spacing' },
@@ -57,7 +61,11 @@ export const PAGE_TYPE_LABEL: Record<PageType, string> = { pricing: 'Pricing pag
 export interface PageAudit {
   url: string; title: string; pageType: PageType; pageTypeReason: string;
   devices: { id: string; label: string; width: number; height: number; audit: DeviceAudit }[];
-  issues: Issue[]; passes: Pass[]; scores: CategoryScore[]; overall: number | null;
+  issues: Issue[]; passes: Pass[]; scores: CategoryScore[];
+  /** The twelve scoring dimensions (src/scoring/dimensions.ts), unweighted. */
+  dimensions: DimensionScore[];
+  /** The mean of evaluated dimensions with equal weights; projects can weight them (src/scoring/weights.ts). */
+  overall: number | null;
   counts: { critical: number; major: number; minor: number; info: number; measured: number; heuristic: number };
   specialised?: { kind: 'paywall' | 'checkout'; score: number; summary: string };
   viewports: ViewportScore[];
@@ -386,8 +394,10 @@ export function auditPage(cap: Capture): PageAudit {
     const ok = assessed.has(c.id);
     return { id: c.id, label: c.label, score: ok ? Math.max(0, 100 - mine.reduce((n, i) => n + PENALTY[i.severity], 0)) : null, issues: mine.length, measured: mine.filter((i) => i.measured).length + ps.filter((p) => p.measured).length, heuristic: mine.filter((i) => !i.measured).length + ps.filter((p) => !p.measured).length, passes: ps.length };
   });
-  const scored = scores.filter((s) => s.score !== null);
-  const overall = scored.length ? Math.round(scored.reduce((n, s) => n + s.score!, 0) / scored.length) : null;
+  const dimensions = scoreDimensions(
+    list.filter((i) => !i.experimental && i.severity !== 'info').map((i) => ({ rule: ruleId(i.id), area: i.category, title: i.title, measured: i.measured, severity: i.severity })),
+    passes.map((p) => ({ rule: ruleId(p.id), area: p.category, title: p.title, measured: p.measured })), assessed);
+  const overall = weightedOverall(dimensions, BALANCED);
   const counts = { critical: 0, major: 0, minor: 0, info: 0, measured: 0, heuristic: 0 };
   for (const i of list) { if (i.experimental) continue; counts[i.severity]++; if (i.measured) counts.measured++; else counts.heuristic++; }
   const viewports: ViewportScore[] = shots.map((sh) => {
@@ -405,7 +415,7 @@ export function auditPage(cap: Capture): PageAudit {
     const c4 = { critical: 0, major: 0, minor: 0, info: 0 }; for (const i of mine) c4[i.severity]++;
     return { device: sh.device, label: labelOf(sh), width: sh.width, height: sh.height, score: sc.length ? Math.round(sc.reduce((n, x) => n + x.score!, 0) / sc.length) : null, counts: c4, scores: vScores, ctaInFirstScreen: cta ? cta.box.y + cta.box.h <= da.fold : null, overflow: (sh.facts.page?.w ?? vw) > sh.width + 2, usedWidth: used === null ? null : Math.round(Math.min(1, used) * 100) };
   });
-  return { url: cap.url, title: cap.title, pageType: pt.type, pageTypeReason: pt.reason, devices, issues: list, passes, scores, overall, counts, specialised, viewports, limits: limitsOf(cap) };
+  return { url: cap.url, title: cap.title, pageType: pt.type, pageTypeReason: pt.reason, devices, issues: list, passes, scores, dimensions, overall, counts, specialised, viewports, limits: limitsOf(cap) };
 }
 
 export function limitsOf(cap: Capture): string[] {

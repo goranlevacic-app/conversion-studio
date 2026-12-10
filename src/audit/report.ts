@@ -1,5 +1,6 @@
 // Audit exports: a Markdown report (prioritised roadmap, scores, every issue with its evidence and
 // basis, what passed, and the limits of the capture) and a CSV of issues for spreadsheets/trackers.
+import { issueCard, issueCardMarkdown } from '../scoring/issueCard';
 import type { Capture } from '../live/capture';
 import { CATEGORIES, NOT_ASSESSED, PAGE_TYPE_LABEL, type Issue, type PageAudit } from './engine';
 
@@ -17,17 +18,15 @@ export function auditReportMarkdown(a: PageAudit, cap: Capture): string {
   if (a.specialised) L.push(`**${a.specialised.kind === 'checkout' ? 'Checkout' : 'Pricing / paywall'} detected:** ${a.specialised.summary}.`, '');
   L.push('## Prioritised roadmap', '', '| # | Issue | Severity | Impact | Effort | Category |', '|---|---|---|---|---|---|');
   [...a.issues].sort((x, y) => priority(y) - priority(x)).slice(0, 15).forEach((i) => L.push(`| ${a.issues.indexOf(i) + 1} | ${i.title.replace(/\|/g, '/')} | ${sev(i.severity)} | ${i.impact} | ${i.effort} | ${cat(i.category)} |`));
-  L.push('', '## Scores', '', '| Category | Score | Issues | Passed | Measured / judged |', '|---|---|---|---|---|');
+  L.push('', '## Scores by dimension', '', `Overall (equal weights): **${a.overall ?? 'not evaluated'}**. Each dimension starts at 100 and loses points for findings; it needs at least two checks with a result to be scored.`, '', '| Dimension | Score | Confidence | Checks | Measured | With findings |', '|---|---|---|---|---|---|');
+  for (const d of a.dimensions) L.push(`| ${d.label} | ${d.score ?? 'Not evaluated'} | ${d.confidence ?? '–'} | ${d.checks} | ${d.measured} | ${d.found} |`);
+  L.push('', '### By check area', '', '| Area | Score | Issues | Passed | Measured / judged |', '|---|---|---|---|---|');
   for (const s of a.scores) L.push(`| ${s.label} | ${s.score ?? 'Not assessed'} | ${s.issues} | ${s.passes} | ${s.measured} / ${s.heuristic} |`);
   L.push('');
   for (const [k, v] of Object.entries(NOT_ASSESSED)) L.push(`- *${cat(k)}:* ${v}`);
   L.push('', '## Issues', '');
   a.issues.forEach((i, k) => {
-    L.push(`### ${k + 1}. ${i.title}`, '', `**${sev(i.severity)}** · ${cat(i.category)} · ${i.measured ? 'Measured' : 'Judgement'} · impact ${i.impact} · effort ${i.effort}`, '', `- **Problem:** ${i.problem}`, `- **Where:** ${i.where} (${i.devices.join(', ')})`);
-    if (i.evidence.filter(Boolean).length) L.push(`- **Evidence:** ${i.evidence.filter(Boolean).join('; ')}`);
-    L.push(`- **Basis:** ${i.basis}${i.source ? ` (${i.source})` : ''}`, `- **Recommendation:** ${i.recommendation}`, `- **Expected improvement:** ${i.estimate}`);
-    if (i.module) L.push(`- **Module:** ${i.module}`);
-    L.push('');
+    L.push(`### ${k + 1}. ${i.title}`, '', `${cat(i.category)} · ${i.measured ? 'Measured' : 'Judgement'}${i.module ? ` · module: ${i.module}` : ''}`, '', issueCardMarkdown(issueCard(i, { sizeLabel: (d) => { const s = cap.shots.find((x) => x.device === d); return s ? `${s.width}px` : d; } })), '');
   });
   L.push('## What passed', '', ...a.passes.map((p) => `- ${p.title} (${cat(p.category)}${p.measured ? ', measured' : ''})`), '');
   const limits = [...a.limits, 'Multi-page journeys are covered by the Flows report.'];
@@ -35,9 +34,22 @@ export function auditReportMarkdown(a: PageAudit, cap: Capture): string {
   return L.join('\n');
 }
 
+/** The audit as structured data: dimensions, every issue in the nine fields, passes and limits. */
+export function auditJson(a: PageAudit, cap: Capture): string {
+  const size = (d: string) => { const s = cap.shots.find((x) => x.device === d); return s ? `${s.width}px` : d; };
+  return JSON.stringify({
+    format: 'conversion-studio-audit', version: 1, generatedAt: new Date().toISOString(),
+    page: { url: a.url, title: a.title, type: a.pageType, source: cap.mode, capturedAt: cap.capturedAt, sizes: cap.shots.map((s) => ({ device: s.device, width: s.width, height: s.height })) },
+    overall: { score: a.overall, weights: 'equal', note: 'Heuristic design-quality score, not a conversion forecast.' },
+    dimensions: a.dimensions.map(({ contributions, ...d }) => ({ ...d, checks: contributions.map((c) => ({ rule: c.rule, title: c.title, status: c.status, measured: c.measured, primary: c.primary, severity: c.severity ?? null, penalty: c.penalty })) })),
+    issues: a.issues.map((i, k) => ({ number: k + 1, id: i.id, title: i.title, category: i.category, severity: i.severity, measured: i.measured, experimental: !!i.experimental, devices: i.devices, boxes: i.boxes, ...issueCard(i, { sizeLabel: size }) })),
+    passes: a.passes, limits: a.limits,
+  }, null, 2);
+}
+
 const csv = (v: unknown) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 export function auditIssuesCsv(a: PageAudit): string {
-  const head = ['#', 'Title', 'Severity', 'Category', 'Type', 'Impact', 'Effort', 'Priority', 'Where', 'Devices', 'Problem', 'Recommendation', 'Evidence', 'Basis', 'Source', 'Expected improvement (estimate)', 'Page'];
-  const rows = a.issues.map((i, k) => [k + 1, i.title, sev(i.severity), cat(i.category), i.measured ? 'Measured' : 'Judgement', i.impact, i.effort, priority(i), i.where, i.devices.join(' '), i.problem, i.recommendation, i.evidence.join('; '), i.basis, i.source ?? '', i.estimate, a.url]);
+  const head = ['#', 'Title', 'Severity', 'Category', 'Type', 'Impact', 'Effort', 'Priority', 'Where', 'Devices', 'Problem', 'Recommendation', 'Evidence', 'Basis', 'Source', 'Expected improvement (estimate)', 'Page', 'Confidence', 'Implementation', 'Validation', 'Dimensions'];
+  const rows = a.issues.map((i, k) => [k + 1, i.title, sev(i.severity), cat(i.category), i.measured ? 'Measured' : 'Judgement', i.impact, i.effort, priority(i), i.where, i.devices.join(' '), i.problem, i.recommendation, i.evidence.join('; '), i.basis, i.source ?? '', i.estimate, a.url, ...(() => { const c = issueCard(i); return [`${c.confidence.level}: ${c.confidence.why}`, `${c.implementation.how} (${c.implementation.who}; effort ${c.implementation.effort.toLowerCase()})`, c.validation, c.dimensions.join('; ')]; })()]);
   return [head, ...rows].map((r) => r.map(csv).join(',')).join('\n');
 }
