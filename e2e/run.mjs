@@ -243,6 +243,33 @@ const scenarios = {
     assert.equal(body.kind, 'conversion-studio/figma-notes');
     assert.ok(body.frames[0].fixes.length + body.frames[0].notes.length > 1, 'the change is in the export');
   },
+
+  // Paste from Figma: clipboard HTML in Figma's own format is decoded, confirmed, audited and opens on the canvas.
+  async figmaPaste({ page }) {
+    const { screenClipboard } = await import('./figmaClip.mjs');
+    await page.goto(APP + '#/audit'); await page.reload();
+    await page.getByRole('heading', { name: 'Capture a page' }).waitFor();
+    const html = screenClipboard();
+    await page.evaluate((h) => { const dt = new DataTransfer(); dt.setData('text/html', h); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); }, html);
+    const dlg = page.getByRole('dialog', { name: 'Import frames from Figma?' });
+    await dlg.waitFor({ timeout: 15000 });
+    assert.match(await dlg.innerText(), /Pricing \/ Mobile[\s\S]*Pasted from Figma/);
+    await dlg.getByRole('button', { name: 'Import and audit' }).click();
+    const results = page.getByRole('complementary', { name: 'Audit results' });
+    await results.waitFor({ timeout: 30000 });
+    const issues = await results.innerText();
+    assert.match(issues, /contrast/i, 'the grey body text on white is found from the pasted layers');
+    await page.getByText(/What this audit can’t see/).click();
+    await page.getByText(/Pasted from Figma: the layers were read from the clipboard/).waitFor();
+    await page.screenshot({ path: path.join(OUT, 'figma-paste.png') });
+    await page.getByRole('button', { name: 'Edit on canvas' }).click();
+    const frame = page.frameLocator('iframe[title^="Editable copy"]');
+    await frame.getByText('Start free trial').waitFor({ timeout: 15000 });
+    // A picture alone is explained, not analysed.
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { const dt = new DataTransfer(); dt.items.add(new File([new Uint8Array([137, 80, 78, 71])], 'shot.png', { type: 'image/png' })); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); });
+    await page.getByText(/That’s an image, not Figma layers/).waitFor({ timeout: 5000 });
+  },
 };
 
 if (process.argv[1] && process.argv[1].endsWith('run.mjs')) {

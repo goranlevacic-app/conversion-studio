@@ -56,7 +56,7 @@ export interface LayerNode {
   interactions?: { trigger: { type: string }; actions: ({ type: string; destinationId?: string | null; navigation?: string; url?: string } | null)[] }[];
   children?: LayerNode[];
 }
-export interface FigmaMeta { fileName: string; fileKey: string | null; page: string; missingFonts: string[]; skipped: string[]; nodeLimitHit: boolean; foldAssumed: boolean; frames: { id: string; name: string; startingPoint?: string }[]; allFrames?: { id: string; name: string }[] }
+export interface FigmaMeta { via?: 'paste'; fileName: string; fileKey: string | null; page: string; missingFonts: string[]; skipped: string[]; nodeLimitHit: boolean; foldAssumed: boolean; frames: { id: string; name: string; startingPoint?: string }[]; allFrames?: { id: string; name: string }[] }
 export interface ShotError { device: string; width: number; height: number; error: string }
 export interface Capture { id: string; url: string; title: string; capturedAt: string; mode: 'url' | 'tab' | 'figma'; shots: Shot[]; failed: ShotError[]; figma?: FigmaMeta;
   /** An optimised preview of another capture: the same page with fixes applied in the browser. */

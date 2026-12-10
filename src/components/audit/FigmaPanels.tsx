@@ -1,13 +1,26 @@
 // Figma in the audit workspace: importing frames sent by the plugin (or its file), the confirmation
 // before anything is added, and the layer inspector for imported frames.
 import { useMemo, useState } from 'react';
-import { sanitizeExport, type FigmaExport, FIGMA_PLUGIN_ZIP } from '../../live/figmaImport';
+import { sanitizeExport, type FigmaExport, FIGMA_PLUGIN_ZIP, IMAGE_ONLY } from '../../live/figmaImport';
+import { isFigmaClipboard, pasteToExport } from '../../live/figmaPaste';
 import type { LayerNode, Capture } from '../../live/capture';
 import { PUBLIC_URL } from '../../lib/share';
 import { Btn, Modal, cx } from '../ui';
 
 export function FigmaImport({ onExport, open }: { onExport: (x: FigmaExport) => void; open?: boolean }) {
   const [err, setErr] = useState('');
+  // Reading the clipboard from a button needs the browser's permission; Ctrl/⌘ V works without it.
+  const pasteNow = async () => {
+    setErr('');
+    try {
+      const items = await navigator.clipboard.read();
+      const it = items.find((i) => i.types.includes('text/html'));
+      if (!it) { setErr(items.some((i) => i.types.some((t) => t.startsWith('image/'))) ? IMAGE_ONLY : 'The clipboard has no Figma selection. Copy frames in Figma first.'); return; }
+      const html = await (await it.getType('text/html')).text();
+      if (!isFigmaClipboard(html)) { setErr('The clipboard has no Figma selection. Copy frames in Figma first.'); return; }
+      onExport((await pasteToExport(html)).export);
+    } catch (e) { setErr((e as Error).name === 'NotAllowedError' ? 'The browser didn’t allow reading the clipboard. Press Ctrl/⌘ V instead.' : (e as Error).message); }
+  };
   const file = async (f: File | undefined) => {
     if (!f) return; setErr('');
     try { onExport(sanitizeExport(JSON.parse(await f.text()))); } catch (e) { setErr(e instanceof SyntaxError ? 'That file isn’t JSON.' : (e as Error).message); }
@@ -18,7 +31,9 @@ export function FigmaImport({ onExport, open }: { onExport: (x: FigmaExport) => 
         <h2 id="figma-import-heading" tabIndex={-1} className="focus:outline-none">Import from Figma</h2>
         <svg width="12" height="12" viewBox="0 0 10 10" aria-hidden className="text-ink-500 transition-transform group-open:rotate-90"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
       </summary>
-      <p className="mt-1 text-[11.5px] text-ink-600">In Figma, run the Conversion Studio plugin, select frames (or a section) and choose <strong>Send to audit</strong>. Figma renders the frames exactly as designed and sends their layers here. Nothing goes through a server.</p>
+      <p className="mt-1.5 text-[12px] text-ink-800"><strong>Quickest:</strong> select frames in Figma, press <kbd className="rounded border border-ink-200 px-1 text-[11px]">Ctrl/⌘ C</kbd>, then <kbd className="rounded border border-ink-200 px-1 text-[11px]">Ctrl/⌘ V</kbd> anywhere here. Layers, text, colours, Auto Layout and components come across; the preview is drawn here, so images and effects show as placeholders.</p>
+      <Btn size="xs" className="mt-1.5" onClick={() => void pasteNow()}>Paste from clipboard</Btn>
+      <p className="mt-2 text-[11.5px] text-ink-600"><strong>Exact rendering:</strong> in Figma, run the Conversion Studio plugin, select frames (or a section) and choose <strong>Send to audit</strong>. Figma renders the frames exactly as designed and sends their layers here. Nothing goes through a server.</p>
       <p className="mt-1 text-[11.5px] text-ink-600"><a className="font-medium text-accent-700 underline" href={`${PUBLIC_URL}${FIGMA_PLUGIN_ZIP}`} download>Download the plugin</a>, unzip, then in the Figma desktop app: Plugins → Development → Import plugin from manifest.</p>
       <label className="mt-1.5 block text-[12px]"><span className="text-ink-700">Or import a file saved by the plugin</span>
         <input type="file" accept=".json,application/json" onChange={(e) => { void file(e.target.files?.[0]); e.target.value = ''; }} className="mt-1 block w-full text-[11.5px] file:mr-2 file:rounded file:border file:border-ink-200 file:bg-surface file:px-2 file:py-1" /></label>
@@ -35,6 +50,7 @@ export function ConfirmFigma({ data, onImport, onCancel }: { data: FigmaExport; 
       <ul className="mt-1.5 max-h-48 space-y-0.5 overflow-y-auto text-[12.5px]">{data.frames.map((f) => <li key={f.id} className="flex justify-between gap-2"><span className="truncate">{f.name}{f.startingPoint ? <span className="ml-1 text-ink-500">(prototype start)</span> : null}</span><span className="tabular-nums text-ink-500">{f.width}×{f.height}</span></li>)}</ul>
       <label className="mt-2 flex items-start gap-2 text-[12.5px]"><input type="checkbox" className="mt-0.5 h-4 w-4 accent-accent-600" checked={group} onChange={(e) => setGroup(e.target.checked)} />Treat frames with the same name at different widths as one page, so sizes can be compared</label>
       {(data.missingFonts.length > 0 || data.skipped.length > 0) && <ul className="mt-2 rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">{data.missingFonts.length > 0 && <li>Missing fonts (Figma rendered substitutes): {data.missingFonts.join(', ')}</li>}{data.skipped.map((s) => <li key={s}>Skipped: {s}</li>)}</ul>}
+      {data.via === 'paste' && <p className="mt-2 rounded-md bg-ink-50 p-2 text-[12px] text-ink-700"><strong>Pasted from Figma.</strong> The layers were read from the clipboard (structured analysis). The pictures were drawn by Conversion Studio from those layers, so image fills, effects and vector shapes are placeholders, and checks that read pixels use that drawing. For Figma’s own rendering, send the frames with the plugin.</p>}
       <p className="mt-2 text-[11.5px] text-ink-500">Frames are stored only in this browser.</p>
     </Modal>
   );

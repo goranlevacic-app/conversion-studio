@@ -423,9 +423,10 @@ export function limitsOf(cap: Capture): string[] {
   const label = (s: Shot) => labelOf(s);
   if (cap.mode === 'figma') {
     const m = cap.figma;
-    L.push('Figma design: frames rendered by Figma and read from the layer data. Code-level checks (alt text, form labels, landmarks, heading markup, keyboard focus) and loading performance need the built page.');
+    if (m?.via === 'paste') L.push('Pasted from Figma: the layers were read from the clipboard (structured data), and the pictures were drawn by Conversion Studio from those layers. Image fills, effects and vector shapes are placeholders in the pictures; findings that read pixels use the drawing. Code-level checks (alt text, form labels, landmarks, heading markup, keyboard focus) and loading performance need the built page.');
+    else L.push('Figma design: frames rendered by Figma and read from the layer data. Code-level checks (alt text, form labels, landmarks, heading markup, keyboard focus) and loading performance need the built page.');
     if (m?.foldAssumed) L.push(`The “end of first screen” line assumes a typical screen height for each width (${cap.shots.map((s) => `${s.width}×${s.height}`).join(', ')}).`);
-    if (m?.missingFonts.length) L.push(`Fonts missing in Figma, so a substitute was rendered: ${m.missingFonts.join(', ')}.`);
+    if (m?.missingFonts.length) L.push(m.via === 'paste' ? `Fonts not installed on this computer, so the drawing uses a substitute: ${m.missingFonts.join(', ')}. Sizes and weights in the findings come from the layers, not the drawing.` : `Fonts missing in Figma, so a substitute was rendered: ${m.missingFonts.join(', ')}.`);
     if (m?.nodeLimitHit) L.push('Very large frames: some deep layers were left out of the layer data (the images are complete).');
     for (const x of m?.skipped ?? []) L.push(`Not imported: ${x}`);
     if (cap.shots.length === 1) L.push('One width only: responsive behaviour can’t be compared. Send the same screen at other widths to compare them.');

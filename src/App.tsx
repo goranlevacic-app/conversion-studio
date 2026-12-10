@@ -34,7 +34,7 @@ import { useTheme, type ThemePref } from './lib/theme';
 import { readConfig as readSyncConfig } from './lib/sync';
 import { decodeFacts, readFactsFromHash, type PageFacts } from './live/facts';
 import { readRoute, writeRoute, onRouteChange } from './lib/route';
-import { installFigmaBridge, FIGMA_IMPORT_HASH, FIGMA_IMPORT_EVENT } from './live/figmaImport';
+import { installFigmaBridge, FIGMA_IMPORT_HASH, FIGMA_IMPORT_EVENT, offerFigma, IMAGE_ONLY } from './live/figmaImport';
 
 // Frames sent from the Figma plugin can arrive as soon as the page loads.
 installFigmaBridge();
@@ -131,6 +131,22 @@ export default function App() {
   useEffect(() => {
     const on = () => { setWelcome(false); setMode('audit'); };
     window.addEventListener(FIGMA_IMPORT_EVENT, on); return () => window.removeEventListener(FIGMA_IMPORT_EVENT, on);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Paste from Figma anywhere: a copied Figma selection is decoded and offered for import. Plain pastes
+  // into text fields are left alone; a pasted picture outside a field gets an explanation.
+  useEffect(() => {
+    const on = (e: ClipboardEvent) => {
+      const html = e.clipboardData?.getData('text/html') ?? '';
+      const editable = (e.target as HTMLElement | null)?.closest?.('input, textarea, [contenteditable="true"]');
+      if (html.includes('(figma)') && html.includes('(/figma)')) {
+        e.preventDefault();
+        flash('Reading the Figma selection…');
+        void import('./live/figmaPaste').then((m) => m.pasteToExport(html)).then(({ export: ex }) => offerFigma(ex), (err) => flash((err as Error).message));
+      } else if (!editable && !html && Array.from(e.clipboardData?.items ?? []).some((i) => i.type.startsWith('image/'))) {
+        flash(IMAGE_ONLY);
+      }
+    };
+    window.addEventListener('paste', on); return () => window.removeEventListener('paste', on);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const check = () => { if (/share=/.test(window.location.hash)) readShareFromLocation().then((p) => { if (p) { setShared(p); setWelcome(false); } else { flash('This share link is damaged or incomplete'); clearShareFromLocation(); } }); };
