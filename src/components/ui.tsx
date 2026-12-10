@@ -92,10 +92,10 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
 
 export function Segmented<T extends string>({ label, value, onChange, options, size = 'sm' }: { label: string; value: T; onChange: (v: T) => void; options: readonly { value: T; label: ReactNode; title?: string }[]; size?: 'sm' | 'xs' }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-ink-200 bg-ink-50 p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg bg-ink-100 p-0.5">
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)}
-          className={cx('rounded px-2 font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', size === 'xs' ? 'py-0.5 text-[11px]' : 'py-1 text-[12px]', value === o.value ? 'bg-surface text-ink-900 shadow-sm' : 'text-ink-500 hover:text-ink-800')}>
+          className={cx('rounded-md px-2.5 font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', size === 'xs' ? 'py-0.5 text-[11px]' : 'py-1 text-[12px]', value === o.value ? 'bg-surface text-ink-950 shadow-[0_1px_2px_rgb(0_0_0/0.12)] ring-1 ring-ink-200' : 'text-ink-500 hover:text-ink-900')}>
           {o.label}
         </button>
       ))}
@@ -120,13 +120,13 @@ export function Section({ title, children, defaultOpen = true, right }: { title:
   );
 }
 
-export function Btn({ children, onClick, variant = 'default', size = 'sm', title, disabled, className, type = 'button', ...rest }: { children: ReactNode; onClick?: () => void; variant?: 'default' | 'primary' | 'ghost' | 'danger'; size?: 'xs' | 'sm'; title?: string; disabled?: boolean; className?: string; type?: 'button' | 'submit'; 'aria-label'?: string; 'aria-pressed'?: boolean }) {
+export function Btn({ children, onClick, variant = 'default', size = 'sm', title, disabled, className, type = 'button', ...rest }: { children: ReactNode; onClick?: () => void; variant?: 'default' | 'primary' | 'ghost' | 'danger'; size?: 'xs' | 'sm' | 'md'; title?: string; disabled?: boolean; className?: string; type?: 'button' | 'submit'; 'aria-label'?: string; 'aria-pressed'?: boolean }) {
   return (
     <button type={type} title={title} disabled={disabled} onClick={onClick} {...rest}
-      className={cx('inline-flex items-center justify-center gap-1 rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40',
-        size === 'xs' ? 'h-6 px-2 text-[11px]' : 'h-7 px-2.5 text-[12px]',
-        variant === 'primary' && 'bg-accent-600 text-white hover:bg-accent-500',
-        variant === 'default' && 'border border-ink-200 bg-surface text-ink-800 hover:bg-ink-50',
+      className={cx('inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-40',
+        size === 'xs' ? 'h-6 px-2 text-[11.5px]' : size === 'md' ? 'h-8 px-3 text-[13px]' : 'h-7 px-2.5 text-[12.5px]',
+        variant === 'primary' && 'bg-accent-600 text-white shadow-[0_1px_2px_rgb(0_0_0/0.15),inset_0_1px_0_rgb(255_255_255/0.12)] hover:bg-accent-500',
+        variant === 'default' && 'border border-ink-200 bg-surface text-ink-800 shadow-[0_1px_2px_rgb(0_0_0/0.05)] hover:border-ink-300 hover:bg-ink-50',
         variant === 'ghost' && 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
         variant === 'danger' && 'border border-red-200 bg-surface text-red-700 hover:bg-red-50', className)}>
       {children}
@@ -166,10 +166,10 @@ export function Tabs<T extends string>({ value, onChange, tabs, label }: { value
 export function Modal({ title, onClose, children, footer, size = 'md' }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; size?: 'md' | 'xl' | 'full' }) {
   const id = useId();
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby={id} className={cx('w-full rounded-xl bg-surface shadow-2xl', size === 'full' ? 'flex h-[94vh] max-w-[1600px] flex-col' : size === 'xl' ? 'max-w-5xl' : 'max-w-md')}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div role="dialog" aria-modal="true" aria-labelledby={id} className={cx('w-full rounded-xl border border-ink-200 bg-surface shadow-[0_24px_64px_-16px_rgb(0_0_0/0.45)]', size === 'full' ? 'flex h-[94vh] max-w-[1600px] flex-col' : size === 'xl' ? 'max-w-5xl' : 'max-w-md')}>
         <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
-          <h2 id={id} className="text-[14px] font-semibold">{title}</h2>
+          <h2 id={id} className="text-[14px] font-semibold tracking-[-0.01em] text-ink-950">{title}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-ink-500 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" autoFocus>
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.6" /></svg>
           </button>
@@ -242,3 +242,85 @@ export function Menu({ label, items, align = 'left', buttonClass }: { label: Rea
     </div>
   );
 }
+
+// ---------------------------------------------------------------- page structure
+
+/** The heading row of a page: title, one line of description, actions on the right, optional tabs below. */
+export function PageHeader({ title, description, actions, children, eyebrow }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; children?: ReactNode; eyebrow?: ReactNode }) {
+  return (
+    <header className="border-b border-ink-200 bg-surface px-4 pt-4 sm:px-6">
+      <div className={cx('flex flex-wrap items-start justify-between gap-x-6 gap-y-3', !children && 'pb-4')}>
+        <div className="min-w-0">
+          {eyebrow && <p className="mb-0.5 text-[12px] font-medium text-ink-500">{eyebrow}</p>}
+          <h2 className="text-[19px] font-semibold leading-tight tracking-[-0.015em] text-ink-950">{title}</h2>
+          {description && <p className="mt-1 max-w-[72ch] text-[13px] leading-relaxed text-ink-500">{description}</p>}
+        </div>
+        {actions && <div className="flex flex-none flex-wrap items-center gap-2">{actions}</div>}
+      </div>
+      {children && <div className="-mb-px mt-3">{children}</div>}
+    </header>
+  );
+}
+
+/** Underlined page tabs (for a page's own sections). Same keyboard and ARIA as Segmented (radio group). */
+export function PageTabs<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: readonly { value: T; label: ReactNode; title?: string }[] }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex gap-4 overflow-x-auto">
+      {options.map((o) => (
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)}
+          className={cx('whitespace-nowrap border-b-2 pb-2.5 pt-1 text-[13px] font-medium transition-colors focus:outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-accent-500', value === o.value ? 'border-accent-600 text-ink-950' : 'border-transparent text-ink-500 hover:border-ink-300 hover:text-ink-900')}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Card({ title, description, actions, children, className, bodyClass, as: As = 'section' }: { title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; as?: 'section' | 'div' }) {
+  return (
+    <As aria-label={As === 'section' && typeof title === 'string' ? title : undefined} className={cx('min-w-0 rounded-xl border border-ink-200 bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)]', className)}>
+      {(title || actions) && (
+        <div className="flex items-start justify-between gap-3 px-4 pb-1 pt-3.5">
+          <div className="min-w-0">
+            {title && <h3 className="text-[13.5px] font-semibold text-ink-950">{title}</h3>}
+            {description && <p className="mt-0.5 text-[12px] text-ink-500">{description}</p>}
+          </div>
+          {actions && <div className="flex flex-none items-center gap-1.5">{actions}</div>}
+        </div>
+      )}
+      <div className={bodyClass ? cx(title || actions ? 'pt-2' : 'pt-0', bodyClass) : cx('px-4 pb-4', title || actions ? 'pt-2' : 'pt-4')}>{children}</div>
+    </As>
+  );
+}
+
+/** One headline figure. `value` is shown as given; no figure is invented when data is missing. */
+export function Stat({ label, value, sub, tone, onClick }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'good' | 'warn' | 'bad'; onClick?: () => void }) {
+  const body = (
+    <>
+      <span className="block text-[12px] font-medium text-ink-500">{label}</span>
+      <span className={cx('mt-1 block text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums', tone === 'good' ? 'text-green-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-ink-950')}>{value}</span>
+      {sub && <span className="mt-1.5 block text-[12px] text-ink-500">{sub}</span>}
+    </>
+  );
+  const cls = 'block w-full rounded-xl border border-ink-200 bg-surface p-4 text-left shadow-[0_1px_2px_rgb(0_0_0/0.04)]';
+  return onClick ? <button type="button" onClick={onClick} className={cx(cls, 'transition-colors hover:border-ink-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500')}>{body}</button> : <div className={cls}>{body}</div>;
+}
+
+export function EmptyState({ icon, title, body, actions, className }: { icon?: string; title: string; body?: ReactNode; actions?: ReactNode; className?: string }) {
+  return (
+    <div className={cx('mx-auto flex max-w-md flex-col items-center px-6 py-10 text-center', className)}>
+      {icon && <span className="mb-3 grid h-10 w-10 place-items-center rounded-xl border border-ink-200 bg-surface text-ink-500 shadow-[0_1px_2px_rgb(0_0_0/0.05)]"><Icon d={icon} size={18} /></span>}
+      <h2 className="text-[15px] font-semibold text-ink-950">{title}</h2>
+      {body && <div className="mt-1.5 text-[13px] leading-relaxed text-ink-500">{body}</div>}
+      {actions && <div className="mt-4 flex flex-wrap justify-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+const BADGE = { neutral: 'bg-ink-100 text-ink-700', accent: 'bg-accent-100 text-accent-700', good: 'bg-green-100 text-green-800', warn: 'bg-amber-100 text-amber-800', bad: 'bg-red-100 text-red-800' } as const;
+export function Badge({ tone = 'neutral', children, title }: { tone?: keyof typeof BADGE; children: ReactNode; title?: string }) {
+  return <span title={title} className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-px text-[11.5px] font-medium', BADGE[tone])}>{children}</span>;
+}
+
+/** Score colour, shared by every list that shows a design-quality score. */
+export const scoreToneCls = (v: number | null) => (v === null ? 'text-ink-500' : v >= 80 ? 'text-green-600' : v >= 65 ? 'text-amber-600' : 'text-red-600');

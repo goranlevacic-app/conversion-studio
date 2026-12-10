@@ -89,7 +89,7 @@ describe('Flows workspace', () => {
     await addToAudit(caps);
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
-    fireEvent.click(screen.getAllByRole('radio', { name: 'Flows' })[0]);
+    fireEvent.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'User flows' }));
     const source = await screen.findByRole('radiogroup', { name: 'Source' }, { timeout: 8000 });
     await act(async () => { fireEvent.click(within(source).getByText('Figma')); });
     fireEvent.click(screen.getByRole('button', { name: 'All' }));

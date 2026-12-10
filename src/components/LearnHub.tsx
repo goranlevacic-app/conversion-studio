@@ -18,8 +18,7 @@ export function LearnHub({ onOpenStudio, tab: tabProp, onTab }: { onOpenStudio: 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto max-w-5xl px-5 py-8">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-700">Learn</div>
-        <h2 className="mt-1 font-display text-[40px] leading-tight text-ink-950">How people decide to buy</h2>
+        <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink-950">How people decide to buy</h2>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-ink-600">Twelve principles from psychology and UX research, each with how to use it ethically, the misuse to avoid, and the limits of the evidence. Then try short experiments with your own measurements. This is the one place for learning: Design’s Psychology tab applies the same principles to your design.</p>
         <div className="mt-5"><Segmented label="Learn section" value={tab} onChange={setTab} options={[{ value: 'library', label: 'Principle library' }, { value: 'exercises', label: 'Try it yourself' }, { value: 'accuracy', label: 'Rule accuracy' }]} /></div>
         {tab === 'accuracy' ? <RuleAccuracy /> : tab === 'library' ? (
@@ -30,7 +29,7 @@ export function LearnHub({ onOpenStudio, tab: tabProp, onTab }: { onOpenStudio: 
               ))}
             </ul>
             <article className="rounded-xl border border-ink-200 bg-surface">
-              <h3 className="px-4 pt-4 font-display text-[28px] text-ink-950">{pr.name}</h3>
+              <h3 className="px-4 pt-4 text-[20px] font-semibold tracking-[-0.015em] text-ink-950">{pr.name}</h3>
               <div className="px-1.5 pb-2 text-[14px]"><PrincipleBody pr={pr} /></div>
               <div className="border-t border-ink-200 px-4 py-3 text-[12px] text-ink-500">See how your current design uses it: <button type="button" className="font-medium text-accent-700 underline" onClick={onOpenStudio}>open Design → Psychology tab</button></div>
             </article>

@@ -48,8 +48,7 @@ describe('team sharing', () => {
     expect(await within(dlg).findByText(/ben@x.test · invited as editor/)).toBeTruthy();
     fireEvent.click(within(dlg).getByRole('button', { name: 'Close' }));
 
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    await act(async () => { fireEvent.click(within(nav).getByRole('radio', { name: 'Decisions' })); });
+    await act(async () => { fireEvent.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Decisions' })); });
     const view = await screen.findByRole('radiogroup', { name: 'Decisions view' }, { timeout: 8000 });
     await act(async () => { fireEvent.click(within(view).getByRole('radio', { name: 'Decisions' })); });
     await screen.findByText('Raise contrast', undefined, { timeout: 8000 });

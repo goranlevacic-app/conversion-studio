@@ -71,7 +71,7 @@ export function StrategyView({ items, active, updateById, flash, onAudit }: { it
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-5xl space-y-4 p-4">
           <header>
-            <h2 className="font-display text-[30px] leading-tight text-ink-950">Strategy for “{active.name}”</h2>
+            <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink-950">Strategy for “{active.name}”</h2>
             <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-600">Who you’re selling to, what you promise them, whether the numbers work, and how you compare. Labels show what each point rests on: <span className={cx('rounded px-1 text-[11px]', BASIS_STYLE.research)}>research</span> <span className={cx('rounded px-1 text-[11px]', BASIS_STYLE.benchmark)}>benchmark</span> <span className={cx('rounded px-1 text-[11px]', BASIS_STYLE.convention)}>convention</span> <span className={cx('rounded px-1 text-[11px]', BASIS_STYLE['your data'])}>your data</span>. Saved with the design.</p>
           </header>
           {tab === 'audience' && <Audience p={active} st={st} set={set} updateById={updateById} flash={flash} />}
@@ -123,7 +123,7 @@ function Audience({ p, st, set, updateById, flash }: Sub & { updateById: (id: st
                 </fieldset>
               </div>
               <div>
-                <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-500">Does “{p.name}” work for them?</div>
+                <div className="mb-1.5 text-[12px] font-semibold text-ink-700">Does “{p.name}” work for them?</div>
                 {fit.length ? <Insights list={fit} /> : <p className="text-[12px] text-ink-500">Tick what holds them back to check the design against it.</p>}
               </div>
             </div>
@@ -178,7 +178,7 @@ function ValueCopy({ p, st, set, updateById, flash }: Sub & { updateById: (id: s
           <div className="grid gap-3 md:grid-cols-3">
             {(['headline', 'subheadline', 'cta'] as const).map((k) => (
               <div key={k}>
-                <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-500">{k === 'cta' ? 'Button' : k}</div>
+                <div className="mb-1.5 text-[12px] font-semibold text-ink-700">{k === 'cta' ? 'Button' : k}</div>
                 <ul className="space-y-2">{options.filter((o) => o.kind === k).map((o) => (
                   <li key={o.text} className="rounded-lg border border-ink-200 p-2">
                     <div className="text-[13px] font-medium text-ink-950">{o.text}</div>
@@ -279,7 +279,7 @@ function Funnel({ p, st, set }: Sub) {
           {r.worst && r.worst.drop > 0 && !r.related.length && <p className="mt-2 text-[12px] text-ink-600">The design has no flagged issues tied to that step, so look beyond the page too: traffic quality, price level, or what people expected when they clicked. Watching a few people in Test usually shows why.</p>}
           {r.related.length > 0 && (
             <div className="mt-3">
-              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">Design decisions likely involved at that step</div>
+              <div className="mb-1 text-[12px] font-semibold text-ink-700">Design decisions likely involved at that step</div>
               <ul className="space-y-1 text-[12.5px]">{r.related.map((d) => <li key={d.id}><span className="text-amber-700">!</span> {d.title} <span className="text-ink-500">· {d.improvement}</span></li>)}</ul>
               <p className="mt-1 text-[11px] text-ink-500">Linked by topic (e.g. payment → trust & checkout), not proven causes. Fix one, then measure the same step again.</p>
             </div>

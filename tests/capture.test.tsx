@@ -133,7 +133,7 @@ describe('in the app with Reader extension 2', () => {
     expect(within(offer).getByText('Acme Pricing')).toBeTruthy();
     expect(window.location.hash).toBe('#/audit'); // the hand-off hash is replaced by the Audit's own address
     expect(asked.map((x) => x.type)).toEqual(['cs-reader-tabs']); // nothing captured yet
-    expect(screen.getByRole('radio', { name: 'Audit' }).getAttribute('aria-checked')).toBe('true');
+    expect(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Page audits' }).getAttribute('aria-current')).toBe('page');
     await act(async () => { fireEvent.click(within(offer).getByRole('button', { name: 'Capture and audit' })); });
     expect(asked[1]).toMatchObject({ type: 'cs-reader-capture', tabId: 42 });
     expect((await screen.findAllByText(/Captured from an open tab without reloading/, {}, { timeout: 8000 })).length).toBeGreaterThan(0);

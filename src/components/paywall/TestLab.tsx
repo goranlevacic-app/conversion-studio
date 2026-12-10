@@ -67,7 +67,7 @@ function PeopleTab({ items, active, flash, onDuplicate }: { items: Paywall[]; ac
   return (
     <div className="space-y-4">
       <header>
-        <h2 className="font-display text-[30px] leading-tight text-ink-950">Test with people</h2>
+        <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink-950">Test with people</h2>
         <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-600">Hand this device to a participant (or share your screen). Each person sees one version of the working prototype, chosen to keep all versions balanced, and gets a realistic task. The app records what they do, how long it takes, which plan they pick, and how easy and confident it felt. Results stay in this browser.</p>
       </header>
 
@@ -223,7 +223,7 @@ function Journeys({ study, arms }: { study: Study; arms: Arm[] }) {
           <section key={a} className="space-y-3 rounded-xl border border-ink-200 bg-surface p-3" aria-label={`Journeys for version ${a}`}>
             <h3 className="text-[13px] font-semibold">Version {a}</h3>
             <div>
-              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">Funnel</div>
+              <div className="mb-1 text-[12px] font-semibold text-ink-700">Funnel</div>
               <ol className="space-y-1">{f.map((r, i) => {
                 const drop = i > 0 && f[i - 1].n ? (f[i - 1].n - r.n) / f[i - 1].n : 0;
                 return (
@@ -235,11 +235,11 @@ function Journeys({ study, arms }: { study: Study; arms: Arm[] }) {
               })}</ol>
             </div>
             <div>
-              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">Where people stopped</div>
+              <div className="mb-1 text-[12px] font-semibold text-ink-700">Where people stopped</div>
               {w.length ? <ul className="space-y-0.5 text-[12px]">{w.map((r) => <li key={r.label} className="flex justify-between gap-2"><span>{r.label}</span><span className="tabular-nums">{r.n}</span></li>)}</ul> : <p className="text-[12px] text-ink-500">Everyone completed.</p>}
             </div>
             <div>
-              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">Most common paths</div>
+              <div className="mb-1 text-[12px] font-semibold text-ink-700">Most common paths</div>
               <ul className="space-y-1 text-[11.5px] leading-snug text-ink-700">{paths.map((p) => <li key={p.path}><span className="font-semibold tabular-nums">{p.n}×</span> {p.path}</li>)}</ul>
             </div>
           </section>
@@ -448,7 +448,7 @@ function LiveTab({ items, active, updateById, flash }: { items: Paywall[]; activ
   return (
     <div className="space-y-4">
       <header>
-        <h2 className="font-display text-[30px] leading-tight text-ink-950">Live results</h2>
+        <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink-950">Live results</h2>
         <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-600">Add what actually happened with real visitors, typed in or imported from a CSV (GA4, Stripe, RevenueCat or any export). Then see each design’s real conversion next to the tool’s estimate, and whether the estimates rank your designs the same way reality does.</p>
       </header>
 

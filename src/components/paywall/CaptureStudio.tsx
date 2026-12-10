@@ -183,9 +183,9 @@ function FindingList({ a, cross, onSelect }: { a: Audited; cross: Finding[]; onS
     <div className="space-y-3 text-[12.5px]">
       <div className="flex items-center justify-between"><h3 className="text-[13px] font-semibold">{a.label} · {a.shot.width}×{a.shot.height}</h3><Counts c={a.audit.counts} /></div>
       {a.audit.zoom < 1 && <p className="rounded bg-red-50 px-2 py-1 text-[11.5px] text-red-900">The page is wider than this screen, so phones show it zoomed out to {Math.round(a.audit.zoom * 100)}%: sizes below are as people see them.</p>}
-      {cross.length > 0 && <section><h4 className="mb-1 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Across sizes</h4><ul className="space-y-1">{cross.map((f) => <Row key={f.id} f={f} onClick={() => onSelect(f.id)} />)}</ul></section>}
+      {cross.length > 0 && <section><h4 className="mb-1 text-[13px] font-semibold text-ink-950">Across sizes</h4><ul className="space-y-1">{cross.map((f) => <Row key={f.id} f={f} onClick={() => onSelect(f.id)} />)}</ul></section>}
       {groups.map(([c, l]) => (
-        <section key={c}><h4 className="mb-1 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">{CATEGORY_LABEL[c as keyof typeof CATEGORY_LABEL]}</h4>
+        <section key={c}><h4 className="mb-1 text-[13px] font-semibold text-ink-950">{CATEGORY_LABEL[c as keyof typeof CATEGORY_LABEL]}</h4>
           <ul className="space-y-1">{l.map((f) => <Row key={f.id} f={f} n={a.numbered.indexOf(f) + 1 || undefined} onClick={() => onSelect(f.id)} />)}</ul>
         </section>
       ))}
@@ -226,7 +226,7 @@ function ElementPanel({ el, findings, onClose, onFinding }: { el: PageElement; f
     </div>
   );
 }
-const Block = ({ title, children }: { title: string; children: ReactNode }) => <section><h4 className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">{title}</h4><div className="mt-0.5 text-ink-800">{children}</div></section>;
+const Block = ({ title, children }: { title: string; children: ReactNode }) => <section><h4 className="text-[13px] font-semibold text-ink-950">{title}</h4><div className="mt-0.5 text-ink-800">{children}</div></section>;
 
 // ---------------------------------------------------------------- original vs optimised
 

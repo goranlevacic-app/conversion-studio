@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['bench/corpus/urls.txt', 'bench/corpus.mjs', 'bench/corpus/label.html']
+    paths: ['bench/corpus/urls.txt', 'bench/corpus.mjs', 'bench/corpus/label.html', '.github/workflows/corpus.yml']
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: corpus
@@ -34,6 +34,16 @@ jobs:
       - run: node bench/canvas.mjs $(grep -E '^https?://' bench/corpus/urls.txt | tr '\n' ' ')
         continue-on-error: true
       - run: cp bench/canvas-results.json bench/corpus/pack/canvas-results.json || true
+      # Also kept on the corpus-results branch (one commit, replaced each run) so it can be fetched with git.
+      - name: Publish the pack to the corpus-results branch
+        run: |
+          cd bench/corpus/pack
+          git init -q -b corpus-results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Real-page proof pack for ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" corpus-results
       - uses: actions/upload-artifact@v4
         with:
           name: corpus-pack

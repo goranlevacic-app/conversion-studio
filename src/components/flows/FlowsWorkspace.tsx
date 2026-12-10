@@ -15,7 +15,7 @@ import { addToAudit, readIndex, requestAuditOpen, sessionCaptures } from '../../
 import { extensionAtLeast, extensionVersion, EXTENSION_ZIP } from '../../live/extension';
 import { PUBLIC_URL } from '../../lib/share';
 import { persist } from '../../lib/persist';
-import { navigate, TopBarSlot, type Slots } from '../shell/Nav';
+import { navigate, type Slots } from '../shell/Nav';
 import { Btn, Segmented, cx } from '../ui';
 
 import { readFlows, flowFacts, FLOWS_KEY as KEY } from '../../flows/store';
@@ -28,7 +28,7 @@ import { readRoute, writeRoute, onRouteChange, routeUrl } from '../../lib/route'
 const SEV: Record<FlowSeverity, { label: string; dot: string }> = { critical: { label: 'Critical', dot: 'bg-red-600' }, major: { label: 'Major', dot: 'bg-orange-500' }, minor: { label: 'Minor', dot: 'bg-amber-400' }, info: { label: 'Note', dot: 'bg-sky-500' } };
 const getCapture = async (id?: string): Promise<Capture | undefined> => (id ? sessionCaptures.get(id) ?? (await loadCapture(id).catch(() => undefined)) : undefined);
 
-export function FlowsWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
+export function FlowsWorkspace({ flash, slots: _slots }: { flash: (m: string) => void; slots?: Slots }) {
   const [flows, setFlows] = useState<Flow[]>(readFlows);
   useOnSynced('flow', () => setFlows(readFlows()));
   const [current, setCurrent] = useState<string | null>(() => { const r = readRoute(); return r?.mode === 'flows' && r.id && flows.some((f) => f.id === r.id) ? r.id : flows.find((f) => inProject(f))?.id ?? null; });
@@ -46,14 +46,13 @@ export function FlowsWorkspace({ flash, slots }: { flash: (m: string) => void; s
   const update = (f: Flow) => save(flows.map((x) => (x.id === f.id ? f : x)));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <TopBarSlot slots={slots} left={<span className="text-[13px] font-semibold text-ink-900">User flows</span>} />
       <div className="flex flex-none border-b border-ink-200 bg-surface px-2 py-1 lg:hidden">
         <Segmented label="Panel" value={pane} onChange={(v: typeof pane) => setPane(v)} options={[{ value: 'list', label: `Flows (${shown.length})` }, { value: 'diagram', label: 'Diagram' }, { value: 'results', label: 'Results' }]} />
       </div>
       <div className="grid min-h-0 flex-1 lg:grid-cols-[270px_minmax(0,1fr)]">
         <aside aria-label="Flows" className={cx('min-h-0 overflow-y-auto border-r border-ink-200 bg-surface p-3', pane !== 'list' && 'max-lg:hidden')}>
           <NewFlow onFlow={added} flash={flash} />
-          <h2 className="mb-1 mt-4 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Flows</h2>
+          <h2 className="mb-1 mt-4 text-[13px] font-semibold text-ink-950">Flows</h2>
           {!shown.length ? <p className="text-[12px] text-ink-500">No flows in “{project.name}” yet.</p> : (
             <ul className="space-y-1">{shown.map((f) => (
               <li key={f.id} className={cx('rounded-md border', current === f.id ? 'border-accent-400 bg-accent-50/50' : 'border-transparent hover:bg-ink-100')}>
@@ -68,7 +67,7 @@ export function FlowsWorkspace({ flash, slots }: { flash: (m: string) => void; s
         </aside>
         <div className={cx('min-h-0', pane === 'list' && 'max-lg:hidden')}>
           {flow ? <FlowView key={flow.id} flow={flow} onChange={update} pane={pane} flash={flash} /> : (
-            <div className="grid h-full place-items-center p-6"><div className="max-w-md text-center"><h2 className="text-[15px] font-semibold text-ink-900">Map a user flow</h2><p className="mt-1 text-[12.5px] text-ink-600">Crawl a site from a start page, record a journey by clicking through it yourself, or use a Figma prototype sent to the Audit. Then pick a start and a goal: the route, the effort per step, dead ends, pass-through steps and missing states are checked, and an optimised route is suggested.</p></div></div>
+            <div className="grid h-full place-items-center bg-canvas p-6"><div className="max-w-md text-center"><span aria-hidden className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-xl border border-ink-200 bg-surface text-ink-500 shadow-[0_1px_2px_rgb(0_0_0/0.05)]"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 6h4v4H5zM15 14h4v4h-4zM9 8h3a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2" /></svg></span><h2 className="text-[15px] font-semibold text-ink-950">Map a user flow</h2><p className="mt-1 text-[12.5px] text-ink-600">Crawl a site from a start page, record a journey by clicking through it yourself, or use a Figma prototype sent to the Audit. Then pick a start and a goal: the route, the effort per step, dead ends, pass-through steps and missing states are checked, and an optimised route is suggested.</p></div></div>
           )}
         </div>
       </div>
@@ -122,7 +121,7 @@ function NewFlow({ onFlow, flash }: { onFlow: (f: Flow) => void; flash: (m: stri
   const inp = 'mt-1 h-8 w-full rounded-md border border-ink-200 bg-surface px-2 text-[12.5px]';
   return (
     <section aria-label="New flow">
-      <h2 className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">New flow</h2>
+      <h2 className="text-[13px] font-semibold text-ink-950">New flow</h2>
       <div className="mt-1"><Segmented label="Source" value={src} onChange={(v: typeof src) => setSrc(v)} options={[{ value: 'crawl', label: 'Crawl' }, { value: 'record', label: 'Record' }, { value: 'figma', label: 'Figma' }]} /></div>
       {src !== 'figma' && <>
         <label className="mt-2 block text-[12px]">Start page<input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" className={inp} /></label>
@@ -335,8 +334,8 @@ function NodeDetail({ node, flow, a, cap, onClose, onRole, name }: { node: FlowN
       {node.url && <p className="break-all text-[11.5px] text-ink-500">{node.url}</p>}
       <label className="block text-[11.5px] text-ink-600">What this screen is for (correct it if the guess is wrong)<select className="mt-0.5 h-8 w-full rounded-md border border-ink-200 bg-surface px-1.5 text-[12.5px]" value={node.role} onChange={(e) => onRole(e.target.value as ScreenRole)}>{(Object.keys(ROLE_LABEL) as ScreenRole[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></label>
       {step && <p>Step {a.path!.indexOf(node.id) + 1}: {step.choices} choices, {step.fields} fields, about {step.seconds}s.</p>}
-      <div><h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">Leads to ({outs.length})</h4><ul className="text-[12px]">{outs.slice(0, 12).map((e, i) => <li key={i}>“{e.label}” → {name(e.to)}</li>)}{!outs.length && <li className="text-ink-500">Nothing</li>}</ul></div>
-      <div><h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">Reached from ({ins.length})</h4><ul className="text-[12px]">{ins.slice(0, 12).map((e, i) => <li key={i}>{name(e.from)} via “{e.label}”</li>)}{!ins.length && <li className="text-ink-500">Nothing</li>}</ul></div>
+      <div><h4 className="text-[12px] font-semibold text-ink-700">Leads to ({outs.length})</h4><ul className="text-[12px]">{outs.slice(0, 12).map((e, i) => <li key={i}>“{e.label}” → {name(e.to)}</li>)}{!outs.length && <li className="text-ink-500">Nothing</li>}</ul></div>
+      <div><h4 className="text-[12px] font-semibold text-ink-700">Reached from ({ins.length})</h4><ul className="text-[12px]">{ins.slice(0, 12).map((e, i) => <li key={i}>{name(e.from)} via “{e.label}”</li>)}{!ins.length && <li className="text-ink-500">Nothing</li>}</ul></div>
       {cap && <Btn size="xs" onClick={() => { requestAuditOpen(cap.id); navigate('audit'); }}>Open this screen’s audit</Btn>}
     </div>
   );

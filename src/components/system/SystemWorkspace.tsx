@@ -5,13 +5,13 @@ import { readIndex, loadCaptures } from '../../audit/pages';
 import { inProject, useActiveProject } from '../../project/store';
 import { analyzeSystem, tokensJson, parseColor, hex, type SystemReport } from '../../system/analyze';
 import type { Capture } from '../../live/capture';
-import { navigate, TopBarSlot, type Slots } from '../shell/Nav';
-import { Btn, cx } from '../ui';
+import { navigate, type Slots } from '../shell/Nav';
+import { Btn, PageHeader, cx } from '../ui';
 
 const Swatch = ({ c, size = 22 }: { c: string; size?: number }) => <span aria-hidden className="inline-block flex-none rounded border border-ink-300" style={{ background: c, width: size, height: size }} />;
 const label = (c: string) => { const p = parseColor(c); return p ? `${hex(p)}${p.a < 0.99 ? ` · ${Math.round(p.a * 100)}%` : ''}` : c; };
 
-export function SystemWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
+export function SystemWorkspace({ flash, slots: _slots }: { flash: (m: string) => void; slots?: Slots }) {
   const project = useActiveProject();
   const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id)), [project.id]);
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(pages.filter((p) => !p.variant).map((p) => p.captureId)));
@@ -21,15 +21,15 @@ export function SystemWorkspace({ flash, slots }: { flash: (m: string) => void; 
   const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([tokensJson(r!)], { type: 'application/json' })); a.download = 'design-tokens.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); flash('Tokens downloaded'); };
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <TopBarSlot slots={slots} left={<span className="text-[13px] font-semibold text-ink-900">Design System</span>} right={r ? <Btn size="xs" onClick={download}>Download tokens</Btn> : null} />
+      <PageHeader title="Design System" description="Colours, type, spacing, radii and buttons the audited pages actually use, near-duplicates to merge, and a proposed token set. Counts are measured; groupings and the proposal are suggestions." actions={r ? <Btn size="md" onClick={download}>Download tokens</Btn> : null} />
       <div className="grid min-h-0 flex-1 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside aria-label="Pages in the analysis" className="min-h-0 overflow-y-auto border-r border-ink-200 bg-surface p-3 max-lg:border-b">
-          <h2 className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Pages ({chosen.size} of {pages.length})</h2>
+          <h2 className="text-[13px] font-semibold text-ink-950">Pages ({chosen.size} of {pages.length})</h2>
           {!pages.length ? <p className="mt-1 text-[12px] text-ink-600">Nothing audited yet. <button type="button" className="text-accent-700 underline" onClick={() => navigate('audit')}>Audit pages or send Figma frames first</button>; their styles are analysed together here.</p> : (
             <ul className="mt-1 space-y-0.5">{pages.map((p) => <li key={p.captureId}><label className="flex items-center gap-1.5 text-[12px]"><input type="checkbox" className="h-3.5 w-3.5 accent-accent-600" checked={chosen.has(p.captureId)} onChange={(e) => { const n = new Set(chosen); if (e.target.checked) n.add(p.captureId); else n.delete(p.captureId); setChosen(n); }} /><span className="truncate">{p.title}</span>{p.source === 'figma' && <span className="rounded bg-ink-100 px-1 text-[10px]">Figma</span>}</label></li>)}</ul>
           )}
         </aside>
-        <div className="min-h-0 overflow-y-auto p-4 text-[12.5px]">
+        <div className="min-h-0 overflow-y-auto p-4 text-[12.5px] sm:p-6">
           {!r ? <p className="text-ink-600">{caps === null && chosen.size ? 'Loading…' : 'Choose pages on the left.'}</p> : <Report r={r} />}
         </div>
       </div>

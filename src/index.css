@@ -25,3 +25,8 @@ select, input, textarea { color-scheme: inherit; }
 /* Skip links: hidden until focused, then shown top-left above everything. */
 .skip-link { position: absolute; left: 8px; top: -60px; z-index: 100; padding: 8px 14px; border-radius: 8px; background: rgb(var(--accent-600)); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; }
 .skip-link:focus { top: 8px; outline: 3px solid rgb(var(--accent-300)); outline-offset: 2px; }
+
+/* Native checkboxes and radios in the accent colour, at one size. */
+input[type='checkbox'], input[type='radio'] { accent-color: rgb(var(--accent-600)); width: 14px; height: 14px; }
+h1, h2, h3 { text-wrap: balance; }
+.tabular { font-variant-numeric: tabular-nums; }

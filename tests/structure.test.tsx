@@ -13,43 +13,48 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); documen
 const boot = () => { localStorage.setItem('conversion-studio/onboarded/v1', '1'); render(<App />); };
 
 describe('one main switch', () => {
-  it('has eight workspaces (Audit first, the paywall studio grouped) in the sidebar and a bottom tab bar', () => {
+  it('groups the workspaces by what people do, with the paywall studio under one entry and a drawer on phones', () => {
     boot();
-    const sw = screen.getByRole('radiogroup', { name: 'Workspace' });
-    expect(within(sw).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Audit', 'Flows', 'Paywall & Checkout', 'CTA Studio', 'Decisions', 'Design System', 'Reports', 'Learn']);
+    const nav = screen.getAllByRole('navigation', { name: 'Main' })[0];
+    expect(within(nav).getAllByRole('group').map((g) => [g.getAttribute('aria-label'), within(g).getAllByRole('button').map((b) => b.textContent)])).toEqual([
+      ['Overview', ['Overview']], ['Analyze', ['Page audits', 'User flows']], ['Act', ['Decisions', 'Reports']], ['Design', ['Paywall & Checkout', 'CTA Studio', 'Design System']], ['Learn', ['Learn']],
+    ]);
     expect(within(screen.getByRole('radiogroup', { name: 'Paywall & Checkout' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Design', 'Strategy', 'Compare', 'Test']);
-    const tabs = screen.getByRole('navigation', { name: 'Workspaces' });
-    expect(within(tabs).getAllByRole('button')).toHaveLength(8);
-    expect(within(tabs).getByRole('button', { name: 'Paywall' }).getAttribute('aria-current')).toBe('page');
+    expect(within(nav).getByRole('button', { name: 'Paywall & Checkout' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getAllByRole('banner')).toHaveLength(1);
+    expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1 }).textContent).toMatch(/Paywall & Checkout$/);
+    // Phones: the same navigation opens from the menu button and closes after choosing.
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Open menu' }));
+    const drawer = screen.getAllByRole('navigation', { name: 'Main' })[1];
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Overview' }));
+    expect(screen.getAllByRole('navigation', { name: 'Main' })).toHaveLength(1);
+    expect(within(nav).getByRole('button', { name: 'Overview' }).getAttribute('aria-current')).toBe('page');
   });
-  it('puts Design Analysis first in the sidebar: one click opens the Audit ready for an address or a Figma design', async () => {
+  it('puts the analysis actions under the project: one click opens the Audit ready for an address or a Figma design', async () => {
     boot();
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    const analysis = within(nav).getByRole('region', { name: 'Design Analysis' });
-    // The project switcher sits above it; Design Analysis is the first navigation section.
+    const nav = screen.getAllByRole('navigation', { name: 'Main' })[0];
     expect(within(nav).getByRole('button', { name: /^Project: / })).toBeTruthy();
-    expect(nav.firstElementChild!.children[1]).toBe(analysis);
-    await act(async () => { fireEvent.click(within(analysis).getByRole('button', { name: /^Analyze live website/ })); });
+    await act(async () => { fireEvent.click(within(nav).getByRole('button', { name: 'Analyze live website' })); });
     const url = await screen.findByLabelText('Page address', {}, { timeout: 8000 });
     await act(async () => { await new Promise((r) => setTimeout(r, 120)); });
     expect(document.activeElement).toBe(url);
-    expect(within(analysis).getByRole('button', { name: /^Analyze live website/ }).getAttribute('aria-current')).toBe('page');
-    expect(within(nav).getByRole('radio', { name: 'Audit' }).getAttribute('aria-checked')).toBe('true');
-    await act(async () => { fireEvent.click(within(analysis).getByRole('button', { name: /^Analyze Figma design/ })); });
+    expect(within(nav).getByRole('button', { name: 'Analyze live website' }).getAttribute('aria-current')).toBe('page');
+    expect(within(nav).getByRole('button', { name: 'Page audits' }).getAttribute('aria-current')).toBe('page');
+    await act(async () => { fireEvent.click(within(nav).getByRole('button', { name: 'Analyze Figma design' })); });
     await act(async () => { await new Promise((r) => setTimeout(r, 150)); });
     expect(document.activeElement?.textContent).toBe('Import from Figma');
-    // Also from the phone top bar, and from leaving the Audit the highlight clears.
-    fireEvent.click(within(nav).getByRole('radio', { name: 'Reports' }));
-    expect(within(analysis).getByRole('button', { name: /^Analyze Figma design/ }).getAttribute('aria-current')).toBeNull();
-    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Analyze live website' })).toBeTruthy();
+    // Leaving the Audit clears the highlight; on phones the same actions are in the drawer.
+    fireEvent.click(within(nav).getByRole('button', { name: 'Reports' }));
+    expect(within(nav).getByRole('button', { name: 'Analyze Figma design' }).getAttribute('aria-current')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    expect(within(screen.getAllByRole('navigation', { name: 'Main' })[1]).getByRole('button', { name: 'Analyze live website' })).toBeTruthy();
   }, 20000);
   it('collapses the sidebar to icons that keep their names, and remembers it', () => {
     boot();
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getByRole('button', { name: /^Analyze live website/ })).toBeTruthy();
-    expect(within(nav).getByRole('radio', { name: 'Design System' })).toBeTruthy();
+    expect(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Design System' })).toBeTruthy();
     expect(localStorage.getItem('conversion-studio/sidebar/v1')).toBe('collapsed');
     cleanup(); boot();
     expect(screen.getByRole('button', { name: 'Expand sidebar' }).getAttribute('aria-expanded')).toBe('false');
@@ -57,7 +62,7 @@ describe('one main switch', () => {
   it('remembers the old “CTA studio” view as Buttons, and puts its project menu in the top bar', async () => {
     localStorage.setItem('conversion-studio/view/v1', 'cta');
     boot();
-    expect(screen.getByRole('radio', { name: 'CTA Studio' }).getAttribute('aria-checked')).toBe('true');
+    expect(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'CTA Studio' }).getAttribute('aria-current')).toBe('page');
     const header = screen.getByRole('banner');
     expect(await within(header).findByText('My first CTA project', {}, { timeout: 4000 })).toBeTruthy();
   });
@@ -72,7 +77,7 @@ describe('one main switch', () => {
     boot();
     act(() => navigate('learn', 'exercises'));
     expect((await screen.findByRole('radio', { name: 'Try it yourself' }, { timeout: 4000 })).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('radio', { name: 'Learn' }).getAttribute('aria-checked')).toBe('true');
+    expect(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Learn' }).getAttribute('aria-current')).toBe('page');
   });
 });
 

@@ -72,7 +72,7 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
                 {!answers.length && !busy && <div className="flex flex-wrap gap-1.5">{SUGGESTED.map((s) => <button key={s} type="button" disabled={!ready} onClick={() => { setQ(s); void go(s); }} className="rounded-full border border-ink-200 px-2.5 py-1 text-[12px] text-ink-700 hover:bg-ink-50 disabled:opacity-50">{s}</button>)}</div>}
               </form>
               {progress && <div role="status" className="space-y-1"><p className="text-ink-600">{progress.text || 'Loading the model…'}</p><div className="h-1.5 rounded bg-ink-100"><div className="h-1.5 rounded bg-accent-500" style={{ width: `${Math.round(progress.p * 100)}%` }} /></div></div>}
-              {busy && stream && <div aria-live="polite" className="rounded-md border border-dashed border-ink-300 p-2 text-ink-600"><p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-400">Writing… (checked when finished)</p><p className="whitespace-pre-wrap">{stream}</p></div>}
+              {busy && stream && <div aria-live="polite" className="rounded-md border border-dashed border-ink-300 p-2 text-ink-600"><p className="mb-1 text-[11.5px] font-medium text-ink-500">Writing… (checked when finished)</p><p className="whitespace-pre-wrap">{stream}</p></div>}
               {err && <p role="alert" className="rounded-md bg-red-50 p-2 text-red-900">{err}</p>}
               <ul className="space-y-3">{answers.map((a) => <Answer key={a.id} a={a} />)}</ul>
               {answers.length > 0 && (

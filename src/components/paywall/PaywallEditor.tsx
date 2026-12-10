@@ -50,7 +50,7 @@ const Lines = ({ label, value, onChange, hint, rows = 4 }: { label: string; valu
 };
 const Group = ({ title, children, note }: { title: string; children: ReactNode; note?: ReactNode }) => (
   <fieldset className="space-y-3 rounded-lg border border-ink-200 p-3">
-    <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">{title}</legend>
+    <legend className="px-1 text-[12px] font-semibold text-ink-700">{title}</legend>
     {note && <div className="text-[11px] leading-relaxed text-ink-500">{note}</div>}
     {children}
   </fieldset>

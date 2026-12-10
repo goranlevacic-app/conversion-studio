@@ -1,8 +1,8 @@
 // Decisions: the project's findings ranked (Backlog), what was decided about them (Decisions),
 // experiments that test those decisions (Experiments) and analytics data that weighs them (Data).
 import { useEffect, useMemo, useState } from 'react';
-import { TopBarSlot, type Slots } from '../shell/Nav';
-import { Btn, Segmented, cx } from '../ui';
+import type { Slots } from '../shell/Nav';
+import { Btn, PageHeader, PageTabs, Segmented, cx } from '../ui';
 import { useActiveProject } from '../../project/store';
 import { collectFindings, type Collected } from '../../evidence/collect';
 import { CONFIDENCE, SEVERITY_LABEL, type Finding, type FindingSource } from '../../evidence/finding';
@@ -21,7 +21,7 @@ export type DecisionsTab = 'backlog' | 'decisions' | 'experiments' | 'scenarios'
 const TABS: { value: DecisionsTab; label: string }[] = [{ value: 'backlog', label: 'Backlog' }, { value: 'decisions', label: 'Decisions' }, { value: 'experiments', label: 'Experiments' }, { value: 'scenarios', label: 'Scenarios' }, { value: 'data', label: 'Data' }];
 const SOURCE_LABEL: Record<FindingSource, string> = { audit: 'Page audit', flow: 'User flow', paywall: 'Paywall design' };
 
-export function DecisionsWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
+export function DecisionsWorkspace({ flash, slots: _slots }: { flash: (m: string) => void; slots?: Slots }) {
   const project = useActiveProject();
   const focus = useMemo(() => takeDecisionOpen(), []);
   const [tab, setTabState] = useState<DecisionsTab>(() => { if (focus) return 'decisions'; const t = readRoute()?.params.tab; return TABS.some((x) => x.value === t) ? (t as DecisionsTab) : 'backlog'; });
@@ -30,18 +30,11 @@ export function DecisionsWorkspace({ flash, slots }: { flash: (m: string) => voi
   const [planFor, setPlanFor] = useState<string | null>(null);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <TopBarSlot slots={slots} left={<span className="truncate text-[13px] font-semibold text-ink-900">Decisions <span className="font-normal text-ink-500">· {project.name}</span></span>} />
-      <div className="flex flex-none flex-wrap items-center gap-2 border-b border-ink-200 bg-surface px-3 py-1.5">
-        <div role="radiogroup" aria-label="Decisions view" className="flex items-center gap-1">
-          {TABS.map((t) => (
-            <button key={t.value} type="button" role="radio" aria-checked={tab === t.value} onClick={() => setTab(t.value)}
-              className={cx('min-h-[28px] rounded-md px-2.5 text-[12.5px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', tab === t.value ? 'bg-accent-100 text-accent-700' : 'text-ink-600 hover:bg-ink-100')}>{t.label}</button>
-          ))}
-        </div>
-        {project.goal && <span className="truncate text-[12px] text-ink-500">Goal: {project.goal}</span>}
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-5xl p-3 sm:p-4">
+      <PageHeader title="Decisions" description={project.goal ? <>Goal: {project.goal}</> : 'Every finding in the project ranked, what you decided about it and why, and the experiments that check the result.'}>
+        <PageTabs label="Decisions view" value={tab} onChange={setTab} options={TABS} />
+      </PageHeader>
+      <div className="min-h-0 flex-1 overflow-y-auto bg-canvas">
+        <div className="max-w-5xl p-4 sm:p-6">
           {tab === 'backlog' && <Backlog key={project.id} projectId={project.id} flash={flash} onDecided={() => setTab('decisions')} />}
           {tab === 'decisions' && <Ledger focus={focus} flash={flash} onPlan={(id) => { setPlanFor(id); setTab('experiments'); }} onExperiment={() => setTab('experiments')} />}
           {tab === 'experiments' && <Experiments flash={flash} planFor={planFor} onPlanned={() => setPlanFor(null)} />}
@@ -104,11 +97,11 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
       {!data.findings.length ? (
         <div className="rounded-lg border border-dashed border-ink-300 p-6 text-center text-[13px] text-ink-600">No findings in this project yet. Audit a page, map a flow or design a paywall, and its findings appear here, ranked.</div>
       ) : !list.length ? <p className="text-[13px] text-ink-600">Nothing matches these filters.</p> : (
-        <ol className="space-y-1.5">
+        <ol className="divide-y divide-ink-200 overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
           {list.map((o, idx) => {
             const f = o.finding, d = decided.get(f.key), isOpen = open === f.key;
             return (
-              <li key={f.key} className={cx('rounded-lg border bg-surface', isOpen ? 'border-accent-400' : 'border-ink-200')}>
+              <li key={f.key} className={cx('bg-surface', isOpen && 'bg-accent-50/40 shadow-[inset_3px_0_0_rgb(var(--accent-600))]')}>
                 <div className="flex items-start gap-2 p-2">
                   <input type="checkbox" aria-label={`Select “${f.title}”`} checked={picked.has(f.key)} onChange={() => togglePick(f.key)} className="mt-1" />
                   <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : f.key)} className="min-w-0 flex-1 text-left">
@@ -162,5 +155,5 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
 }
 
 const Stat = ({ label, value, note }: { label: string; value: number; note: string }) => (
-  <div className="rounded-lg border border-ink-200 bg-surface p-2.5"><p className="text-[11px] font-medium uppercase tracking-wide text-ink-500">{label}</p><p className="text-[20px] font-semibold tabular-nums text-ink-950">{value}</p><p className="truncate text-[11px] text-ink-500">{note}</p></div>
+  <div className="rounded-lg border border-ink-200 bg-surface p-2.5"><p className="text-[11.5px] font-medium text-ink-500">{label}</p><p className="text-[20px] font-semibold tabular-nums text-ink-950">{value}</p><p className="truncate text-[11px] text-ink-500">{note}</p></div>
 );

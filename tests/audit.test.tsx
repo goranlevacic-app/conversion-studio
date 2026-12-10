@@ -88,7 +88,7 @@ describe('audit workspace', () => {
     window.addEventListener('message', h);
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
-    fireEvent.click(screen.getAllByRole('radio', { name: 'Audit' })[0]);
+    fireEvent.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Page audits' }));
     await screen.findByRole('heading', { name: 'Audit a live page' });
     fireEvent.change(screen.getByLabelText('Page address'), { target: { value: '127.0.0.1:8124/index.html' } });
     fireEvent.click(screen.getByRole('button', { name: 'Capture and audit' }));
@@ -158,7 +158,7 @@ describe('nine viewport sizes (real capture of a responsive landing page)', () =
     window.addEventListener('message', h);
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
-    fireEvent.click(screen.getAllByRole('radio', { name: 'Audit' })[0]);
+    fireEvent.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Page audits' }));
     fireEvent.change(await screen.findByLabelText('Page address'), { target: { value: '127.0.0.1:8124/landing.html' } });
     fireEvent.click(screen.getByRole('button', { name: 'Capture and audit' }));
     const results = await screen.findByRole('complementary', { name: 'Audit results' });

@@ -10,8 +10,8 @@ import { analyzeFlow } from '../../flows/analyze';
 import { flowReportMarkdown } from '../../flows/report';
 import { auditSection, flowSection, reportDocument } from '../../reports/html';
 import type { Capture } from '../../live/capture';
-import { navigate, TopBarSlot, type Slots } from '../shell/Nav';
-import { Btn } from '../ui';
+import { navigate, type Slots } from '../shell/Nav';
+import { Btn, PageHeader } from '../ui';
 import { PublishedReports } from '../cloud/PublishedReports';
 
 const save = (name: string, body: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
@@ -31,7 +31,7 @@ export async function buildReport(pageIds: string[], flowIds: string[], title: s
   return reportDocument(title, sections, `${caps.length} page${caps.length === 1 ? '' : 's'}, ${flows.length} flow${flows.length === 1 ? '' : 's'}`);
 }
 
-export function ReportsWorkspace({ flash, slots }: { flash: (m: string) => void; slots?: Slots }) {
+export function ReportsWorkspace({ flash, slots: _slots }: { flash: (m: string) => void; slots?: Slots }) {
   const project = useActiveProject();
   const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id)), [project.id]), flows = useMemo(() => readFlows().filter((f) => inProject(f, project.id)), [project.id]);
   const [pp, setPP] = useState<Set<string>>(() => new Set(pages.filter((p) => !p.variant).map((p) => p.captureId)));
@@ -54,30 +54,30 @@ export function ReportsWorkspace({ flash, slots }: { flash: (m: string) => void;
   const box = (set: Set<string>, setter: (s: Set<string>) => void, id: string) => <input type="checkbox" className="h-4 w-4 accent-accent-600" checked={set.has(id)} onChange={(e) => { const n = new Set(set); if (e.target.checked) n.add(id); else n.delete(id); setter(n); }} />;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <TopBarSlot slots={slots} left={<span className="text-[13px] font-semibold text-ink-900">Reports</span>} />
-      <div className="min-h-0 flex-1 overflow-y-auto p-4 text-[12.5px]">
-        <div className="mx-auto max-w-3xl space-y-5">
-          <section aria-label="Shareable report" className="rounded-lg border border-ink-200 bg-surface p-4">
-            <h2 className="text-[15px] font-semibold">Shareable report</h2>
+      <div className="min-h-0 flex-1 overflow-y-auto bg-canvas text-[12.5px]">
+        <PageHeader title="Reports" description="Share what the audits found: one self-contained HTML report, a living report link for your team, or Markdown and CSV per page." />
+        <div className="max-w-3xl space-y-5 p-4 sm:p-6">
+          <section aria-label="Shareable report" className="rounded-xl border border-ink-200 bg-surface p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+            <h2 className="text-[14px] font-semibold text-ink-950">Shareable report</h2>
             <p className="mt-0.5 text-ink-600">One HTML file with everything chosen below: scores, a quick-wins roadmap, annotated screenshots, every issue with its evidence and basis, what passed, flows, and the limits of each audit. It works offline, needs nothing else to open, and prints to PDF.</p>
-            <label className="mt-2 block">Title<input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 h-8 w-full rounded-md border border-ink-200 bg-surface px-2" /></label>
+            <label className="mt-3 block text-[12px] font-medium text-ink-600">Title<input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 h-9 w-full rounded-md border border-ink-200 bg-surface px-2.5 text-[13px] text-ink-950 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/25" /></label>
             <div className="mt-2 flex flex-wrap gap-2"><Btn variant="primary" disabled={busy || (!pp.size && !ff.size)} onClick={() => void run('html')}>{busy ? 'Building…' : 'Download HTML report'}</Btn><Btn disabled={busy || (!pp.size && !ff.size)} onClick={() => void run('print')}>Print or save as PDF</Btn></div>
             {err && <p role="alert" className="mt-1.5 text-red-700">{err}</p>}
             <PublishedReports pages={[...pp]} flows={[...ff]} title={title} flash={flash} />
           </section>
           <section aria-label="Audited pages">
-            <h2 className="text-[13px] font-semibold">Audited pages ({pages.length})</h2>
-            {!pages.length ? <p className="text-ink-600">None yet. <button type="button" className="text-accent-700 underline" onClick={() => navigate('audit')}>Audit a page</button></p> : (
-              <ul className="mt-1 divide-y divide-ink-100 rounded-md border border-ink-200 bg-surface">{pages.map((p) => (
-                <li key={p.captureId} className="flex items-center gap-2 px-2 py-1.5"><label className="flex min-w-0 flex-1 items-center gap-2">{box(pp, setPP, p.captureId)}<span className="truncate font-medium">{p.title}</span><span className="flex-none text-ink-500">{p.source === 'figma' ? 'Figma' : p.pageType}{p.overall !== null ? ` · ${p.overall}` : ''}</span></label><Btn size="xs" onClick={() => void one(p.captureId, 'md')}>Markdown</Btn><Btn size="xs" onClick={() => void one(p.captureId, 'csv')}>CSV</Btn></li>
+            <h2 className="text-[13px] font-semibold text-ink-950">Audited pages <span className="font-normal text-ink-500">{pages.length}</span></h2>
+            {!pages.length ? <p className="text-ink-600">None yet. <button type="button" className="font-medium text-accent-700 hover:underline" onClick={() => navigate('audit')}>Audit a page</button></p> : (
+              <ul className="mt-1.5 divide-y divide-ink-200 rounded-xl border border-ink-200 bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)]">{pages.map((p) => (
+                <li key={p.captureId} className="flex items-center gap-2 px-3 py-2"><label className="flex min-w-0 flex-1 items-center gap-2">{box(pp, setPP, p.captureId)}<span className="truncate font-medium">{p.title}</span><span className="flex-none text-ink-500">{p.source === 'figma' ? 'Figma' : p.pageType}{p.overall !== null ? ` · ${p.overall}` : ''}</span></label><Btn size="xs" onClick={() => void one(p.captureId, 'md')}>Markdown</Btn><Btn size="xs" onClick={() => void one(p.captureId, 'csv')}>CSV</Btn></li>
               ))}</ul>
             )}
           </section>
           <section aria-label="User flows">
-            <h2 className="text-[13px] font-semibold">User flows ({flows.length})</h2>
-            {!flows.length ? <p className="text-ink-600">None yet. <button type="button" className="text-accent-700 underline" onClick={() => navigate('flows')}>Map a flow</button></p> : (
-              <ul className="mt-1 divide-y divide-ink-100 rounded-md border border-ink-200 bg-surface">{flows.map((f) => (
-                <li key={f.id} className="flex items-center gap-2 px-2 py-1.5"><label className="flex min-w-0 flex-1 items-center gap-2">{box(ff, setFF, f.id)}<span className="truncate font-medium">{f.name}</span><span className="flex-none text-ink-500">{f.nodes.length} screens</span></label><Btn size="xs" onClick={() => void flowMd(f.id)}>Markdown</Btn></li>
+            <h2 className="text-[13px] font-semibold text-ink-950">User flows <span className="font-normal text-ink-500">{flows.length}</span></h2>
+            {!flows.length ? <p className="text-ink-600">None yet. <button type="button" className="font-medium text-accent-700 hover:underline" onClick={() => navigate('flows')}>Map a flow</button></p> : (
+              <ul className="mt-1.5 divide-y divide-ink-200 rounded-xl border border-ink-200 bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)]">{flows.map((f) => (
+                <li key={f.id} className="flex items-center gap-2 px-3 py-2"><label className="flex min-w-0 flex-1 items-center gap-2">{box(ff, setFF, f.id)}<span className="truncate font-medium">{f.name}</span><span className="flex-none text-ink-500">{f.nodes.length} screens</span></label><Btn size="xs" onClick={() => void flowMd(f.id)}>Markdown</Btn></li>
               ))}</ul>
             )}
           </section>

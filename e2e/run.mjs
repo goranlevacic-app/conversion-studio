@@ -7,7 +7,10 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { open, servers, APP, SITE_URL, OUT, posthogCalls, aiCalls } from './lib.mjs';
 
-export const scenarios = {
+export // The sidebar's workspace links.
+const nav = (page, name) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click();
+
+const scenarios = {
   // Design Analysis entry → capture at three sizes → measured findings from the planted problems → link to a finding.
   async audit({ page }) {
     await page.getByRole('button', { name: /^Analyze live website/ }).click();
@@ -31,7 +34,7 @@ export const scenarios = {
     const dlg = page.getByRole('dialog', { name: 'New project' });
     await dlg.getByLabel('Name').fill('E2E shop'); await dlg.getByRole('button', { name: 'Save' }).click();
     await scenarios.audit({ page });
-    await page.getByRole('radio', { name: 'Decisions' }).first().click();
+    await nav(page, 'Decisions');
     const list = page.locator('main ol').first();
     await list.waitFor({ timeout: 20000 });
     assert.ok(await list.locator(':scope > li').count() > 0, 'the backlog lists the page’s findings');
@@ -51,7 +54,7 @@ export const scenarios = {
   },
   // PostHog through the extension: the key is kept by the extension, queries come back as page data.
   async posthog({ page }) {
-    await page.getByRole('radio', { name: 'Decisions' }).first().click();
+    await nav(page, 'Decisions');
     await page.getByRole('radio', { name: 'Data' }).click();
     await page.getByLabel('PostHog cloud').selectOption('custom');
     await page.getByLabel('Address').fill('http://127.0.0.1:8125');
@@ -130,7 +133,7 @@ export const scenarios = {
   },
   // A recorded journey through a sign-up and payment flow becomes a mapped flow with a route.
   async record({ page, ctx }) {
-    await page.getByRole('radio', { name: 'Flows' }).first().click();
+    await nav(page, 'User flows');
     await page.getByRole('radio', { name: 'Record' }).click();
     await page.getByLabel('Start page').fill(`${SITE_URL}flow-pricing.html`);
     const [rec] = await Promise.all([ctx.waitForEvent('page'), page.getByRole('button', { name: 'Start recording' }).click()]);

@@ -6,7 +6,7 @@ export type ThemePref = 'system' | 'light' | 'dark';
 export const THEME_KEY = 'conversion-studio/theme/v1';
 
 const media = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null);
-export const readThemePref = (): ThemePref => { try { const v = localStorage.getItem(THEME_KEY); return v === 'light' || v === 'dark' || v === 'system' ? v : 'dark'; } catch { return 'dark'; } };
+export const readThemePref = (): ThemePref => { try { const v = localStorage.getItem(THEME_KEY); return v === 'light' || v === 'dark' || v === 'system' ? v : 'system'; } catch { return 'system'; } };
 export const resolveTheme = (p: ThemePref): 'light' | 'dark' => (p === 'system' ? (media()?.matches ? 'light' : 'dark') : p);
 
 export function applyTheme(p: ThemePref) {

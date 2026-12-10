@@ -1,16 +1,17 @@
 // App navigation: one main switch (desktop top bar) and a bottom tab bar (phones and small tablets).
 // Workspaces render their own controls into the top bar through <TopBarSlot>.
 import { createPortal } from 'react-dom';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, cx } from '../ui';
 import { ProjectSwitcher } from './ProjectSwitcher';
 
-export type Mode = 'audit' | 'flows' | 'design' | 'strategy' | 'compare' | 'test' | 'buttons' | 'decisions' | 'system' | 'reports' | 'learn';
+export type Mode = 'home' | 'audit' | 'flows' | 'design' | 'strategy' | 'compare' | 'test' | 'buttons' | 'decisions' | 'system' | 'reports' | 'learn';
 export type PaywallMode = 'edit' | 'strategy' | 'compare' | 'test';
 
-export const MODES: { id: Mode; label: string; hint: string; icon: string; group: 'audit' | 'paywall' | 'tool' }[] = [
-  { id: 'audit', label: 'Audit', hint: 'Design & UX audit of live pages and Figma frames: 12 categories, scores, annotated findings', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4M8 11l2 2 4-4', group: 'audit' },
-  { id: 'flows', label: 'Flows', hint: 'User flows: map journeys from a site, a recording or a Figma prototype; route, effort and optimised flow', icon: 'M5 6h4v4H5zM15 14h4v4h-4zM9 8h3a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2', group: 'audit' },
+export const MODES: { id: Mode; label: string; hint: string; icon: string; group: 'home' | 'audit' | 'paywall' | 'tool' }[] = [
+  { id: 'home', label: 'Overview', hint: 'The project at a glance: pages, open findings, what to fix next, decisions and recent activity', icon: 'M4 13h6V4H4zM14 20h6v-9h-6zM14 4v4h6V4zM4 20h6v-4H4z', group: 'home' },
+  { id: 'audit', label: 'Page audits', hint: 'Design & UX audit of live pages and Figma frames: 12 categories, scores, annotated findings', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4M8 11l2 2 4-4', group: 'audit' },
+  { id: 'flows', label: 'User flows', hint: 'User flows: map journeys from a site, a recording or a Figma prototype; route, effort and optimised flow', icon: 'M5 6h4v4H5zM15 14h4v4h-4zM9 8h3a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2', group: 'audit' },
   { id: 'design', label: 'Design', hint: 'Build and score paywalls and checkouts', icon: 'M3 6h18v12H3zM3 10h18M7 15h4', group: 'paywall' },
   { id: 'strategy', label: 'Strategy', hint: 'Personas, copy, pricing economics, funnel and benchmarks', icon: 'M4 19h16M7 16V9M12 16V5M17 16v-4', group: 'paywall' },
   { id: 'compare', label: 'Compare', hint: 'Two paywall designs side by side', icon: 'M4 5h7v14H4zM13 5h7v14h-7z', group: 'paywall' },
@@ -23,8 +24,8 @@ export const MODES: { id: Mode; label: string; hint: string; icon: string; group
 ];
 /** What the main switch shows: the four paywall workspaces sit under one entry with their own sub-switch. */
 export const MAIN: { id: Mode; label: string; hint: string; icon: string; group: string; paywall?: boolean }[] = [
-  ...MODES.filter((m) => m.group === 'audit'),
-  { id: 'design', label: 'Paywall & Checkout', hint: 'Design, strategy, compare and test paywalls and checkouts', icon: MODES[2].icon, group: 'paywall', paywall: true },
+  ...MODES.filter((m) => m.group === 'home' || m.group === 'audit'),
+  { id: 'design', label: 'Paywall & Checkout', hint: 'Design, strategy, compare and test paywalls and checkouts', icon: MODES.find((m) => m.id === 'design')!.icon, group: 'paywall', paywall: true },
   ...MODES.filter((m) => m.group === 'tool'),
 ];
 export const PAYWALL_MODES = MODES.filter((m) => m.group === 'paywall');
@@ -35,7 +36,8 @@ export const toPaywallMode = (m: Mode): PaywallMode | null => (m === 'design' ? 
 export const fromPaywallMode = (m: PaywallMode): Mode => (m === 'edit' ? 'design' : m);
 
 /** Old saved values ('paywall' | 'cta' | 'learn') map onto the new modes. */
-export const readMode = (v: string | null): Mode => (v === 'cta' ? 'buttons' : v === 'paywall' || !v ? 'design' : (MODES.some((m) => m.id === v) ? (v as Mode) : 'design'));
+/** No stored view (only before the welcome screen sets one): the paywall studio, as before. Welcome opens the Overview. */
+export const readMode = (v: string | null): Mode => (v === 'cta' ? 'buttons' : v === 'paywall' || !v ? 'design' : (MODES.some((m) => m.id === v) ? (v as Mode) : 'home'));
 
 /** Desktop: one segmented switch. Audit and flows, the paywall & checkout studio, then the tools. */
 export function MainSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void }) {
@@ -67,21 +69,6 @@ export function PaywallSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) 
   );
 }
 
-/** Phones and small tablets: a bottom tab bar with icons and labels (each tab ≥ 48 px tall). */
-export function BottomTabs({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void }) {
-  return (
-    <nav aria-label="Workspaces" className="grid flex-none grid-cols-8 border-t border-ink-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
-      {MAIN.map((m) => (
-        <button key={m.label} type="button" aria-current={active(m, mode) ? 'page' : undefined} onClick={() => onMode(m.paywall && isPaywall(mode) ? mode : m.id)}
-          className={cx('flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[10.5px] font-medium leading-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500', active(m, mode) ? 'text-accent-700' : 'text-ink-500')}>
-          <span className={cx('grid h-7 w-11 place-items-center rounded-full transition-colors', active(m, mode) && 'bg-accent-100')}><Icon d={m.icon} size={18} /></span>
-          {m.paywall ? 'Paywall' : m.id === 'system' ? 'System' : m.id === 'buttons' ? 'CTA' : m.id === 'decisions' ? 'Decide' : m.label}
-        </button>
-      ))}
-    </nav>
-  );
-}
-
 export interface Slots { left: HTMLElement | null; right: HTMLElement | null }
 
 /** Puts a workspace's own controls (file menu, undo, share…) into the shared top bar. */
@@ -107,73 +94,127 @@ export const ANALYSES: { kind: AnalysisKind; label: string; hint: string; icon: 
 ];
 
 const SIDEBAR_KEY = 'conversion-studio/sidebar/v1';
+const NARROW = '(min-width: 1024px) and (max-width: 1279px)';
+function useNarrow() {
+  const q = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(NARROW).matches;
+  const [v, setV] = useState(q);
+  useEffect(() => { if (typeof window.matchMedia !== 'function') return; const m = window.matchMedia(NARROW); const on = () => setV(m.matches); m.addEventListener?.('change', on); return () => m.removeEventListener?.('change', on); }, []);
+  return v;
+}
 const readCollapsed = () => { try { return localStorage.getItem(SIDEBAR_KEY) === 'collapsed'; } catch { return false; } };
 
 /** A label shown beside an icon-only item while the sidebar is collapsed (the button keeps its name for screen readers). */
 const Tip = ({ show, children }: { show: boolean; children: ReactNode }) => (show ? <span aria-hidden className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-ink-950 px-2 py-1 text-[12px] font-medium text-canvas shadow-lg group-hover:block group-focus-visible:block">{children}</span> : null);
 
-/** Desktop navigation: Design Analysis entry points first, then the workspaces. Collapses to icons with tooltips. */
-export function Sidebar({ mode, onMode, analysis, onAnalyze, flash }: { mode: Mode; onMode: (m: Mode) => void; analysis: AnalysisKind | null; onAnalyze: (k: AnalysisKind) => void; flash?: (m: string) => void }) {
-  const [collapsed, setCollapsed] = useState(readCollapsed);
-  const toggle = () => { const n = !collapsed; setCollapsed(n); try { localStorage.setItem(SIDEBAR_KEY, n ? 'collapsed' : 'open'); } catch { /* private mode */ } };
-  const groups: { title: string; items: typeof MAIN }[] = [
-    { title: 'Audit', items: MAIN.filter((m) => m.group === 'audit') },
-    { title: 'Studios', items: MAIN.filter((m) => m.group === 'paywall' || m.id === 'buttons') },
-    { title: 'Insights', items: MAIN.filter((m) => m.id === 'decisions' || m.id === 'system' || m.id === 'reports' || m.id === 'learn') },
-  ];
-  const item = 'group relative flex w-full items-center rounded-lg text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500';
+/** The navigation, grouped by what people do: look at the project, analyse, act on findings, design, learn. */
+export const NAV_GROUPS: { title: string | null; ids: Mode[] }[] = [
+  { title: null, ids: ['home'] },
+  { title: 'Analyze', ids: ['audit', 'flows'] },
+  { title: 'Act', ids: ['decisions', 'reports'] },
+  { title: 'Design', ids: ['design', 'buttons', 'system'] },
+  { title: 'Learn', ids: ['learn'] },
+];
+const itemOf = (id: Mode) => MAIN.find((m) => m.id === id)!;
+
+export const LOGO = (
+  <span aria-hidden className="grid h-7 w-7 flex-none place-items-center rounded-lg bg-accent-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_1px_2px_rgb(0_0_0/0.2)]">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 17l5-5 4 4 7-7" /><path d="M15 9h5v5" /></svg>
+  </span>
+);
+
+const ITEM = 'group relative flex w-full items-center rounded-md text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500';
+
+/** The navigation list itself, shared by the desktop sidebar and the phone drawer. */
+export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = false, onHelp, onSettings }: { mode: Mode; onMode: (m: Mode) => void; analysis: AnalysisKind | null; onAnalyze: (k: AnalysisKind) => void; flash?: (m: string) => void; collapsed?: boolean; onHelp: () => void; onSettings: () => void }) {
+  const go = (m: (typeof MAIN)[number]) => onMode(m.paywall && isPaywall(mode) ? mode : m.id);
   return (
-    <nav aria-label="Main" className={cx('hidden flex-none flex-col border-r border-ink-200 bg-surface transition-[width] duration-150 lg:flex', collapsed ? 'w-[60px]' : 'w-[236px]')}>
-      <div className={cx('flex-1 space-y-4 py-3', collapsed ? 'px-2' : 'overflow-y-auto px-3')}>
+    <>
+      <div className={cx('flex-1 space-y-5 py-3', collapsed ? 'px-2' : 'overflow-y-auto px-3')}>
         <ProjectSwitcher collapsed={collapsed} flash={flash} />
-        <section aria-labelledby="nav-analysis">
-          <h2 id="nav-analysis" className={cx('mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wide text-accent-700', collapsed && 'sr-only')}>Design Analysis</h2>
-          <ul className="space-y-1.5">
-            {ANALYSES.map((a) => {
-              const on = analysis === a.kind && mode === 'audit';
-              return (
-                <li key={a.kind}>
-                  <button type="button" onClick={() => onAnalyze(a.kind)} aria-current={on ? 'page' : undefined} title={collapsed ? undefined : a.hint}
-                    className={cx(item, 'border', collapsed ? 'h-11 justify-center' : 'gap-2.5 px-2.5 py-2',
-                      on ? 'border-accent-500 bg-accent-600 text-white shadow-sm' : 'border-accent-200 bg-accent-50 text-ink-900 hover:border-accent-400 hover:bg-accent-100 active:bg-accent-200')}>
-                    <span className={cx('grid h-8 w-8 flex-none place-items-center rounded-md', on ? 'bg-white/20' : 'bg-surface text-accent-700 shadow-sm')}><Icon d={a.icon} size={18} /></span>
-                    <span className={cx('min-w-0', collapsed && 'sr-only')}>
-                      <span className="block text-[13px] font-semibold leading-tight">{a.label}</span>
-                      <span className={cx('mt-0.5 block text-[11px] leading-snug', on ? 'text-white/85' : 'text-ink-600')}>{a.kind === 'live' ? 'Any URL, every screen size' : 'Frames from the plugin or a file'}</span>
-                    </span>
-                    <Tip show={collapsed}>{a.label}</Tip>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-        <div role="radiogroup" aria-label="Workspace" data-tour="modes" className="space-y-3">
-          {groups.map((g) => (
-            <div key={g.title} role="group" aria-label={g.title}>
-              {collapsed ? <hr className="mx-2 mb-2 border-ink-200" /> : <h2 className="mb-1 px-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">{g.title}</h2>}
-              {g.items.map((m) => {
-                const on = active(m, mode);
-                return (
-                  <button key={m.label} type="button" role="radio" aria-checked={on} title={collapsed ? undefined : m.hint} onClick={() => onMode(m.paywall && isPaywall(mode) ? mode : m.id)}
-                    className={cx(item, 'mb-0.5 h-9 font-medium', collapsed ? 'justify-center' : 'gap-2.5 px-2.5', on ? 'bg-ink-100 text-ink-950 before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-accent-600' : 'text-ink-600 hover:bg-ink-50 hover:text-ink-900 active:bg-ink-100')}>
-                    <Icon d={m.icon} size={17} />
-                    <span className={cx('truncate text-[13px]', collapsed && 'sr-only')}>{m.label}</span>
-                    <Tip show={collapsed}>{m.label}</Tip>
-                  </button>
-                );
-              })}
+        <div className={cx(collapsed ? 'space-y-1' : 'flex gap-1.5')}>
+          {ANALYSES.map((a) => {
+            const on = analysis === a.kind && mode === 'audit', primary = a.kind === 'live';
+            return (
+              <button key={a.kind} type="button" onClick={() => onAnalyze(a.kind)} aria-current={on ? 'page' : undefined} title={collapsed ? undefined : a.hint} aria-label={a.label}
+                className={cx('group relative flex h-8 items-center rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', collapsed ? 'w-full justify-center' : primary ? 'min-w-0 flex-1 justify-center gap-1.5 px-2.5' : 'flex-none justify-center gap-1.5 px-2.5',
+                  primary ? 'bg-accent-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.2)] hover:bg-accent-500' : 'border border-ink-200 bg-surface text-ink-700 hover:border-ink-300 hover:text-ink-950', on && 'ring-2 ring-accent-400 ring-offset-1 ring-offset-surface')}>
+                <Icon d={a.icon} size={15} />
+                {!collapsed && primary && <span aria-hidden className="whitespace-nowrap text-[12.5px]">Analyze a page</span>}
+                {!collapsed && !primary && <span aria-hidden className="text-[12.5px]">Figma</span>}
+                <Tip show={collapsed}>{a.label}</Tip>
+              </button>
+            );
+          })}
+        </div>
+        <div data-tour="modes" className="space-y-4">
+          {NAV_GROUPS.map((g) => (
+            <div key={g.title ?? 'top'} role="group" aria-label={g.title ?? 'Overview'}>
+              {g.title && (collapsed ? <hr className="mx-1.5 mb-2 border-ink-200" /> : <h2 className="mb-1 px-2 text-[11.5px] font-medium text-ink-500">{g.title}</h2>)}
+              <ul className="space-y-px">
+                {g.ids.map((id) => {
+                  const m = itemOf(id), on = active(m, mode);
+                  return (
+                    <li key={id}>
+                      <button type="button" aria-current={on ? 'page' : undefined} title={collapsed ? undefined : m.hint} onClick={() => go(m)}
+                        className={cx(ITEM, 'h-8 text-[13px] font-medium', collapsed ? 'justify-center' : 'gap-2.5 px-2', on ? 'bg-ink-100 text-ink-950' : 'text-ink-600 hover:bg-ink-50 hover:text-ink-950')}>
+                        <span className={cx('flex-none', on ? 'text-accent-600' : 'text-ink-500 group-hover:text-ink-700')}><Icon d={m.icon} size={16} /></span>
+                        <span className={cx('truncate', collapsed && 'sr-only')}>{m.label}</span>
+                        <Tip show={collapsed}>{m.label}</Tip>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           ))}
         </div>
       </div>
-      <div className={cx('flex-none border-t border-ink-200 py-2', collapsed ? 'px-2' : 'px-3')}>
-        <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className={cx(item, 'h-8 text-[12px] text-ink-500 hover:bg-ink-50 hover:text-ink-900', collapsed ? 'justify-center' : 'gap-2 px-2.5')}>
-          <Icon d={collapsed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} size={16} />
-          {!collapsed && <span>Collapse</span>}
-          <Tip show={collapsed}>Expand sidebar</Tip>
-        </button>
+      <div className={cx('flex-none space-y-px border-t border-ink-200 py-2', collapsed ? 'px-2' : 'px-3')}>
+        {[{ label: 'Help', d: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01', on: onHelp },
+          { label: 'Settings', d: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', on: onSettings }].map((b) => (
+          <button key={b.label} type="button" onClick={b.on} className={cx(ITEM, 'h-8 text-[13px] text-ink-600 hover:bg-ink-50 hover:text-ink-950', collapsed ? 'justify-center' : 'gap-2.5 px-2')}>
+            <span className="flex-none text-ink-500"><Icon d={b.d} size={16} /></span><span className={cx(collapsed && 'sr-only')}>{b.label}</span><Tip show={collapsed}>{b.label}</Tip>
+          </button>
+        ))}
       </div>
+    </>
+  );
+}
+
+/** Desktop navigation: brand, project, analysis actions, grouped workspaces, help and settings. Collapses to icons. */
+export function Sidebar(props: { mode: Mode; onMode: (m: Mode) => void; analysis: AnalysisKind | null; onAnalyze: (k: AnalysisKind) => void; flash?: (m: string) => void; onHelp: () => void; onSettings: () => void }) {
+  const [chosen, setCollapsed] = useState(readCollapsed);
+  // Between 1024 and 1279px the workspaces need the room: the sidebar shows icons only.
+  const narrow = useNarrow();
+  const collapsed = chosen || narrow;
+  const toggle = () => { const n = !chosen; setCollapsed(n); try { localStorage.setItem(SIDEBAR_KEY, n ? 'collapsed' : 'open'); } catch { /* private mode */ } };
+  return (
+    <nav aria-label="Main" className={cx('hidden flex-none flex-col border-r border-ink-200 bg-surface transition-[width] duration-150 lg:flex', collapsed ? 'w-[60px]' : 'w-[244px]')}>
+      <div className={cx('flex h-12 flex-none items-center border-b border-ink-200', collapsed ? 'justify-center px-2' : 'gap-2.5 px-3')}>
+        {!collapsed && <>{LOGO}<span className="text-[13.5px] font-semibold tracking-[-0.01em] text-ink-950">Conversion Studio</span></>}
+        {!narrow && <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className={cx('grid h-7 w-7 place-items-center rounded-md text-ink-500 hover:bg-ink-100 hover:text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', !collapsed && 'ml-auto')}>
+          <Icon d="M4 5h16v14H4zM9 5v14" size={16} />
+        </button>}
+        {narrow && LOGO}
+      </div>
+      <NavList {...props} collapsed={collapsed} />
     </nav>
+  );
+}
+
+/** Phones and tablets: the same navigation in a drawer from the left. */
+export function NavDrawer({ open, onClose, ...props }: { open: boolean; onClose: () => void; mode: Mode; onMode: (m: Mode) => void; analysis: AnalysisKind | null; onAnalyze: (k: AnalysisKind) => void; flash?: (m: string) => void; onHelp: () => void; onSettings: () => void }) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[60] lg:hidden" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div aria-hidden className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
+      <nav aria-label="Main" className="anim-in absolute inset-y-0 left-0 flex w-[min(300px,86vw)] flex-col border-r border-ink-200 bg-surface shadow-2xl">
+        <div className="flex h-12 flex-none items-center gap-2.5 border-b border-ink-200 px-3">
+          {LOGO}<span className="text-[13.5px] font-semibold text-ink-950">Conversion Studio</span>
+          <button type="button" autoFocus onClick={onClose} aria-label="Close menu" className="ml-auto grid h-8 w-8 place-items-center rounded-md text-ink-500 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"><Icon d="M6 6l12 12M18 6L6 18" size={16} /></button>
+        </div>
+        <NavList {...props} onMode={(m) => { onClose(); props.onMode(m); }} onAnalyze={(k) => { onClose(); props.onAnalyze(k); }} onHelp={() => { onClose(); props.onHelp(); }} onSettings={() => { onClose(); props.onSettings(); }} />
+      </nav>
+    </div>
   );
 }

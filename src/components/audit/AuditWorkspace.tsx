@@ -13,10 +13,10 @@ import { defaultDevice } from '../paywall/CaptureStudio';
 import type { PageElement } from '../../live/visual';
 import type { Box } from '../../live/facts';
 import { PUBLIC_URL } from '../../lib/share';
-import { navigate, TopBarSlot, type Slots } from '../shell/Nav';
+import { navigate, type Slots } from '../shell/Nav';
 import { CaptureStudio } from '../paywall/CaptureStudio';
 import { CREATE_EVENT } from '../paywall/LiveChecks';
-import { Btn, Segmented, cx } from '../ui';
+import { Btn, Menu, Segmented, cx } from '../ui';
 import { exportToCaptures, takePendingFigma, FIGMA_IMPORT_EVENT, type FigmaExport } from '../../live/figmaImport';
 import { FigmaImport, ConfirmFigma, Layers, layerAt } from './FigmaPanels';
 import { notesFor } from '../../live/figmaNotes';
@@ -46,7 +46,7 @@ const LEVEL: Record<Level, string> = { low: 'Low', medium: 'Medium', high: 'High
 const labelOf = (s: Shot) => sizeLabel(s);
 const scoreTone = (v: number) => (v >= 85 ? 'text-green-700' : v >= 65 ? 'text-amber-700' : 'text-red-700');
 
-export function AuditWorkspace({ flash, slots, intent }: { flash: (m: string) => void; slots?: Slots; intent?: { kind: 'live' | 'figma'; nonce: number; tabId?: number } | null }) {
+export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: string) => void; slots?: Slots; intent?: { kind: 'live' | 'figma'; nonce: number; tabId?: number } | null }) {
   const [pages, setPages] = useState<PageRef[]>(readIndex);
   useOnSynced('page', () => setPages(readIndex()));
   const [current, setCurrent] = useState<string | null>(() => {
@@ -122,29 +122,33 @@ export function AuditWorkspace({ flash, slots, intent }: { flash: (m: string) =>
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <TopBarSlot slots={slots} left={<span className="text-[13px] font-semibold text-ink-900">Design &amp; UX Audit</span>} />
-      <div className="flex flex-none border-b border-ink-200 bg-surface px-2 py-1 lg:hidden">
+      <div className="flex flex-none border-b border-ink-200 bg-surface px-2 py-1 xl:hidden">
         <Segmented label="Panel" value={pane} onChange={(v: typeof pane) => setPane(v)} options={[{ value: 'pages', label: `Pages (${shown.length})` }, { value: 'canvas', label: 'Design' }, { value: 'results', label: 'Results' }]} />
       </div>
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside aria-label="Audited pages" className={cx('min-h-0 overflow-y-auto border-r border-ink-200 bg-surface p-3', pane !== 'pages' && 'max-lg:hidden')}>
-          <div className={cx('-m-1 rounded-lg p-1 transition-shadow duration-300', spot === 'live' && 'ring-2 ring-accent-500')}><AddPage onAdded={added} offerTab={intent?.tabId != null ? { id: intent.tabId, nonce: intent.nonce } : null} /></div>
-          <div className={cx('-mx-1 mt-1 rounded-lg px-1 pb-1 transition-shadow duration-300', spot === 'figma' && 'ring-2 ring-accent-500')}><FigmaImport onExport={(data) => setIncoming({ data })} /></div>
-          <h2 className="mb-1 mt-4 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Pages</h2>
-          {shown.length === 0 ? <p className="text-[12px] text-ink-500">No pages in “{project.name}” yet. Add a page address above to capture and audit it.</p> : (
-            <ul className="space-y-1">{shown.map((p) => (
-              <li key={p.captureId} className={cx('group rounded-md border', current === p.captureId ? 'border-accent-400 bg-accent-50/50' : 'border-transparent hover:bg-ink-100')}>
-                <button type="button" onClick={() => { setCurrent(p.captureId); setPane('canvas'); }} aria-current={current === p.captureId ? 'page' : undefined} className="block w-full px-2 py-1.5 text-left">
-                  <span className="flex items-center justify-between gap-2"><span className="truncate text-[12.5px] font-medium text-ink-900">{p.title}</span>{p.overall !== null && <span className={cx('text-[12px] font-semibold tabular-nums', scoreTone(p.overall))}>{p.overall}</span>}</span>
-                  <span className="block truncate text-[11px] text-ink-500">{p.source === 'figma' ? `Figma · ${p.devices} width${p.devices === 1 ? '' : 's'}` : p.pageType} · {p.source === 'figma' ? p.pageType : p.url.replace(/^https?:\/\//, '')}</span>
+      <div className="grid min-h-0 flex-1 xl:grid-cols-[272px_minmax(0,1fr)]">
+        <aside aria-label="Audited pages" className={cx('min-h-0 overflow-y-auto border-r border-ink-200 bg-surface', pane !== 'pages' && 'max-xl:hidden')}>
+          <div className="border-b border-ink-200 p-3">
+            <h2 className="mb-2 text-[13px] font-semibold text-ink-950">Capture a page</h2>
+            <div className={cx('-m-1 rounded-lg p-1 transition-shadow duration-300', spot === 'live' && 'ring-2 ring-accent-500')}><AddPage onAdded={added} offerTab={intent?.tabId != null ? { id: intent.tabId, nonce: intent.nonce } : null} /></div>
+            <div className={cx('-mx-1 rounded-lg px-1 pb-1 transition-shadow duration-300', spot === 'figma' && 'ring-2 ring-accent-500')}><FigmaImport open={spot === 'figma'} onExport={(data) => setIncoming({ data })} /></div>
+          </div>
+          <div className="p-3">
+          <h2 className="mb-1.5 flex items-center justify-between text-[13px] font-semibold text-ink-950">Pages<span className="rounded-md bg-ink-100 px-1.5 text-[11.5px] font-medium tabular-nums text-ink-600">{shown.length}</span></h2>
+          {shown.length === 0 ? <p className="text-[12.5px] leading-relaxed text-ink-500">No pages in “{project.name}” yet. Enter an address above to capture and audit one.</p> : (
+            <ul className="-mx-1 space-y-px">{shown.map((p) => (
+              <li key={p.captureId} className={cx('group relative rounded-md', current === p.captureId ? 'bg-accent-50 ring-1 ring-inset ring-accent-200' : 'hover:bg-ink-50')}>
+                <button type="button" onClick={() => { setCurrent(p.captureId); setPane('canvas'); }} aria-current={current === p.captureId ? 'page' : undefined} className="block w-full rounded-md px-2 py-1.5 pr-8 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+                  <span className="flex items-center justify-between gap-2"><span className="truncate text-[13px] font-medium text-ink-950">{p.title}</span>{p.overall !== null && <span className={cx('text-[12px] font-semibold tabular-nums', scoreTone(p.overall))}>{p.overall}</span>}</span>
+                  <span className="block truncate text-[11.5px] text-ink-500">{p.source === 'figma' ? `Figma · ${p.devices} width${p.devices === 1 ? '' : 's'}` : p.pageType} · {p.source === 'figma' ? p.pageType : p.url.replace(/^https?:\/\//, '')}</span>
                 </button>
-                <button type="button" onClick={() => remove(p.captureId)} className="mb-1 ml-2 text-[11px] text-ink-500 underline opacity-70 hover:opacity-100">Remove</button>
+                <button type="button" onClick={() => remove(p.captureId)} aria-label={`Remove ${p.title}`} title="Remove" className="absolute right-1 top-1.5 grid h-6 w-6 place-items-center rounded text-ink-400 opacity-0 hover:bg-ink-100 hover:text-red-600 focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 group-hover:opacity-100"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg></button>
               </li>
             ))}</ul>
           )}
           <Monitoring flash={flash} />
+          </div>
         </aside>
-        <div className={cx('min-h-0', pane === 'pages' && 'max-lg:hidden')}>
+        <div className={cx('min-h-0 min-w-0', pane === 'pages' && 'max-xl:hidden')}>
           {missing ? (current && snapshotOf(current) ? <PageSummary captureId={current} flash={flash} /> : <Empty title="This capture isn’t stored in this browser" body="Captures stay in the browser that made them. Capture the page again from the left." />)
             : !cap || !audit ? <Empty title="Audit a live page" body="Enter an address on the left, or send frames from Figma. The Reader extension loads a live page at phone, tablet and desktop sizes in your browser, takes full-page screenshots and measures layout, styles, accessibility, keyboard focus and loading. Figma frames are rendered by Figma and read from their layers. Every finding says whether it was measured or is a judgement." />
             : <AuditView key={cap.id} cap={cap} audit={audit} pane={pane} flash={flash} onAdded={(c) => void addMany([c], false)} />}
@@ -185,12 +189,12 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
   return (
     <section aria-label="Add a page">
       <form onSubmit={(e) => { e.preventDefault(); if (url.trim() && ready && !busy && sizes.size) void run({ url }); }}>
-        <label htmlFor="audit-url" className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Page address</label>
-        <input id="audit-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" className="mt-1 h-9 w-full rounded-md border border-ink-200 bg-surface px-2 text-[13px]" />
+        <label htmlFor="audit-url" className="text-[12px] font-medium text-ink-600">Page address</label>
+        <input id="audit-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" className="mt-1 h-9 w-full rounded-md border border-ink-200 bg-surface px-2.5 text-[13px] shadow-[inset_0_1px_2px_rgb(0_0_0/0.04)] focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/25" />
         <div className="mt-1.5"><SizePicker value={sizes} onChange={setSizes} custom={custom} onCustom={setCustom} compact /></div>
-        <Btn type="submit" variant="primary" disabled={!ready || busy || !url.trim() || !sizes.size} className="mt-1.5 w-full">{busy ? 'Capturing…' : 'Capture and audit'}</Btn>
+        <Btn type="submit" variant="primary" size="md" disabled={!ready || busy || !url.trim() || !sizes.size} className="mt-2 w-full">{busy ? 'Capturing…' : 'Capture and audit'}</Btn>
       </form>
-      {ready && <button type="button" disabled={busy} onClick={() => void listOpenTabs().then(setTabs, (e) => setErr((e as Error).message))} className="mt-1.5 text-[12px] text-accent-700 underline">Audit a tab that’s already open…</button>}
+      {ready && <button type="button" disabled={busy} onClick={() => void listOpenTabs().then(setTabs, (e) => setErr((e as Error).message))} className="mt-1.5 text-[12px] font-medium text-accent-700 hover:underline">Audit a tab that’s already open…</button>}
       {tabs && <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto">{tabs.length ? tabs.map((t) => <li key={t.id}><button type="button" disabled={busy} onClick={() => void run({ tabId: t.id })} className="w-full truncate rounded border border-ink-200 px-2 py-1 text-left text-[11.5px] hover:border-accent-400">{t.title || t.url}</button></li>) : <li className="text-[12px] text-ink-500">No other web pages are open.</li>}</ul>}
       {offer && !busy && (
         <div role="group" aria-label="Audit the open tab" className="mt-2 rounded-md border border-accent-300 bg-accent-50/60 p-2 text-[12px]">
@@ -255,16 +259,18 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
   const slug = (audit.title || 'page').replace(/[^\w]+/g, '-').toLowerCase().slice(0, 40);
 
   return (
-    <div className="grid h-full min-h-0 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <section aria-label="Captured design" className={cx('flex min-h-0 flex-col', pane === 'results' && 'max-lg:hidden')}>
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_380px]">
+      <section aria-label="Captured design" className={cx('flex min-h-0 min-w-0 flex-col', pane === 'results' && 'max-xl:hidden')}>
         <div className="flex flex-wrap items-center gap-2 border-b border-ink-200 bg-surface px-3 py-1.5">
           <ViewportSwitch shots={cap.shots} viewports={audit.viewports} value={side ? '__all' : shot.device} onChange={(v) => { if (v === '__all') setSide(true); else { setSide(false); setDevice(v); setSelEl(null); } }} />
           <label className="flex min-h-[28px] items-center gap-1.5 text-[12px]"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={marks} onChange={(e) => setMarks(e.target.checked)} />Annotations</label>
           {!side && <label className="flex min-h-[28px] items-center gap-1.5 text-[12px]"><input type="checkbox" className="h-4 w-4 accent-accent-600" checked={inspect} onChange={(e) => { setInspect(e.target.checked); setSelEl(null); }} />Inspect</label>}
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
             {(cap.snapshot || figma || cap.mode === 'url') && <Btn size="xs" variant="primary" title="Edit an editable copy of the page and measure the result" onClick={() => setCanvas(true)}>Edit on canvas</Btn>}
-            <Btn size="xs" onClick={() => { download(`audit-${slug}.md`, auditReportMarkdown(audit, cap), 'text/markdown'); flash('Report downloaded'); }}>Export report</Btn>
-            <Btn size="xs" onClick={() => download(`audit-${slug}-issues.csv`, auditIssuesCsv(audit), 'text/csv')}>Issues CSV</Btn>
+            <Menu label="Export" align="right" buttonClass="inline-flex h-6 items-center gap-1 rounded-md border border-ink-200 bg-surface px-2 text-[11.5px] font-medium text-ink-800 shadow-[0_1px_2px_rgb(0_0_0/0.05)] hover:border-ink-300 hover:bg-ink-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" items={[
+              { label: 'Report (Markdown)', hint: 'Scores, every finding with its basis, what passed', onSelect: () => { download(`audit-${slug}.md`, auditReportMarkdown(audit, cap), 'text/markdown'); flash('Report downloaded'); } },
+              { label: 'Issues (CSV)', hint: 'One row per finding, for a spreadsheet or tracker', onSelect: () => download(`audit-${slug}-issues.csv`, auditIssuesCsv(audit), 'text/csv') },
+            ]} />
             {cap.mode === 'url' && !cap.variant && <Btn size="xs" onClick={() => setOpt(true)}>Optimised version</Btn>}
             <MonitorButton cap={cap} flash={flash} />
             {cap.variant && base && <Btn size="xs" onClick={() => setOpt(true)}>Compare with original</Btn>}
@@ -286,7 +292,7 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
             render={(s, sc) => <Canvas shot={s} issues={audit.issues} number={number} fold={audit.devices.find((d) => d.id === s.device)!.audit.fold} marks={marks} sel={sel} onSel={(id) => { setSide(false); setDevice(s.device); pick(id); }} fitOnly fixedScale={sc} />} />
         ) : <Canvas key={shot.device} shot={shot} issues={audit.issues} number={number} fold={dAudit.fold} marks={marks} sel={sel} onSel={pick} inspect={inspect} elements={dAudit.elements} selEl={selEl} onSelEl={(id) => { setSelEl(id); setSel(null); setTab('issues'); }} hl={lb} onPoint={shot.layers && tab === 'layers' ? (x, y) => setLayer(layerAt(shot.layers!, x, y)) : undefined} />}
       </section>
-      <aside aria-label="Audit results" className={cx('flex min-h-0 flex-col border-l border-ink-200 bg-surface', pane === 'canvas' && 'max-lg:hidden')}>
+      <aside aria-label="Audit results" className={cx('flex min-h-0 flex-col border-l border-ink-200 bg-surface', pane === 'canvas' && 'max-xl:hidden')}>
         <div className="flex-none border-b border-ink-200 px-3 py-2">
           <div className="flex items-baseline justify-between"><span className="text-[12px] text-ink-600">Overall design quality</span>{audit.overall !== null && <span className={cx('text-[22px] font-bold tabular-nums', scoreTone(audit.overall))}>{audit.overall}</span>}</div>
           <p className="text-[11px] text-ink-500">Heuristic score from {audit.scores.filter((s) => s.score !== null).length} of 12 categories · {audit.counts.measured} measured and {audit.counts.heuristic} judged findings</p>
@@ -446,14 +452,14 @@ function Inspector({ el, issues, number, onPick, onClose }: { el: PageElement; i
     </div>
   );
 }
-const Block = ({ title, children }: { title: string; children: ReactNode }) => <section><h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">{title}</h4><div className="mt-0.5 text-ink-800">{children}</div></section>;
+const Block = ({ title, children }: { title: string; children: ReactNode }) => <section><h4 className="text-[12px] font-semibold text-ink-700">{title}</h4><div className="mt-0.5 text-ink-800">{children}</div></section>;
 
 /** Sizes grouped by device type, each with its own score; plus side by side. */
 function ViewportSwitch({ shots, viewports, value, onChange }: { shots: Shot[]; viewports: ViewportScore[]; value: string; onChange: (v: string) => void }) {
   const groups: SizeGroup[] = ['mobile', 'tablet', 'desktop', 'custom'];
-  const btn = (active: boolean) => cx('flex min-h-[28px] items-center gap-1 rounded-md px-2 text-[12px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', active ? 'bg-surface text-ink-950 shadow-sm' : 'text-ink-600 hover:text-ink-900');
+  const btn = (active: boolean) => cx('flex min-h-[26px] items-center gap-1 rounded-md px-2 text-[12px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', active ? 'bg-surface text-ink-950 shadow-[0_1px_2px_rgb(0_0_0/0.12)] ring-1 ring-ink-200' : 'text-ink-600 hover:text-ink-900');
   return (
-    <div role="radiogroup" aria-label="Viewport size" className="flex flex-wrap items-center gap-1 rounded-lg border border-ink-200 bg-ink-50 p-0.5">
+    <div role="radiogroup" aria-label="Viewport size" className="flex flex-wrap items-center gap-1 rounded-lg bg-ink-100 p-0.5">
       {groups.map((g) => { const list = shots.filter((s) => groupOf(s) === g).sort((a, b) => a.width - b.width); return list.length ? (
         <span key={g} className="flex items-center gap-0.5"><span className="px-1 text-[11px] text-ink-500">{GROUP_LABEL[g]}</span>
           {list.map((s) => { const v = viewports.find((x) => x.device === s.device); return (

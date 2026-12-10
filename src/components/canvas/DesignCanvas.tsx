@@ -209,7 +209,7 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
   return (
     <div className="grid h-full min-h-0 grid-cols-[220px_minmax(0,1fr)_340px] gap-0 max-lg:grid-cols-1" onKeyDown={keys}>
       <aside aria-label="Layers" className="flex min-h-0 flex-col border-r border-ink-200 max-lg:max-h-48">
-        <h3 className="flex-none px-2 py-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Layers</h3>
+        <h3 className="flex-none px-2 py-1.5 text-[13px] font-semibold text-ink-950">Layers</h3>
         <div className="min-h-0 flex-1 overflow-auto pb-2 text-[12px]">{tree.root && <LayerTree nodes={tree.nodes} root={tree.root} sel={sel} onSel={(id, add) => setSel((s) => (add ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : [id]))} onHover={setHover} hidden={new Set([...effective(live(doc))].filter(([, s]) => s.hide).map(([k]) => k))} />}</div>
       </aside>
       <section aria-label="Canvas" className="flex min-h-0 flex-col">
@@ -325,7 +325,7 @@ function Properties({ value, leaf, count, tokens, onSet, tick }: { value: (p: st
     </div>
   );
 }
-const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="grid grid-cols-2 gap-1.5 rounded-md border border-ink-200 p-2"><legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">{title}</legend>{children}</fieldset>;
+const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="grid grid-cols-2 gap-1.5 rounded-md border border-ink-200 p-2"><legend className="px-1 text-[12px] font-semibold text-ink-700">{title}</legend>{children}</fieldset>;
 
 function Field({ p, label, value, onSet, tok }: { p: string; label: string; value: string; onSet: (p: string, v: string) => void; tok?: [string, number][] }) {
   const [v, setV] = useState(value);

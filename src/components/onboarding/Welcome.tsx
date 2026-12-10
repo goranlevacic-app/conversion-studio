@@ -18,7 +18,7 @@ export function Welcome({ onDone }: { onDone: (role: Role, tour: boolean) => voi
         <div className="relative overflow-hidden border-b border-ink-200 px-6 pb-5 pt-6">
           <div aria-hidden className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-accent-500/25 blur-3xl" />
           <div className="relative text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-700">Conversion Studio</div>
-          <h2 id="welcome-title" className="relative mt-1 font-display text-[34px] leading-tight text-ink-950">Design decisions you can explain.</h2>
+          <h2 id="welcome-title" className="relative mt-1 text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink-950">Design decisions you can explain.</h2>
           <p className="relative mt-2 text-[13px] leading-relaxed text-ink-600">Build paywalls, checkouts and calls-to-action. Every choice is scored with its reasoning, the evidence behind it, its trade-offs and an ethics check.</p>
         </div>
         <div className="px-6 py-5">

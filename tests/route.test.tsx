@@ -23,7 +23,7 @@ describe('a link for every object', () => {
   it('opens the workspace in the address', async () => {
     boot('#/reports');
     expect(await screen.findByRole('button', { name: 'Download HTML report' }, { timeout: 8000 })).toBeTruthy();
-    expect(screen.getAllByRole('radio', { name: 'Reports' })[0].getAttribute('aria-checked')).toBe('true');
+    expect(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Reports' }).getAttribute('aria-current')).toBe('page');
   }, 15000);
   it('opens an audited page at a size with a finding selected, and keeps the address in step', async () => {
     const caps = await exportToCaptures(sanitizeExport(figmaExport()));

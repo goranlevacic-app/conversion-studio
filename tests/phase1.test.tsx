@@ -172,8 +172,7 @@ describe('decision ledger', () => {
 describe('Decisions workspace', () => {
   const boot = async () => { await act(async () => { render(<App />); }); };
   const openDecisions = async () => {
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    await act(async () => { fireEvent.click(within(nav).getByRole('radio', { name: 'Decisions' })); });
+    await act(async () => { fireEvent.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Decisions' })); });
     await screen.findByRole('radiogroup', { name: 'Decisions view' }, { timeout: 8000 });
   };
   it('ranks audit findings, records a decision from the backlog and plans an experiment', async () => {
@@ -214,8 +213,7 @@ describe('Decisions workspace', () => {
     await boot();
     expect((await screen.findAllByRole('button', { current: 'page' }, { timeout: 8000 })).length).toBeGreaterThan(0);
     const pages = () => within(screen.getByRole('complementary', { name: 'Audited pages' })).queryAllByRole('listitem');
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    await act(async () => { fireEvent.click(within(nav).getByRole('radio', { name: 'Audit' })); });
+    await act(async () => { fireEvent.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Page audits' })); });
     await screen.findByRole('complementary', { name: 'Audited pages' }, { timeout: 8000 });
     expect(pages().length).toBe(1);
     await act(async () => { createProject('Other'); });

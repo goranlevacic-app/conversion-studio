@@ -6,21 +6,24 @@ import type { LayerNode, Capture } from '../../live/capture';
 import { PUBLIC_URL } from '../../lib/share';
 import { Btn, Modal, cx } from '../ui';
 
-export function FigmaImport({ onExport }: { onExport: (x: FigmaExport) => void }) {
+export function FigmaImport({ onExport, open }: { onExport: (x: FigmaExport) => void; open?: boolean }) {
   const [err, setErr] = useState('');
   const file = async (f: File | undefined) => {
     if (!f) return; setErr('');
     try { onExport(sanitizeExport(JSON.parse(await f.text()))); } catch (e) { setErr(e instanceof SyntaxError ? 'That file isn’t JSON.' : (e as Error).message); }
   };
   return (
-    <section aria-label="Import from Figma" className="mt-4 border-t border-ink-200 pt-3">
-      <h2 id="figma-import-heading" tabIndex={-1} className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-500 focus:outline-none">Import from Figma</h2>
+    <details aria-label="Import from Figma" open={open} key={open ? 'open' : 'closed'} className="group mt-3 rounded-lg border border-ink-200 px-3 py-2 [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded text-[13px] font-medium text-ink-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+        <h2 id="figma-import-heading" tabIndex={-1} className="focus:outline-none">Import from Figma</h2>
+        <svg width="12" height="12" viewBox="0 0 10 10" aria-hidden className="text-ink-500 transition-transform group-open:rotate-90"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+      </summary>
       <p className="mt-1 text-[11.5px] text-ink-600">In Figma, run the Conversion Studio plugin, select frames (or a section) and choose <strong>Send to audit</strong>. Figma renders the frames exactly as designed and sends their layers here. Nothing goes through a server.</p>
       <p className="mt-1 text-[11.5px] text-ink-600"><a className="font-medium text-accent-700 underline" href={`${PUBLIC_URL}${FIGMA_PLUGIN_ZIP}`} download>Download the plugin</a>, unzip, then in the Figma desktop app: Plugins → Development → Import plugin from manifest.</p>
       <label className="mt-1.5 block text-[12px]"><span className="text-ink-700">Or import a file saved by the plugin</span>
         <input type="file" accept=".json,application/json" onChange={(e) => { void file(e.target.files?.[0]); e.target.value = ''; }} className="mt-1 block w-full text-[11.5px] file:mr-2 file:rounded file:border file:border-ink-200 file:bg-surface file:px-2 file:py-1" /></label>
       {err && <p role="alert" className="mt-1 text-[12px] text-red-700">{err}</p>}
-    </section>
+    </details>
   );
 }
 
