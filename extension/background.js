@@ -266,7 +266,7 @@ async function captureOne(c, tabId, d, url, origUA, patches, edits) {
   const shot = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 72, captureBeyondViewport: true, clip: { x: 0, y: 0, width: clipW, height: clipH, scale: 1 } });
   let keyboard = null;
   if (d.keyboard) { try { keyboard = await keyboardPass(c); } catch (e) { keyboard = { error: readable(e) }; } }
-  // The editable copy is taken once, at the widest size, after the scroll pass loaded lazy content.
+  // The editable copy at this size, after the scroll pass loaded lazy content.
   let snapshot = null;
   if (d.snapshot) { try { snapshot = JSON.parse((await c.send('Runtime.evaluate', { expression: SNAPSHOT_FN, returnByValue: true })).result.value); } catch (e) { snapshot = { error: readable(e) }; } }
   return { snapshot, edited, device: d.id, width: d.width, height: d.height, dsf: d.dsf || 1, mobile, image: `data:image/jpeg;base64,${shot.data}`, imageW: clipW, imageH: clipH, page: { w: pageW, h: pageH }, truncated: pageH > clipH, loaded: loadedOk, facts, perf: url ? perf : null, keyboard, applied };
@@ -275,7 +275,8 @@ async function captureOne(c, tabId, d, url, origUA, patches, edits) {
 async function capture(msg, reply) {
   const devices = (Array.isArray(msg.devices) ? msg.devices : []).slice(0, 12).map((d) => ({ id: String(d.id || 'custom').slice(0, 20), width: Math.max(240, Math.min(2560, Math.round(+d.width || 0))), height: Math.max(320, Math.min(2000, Math.round(+d.height || 0))), dsf: Math.max(1, Math.min(2, +d.dsf || 1)), mobile: !!d.mobile, keyboard: false, snapshot: false }));
   if (msg.keyboard !== false) { const widest = devices.reduce((a, b) => (b.width > a.width ? b : a)); widest.keyboard = true; }
-  if (msg.snapshot && devices.length) devices.reduce((a, b) => (b.width > a.width ? b : a)).snapshot = true;
+  // An editable copy at every size: layouts that JavaScript sets per width can't be rebuilt from the desktop copy.
+  if (msg.snapshot) devices.forEach((d) => { d.snapshot = true; });
   if (!devices.length) return { error: 'No device sizes requested.' };
   const progress = (text) => msg.appTab != null && chrome.tabs.sendMessage(msg.appTab, { type: 'progress', id: msg.id, text }).catch(() => {});
   let win = null, tabId, url = null;

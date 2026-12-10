@@ -41,9 +41,12 @@ const results = [];
 for (const url of urls) {
   const row = { url };
   try {
-    const cap = await ask('cs-reader-capture', { url, devices: [{ id: 'd1440', width: 1440, height: 900, dsf: 1, mobile: false }], snapshot: true, keyboard: false });
-    const sn = cap.shots?.find((s) => s.snapshot)?.snapshot;
-    if (!sn?.html) throw new Error(sn?.error ?? cap.error ?? 'no snapshot');
+    const DEV = { 390: { id: 'm390', width: 390, height: 844, dsf: 1, mobile: true }, 768: { id: 't768', width: 768, height: 1024, dsf: 1, mobile: true }, 1440: { id: 'd1440', width: 1440, height: 900, dsf: 1, mobile: false } };
+    const cap = await ask('cs-reader-capture', { url, devices: WIDTHS.map((w) => DEV[w]), snapshot: true, keyboard: false });
+    // One copy per width (Reader 2.8); the widest is used for the selector check.
+    const snaps = Object.fromEntries((cap.shots ?? []).filter((s) => s.snapshot?.html).map((s) => [s.width, s.snapshot]));
+    const sn = snaps[1440];
+    if (!sn?.html) throw new Error(cap.shots?.find((s) => s.snapshot?.error)?.snapshot.error ?? cap.error ?? 'no snapshot');
     row.elements = sn.map.length; row.mb = +(sn.html.length / 1e6).toFixed(2);
     // 1. Selectors against the live page.
     const live = await ctx.newPage();
@@ -54,16 +57,19 @@ for (const url of urls) {
     // 2. Layout at each width: live page (stamped with the same ids through the selectors) vs the copy.
     row.layout = {};
     for (const w of WIDTHS) {
-      await live.setViewportSize({ width: w, height: 900 }); await live.goto(url, { waitUntil: 'load' }); await live.waitForTimeout(2000);
-      await live.evaluate((map) => map.forEach((s, i) => { try { const m = document.querySelectorAll(s); if (m.length === 1) m[0].setAttribute('data-cs-id', String(i)); } catch {} }), sn.map);
+      const own = snaps[w] ?? sn, h = DEV[w].height;
+      await live.setViewportSize({ width: w, height: h }); await live.goto(url, { waitUntil: 'load' }); await live.waitForTimeout(1500);
+      // Scroll through first, as the capture does, so lazily loaded sections have their real size on both sides.
+      await live.evaluate(async () => { const step = innerHeight * 0.8; for (let y = 0; y < document.documentElement.scrollHeight && y < 40000; y += step) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } scrollTo(0, 0); await new Promise((r) => setTimeout(r, 600)); });
+      await live.evaluate((map) => map.forEach((s, i) => { try { const m = document.querySelectorAll(s); if (m.length === 1) m[0].setAttribute('data-cs-id', String(i)); } catch {} }), own.map);
       const a = await live.evaluate(boxesById);
-      const copy = await ctx.newPage(); await copy.setViewportSize({ width: w, height: 900 });
-      await copy.setContent(sn.html, { waitUntil: 'load' }); await copy.waitForTimeout(300);
+      const copy = await ctx.newPage(); await copy.setViewportSize({ width: w, height: h });
+      await copy.setContent(own.html, { waitUntil: 'load' }); await copy.waitForTimeout(300);
       const b = await copy.evaluate(boxesById); await copy.close();
       let within = 0, n = 0; const devs = [];
       for (const [id, x] of Object.entries(a)) { const y = b[id]; if (!y) { n++; continue; } n++; const d = Math.max(Math.abs(x[0] - y[0]), Math.abs(x[1] - y[1]), Math.abs(x[2] - y[2]), Math.abs(x[3] - y[3])); devs.push(d); if (d <= 4) within++; }
       devs.sort((p, q) => p - q);
-      row.layout[w] = { within4px: +(within / Math.max(1, n)).toFixed(4), median: devs.length ? +devs[Math.floor(devs.length / 2)].toFixed(1) : null, compared: n };
+      row.layout[w] = { ownCopy: !!snaps[w], within4px: +(within / Math.max(1, n)).toFixed(4), median: devs.length ? +devs[Math.floor(devs.length / 2)].toFixed(1) : null, compared: n };
     }
     await live.close();
     // 3. Edits through the extension: outline 20 elements spread through the page; count those that land.

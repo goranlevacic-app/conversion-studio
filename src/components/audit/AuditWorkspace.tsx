@@ -177,7 +177,7 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
   const [maj, min] = (ext ?? '0.0').split('.').map(Number);
   const ready = !!ext && extensionMajor() >= 2;
   const outdated = !!ext && (maj < 2 || (maj === 2 && min < 2));
-  const oldCapture = !!ext && !outdated && maj === 2 && min < 7;
+  const oldCapture = !!ext && !outdated && maj === 2 && min < 8;
   // From the extension's toolbar button: the tab to audit, confirmed here before anything is captured.
   const [offer, setOffer] = useState<{ id: number; title: string; url: string } | null>(null);
   useEffect(() => {
@@ -218,7 +218,7 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
       ) : outdated ? (
         <p className="mt-2 rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900">Reader extension {ext} is installed. Version 2.2 adds performance and keyboard measurements. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
       ) : oldCapture ? (
-        <p className="mt-2 rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900">Reader extension {ext} is installed. Version 2.7 keeps an editable copy of each page for the design canvas, and recovers when Chrome interrupts a capture. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
+        <p className="mt-2 rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900">Reader extension {ext} is installed. Version 2.8 keeps an editable copy of each page at every captured size for the design canvas. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
       ) : null}
     </section>
   );

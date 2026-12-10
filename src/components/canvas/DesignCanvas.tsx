@@ -44,17 +44,16 @@ function NoSnapshot({ cap, onTaken }: { cap: Capture; onTaken: (c: Capture) => v
   const take = async () => {
     setBusy(true); setErr('');
     try {
-      const widest = cap.shots.reduce((a, b) => (b.width > a.width ? b : a));
-      const size = presetOf(widest.device)?.width === widest.width ? presetOf(widest.device)! : customSize(widest.width, widest.height);
-      const c = await capturePage({ url: cap.url }, [size], setProgress, { snapshot: true });
+      const sizes = cap.shots.map((s) => (presetOf(s.device)?.width === s.width ? presetOf(s.device)! : customSize(s.width, s.height)));
+      const c = await capturePage({ url: cap.url }, sizes, setProgress, { snapshot: true });
       if (!c.snapshot) throw new Error(c.snapshotError ?? 'The extension didn’t return an editable copy.');
-      const next = { ...cap, snapshot: c.snapshot };
+      const next = { ...cap, snapshot: c.snapshot, ...(c.snapshots ? { snapshots: c.snapshots } : {}) };
       await saveCapture(next).catch(() => undefined); onTaken(next);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setProgress(''); }
   };
   return (
     <div className="space-y-2 text-[13px]">
-      <p>This capture has no editable copy of the page. Captures made with Reader extension 2.7 or later keep one at the widest size.</p>
+      <p>This capture has no editable copy of the page. Captures made with Reader extension 2.8 keep one at every captured size (2.7 kept one at the widest size).</p>
       {cap.snapshotError && <p className="text-amber-900">When it was captured: {cap.snapshotError}</p>}
       {cap.mode !== 'url' ? <p>Pages audited from an already-open tab can be made editable by capturing their address again.</p> : null}
       {ok ? <Btn variant="primary" disabled={busy} onClick={() => void take()}>{busy ? 'Taking a copy…' : 'Take an editable copy now'}</Btn>
@@ -87,10 +86,26 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
   const frameRef = useRef<HTMLIFrameElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(0.6);
-  const srcDoc = useMemo(() => prepareHtml(source.html), [source.html]);
+  const origText = useRef(new Map<string, string>());
+  // The copy shown: the one taken at this width when there is one (extension 2.8), else the widest. Edits are
+  // kept against the widest copy's elements and translated through the live-page selectors both copies share.
+  const view = useMemo(() => {
+    if (figma) return source;
+    const sn = Object.values(cap.snapshots ?? {}).find((x) => x.width === size.width);
+    return sn && sn.width !== source.width ? { ...source, html: sn.html, map: sn.map, width: sn.width } : source;
+  }, [size.width]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ids = useMemo(() => {
+    if (view === source) return null;
+    const baseBy = new Map(source.map.map((x, i) => [x, String(i)])), viewBy = new Map(view.map.map((x, i) => [x, String(i)]));
+    return { toView: (b: string) => viewBy.get(source.map[Number(b)]) ?? null, toBase: (v: string) => baseBy.get(view.map[Number(v)]) ?? null };
+  }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toView = (b: string): string | null => (ids ? ids.toView(b) : b);
+  const toBase = (v: string): string | null => (ids ? ids.toBase(v) : v);
+  const srcDoc = useMemo(() => prepareHtml(view.html), [view.html]);
+  useEffect(() => { origText.current.clear(); }, [view]);
   const win = () => frameRef.current?.contentWindow ?? null;
   const idoc = () => frameRef.current?.contentDocument ?? null;
-  const elOf = (id: string) => idoc()?.querySelector(`[data-cs-id="${id}"]:not([data-cs-dup])`) ?? null;
+  const elOf = (id: string) => { const v = toView(id); return v === null ? null : idoc()?.querySelector(`[data-cs-id="${v}"]:not([data-cs-dup])`) ?? null; };
 
   // Fit the device into the available space.
   useEffect(() => {
@@ -100,11 +115,11 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
   }, [size.width, size.height]);
 
   // Write the current edits into the copy: CSS for styles and hiding, the DOM for text and duplicates.
-  const origText = useRef(new Map<string, string>());
   const render = useCallback(() => {
     const d = idoc(); if (!d) return;
     const eff = effective(live(doc));
-    const st = d.getElementById(EDIT_STYLE_ID); if (st) st.textContent = canvasCss(eff);
+    const st = d.getElementById(EDIT_STYLE_ID);
+    if (st) st.textContent = canvasCss(ids ? new Map([...eff].flatMap(([k, v]) => { const t = toView(k); return t === null ? [] : [[t, v] as const]; })) : eff);
     d.querySelectorAll('[data-cs-dup]').forEach((e) => e.remove());
     for (const [id, orig] of origText.current) { const e = elOf(id); if (e && !eff.get(id)?.text) e.textContent = orig; }
     for (const [id, s] of eff) {
@@ -113,13 +128,14 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
       if (s.duplicate) { const c = e.cloneNode(true) as Element; c.setAttribute('data-cs-dup', ''); c.removeAttribute('id'); e.after(c); }
     }
     setTick((t) => t + 1);
-  }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [doc, ids]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ready) render(); }, [ready, render]);
 
   // Events inside the copy: hover, pick (shift adds), no navigation or form submission.
   useEffect(() => {
     const d = idoc(), w = win(); if (!d || !w || !ready) return;
-    const target = (e: Event) => { const t = e.target as Element | null; const el = t?.closest?.('[data-cs-id]'); return el && !el.hasAttribute('data-cs-dup') ? el.getAttribute('data-cs-id') : null; };
+    // The nearest element that also exists in the widest copy (edits are kept against that one).
+    const target = (e: Event) => { for (let el = (e.target as Element | null)?.closest?.('[data-cs-id]') ?? null; el; el = el.parentElement?.closest('[data-cs-id]') ?? null) { if (el.hasAttribute('data-cs-dup')) continue; const b = toBase(el.getAttribute('data-cs-id')!); if (b !== null) return b; } return null; };
     const over = (e: Event) => setHover(target(e));
     const click = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); area.current?.focus({ preventScroll: true }); const id = target(e); if (!id) return; setSel((s) => (e.shiftKey ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : [id])); };
     const stop = (e: Event) => e.preventDefault();
@@ -127,23 +143,26 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
     d.addEventListener('mouseover', over); d.addEventListener('click', click, true); d.addEventListener('submit', stop, true); d.addEventListener('auxclick', stop, true);
     w.addEventListener('scroll', moved, { passive: true });
     return () => { d.removeEventListener('mouseover', over); d.removeEventListener('click', click, true); d.removeEventListener('submit', stop, true); d.removeEventListener('auxclick', stop, true); w.removeEventListener('scroll', moved); };
-  }, [ready]);
+  }, [ready, ids]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setTick((t) => t + 1); }, [size.width, size.height]);
 
   // The layer tree, built once the copy has loaded.
   const tree = useMemo(() => {
     const d = idoc(); const nodes = new Map<string, Node>(); if (!d?.body || !ready) return { nodes, root: null as string | null };
     const w = win()!;
-    const walk = (el: Element, depth: number, parent: string | null): string | null => {
-      if (/^(SCRIPT|STYLE|LINK|META|TITLE|HEAD|BR|TEMPLATE)$/.test(el.tagName) || el.hasAttribute('data-cs-dup')) return null;
-      const id = el.getAttribute('data-cs-id'); if (id === null) return null;
-      if (depth > 0 && w.getComputedStyle(el).display === 'none' && !effective(live(doc)).get(id)?.hide) return null;
+    // Elements that exist only in this width's copy are skipped; their children join the nearest listed ancestor.
+    const walk = (el: Element, depth: number, parent: string | null): string[] => {
+      if (/^(SCRIPT|STYLE|LINK|META|TITLE|HEAD|BR|TEMPLATE)$/.test(el.tagName) || el.hasAttribute('data-cs-dup')) return [];
+      const vid = el.getAttribute('data-cs-id'); if (vid === null) return [];
+      const id = toBase(vid);
+      if (depth > 0 && w.getComputedStyle(el).display === 'none' && !(id && effective(live(doc)).get(id)?.hide)) return [];
+      if (id === null || nodes.has(id)) return Array.from(el.children).flatMap((c) => walk(c, depth, parent));
       const n: Node = { id, label: layerLabel(el), depth, kids: [], parent };
       nodes.set(id, n);
-      for (const c of Array.from(el.children)) { const k = walk(c, depth + 1, id); if (k) n.kids.push(k); }
-      return id;
+      for (const c of Array.from(el.children)) n.kids.push(...walk(c, depth + 1, id));
+      return [id];
     };
-    const root = walk(figma ? d.body.firstElementChild ?? d.body : d.body, 0, null);
+    const root = walk(figma ? d.body.firstElementChild ?? d.body : d.body, 0, null)[0] ?? null;
     return { nodes, root };
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const tokens = useMemo<Tokens | null>(() => { const d = idoc(), w = win(); return d && w && ready ? tokensOf(d, w) : null; }, [ready, size.width]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -239,6 +258,7 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
             </div>
           </div>
         </div>
+        {!figma && view.width !== size.width && <p role="note" className="flex-none border-t border-amber-200 bg-amber-50 px-2 py-1 text-[11.5px] text-amber-900">No copy was taken at {size.width}px: the {view.width}px copy is shown at this width, so layouts that JavaScript sets per width may differ from the real page. Captures from Reader 2.8 keep a copy at every captured size.</p>}
         <p className="flex-none border-t border-ink-200 px-2 py-1 text-[11px] text-ink-500">{figma ? 'Rebuilt from the frame’s layers: image fills, effects and vector shapes are placeholders. Your changes go back to Figma through the plugin, onto a copy of the frame.' : 'A copy of the page without its scripts: menus, carousels and anything drawn by JavaScript stay as they were captured. Measured values come from this copy; “Measure on the live page” checks them for real.'}</p>
       </section>
       <aside aria-label="Inspector" className="flex min-h-0 flex-col border-l border-ink-200 bg-surface">

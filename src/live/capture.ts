@@ -63,6 +63,8 @@ export interface Capture { id: string; url: string; title: string; capturedAt: s
   variant?: { of: string; patches: string[] };
   /** An editable copy of the page for the design canvas (extension 2.7+), taken at the widest size. */
   snapshot?: Snapshot;
+  /** Editable copies per captured size (extension 2.8+), keyed by device id; `snapshot` is the widest of them. */
+  snapshots?: Record<string, Snapshot>;
   /** A re-capture of another capture with canvas edits applied in the browser. */
   edited?: { of: string; version: string; applied: number; missing: number };
   snapshotError?: string; editResult?: { applied: number; missing: number } }
@@ -106,13 +108,15 @@ export async function toCapture(raw: { shots?: RawShot[]; title?: string; url?: 
   if (!shots.length) throw new Error(failed[0]?.error ?? 'Nothing could be captured.');
   const title = shots[0].facts.source.title || raw.title || 'Captured page';
   let snapshot: Snapshot | undefined, snapshotError: string | undefined, edited: { applied: number; missing: number } | undefined;
+  const snapshots: Record<string, Snapshot> = {};
   for (const r of raw.shots ?? []) {
     const sn = snapshotOf(r.snapshot, n(r.width));
-    if (sn && 'error' in sn) snapshotError = sn.error; else if (sn) snapshot = sn;
+    if (sn && 'error' in sn) snapshotError = sn.error;
+    else if (sn) { snapshots[String(r.device)] = sn; if (!snapshot || sn.width > snapshot.width) snapshot = sn; }
     const e = r.edited as Record<string, unknown> | undefined;
     if (e && typeof e === 'object' && typeof e.applied === 'number') edited = { applied: n(e.applied), missing: n(e.missing) };
   }
-  return { id: `cap-${Date.now().toString(36)}`, url: String(raw.url ?? shots[0].facts.source.url ?? ''), title, capturedAt: new Date().toISOString(), mode: raw.mode === 'tab' ? 'tab' : 'url', shots, failed, ...(snapshot ? { snapshot } : {}), ...(snapshotError ? { snapshotError } : {}), ...(edited ? { editResult: edited } : {}) } as Capture;
+  return { id: `cap-${Date.now().toString(36)}`, url: String(raw.url ?? shots[0].facts.source.url ?? ''), title, capturedAt: new Date().toISOString(), mode: raw.mode === 'tab' ? 'tab' : 'url', shots, failed, ...(snapshot ? { snapshot } : {}), ...(Object.keys(snapshots).length > 1 ? { snapshots } : {}), ...(snapshotError ? { snapshotError } : {}), ...(edited ? { editResult: edited } : {}) } as Capture;
 }
 
 /** Renders the page at each size in the user's browser and returns screenshots + measurements. */

@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-10T14:13:58.181Z",
+  "at": "2026-12-10T19:30:25.519Z",
   "results": [
     {
       "url": "http://127.0.0.1:8128/landing.html",
@@ -8,16 +8,19 @@
       "selectors": 1,
       "layout": {
         "390": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 25
         },
         "768": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 25
         },
         "1440": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 25
@@ -35,16 +38,19 @@
       "selectors": 1,
       "layout": {
         "390": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 31
         },
         "768": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 31
         },
         "1440": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 31
@@ -62,16 +68,19 @@
       "selectors": 1,
       "layout": {
         "390": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 29
         },
         "768": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 29
         },
         "1440": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 29
@@ -89,16 +98,19 @@
       "selectors": 1,
       "layout": {
         "390": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 30
         },
         "768": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 30
         },
         "1440": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 30
@@ -116,16 +128,19 @@
       "selectors": 1,
       "layout": {
         "390": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 44
         },
         "768": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 54
         },
         "1440": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 54
@@ -143,16 +158,19 @@
       "selectors": 1,
       "layout": {
         "390": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 22
         },
         "768": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 28
         },
         "1440": {
+          "ownCopy": true,
           "within4px": 1,
           "median": 0,
           "compared": 28

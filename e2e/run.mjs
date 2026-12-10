@@ -191,6 +191,11 @@ const scenarios = {
     // At phone size the touch guideline applies too.
     await dlg.getByLabel('Canvas size').selectOption('m390');
     await frame.locator('button.cta1').click();
+    assert.equal(await dlg.getByRole('note').filter({ hasText: /No copy was taken/ }).count(), 0, 'the phone size shows its own copy');
+    await dlg.getByLabel('Canvas size').selectOption('m430');
+    await dlg.getByRole('note').filter({ hasText: /No copy was taken at 430px/ }).waitFor();
+    await dlg.getByLabel('Canvas size').selectOption('m390');
+    await frame.locator('button.cta1').click();
     await insp.getByText('Comfortable touch target', { exact: true }).waitFor({ timeout: 10000 });
     await dlg.getByLabel('Canvas size').selectOption('d1440');
     await frame.locator('button.cta1').click();

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['bench/corpus/urls.txt', 'bench/corpus.mjs', 'bench/corpus/label.html', '.github/workflows/corpus.yml']
+    paths: ['bench/corpus/urls.txt', 'bench/corpus.mjs', 'bench/corpus/label.html', 'bench/canvas.mjs', 'extension/background.js', '.github/workflows/corpus.yml']
 
 permissions:
   contents: write
