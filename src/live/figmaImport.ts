@@ -22,7 +22,9 @@ export interface ExportFrame { id: string; name: string; width: number; height: 
   scene?: FigNode; report?: ImportReport; reference?: string }
 export interface FigmaExport { kind: typeof FIGMA_EXPORT_KIND; v: 1; file: { name: string; key: string | null }; page: string; exportedAt: string; frames: ExportFrame[]; missingFonts: string[]; skipped: string[]; nodeLimitHit: boolean; group?: boolean;
   /** How it arrived: the plugin renders frames in Figma; a paste is decoded from the clipboard and drawn here. */
-  via?: 'plugin' | 'paste' }
+  via?: 'plugin' | 'paste';
+  /** A paste's clipboard HTML. */
+  paste?: string }
 
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
 const num = (v: unknown, d = 0) => (typeof v === 'number' && isFinite(v) ? v : d);
@@ -123,7 +125,7 @@ export async function exportToCaptures(ex: FigmaExport, opts: { group?: boolean 
       shots.push({ device: vp.device, width: f.width, height: vp.height, dsf: f.scale, mobile: vp.mobile, image: pngBlob(f.image), imageW: f.width, imageH: f.height, page: { w: f.width, h: f.height }, truncated: false, loaded: true, facts, layers: f.tree, frameId: f.id, frameName: f.name, ...(f.scene ? { scene: f.scene } : {}), ...(f.report ? { fidelity: f.report } : {}), ...(f.reference ? { reference: f.reference } : {}) });
     }
     const first = frames[0];
-    const meta: FigmaMeta = { ...(ex.via === 'paste' ? { via: 'paste' as const } : {}), fileName: ex.file.name, fileKey: ex.file.key, page: ex.page, missingFonts: ex.missingFonts, skipped: ex.skipped, nodeLimitHit: ex.nodeLimitHit, foldAssumed: assumed, frames: frames.map((f) => ({ id: f.id, name: f.name, startingPoint: f.startingPoint })), allFrames: ex.frames.map((f) => ({ id: f.id, name: f.name })) };
+    const meta: FigmaMeta = { ...(ex.via === 'paste' ? { via: 'paste' as const, ...(ex.paste && ex.paste.length < 40_000_000 ? { paste: ex.paste } : {}) } : {}), fileName: ex.file.name, fileKey: ex.file.key, page: ex.page, missingFonts: ex.missingFonts, skipped: ex.skipped, nodeLimitHit: ex.nodeLimitHit, foldAssumed: assumed, frames: frames.map((f) => ({ id: f.id, name: f.name, startingPoint: f.startingPoint })), allFrames: ex.frames.map((f) => ({ id: f.id, name: f.name })) };
     const title = frames.length > 1 ? first.name.replace(SIZE_WORDS, '').replace(/[\s/–—\-|·:,]+$/g, '').trim() || first.name : first.name;
     out.push({ id: `fig-${Date.now().toString(36)}-${i++}`, url: frameUrl(ex.file.key, ex.file.name, first.id), title: `${title} · ${ex.file.name}`.slice(0, 140), capturedAt: ex.exportedAt || new Date().toISOString(), mode: 'figma', shots, failed: [], figma: meta });
   }

@@ -197,5 +197,5 @@ export async function pasteToExport(html: string, opts: { onProgress?: (m: strin
   const clip = decodeFigmaClipboard(html);
   const { importScene } = await import('../figma/importer');
   const ex = await importScene({ nodes: clip.nodes, blobs: clip.blobs }, { source: 'paste', fileKey: clip.fileKey, fileName: 'Pasted from Figma', onProgress: opts.onProgress, draw: opts.draw });
-  return { export: ex, frames: ex.frames.length, version: clip.version };
+  return { export: { ...ex, paste: html }, frames: ex.frames.length, version: clip.version };
 }

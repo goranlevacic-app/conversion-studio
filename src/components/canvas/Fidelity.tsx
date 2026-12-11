@@ -17,7 +17,7 @@ export function fidelitySummary(r: ImportReport): { tone: 'good' | 'warn' | 'bad
   return { tone, text: parts.join(' · ') };
 }
 
-export function FidelityPanel({ r, refImage }: { r: ImportReport; refImage?: string }) {
+export function FidelityPanel({ r, refImage, onDownload }: { r: ImportReport; refImage?: string; onDownload?: () => void }) {
   const s = fidelitySummary(r);
   const ref = r.reference;
   return (
@@ -40,6 +40,7 @@ export function FidelityPanel({ r, refImage }: { r: ImportReport; refImage?: str
       {r.gaps.length > 0 && <section><h4 className="mb-1 font-semibold">Not carried over or approximated</h4><ul className="list-disc space-y-0.5 pl-5 text-ink-700">{r.gaps.map((g) => <li key={g.kind}>{g.kind}{g.layers.length ? <span className="text-ink-500"> · {g.layers.slice(0, 5).join(', ')}{g.layers.length > 5 ? '…' : ''}</span> : null}</li>)}</ul></section>}
       {ref && 'diff' in ref && ref.diff && <section><h4 className="mb-1 font-semibold">Where the pixels differ</h4><p className="mb-1 text-[12px] text-ink-600">Red: pixels that differ from Figma’s rendering; grey: the same.</p><img src={ref.diff} alt="Pixel differences between the canvas and Figma’s rendering" className="max-h-[420px] rounded border border-ink-200" /></section>}
       {refImage && !(ref && 'diff' in ref) && <section><h4 className="mb-1 font-semibold">Figma’s rendering</h4><img src={refImage} alt="Figma’s own rendering of the frame" className="max-h-[420px] rounded border border-ink-200" /></section>}
+      {onDownload && <p className="rounded-md bg-ink-50 p-2 text-[12px] text-ink-700">Something looks different from Figma? <button type="button" className="font-medium text-accent-700 underline" onClick={onDownload}>Download the Figma data</button>: the copied layers exactly as Figma put them on the clipboard, with this report. It contains your design, so share it only with people who may see it.</p>}
       <p className="text-[11.5px] text-ink-500">Checked {new Date(r.checkedAt).toLocaleString()}. Suggested improvements are never applied on import: they are in the audit and the canvas’s Analysis tab, applied only when you choose.</p>
     </div>
   );

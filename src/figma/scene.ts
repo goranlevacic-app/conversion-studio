@@ -166,6 +166,9 @@ export function readScene(src: Source, g: Gaps = gaps()): FigNode[] {
   for (const n of nodes) { const p = gid(n.parentIndex?.guid); if (p) { const l = kids.get(p) ?? []; l.push(n); kids.set(p, l); } }
   for (const l of kids.values()) l.sort((a, b) => ((a.parentIndex?.position ?? '') < (b.parentIndex?.position ?? '') ? -1 : 1));
   const keyOf = (n: K) => gid(n.overrideKey ?? n.guid);
+  // Component property definitions, for defaults where an instance doesn't assign a value.
+  const propDefs = new Map<string, K>();
+  for (const n of nodes) for (const d of n.componentPropDefs ?? []) if (d.id) propDefs.set(gid(d.id), d);
 
   const paintsOf = (ps: K[] | undefined, layer: string): Paint[] => (ps ?? []).map((p) => {
     const out: Paint = { t: p.type };
@@ -228,7 +231,9 @@ export function readScene(src: Source, g: Gaps = gaps()): FigNode[] {
     if (k.textTruncation === 'ENDING') { t.truncate = true; if (k.maxLines) t.maxLines = k.maxLines; }
     if (td.lines?.some((l: K) => l.lineType && l.lineType !== 'PLAIN')) t.lines = td.lines.map((l: K) => ({ type: l.lineType ?? 'PLAIN', level: l.indentationLevel ?? 0 }));
     if (fresh) t.baselines = dt.baselines.map((b: K) => ({ x: r3(b.position?.x ?? 0), y: r3(b.position?.y ?? 0), w: r3(b.width ?? 0), lineY: r3(b.lineY ?? 0), lh: r3(b.lineHeight ?? 0), first: b.firstCharacter ?? 0, end: b.endCharacter ?? 0 }));
-    if (fresh && dt.glyphs?.length) {
+    const complete = (dt.glyphs ?? []).every((gl: K) => gl.commandsBlob === undefined || !!blobs[gl.commandsBlob]?.length || /^\s$/.test(chars[gl.firstCharacter ?? 0] ?? ' '));
+    if (fresh && dt.glyphs?.length && !complete) g.add('Some of Figma’s glyph outlines weren’t in the copy: that text is drawn with the installed font', layer);
+    if (fresh && complete && dt.glyphs?.length) {
       const groups = new Map<number, string[]>();
       for (const gl of dt.glyphs) {
         const blob = gl.commandsBlob !== undefined ? blobs[gl.commandsBlob] : undefined; if (!blob?.length) continue;
@@ -253,10 +258,12 @@ export function readScene(src: Source, g: Gaps = gaps()): FigNode[] {
     if (depth > 80 || raw.type === 'SLICE') return null;
     const pk = [...ctx.path, keyOf(raw)].join('/');
     const ov = ctx.over.get(pk), dv = ctx.derived.get(pk);
-    const k: K = { ...raw, ...(ov ?? {}), ...(dv ? Object.fromEntries(['size', 'transform', 'derivedTextData', 'fillGeometry', 'strokeGeometry', 'vectorData', 'fontSize', 'lineHeight', 'letterSpacing'].filter((f) => dv[f] !== undefined).map((f) => [f, dv[f]])) : {}) };
+    const k: K = { ...raw, ...(ov ?? {}), ...(dv ? Object.fromEntries(['size', 'transform', 'derivedTextData', 'fillGeometry', 'strokeGeometry', 'vectorData', 'fontSize', 'lineHeight', 'letterSpacing', 'visible', 'opacity'].filter((f) => dv[f] !== undefined).map((f) => [f, dv[f]])) : {}) };
     // Component properties: visibility and text bound to an instance's properties.
     for (const ref of k.componentPropRefs ?? []) {
-      const a = ctx.props.get(gid(ref.defID)); if (!a || ref.isDeleted) continue;
+      if (ref.isDeleted) continue;
+      const a = ctx.props.get(gid(ref.defID)) ?? (propDefs.get(gid(ref.defID))?.initialValue ? { value: propDefs.get(gid(ref.defID))!.initialValue } : undefined);
+      if (!a) continue;
       if (ref.componentPropNodeField === 'VISIBLE' && a.value?.boolValue !== undefined) k.visible = a.value.boolValue;
       if (ref.componentPropNodeField === 'TEXT_DATA' && a.value?.textValue) k.textData = { ...(k.textData ?? {}), ...a.value.textValue };
       if (ref.componentPropNodeField === 'OVERRIDDEN_SYMBOL_ID' && a.value?.guidValue) k.symbolData = { ...(k.symbolData ?? {}), symbolID: a.value.guidValue };
@@ -337,7 +344,9 @@ export function readScene(src: Source, g: Gaps = gaps()): FigNode[] {
           const over = new Map(ctx.over), derived = new Map(ctx.derived), props = new Map(ctx.props);
           for (const o of k.symbolData?.symbolOverrides ?? []) { const p = (o.guidPath?.guids ?? []).map(gid); if (p.length) { const key = [...here, ...p].join('/'); const { guidPath: _g, ...rest } = o; over.set(key, { ...(over.get(key) ?? {}), ...rest }); } }
           for (const o of k.derivedSymbolData ?? []) { const p = (o.guidPath?.guids ?? []).map(gid); if (p.length) derived.set([...here, ...p].join('/'), o); }
-          for (const a of k.componentPropAssignments ?? []) props.set(gid(a.defID), a);
+          // The instance's own assignments, then those an outer instance overrides for it.
+          for (const a of raw.componentPropAssignments ?? []) props.set(gid(a.defID), a);
+          for (const a of ov?.componentPropAssignments ?? []) props.set(gid(a.defID), a);
           next = { over, derived, props, path: here };
         }
       } else if (!children.length) g.add('Main component not in the copy: the instance is drawn without its contents', name);

@@ -340,6 +340,10 @@ const scenarios = {
     const rep = page.getByRole('dialog', { name: /^Import report/ });
     await rep.getByText('How this was checked').waitFor();
     assert.match(await rep.innerText(), /drawn from Figma’s own glyph outlines/);
+    const [dl] = await Promise.all([page.waitForEvent('download'), rep.getByRole('button', { name: 'Download the Figma data' }).click()]);
+    const dbg = JSON.parse(await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8'));
+    assert.equal(dbg.kind, 'conversion-studio/figma-paste-debug');
+    assert.match(dbg.clipboard, /\(figma\)/, 'the clipboard data is in the download');
     await page.screenshot({ path: path.join(OUT, 'figma-rich-report.png') });
     await rep.getByRole('button', { name: /close/i }).first().click();
     await page.screenshot({ path: path.join(OUT, 'figma-rich.png') });
