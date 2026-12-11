@@ -264,9 +264,13 @@ export function readScene(src: Source, g: Gaps = gaps()): FigNode[] {
       if (ref.isDeleted) continue;
       const a = ctx.props.get(gid(ref.defID)) ?? (propDefs.get(gid(ref.defID))?.initialValue ? { value: propDefs.get(gid(ref.defID))!.initialValue } : undefined);
       if (!a) continue;
-      if (ref.componentPropNodeField === 'VISIBLE' && a.value?.boolValue !== undefined) k.visible = a.value.boolValue;
-      if (ref.componentPropNodeField === 'TEXT_DATA' && a.value?.textValue) k.textData = { ...(k.textData ?? {}), ...a.value.textValue };
-      if (ref.componentPropNodeField === 'OVERRIDDEN_SYMBOL_ID' && a.value?.guidValue) k.symbolData = { ...(k.symbolData ?? {}), symbolID: a.value.guidValue };
+      // Values come in two shapes: older files write `value.boolValue` / `value.textValue`, newer ones
+      // `varValue.value.boolValue` / `varValue.value.textDataValue`.
+      const v = { ...(a.value ?? {}), ...(a.varValue?.value ?? {}) };
+      const bool = v.boolValue, text = v.textDataValue ?? v.textValue, sym = v.guidValue ?? v.symbolIdValue?.guid ?? v.symbolIdValue;
+      if (ref.componentPropNodeField === 'VISIBLE' && typeof bool === 'boolean') k.visible = bool;
+      if (ref.componentPropNodeField === 'TEXT_DATA' && text?.characters !== undefined) k.textData = { ...(k.textData ?? {}), ...text };
+      if (ref.componentPropNodeField === 'OVERRIDDEN_SYMBOL_ID' && sym?.sessionID !== undefined) k.symbolData = { ...(k.symbolData ?? {}), symbolID: sym };
     }
     const isGroup = k.type === 'FRAME' && k.resizeToFit && !k.stackMode;
     const type = isGroup ? 'GROUP' : TYPE[k.type] ?? k.type ?? 'FRAME';
@@ -310,9 +314,10 @@ export function readScene(src: Source, g: Gaps = gaps()): FigNode[] {
     }
     if (type === 'TEXT') n.text = textOf(k, name);
     if (k.stackMode && k.stackMode !== 'NONE') {
+      // Figma's format leaves out fields at their default (0): a missing right or bottom padding is 0, not the left or top one.
       const left = k.stackHorizontalPadding ?? k.stackPadding ?? 0, top = k.stackVerticalPadding ?? k.stackPadding ?? 0;
-      n.layout = { mode: k.stackMode, gap: k.stackSpacing ?? 0, pad: [top, k.stackPaddingRight ?? left, k.stackPaddingBottom ?? top, left], primary: k.stackPrimaryAlignItems ?? k.stackJustify ?? 'MIN', counter: k.stackCounterAlignItems ?? k.stackCounterAlign ?? 'MIN', primarySizing: k.stackPrimarySizing ?? 'FIXED', counterSizing: k.stackCounterSizing ?? 'FIXED' };
-      if (k.stackWrap === 'WRAP') { n.layout.wrap = true; n.layout.counterGap = k.stackCounterSpacing ?? 0; }
+      n.layout = { mode: k.stackMode, gap: k.stackSpacing ?? 0, pad: [top, k.stackPaddingRight ?? 0, k.stackPaddingBottom ?? 0, left], primary: k.stackPrimaryAlignItems ?? k.stackJustify ?? 'MIN', counter: k.stackCounterAlignItems ?? k.stackCounterAlign ?? 'MIN', primarySizing: k.stackPrimarySizing ?? 'FIXED', counterSizing: k.stackCounterSizing ?? 'FIXED' };
+      if (k.stackWrap === 'WRAP') { n.layout.wrap = true; n.layout.counterGap = Number.isFinite(k.stackCounterSpacing) ? k.stackCounterSpacing : n.layout.gap; } // unset (NaN): the same as the gap
       if (k.stackReverseZIndex) n.layout.reverseZ = true;
       if (k.bordersTakeSpace) n.layout.strokesInLayout = true;
       if (k.stackMode === 'GRID') g.add('Grid Auto Layout is placed at Figma’s positions (not as a live grid)', name);
@@ -342,8 +347,8 @@ export function readScene(src: Source, g: Gaps = gaps()): FigNode[] {
           // Overrides are keyed by the path of layer keys below this instance.
           const here = [...ctx.path, keyOf(raw)];
           const over = new Map(ctx.over), derived = new Map(ctx.derived), props = new Map(ctx.props);
-          for (const o of k.symbolData?.symbolOverrides ?? []) { const p = (o.guidPath?.guids ?? []).map(gid); if (p.length) { const key = [...here, ...p].join('/'); const { guidPath: _g, ...rest } = o; over.set(key, { ...(over.get(key) ?? {}), ...rest }); } }
-          for (const o of k.derivedSymbolData ?? []) { const p = (o.guidPath?.guids ?? []).map(gid); if (p.length) derived.set([...here, ...p].join('/'), o); }
+          for (const o of k.symbolData?.symbolOverrides ?? []) { const p = (o.guidPath?.guids ?? []).map(gid); if (p.length) { const key = [...here, ...p].join('/'); const { guidPath: _g, ...rest } = o; over.set(key, { ...rest, ...(over.get(key) ?? {}) }); } }  // an outer instance's override wins over a nested one's
+          for (const o of k.derivedSymbolData ?? []) { const p = (o.guidPath?.guids ?? []).map(gid); if (p.length) { const key = [...here, ...p].join('/'); if (!derived.has(key)) derived.set(key, o); } }
           // The instance's own assignments, then those an outer instance overrides for it.
           for (const a of raw.componentPropAssignments ?? []) props.set(gid(a.defID), a);
           for (const a of ov?.componentPropAssignments ?? []) props.set(gid(a.defID), a);

@@ -35,7 +35,14 @@ export function FigmaImport({ onExport, open }: { onExport: (x: FigmaExport) => 
         <svg width="12" height="12" viewBox="0 0 10 10" aria-hidden className="text-ink-500 transition-transform group-open:rotate-90"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
       </summary>
       <p className="mt-1.5 text-[12px] text-ink-800"><strong>Quickest:</strong> select frames in Figma, press <kbd className="rounded border border-ink-200 px-1 text-[11px]">Ctrl/⌘ C</kbd>, then <kbd className="rounded border border-ink-200 px-1 text-[11px]">Ctrl/⌘ V</kbd> anywhere here. Layers, text, colours, Auto Layout and components come across; the preview is drawn here, so images and effects show as placeholders.</p>
-      <Btn size="xs" className="mt-1.5" onClick={() => void pasteNow()}>Paste from clipboard</Btn>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        <Btn size="xs" onClick={() => void pasteNow()}>Paste from clipboard</Btn>
+        <label className="inline-flex h-6 cursor-pointer items-center rounded-md border border-ink-200 bg-surface px-2 text-[11.5px] font-medium text-ink-800 hover:border-ink-300 focus-within:ring-2 focus-within:ring-accent-500">
+          Open a .fig file
+          <input type="file" accept=".fig" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setErr(''); setBusy('Reading the Figma file…'); try { const { figFileToExport } = await import('../../live/figmaPaste'); onExport((await figFileToExport(await f.arrayBuffer(), f.name, { onProgress: setBusy })).export); } catch (x) { setErr((x as Error).message); } finally { setBusy(''); } }} />
+        </label>
+      </div>
+      <p className="mt-1 text-[11.5px] text-ink-500">A .fig file (Figma → File → Save local copy) carries the images too, so nothing is missing.</p>
       <p className="mt-2 text-[11.5px] text-ink-600"><strong>Exact rendering:</strong> in Figma, run the Conversion Studio plugin, select frames (or a section) and choose <strong>Send to audit</strong>. Figma renders the frames exactly as designed and sends their layers here. Nothing goes through a server.</p>
       <p className="mt-1 text-[11.5px] text-ink-600"><a className="font-medium text-accent-700 underline" href={`${PUBLIC_URL}${FIGMA_PLUGIN_ZIP}`} download>Download the plugin</a>, unzip, then in the Figma desktop app: Plugins → Development → Import plugin from manifest.</p>
       <label className="mt-1.5 block text-[12px]"><span className="text-ink-700">Or import a file saved by the plugin</span>

@@ -42,6 +42,11 @@ export function decodeFigmaClipboard(html: string): FigmaClipboard {
     else data = bytes(m[2]);
   }
   if (!data) throw new Error('The clipboard doesn’t hold a Figma selection.');
+  return decodeKiwi(data, meta);
+}
+
+/** Figma's binary container (clipboard data, or canvas.fig inside a .fig file): "fig-…" header, version, then schema and message chunks. */
+export function decodeKiwi(data: Uint8Array, meta: Record<string, unknown> = {}): FigmaClipboard {
   const prelude = new TextDecoder().decode(data.slice(0, 8));
   if (!/^fig-/.test(prelude)) throw new Error('The Figma clipboard data has an unknown header; Figma may have changed its format. Use the plugin instead.');
   const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
@@ -198,4 +203,22 @@ export async function pasteToExport(html: string, opts: { onProgress?: (m: strin
   const { importScene } = await import('../figma/importer');
   const ex = await importScene({ nodes: clip.nodes, blobs: clip.blobs }, { source: 'paste', fileKey: clip.fileKey, fileName: 'Pasted from Figma', onProgress: opts.onProgress, draw: opts.draw });
   return { export: { ...ex, paste: html }, frames: ex.frames.length, version: clip.version };
+}
+
+/** A .fig file saved from Figma (File → Save local copy): its pages, and the images it carries, by hash. */
+export async function figFileToExport(file: ArrayBuffer, name: string, opts: { onProgress?: (m: string) => void } = {}): Promise<{ export: FigmaExport; frames: number }> {
+  const { unzipSync } = await import('fflate');
+  const u8 = new Uint8Array(file);
+  let canvas: Uint8Array | undefined; const images = new Map<string, string>();
+  if (u8[0] === 0x50 && u8[1] === 0x4b) {
+    const z = unzipSync(u8, { filter: (f) => f.name === 'canvas.fig' || f.name.startsWith('images/') });
+    canvas = z['canvas.fig'];
+    const { bytesToDataUrl } = await import('../figma/scene');
+    for (const [k, v] of Object.entries(z)) if (k.startsWith('images/') && v.length && v.length < 30_000_000) images.set(k.slice(7), bytesToDataUrl(v));
+  } else canvas = u8; // a bare canvas.fig
+  if (!canvas) throw new Error('This file has no Figma document in it (canvas.fig). Save it from Figma with File → Save local copy.');
+  const doc = decodeKiwi(canvas);
+  const { importScene } = await import('../figma/importer');
+  const ex = await importScene({ nodes: doc.nodes, blobs: doc.blobs, images }, { source: 'file', fileKey: null, fileName: name.replace(/\.fig$/i, ''), onProgress: opts.onProgress });
+  return { export: ex, frames: ex.frames.length };
 }

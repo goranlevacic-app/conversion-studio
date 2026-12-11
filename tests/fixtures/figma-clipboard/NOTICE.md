@@ -8,3 +8,4 @@
   Figma's clipboard markers. It is a Kiwi document in Figma's format with Auto Layout, components, instances,
   vectors, text with derived glyph outlines and image fills (whose bytes are not included, as in a real paste).
   It was written by OpenPencil, not by Figma, so it tests reading and rendering, not agreement with Figma's renderer.
+- `openpencil-demo.fig`: OpenPencil's `public/demo.fig` as is (MIT, as above), with its images.

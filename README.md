@@ -193,6 +193,10 @@ Paste a Figma selection (Ctrl/⌘ C in Figma, then Ctrl/⌘ V in Conversion Stud
 
 On the canvas, *Figma's rendering* can be laid over the canvas, at 50% or as a difference. Suggested improvements are never applied on import; they stay in the audit and the canvas's Analysis tab.
 
+**Checked on a real Figma file.** A client product page (1,482 visible layers, 380 component instances, nested variants, component properties, wrap, negative gaps, mirrored images) now renders with every layer within 1px of Figma's geometry; one icon frame is pinned. Getting there fixed: hidden Auto Layout frames being shown; component property values in Figma's newer format (`varValue`); an outer instance's overrides losing to a nested one's; padding omitted from the file (0, not mirrored); Figma's "Auto" spacing (`SPACE_EVENLY` in the file) and its centring of a single item; negative gaps; an unset counter-axis gap (the same as the gap); "strokes included in layout"; rotated layers inside Auto Layout; mirrored layers (CSS matrix syntax, translation applied once); empty hugging frames keeping their size. Each has a regression test in `tests/figmaScene.test.ts`.
+
+**Opening a .fig file** (Import from Figma → Open a .fig file; Figma → File → Save local copy) reads the same data as a paste, and carries the images, so nothing is missing. The e2e `figFile` opens one; `FIG=path node e2e/run.mjs figFile` checks any file and prints its import report.
+
 **What the clipboard doesn't carry, and the alternatives**
 
 - **Image bytes.** A paste has image references only. With a Figma personal access token (Import from Figma → token), the images come from Figma's API by hash, and Figma renders each pasted frame for the pixel comparison. The token stays in the browser and is sent only to api.figma.com.

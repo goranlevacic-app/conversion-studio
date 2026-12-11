@@ -302,6 +302,36 @@ const scenarios = {
     assert.ok(body.frames[0].fixes.length + body.frames[0].notes.length > 1, 'the change is in the export');
   },
 
+  // Opening a .fig file: the images come with it. FIG=path checks another file (its report is printed).
+  async figFile({ page }) {
+    const file = process.env.FIG ?? new URL('../tests/fixtures/figma-clipboard/openpencil-demo.fig', import.meta.url).pathname;
+    await page.goto(APP + '#/audit'); await page.reload();
+    await page.getByRole('heading', { name: 'Capture a page' }).waitFor();
+    const imp = page.locator('details').filter({ hasText: 'Paste from clipboard' }).first();
+    if (!(await imp.evaluate((d) => d.open))) await imp.locator('summary').click();
+    await imp.locator('input[type=file][accept=".fig"]').setInputFiles(file);
+    const dlg = page.getByRole('dialog', { name: 'Import frames from Figma?' });
+    await dlg.waitFor({ timeout: 180000 });
+    const txt = await dlg.innerText();
+    const m = [...txt.matchAll(/(\d+(?:\.\d+)?)% of (\d+) layers at Figma’s position and size/g)].map((x) => [Number(x[1]), Number(x[2])]);
+    console.log('  geometry per frame:', m.map(([p, n]) => `${p}% of ${n}`).join(', '));
+    assert.ok(m.length > 0 && m.every(([p]) => p >= 95), 'at least 95% of layers within 1px');
+    assert.doesNotMatch(txt, /image\(s\) missing/, 'a .fig file carries its images');
+    if (process.env.FIG) {
+      await dlg.getByRole('checkbox').uncheck();
+      await dlg.getByRole('button', { name: 'Import and audit' }).click();
+      await page.getByRole('complementary', { name: 'Audit results' }).waitFor({ timeout: 120000 });
+      await page.getByRole('button', { name: 'Edit on canvas' }).click();
+      const cdlg = page.getByRole('dialog', { name: /^Design canvas/ });
+      await page.frameLocator('iframe[title^="Editable copy"]').locator('[data-cs-id]').first().waitFor({ timeout: 20000 });
+      await cdlg.getByRole('button', { name: 'Import report' }).click();
+      const rep = page.getByRole('dialog', { name: /^Import report/ });
+      await rep.getByText('How this was checked').waitFor();
+      console.log((await rep.innerText()).slice(0, 2500));
+      await page.screenshot({ path: path.join(OUT, 'fig-file-report.png') });
+    }
+  },
+
   // A rich paste: Auto Layout, instances, vectors, glyph outlines, images missing from the copy; rendered, checked and reported.
   async figmaRich({ page }) {
     const fs = await import('node:fs');

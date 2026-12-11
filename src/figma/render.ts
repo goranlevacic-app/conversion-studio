@@ -241,12 +241,25 @@ export function renderScene(root: FigNode, opts: RenderOpts = {}): Rendered {
     const pAL = !!parent?.layout && !pinned.has(parent.id) && parent.layout.mode !== 'GRID';
     const rotated = isRot(n.m);
     const horizontal = parent?.layout?.mode === 'HORIZONTAL';
-    const hugW = !!n.layout && !pinned.has(n.id) && (n.layout.mode === 'HORIZONTAL' ? n.layout.primarySizing : n.layout.counterSizing).startsWith('RESIZE_TO_FIT');
-    const hugH = !!n.layout && !pinned.has(n.id) && (n.layout.mode === 'VERTICAL' ? n.layout.primarySizing : n.layout.counterSizing).startsWith('RESIZE_TO_FIT');
-    if (flow && pAL && !n.item?.absolute && !rotated) {
+    // A hugging frame with nothing in its flow keeps the size Figma gave it ("implicit size").
+    const hasFlow = (n.children ?? []).some((c) => c.visible !== false && !c.mask && !c.item?.absolute);
+    const hugW = hasFlow && !!n.layout && !pinned.has(n.id) && (n.layout.mode === 'HORIZONTAL' ? n.layout.primarySizing : n.layout.counterSizing).startsWith('RESIZE_TO_FIT');
+    const hugH = hasFlow && !!n.layout && !pinned.has(n.id) && (n.layout.mode === 'VERTICAL' ? n.layout.primarySizing : n.layout.counterSizing).startsWith('RESIZE_TO_FIT');
+    if (flow && pAL && !n.item?.absolute && rotated) {
+      // A rotated layer in Auto Layout takes the space of its rotated bounding box, as in Figma: margins
+      // make the layout box that size and a translation puts the rotated layer inside it.
+      const cs = [[0, 0], [n.w, 0], [0, n.h], [n.w, n.h]].map(([x, y]) => [n.m[0] * x + n.m[1] * y, n.m[3] * x + n.m[4] * y]);
+      const minX = Math.min(...cs.map((c) => c[0])), minY = Math.min(...cs.map((c) => c[1]));
+      const bw = Math.max(...cs.map((c) => c[0])) - minX, bh = Math.max(...cs.map((c) => c[1])) - minY;
+      s.push('position:relative', 'flex-shrink:0', `width:${px(n.w)}`, `height:${px(n.h)}`, `margin-right:${px(bw - n.w)}`, `margin-bottom:${px(bh - n.h)}`, 'transform-origin:0 0', `transform:translate(${px(-minX)},${px(-minY)}) matrix(${[n.m[0], n.m[3], n.m[1], n.m[4]].map((x) => r2(x * 1000) / 1000).join(',')},0,0)`);
+    } else if (flow && pAL && !n.item?.absolute && !rotated) {
       s.push('position:relative', 'flex-shrink:0');
-      const growW = horizontal ? !!n.item?.grow : n.item?.self === 'STRETCH';
-      const growH = horizontal ? n.item?.self === 'STRETCH' : !!n.item?.grow;
+      // Filling an axis the parent hugs means nothing in Figma (the parent takes its size from the content), so
+      // the layer keeps the size Figma gave it.
+      const pHugW = !!parent?.layout && (parent.layout.mode === 'HORIZONTAL' ? parent.layout.primarySizing : parent.layout.counterSizing).startsWith('RESIZE_TO_FIT');
+      const pHugH = !!parent?.layout && (parent.layout.mode === 'VERTICAL' ? parent.layout.primarySizing : parent.layout.counterSizing).startsWith('RESIZE_TO_FIT');
+      const growW = !pHugW && (horizontal ? !!n.item?.grow : n.item?.self === 'STRETCH');
+      const growH = !pHugH && (horizontal ? n.item?.self === 'STRETCH' : !!n.item?.grow);
       if (growW) s.push(horizontal ? 'flex:1 1 0;min-width:0' : 'align-self:stretch'); else if (!hugW) s.push(`width:${px(n.w)}`);
       if (growH) s.push(horizontal ? 'align-self:stretch' : 'flex:1 1 0;min-height:0'); else if (!hugH) s.push(`height:${px(n.h)}`);
     } else if (parent) {
@@ -262,7 +275,7 @@ export function renderScene(root: FigNode, opts: RenderOpts = {}): Rendered {
         if (k === 'SCALE') return [`${near}:${r2((pos / (total || 1)) * 100)}%`, `${dim}:${r2((size / (total || 1)) * 100)}%`];
         return [`${near}:${px(pos)}`, ...sz];
       };
-      if (rotated) s.push(`left:${px(n.m[2])}`, `top:${px(n.m[5])}`, `width:${px(n.w)}`, `height:${px(n.h)}`, 'transform-origin:0 0', `transform:${matAttr(n.m)}`);
+      if (rotated) s.push(`left:${px(n.m[2])}`, `top:${px(n.m[5])}`, `width:${px(n.w)}`, `height:${px(n.h)}`, 'transform-origin:0 0', `transform:matrix(${[n.m[0], n.m[3], n.m[1], n.m[4]].map((x) => r2(x * 1000) / 1000).join(',')},0,0)`);
       else {
         const hs = axis(c?.h, n.m[2], n.w, pw, 'left', 'right', 'width', hugW), vs = axis(c?.v, n.m[5], n.h, ph, 'top', 'bottom', 'height', hugH);
         const tx = hs.find((x) => x.startsWith('translate')), ty = vs.find((x) => x.startsWith('translate'));
@@ -272,7 +285,6 @@ export function renderScene(root: FigNode, opts: RenderOpts = {}): Rendered {
     } else s.push('position:relative', `width:${px(n.w)}`, `height:${px(n.h)}`);
     if (n.min?.[0]) s.push(`min-width:${px(n.min[0])}`); if (n.min?.[1]) s.push(`min-height:${px(n.min[1])}`);
     if (n.max?.[0]) s.push(`max-width:${px(n.max[0])}`); if (n.max?.[1]) s.push(`max-height:${px(n.max[1])}`);
-    if (n.visible === false) s.push('display:none');
     if (n.opacity !== undefined) s.push(`opacity:${r2(n.opacity * 1000) / 1000}`);
     if (n.blend) { if (BLEND[n.blend]) s.push(`mix-blend-mode:${BLEND[n.blend]}`); if (/LINEAR_/.test(n.blend)) nl.push('Linear burn and linear dodge blend modes are approximated'); }
     const attrs = `data-cs-id="${id}" data-name="${esc(n.name)}" data-type="${esc(n.type)}"${n.component ? ` data-component="${esc(n.component.name)}"` : ''}`;
@@ -283,7 +295,7 @@ export function renderScene(root: FigNode, opts: RenderOpts = {}): Rendered {
       if (fx.filter.length) s.push(`filter:${fx.filter.join(' ')}`);
       s.push('overflow:visible');
       const body = vectorSvg(n); flush();
-      return `<svg ${attrs} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r2(n.w) || 0.01} ${r2(n.h) || 0.01}" preserveAspectRatio="none" style="${q(s.join(';'))}">${body}</svg>`;
+      return `<svg ${attrs} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r2(n.w) || 0.01} ${r2(n.h) || 0.01}" preserveAspectRatio="none" style="${q([...s, ...(n.visible === false ? ['display:none'] : [])].join(';'))}">${body}</svg>`;
     }
 
     if (n.type === 'TEXT' && n.text) {
@@ -314,7 +326,7 @@ export function renderScene(root: FigNode, opts: RenderOpts = {}): Rendered {
       if (!t.glyphs?.length) nl.push('Text without Figma’s glyph outlines is drawn with the installed font');
       const g = glyphs ? `<svg class="cs-g" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="${r2(n.w)}" height="${r2(n.h)}" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none">${t.glyphs!.map((gl) => { const f = on(gl.fills ?? base.fills)[0]; const sp = f ? svgPaint(f, n.w, n.h) : { fill: 'currentColor', defs: '' }; return `${sp.defs ? `<defs>${sp.defs}</defs>` : ''}<path d="${gl.d}" fill="${gl.fills || f?.t !== 'SOLID' ? sp.fill : 'currentColor'}"/>`; }).join('')}</svg>` : '';
       flush();
-      return `<div ${attrs} class="cs-t" data-auto="${esc(t.auto)}" style="${q(s.join(';'))}"><span class="cs-tx">${inner}</span>${g}</div>`;
+      return `<div ${attrs} class="cs-t" data-auto="${esc(t.auto)}" style="${q([...s, ...(n.visible === false ? ['display:none'] : [])].join(';'))}"><span class="cs-tx">${inner}</span>${g}</div>`;
     }
 
     // Frames, groups, rectangles, ellipses, components, instances.
@@ -352,16 +364,20 @@ export function renderScene(root: FigNode, opts: RenderOpts = {}): Rendered {
     if (n.clip) s.push('overflow:hidden');
     const L = n.layout && !pinned.has(n.id) && n.layout.mode !== 'GRID' ? n.layout : null;
     if (L) {
-      const J: Record<string, string> = { MIN: 'flex-start', CENTER: 'center', MAX: 'flex-end', SPACE_BETWEEN: 'space-between', SPACE_EVENLY: 'space-evenly' };
+      // Figma's "Auto" spacing is SPACE_EVENLY in its file format and SPACE_BETWEEN in the plugin API: both put
+      // the first and last items at the padding, which is CSS space-between.
+      const J: Record<string, string> = { MIN: 'flex-start', CENTER: 'center', MAX: 'flex-end', SPACE_BETWEEN: 'space-between', SPACE_EVENLY: 'space-between' };
       const A: Record<string, string> = { MIN: 'flex-start', CENTER: 'center', MAX: 'flex-end', BASELINE: 'baseline', STRETCH: 'stretch' };
-      s.push('display:flex', `flex-direction:${L.mode === 'HORIZONTAL' ? 'row' : 'column'}`, `justify-content:${J[L.primary] ?? 'flex-start'}`, `align-items:${A[L.counter] ?? 'flex-start'}`, `padding:${L.pad.map(px).join(' ')}`);
-      if (L.primary !== 'SPACE_BETWEEN') s.push(`${L.wrap ? (L.mode === 'HORIZONTAL' ? 'column-gap' : 'row-gap') : 'gap'}:${px(L.gap)}`);
+      // With one item in the flow, Figma's "Auto" spacing centres it.
+      const flowKids = (n.children ?? []).filter((c) => c.visible !== false && !c.mask && !c.item?.absolute);
+      const just = /^SPACE_/.test(L.primary) && flowKids.length === 1 ? 'center' : J[L.primary] ?? 'flex-start';
+      s.push('display:flex', `flex-direction:${L.mode === 'HORIZONTAL' ? 'row' : 'column'}`, `justify-content:${just}`, `align-items:${A[L.counter] ?? 'flex-start'}`, `padding:${(L.strokesInLayout && st && on(n.strokes).length ? L.pad.map((p, i) => p + (st.sides ? st.sides[i] : st.w)) : L.pad).map(px).join(' ')}`);
+      if (L.primary !== 'SPACE_BETWEEN' && L.primary !== 'SPACE_EVENLY' && L.gap >= 0) s.push(`${L.wrap ? (L.mode === 'HORIZONTAL' ? 'column-gap' : 'row-gap') : 'gap'}:${px(L.gap)}`);
       if (L.wrap) s.push('flex-wrap:wrap', `${L.mode === 'HORIZONTAL' ? 'row-gap' : 'column-gap'}:${px(L.counterGap ?? 0)}`, 'align-content:flex-start');
-      if (L.strokesInLayout && st) nl.push('“Strokes included in layout” is not reproduced');
     }
     // Children in Figma's order (later = on top). A mask hides everything above it in the same parent.
     const kids = n.children ?? [];
-    let inner = ''; let open = 0;
+    let inner = ''; let open = 0; let flowSeen = 0;
     kids.forEach((c, i) => {
       const zi = L?.reverseZ ? kids.length - i : 0;
       if (c.mask) {
@@ -373,13 +389,17 @@ export function renderScene(root: FigNode, opts: RenderOpts = {}): Rendered {
         open++; if (L) nl.push('A mask inside Auto Layout places the masked layers at Figma’s positions');
         return;
       }
-      const html = node(c, n, !!L && !open);
+      let html = node(c, n, !!L && !open);
+      // A negative gap (items overlapping) isn't possible with CSS gap: a negative margin on each item after the first.
+      const inFlow = !!L && !open && c.visible !== false && !c.item?.absolute;
+      if (inFlow && L!.gap < 0 && !/^SPACE_/.test(L!.primary) && flowSeen++ > 0) html = html.replace(/style="/, `style="margin-${L!.mode === 'HORIZONTAL' ? 'left' : 'top'}:${px(L!.gap)};`);
+      else if (inFlow && L!.gap < 0) flowSeen = Math.max(flowSeen, 1);
       inner += zi ? html.replace(/style="/, `style="z-index:${zi};`) : html;
     });
     inner += '</div>'.repeat(open);
     flush();
     if (n.type === 'ELLIPSE' && !n.arc) { /* drawn as a rounded box */ }
-    return `<div ${attrs} style="${q(s.join(';'))}">${inner}</div>`;
+    return `<div ${attrs} style="${q([...s, ...(n.visible === false ? ['display:none'] : [])].join(';'))}">${inner}</div>`;
   };
 
   const body = node(root, null, false);
