@@ -9,9 +9,9 @@ import { compileSchema, decodeBinarySchema } from 'kiwi-schema';
 import { inflateSync } from 'fflate';
 import { decompress as zstd } from 'fzstd';
 import type { LayerNode } from './capture';
-import { FIGMA_EXPORT_KIND, sanitizeExport, type ExportFrame, type FigmaExport } from './figmaImport';
+import type { FigmaExport } from './figmaImport';
 
-export interface FigmaClipboard { fileKey: string | null; version: number; nodes: KNode[] }
+export interface FigmaClipboard { fileKey: string | null; version: number; nodes: KNode[]; blobs: Uint8Array[]; meta: Record<string, unknown> }
 type Guid = { sessionID: number; localID: number };
 type Paint = { type: string; color?: { r: number; g: number; b: number; a: number }; opacity?: number; visible?: boolean };
 type Num = { value: number; units: string };
@@ -50,10 +50,11 @@ export function decodeFigmaClipboard(html: string): FigmaClipboard {
   for (let off = 12; off + 4 <= data.length;) { const n = dv.getUint32(off, true); off += 4; chunks.push(data.subarray(off, off + n)); off += n; }
   if (chunks.length < 2) throw new Error('The Figma clipboard data is incomplete.');
   const unpack = (c: Uint8Array) => (c[0] === 0x28 && c[1] === 0xb5 && c[2] === 0x2f && c[3] === 0xfd ? zstd(c) : inflateSync(c));
-  let msg: { type?: string; nodeChanges?: KNode[] };
+  let msg: { type?: string; nodeChanges?: KNode[]; blobs?: { bytes: Uint8Array }[]; pasteFileKey?: string };
   try { msg = compileSchema(decodeBinarySchema(unpack(chunks[0]))).decodeMessage(unpack(chunks[1])) as typeof msg; }
   catch (e) { throw new Error(`Couldn’t decode the Figma clipboard (format ${version}): ${(e as Error).message}. Use the plugin instead.`); }
-  return { fileKey: typeof meta.fileKey === 'string' && /^[\w-]{6,64}$/.test(meta.fileKey) ? meta.fileKey : null, version, nodes: msg.nodeChanges ?? [] };
+  const key = typeof meta.fileKey === 'string' ? meta.fileKey : msg.pasteFileKey;
+  return { fileKey: typeof key === 'string' && /^[\w-]{6,64}$/.test(key) ? key : null, version, nodes: msg.nodeChanges ?? [], blobs: (msg.blobs ?? []).map((b) => b.bytes).filter((b): b is Uint8Array => b instanceof Uint8Array), meta };
 }
 
 const gid = (g?: Guid) => (g ? `${g.sessionID}:${g.localID}` : '');
@@ -188,16 +189,13 @@ export async function drawLayers(root: LayerNode, scale = 1): Promise<string> {
   return btoa(s);
 }
 
-const fontsIn = (n: LayerNode, out = new Set<string>()) => { if (n.style?.fontFamily) out.add(n.style.fontFamily); n.children?.forEach((c) => fontsIn(c, out)); return out; };
 
-/** A Figma paste as a plugin-style export (so it imports, audits and opens on the canvas the same way). */
-export async function pasteToExport(html: string, draw: (root: LayerNode) => Promise<string> = (r) => drawLayers(r, 1)): Promise<{ export: FigmaExport; frames: number; version: number }> {
+/** A Figma paste as a plugin-style export (so it imports, audits and opens on the canvas the same way).
+ *  The layers are read in full (src/figma/scene.ts), rendered, checked against Figma's geometry and,
+ *  with a Figma token, against Figma's own rendering (src/figma/importer.ts). */
+export async function pasteToExport(html: string, opts: { onProgress?: (m: string) => void; draw?: (root: import('../figma/scene').FigNode) => Promise<string> } = {}): Promise<{ export: FigmaExport; frames: number; version: number }> {
   const clip = decodeFigmaClipboard(html);
-  const roots = clipboardToLayers(clip);
-  if (!roots.length) throw new Error('The Figma selection has no visible frames or layers.');
-  const frames: ExportFrame[] = [];
-  for (const r of roots.slice(0, 24)) frames.push({ id: r.id, name: r.name, width: Math.round(r.absoluteBoundingBox.width), height: Math.round(r.absoluteBoundingBox.height), scale: 1, image: await draw(r), tree: r });
-  const missing = [...new Set(roots.flatMap((r) => [...fontsIn(r)]))].filter((f) => { try { return typeof document !== 'undefined' && document.fonts ? !document.fonts.check(`12px "${f}"`) : false; } catch { return false; } });
-  const raw = { kind: FIGMA_EXPORT_KIND, v: 1, file: { name: 'Pasted from Figma', key: clip.fileKey }, page: '', exportedAt: new Date().toISOString(), frames, missingFonts: missing, skipped: roots.length > 24 ? [`${roots.length - 24} more layers (24 at most)`] : [], nodeLimitHit: false, group: true };
-  return { export: { ...sanitizeExport(raw), via: 'paste' }, frames: frames.length, version: clip.version };
+  const { importScene } = await import('../figma/importer');
+  const ex = await importScene({ nodes: clip.nodes, blobs: clip.blobs }, { source: 'paste', fileKey: clip.fileKey, fileName: 'Pasted from Figma', onProgress: opts.onProgress, draw: opts.draw });
+  return { export: ex, frames: ex.frames.length, version: clip.version };
 }

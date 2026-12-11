@@ -10,3 +10,4 @@ e2e/site/payload-rendered.json
 
 # The labelling pack is generated (bench/corpus.mjs) and uploaded by CI.
 bench/corpus/pack/
+scratch/

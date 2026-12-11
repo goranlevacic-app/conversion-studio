@@ -18,8 +18,10 @@ export interface ExportNode {
   interactions?: { trigger: { type: string }; actions: ({ type: string; destinationId?: string | null; navigation?: string; url?: string } | null)[] }[];
   children?: ExportNode[];
 }
-export interface ExportFrame { id: string; name: string; width: number; height: number; scale: number; image: string; tree: ExportNode; startingPoint?: string }
+export interface ExportFrame { id: string; name: string; width: number; height: number; scale: number; image: string; tree: ExportNode; startingPoint?: string; scene?: SNode }
 export interface ExportPayload { kind: typeof EXPORT_KIND; v: 1; file: { name: string; key: string | null }; page: string; exportedAt: string; frames: ExportFrame[]; missingFonts: string[]; skipped: string[]; nodeLimitHit: boolean }
+
+import { sceneOf, type SNode } from './scene';
 
 const WEIGHT: [RegExp, number][] = [[/thin|hairline/i, 100], [/extra ?light|ultra ?light/i, 200], [/light/i, 300], [/medium/i, 500], [/semi ?bold|demi ?bold/i, 600], [/extra ?bold|ultra ?bold/i, 800], [/black|heavy/i, 900], [/bold/i, 700]];
 const weightOf = (style: string) => WEIGHT.find(([re]) => re.test(style))?.[1] ?? 400;
@@ -36,6 +38,8 @@ export function framesToSend(selection: readonly SceneNode[], page: PageNode): F
 export async function exportForAudit(frames: FrameNode[], onProgress?: (t: string) => void): Promise<ExportPayload> {
   const missing = new Set<string>(), skipped: string[] = [];
   let budget = 4000 * Math.max(1, frames.length), limitHit = false;
+  const notes = new Set<string>();
+  const sceneOpts = { images: new Map<string, string | null>(), notes, budget: { n: 20000 * Math.max(1, frames.length) } };
   const starts = new Map((figma.currentPage.flowStartingPoints ?? []).map((f) => [f.nodeId, f.name]));
 
   async function node(n: SceneNode, ox: number, oy: number): Promise<ExportNode | null> {
@@ -92,8 +96,11 @@ export async function exportForAudit(frames: FrameNode[], onProgress?: (t: strin
       const bb = f.absoluteBoundingBox ?? { x: f.x, y: f.y, width: f.width, height: f.height };
       const tree = await node(f, bb.x, bb.y);
       if (!tree) { skipped.push(`${f.name}: too many layers`); continue; }
-      result.push({ id: f.id, name: f.name, width: Math.round(f.width), height: Math.round(f.height), scale, image: figma.base64Encode(bytes), tree, startingPoint: starts.get(f.id) });
+      // The full scene, so the app's canvas draws the frame from Figma's own geometry and checks it against the image above.
+      let scene: SNode | null = null;
+      try { scene = await sceneOf(f, [1, 0, 0, 0, 1, 0], sceneOpts, true); } catch (e) { notes.add(`The editable scene of “${f.name}” couldn’t be read: ${(e as Error).message}`); }
+      result.push({ id: f.id, name: f.name, width: Math.round(f.width), height: Math.round(f.height), scale, image: figma.base64Encode(bytes), tree, startingPoint: starts.get(f.id), ...(scene ? { scene } : {}) });
     } catch (e) { skipped.push(`${f.name}: ${(e as Error).message}`); }
   }
-  return { kind: EXPORT_KIND, v: 1, file: { name: figma.root.name, key: figma.fileKey ?? null }, page: figma.currentPage.name, exportedAt: new Date().toISOString(), frames: result, missingFonts: [...missing], skipped, nodeLimitHit: limitHit };
+  return { kind: EXPORT_KIND, v: 1, file: { name: figma.root.name, key: figma.fileKey ?? null }, page: figma.currentPage.name, exportedAt: new Date().toISOString(), frames: result, missingFonts: [...missing], skipped: [...skipped, ...notes], nodeLimitHit: limitHit };
 }

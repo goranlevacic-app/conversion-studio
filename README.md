@@ -138,6 +138,91 @@ Tested in Chrome with the extension against a test site with planted problems; t
 - **End-to-end tests in CI** (`e2e/run.mjs`): real Chrome with the extension unzipped from the built zip runs the audit, the optimised version, a recorded journey and the Figma hand-off against a test site with planted problems (`e2e/site/`). Runs on every push after the unit tests; failure screenshots are uploaded.
 - **Ready to publish** (`store/`): Chrome Web Store and Figma Community listings, permission justifications, a privacy policy (`public/privacy.html`), store images generated from the real product (`node e2e/store-assets.mjs`), extension icons at 16/32/48/128, and `conversion-studio-reader-store.zip` with the manifest at its root.
 
+### Figma copy and paste with full fidelity
+
+Paste a Figma selection (Ctrl/⌘ C in Figma, then Ctrl/⌘ V in Conversion Studio). The layers are read in full and rebuilt as editable HTML, and the import is checked against Figma's own geometry. When a Figma rendering is available, it is also compared pixel by pixel. Nothing in the design is optimised, resized or restructured on import.
+
+**Reading the scene** (`src/figma/scene.ts`). The source is Figma's NodeChange records, decoded with the schema that travels with each clipboard. They are read into a scene that keeps:
+
+- Each layer's exact transform relative to its parent, including rotation.
+- Size, name, visibility, opacity, blend mode and stacking order.
+- Fills and strokes:
+  - solid fills;
+  - linear, radial, angular and diamond gradients, each with its own transform;
+  - images, with their scale mode, crop and the hash Figma stores them by;
+  - stroke weight, alignment, per-side weights, dashes, caps and joins.
+- Independent corner radii, effects (shadows, layer and background blur), clipping, and masks (alpha, outline, luminance).
+- Vector networks, decoded into regions with their own fills and winding rules, and boolean operations.
+- Auto Layout:
+  - direction, gap, padding and alignment;
+  - hug, fixed and fill sizing, and wrap;
+  - absolute children;
+  - constraints, and minimum and maximum sizes.
+- Text:
+  - mixed styles per character range, links, case and decoration;
+  - paragraph spacing and truncation;
+  - Figma's own line layout, and its glyph outlines.
+- Components and instances:
+  - each instance's contents come from its main component;
+  - overrides are matched by layer path, and component properties (text, visibility, swaps) are applied;
+  - Figma's derived sizes and text layout are applied per instance.
+
+**Rendering** (`src/figma/render.ts`). Every layer becomes one element, so the canvas can select, inspect, move, resize and edit it, and the analysis reads real elements.
+
+- Auto Layout becomes flexbox with Figma's settings, and constraints become CSS anchors.
+- Rotated layers use the exact matrix.
+- Vectors and boolean results become SVG. Booleans are drawn with masks from their operands.
+- Strokes are drawn as an outline or inset shadows, because in Figma strokes don't take space.
+- Gradients are converted from Figma's transform exactly. A radial gradient that isn't axis-aligned is drawn as an SVG.
+- Text is real text with Figma's glyph outlines drawn over it. It looks exactly as Figma laid it out, even when the font isn't installed. Editing its words or type shows the live text instead.
+
+**Checking** (`src/figma/validate.ts`). Each frame is rendered in a hidden frame in the browser, and every layer's box is measured against the box Figma computed.
+
+- An Auto Layout frame whose children land more than 1px away is placed at Figma's coordinates instead ("pinned"), and it is listed in the report.
+- The audit's screenshot is the same rendering, drawn through an SVG foreignObject.
+- With Figma's own rendering, the two are compared pixel by pixel (within 24/255 per channel), and a difference map is kept.
+
+**Import report** (canvas → *Import report*, and the import dialog). It lists:
+
+- the share of layers at Figma's geometry, and the pixel match where there was a comparison;
+- each font and whether this browser has it;
+- images missing from the copy;
+- layers placed at Figma's coordinates;
+- layers that still differ, with their offsets;
+- every property not carried over or approximated, with the layers concerned.
+
+On the canvas, *Figma's rendering* can be laid over the canvas, at 50% or as a difference. Suggested improvements are never applied on import; they stay in the audit and the canvas's Analysis tab.
+
+**What the clipboard doesn't carry, and the alternatives**
+
+- **Image bytes.** A paste has image references only. With a Figma personal access token (Import from Figma → token), the images come from Figma's API by hash, and Figma renders each pasted frame for the pixel comparison. The token stays in the browser and is sent only to api.figma.com.
+- **The plugin** (*Send to audit*) now sends the full scene as well, read with Figma's Plugin API (`figma-plugin/src/scene.ts`). It includes:
+  - image bytes;
+  - Figma's computed outlines for vectors, boolean results, strokes and text;
+  - Figma's own PNG of each frame, which the app compares the canvas against.
+
+**Tests**
+
+- On real Figma clipboard payloads (`tests/fixtures/figma-clipboard`, sources in NOTICE.md), in `tests/figmaScene.test.ts`:
+  - text with glyph outlines in the right place;
+  - vector regions with their own fills;
+  - groups, and instances with overrides and variants.
+- Gradient conversion, and the plugin exporter against a stand-in for the Plugin API (`figma-plugin/tests/scene.test.ts`), including unsafe input.
+- The e2e `figmaRich` pastes a whole document with Auto Layout, instances, vectors, text and missing images. All 8 frames render with 100% of layers within 1px of the geometry in the file; the test passes at 95% or more. The text is edited and the report checked.
+
+**Limits.**
+
+- The document in `figmaRich` was written by OpenPencil, not by Figma, so that test shows the import agrees with the geometry in the file. It does not show agreement with Figma's renderer. The pixel comparison against Figma's own rendering runs on real designs, through the plugin or a token.
+- Not reproduced:
+  - smoothed corners;
+  - "strokes included in layout";
+  - strokes on boolean shapes;
+  - image adjustments;
+  - variable font axes;
+  - grid Auto Layout, which is placed at Figma's positions;
+  - noise and texture paints.
+- Each of these is named in the report when a design uses it.
+
 ### Phase 5: canvas analysis, one-click fixes, compare and iterations
 
 Above the design canvas, five layers can be switched on and off; the *Analysis* tab in the inspector lists what they find.

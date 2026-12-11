@@ -5,10 +5,12 @@ import { sanitizeExport, type FigmaExport, FIGMA_PLUGIN_ZIP, IMAGE_ONLY } from '
 import { isFigmaClipboard, pasteToExport } from '../../live/figmaPaste';
 import type { LayerNode, Capture } from '../../live/capture';
 import { PUBLIC_URL } from '../../lib/share';
-import { Btn, Modal, cx } from '../ui';
+import { Badge, Btn, Modal, cx } from '../ui';
+import { fidelitySummary } from '../canvas/Fidelity';
+import { figmaToken, setFigmaToken } from '../../figma/api';
 
 export function FigmaImport({ onExport, open }: { onExport: (x: FigmaExport) => void; open?: boolean }) {
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(''), [busy, setBusy] = useState('');
   // Reading the clipboard from a button needs the browser's permission; Ctrl/⌘ V works without it.
   const pasteNow = async () => {
     setErr('');
@@ -18,7 +20,8 @@ export function FigmaImport({ onExport, open }: { onExport: (x: FigmaExport) => 
       if (!it) { setErr(items.some((i) => i.types.some((t) => t.startsWith('image/'))) ? IMAGE_ONLY : 'The clipboard has no Figma selection. Copy frames in Figma first.'); return; }
       const html = await (await it.getType('text/html')).text();
       if (!isFigmaClipboard(html)) { setErr('The clipboard has no Figma selection. Copy frames in Figma first.'); return; }
-      onExport((await pasteToExport(html)).export);
+      setBusy('Reading the Figma layers…');
+      try { onExport((await pasteToExport(html, { onProgress: setBusy })).export); } finally { setBusy(''); }
     } catch (e) { setErr((e as Error).name === 'NotAllowedError' ? 'The browser didn’t allow reading the clipboard. Press Ctrl/⌘ V instead.' : (e as Error).message); }
   };
   const file = async (f: File | undefined) => {
@@ -37,6 +40,8 @@ export function FigmaImport({ onExport, open }: { onExport: (x: FigmaExport) => 
       <p className="mt-1 text-[11.5px] text-ink-600"><a className="font-medium text-accent-700 underline" href={`${PUBLIC_URL}${FIGMA_PLUGIN_ZIP}`} download>Download the plugin</a>, unzip, then in the Figma desktop app: Plugins → Development → Import plugin from manifest.</p>
       <label className="mt-1.5 block text-[12px]"><span className="text-ink-700">Or import a file saved by the plugin</span>
         <input type="file" accept=".json,application/json" onChange={(e) => { void file(e.target.files?.[0]); e.target.value = ''; }} className="mt-1 block w-full text-[11.5px] file:mr-2 file:rounded file:border file:border-ink-200 file:bg-surface file:px-2 file:py-1" /></label>
+      <TokenField />
+      {busy && <p role="status" className="mt-1 text-[12px] text-ink-600">{busy}</p>}
       {err && <p role="alert" className="mt-1 text-[12px] text-red-700">{err}</p>}
     </details>
   );
@@ -50,7 +55,8 @@ export function ConfirmFigma({ data, onImport, onCancel }: { data: FigmaExport; 
       <ul className="mt-1.5 max-h-48 space-y-0.5 overflow-y-auto text-[12.5px]">{data.frames.map((f) => <li key={f.id} className="flex justify-between gap-2"><span className="truncate">{f.name}{f.startingPoint ? <span className="ml-1 text-ink-500">(prototype start)</span> : null}</span><span className="tabular-nums text-ink-500">{f.width}×{f.height}</span></li>)}</ul>
       <label className="mt-2 flex items-start gap-2 text-[12.5px]"><input type="checkbox" className="mt-0.5 h-4 w-4 accent-accent-600" checked={group} onChange={(e) => setGroup(e.target.checked)} />Treat frames with the same name at different widths as one page, so sizes can be compared</label>
       {(data.missingFonts.length > 0 || data.skipped.length > 0) && <ul className="mt-2 rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">{data.missingFonts.length > 0 && <li>Missing fonts (Figma rendered substitutes): {data.missingFonts.join(', ')}</li>}{data.skipped.map((s) => <li key={s}>Skipped: {s}</li>)}</ul>}
-      {data.via === 'paste' && <p className="mt-2 rounded-md bg-ink-50 p-2 text-[12px] text-ink-700"><strong>Pasted from Figma.</strong> The layers were read from the clipboard (structured analysis). The pictures were drawn by Conversion Studio from those layers, so image fills, effects and vector shapes are placeholders, and checks that read pixels use that drawing. For Figma’s own rendering, send the frames with the plugin.</p>}
+      {data.frames.some((f) => f.report) && <ul className="mt-2 space-y-1 rounded-md bg-ink-50 p-2 text-[12px] text-ink-700">{data.frames.filter((f) => f.report).map((f) => { const s = fidelitySummary(f.report!); return <li key={f.id}><Badge tone={s.tone}>{s.tone === 'good' ? 'Matches Figma' : s.tone === 'warn' ? 'Small differences' : 'Differences'}</Badge> <strong>{f.name}</strong>: {s.text}</li>; })}</ul>}
+      {data.via === 'paste' && <p className="mt-2 rounded-md bg-ink-50 p-2 text-[12px] text-ink-700"><strong>Pasted from Figma.</strong> Every layer was read from the clipboard and rebuilt editable, checked against Figma’s own positions and sizes{data.frames.some((f) => f.report?.reference && 'match' in f.report.reference) ? ' and Figma’s rendering' : ''}. Nothing was changed or optimised; the import report on the canvas lists any difference.</p>}
       <p className="mt-2 text-[11.5px] text-ink-500">Frames are stored only in this browser.</p>
     </Modal>
   );
@@ -132,6 +138,25 @@ export function Layers({ root, cap, sel, onSel }: { root: LayerNode; cap: Captur
         </section>
       )}
       <ul aria-label="Layers" className="max-h-[60vh] overflow-y-auto">{row(root, 0)}</ul>
+    </div>
+  );
+}
+
+/** A Figma personal access token, entered by the user, kept in this browser. With it, pasted frames get their
+ *  images and Figma's own rendering for comparison. */
+function TokenField() {
+  const [has, setHas] = useState(() => !!figmaToken());
+  const [v, setV] = useState('');
+  return (
+    <div className="mt-2 rounded-md border border-ink-200 p-2 text-[12px]">
+      <p className="text-ink-700"><strong>Images and Figma’s rendering for pasted frames.</strong> Figma’s clipboard carries the layers but not the images. With a Figma personal access token (Figma → Settings → Security → Personal access tokens, read access to files), images are fetched and Figma renders each pasted frame so the import can be compared pixel by pixel. The token stays in this browser and is sent only to api.figma.com.</p>
+      {has ? <p className="mt-1 flex items-center gap-2"><span className="text-green-800">Token saved in this browser.</span><Btn size="xs" variant="ghost" onClick={() => { setFigmaToken(''); setHas(false); }}>Remove</Btn></p> : (
+        <form className="mt-1 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); if (v.trim()) { setFigmaToken(v); setV(''); setHas(true); } }}>
+          <label className="sr-only" htmlFor="figma-token">Figma personal access token</label>
+          <input id="figma-token" type="password" autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} placeholder="Figma token" className="h-7 min-w-0 flex-1 rounded border border-ink-200 bg-surface px-1.5" />
+          <Btn size="xs" type="submit">Save</Btn>
+        </form>
+      )}
     </div>
   );
 }

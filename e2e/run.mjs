@@ -302,6 +302,49 @@ const scenarios = {
     assert.ok(body.frames[0].fixes.length + body.frames[0].notes.length > 1, 'the change is in the export');
   },
 
+  // A rich paste: Auto Layout, instances, vectors, glyph outlines, images missing from the copy; rendered, checked and reported.
+  async figmaRich({ page }) {
+    const fs = await import('node:fs');
+    const html = fs.readFileSync(new URL('../tests/fixtures/figma-clipboard/openpencil-demo.clipboard.html', import.meta.url), 'utf8');
+    await page.goto(APP + '#/audit'); await page.reload();
+    await page.getByRole('heading', { name: 'Capture a page' }).waitFor();
+    await page.evaluate((h) => { const dt = new DataTransfer(); dt.setData('text/html', h); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); }, html);
+    const dlg = page.getByRole('dialog', { name: 'Import frames from Figma?' });
+    await dlg.waitFor({ timeout: 120000 });
+    const txt = await dlg.innerText();
+    const m = [...txt.matchAll(/(\d+(?:\.\d+)?)% of (\d+) layers at Figma’s position and size/g)].map((x) => [Number(x[1]), Number(x[2])]);
+    console.log('  geometry per frame:', m.map(([p, n]) => `${p}% of ${n}`).join(', '));
+    assert.equal(m.length, 8, 'every section has a report');
+    assert.ok(m.every(([p]) => p >= 95), 'at least 95% of layers within 1px of Figma’s geometry in every section');
+    assert.match(txt, /image\(s\) missing/, 'images not in the copy are reported');
+    await dlg.getByRole('checkbox').uncheck();
+    await dlg.getByRole('button', { name: 'Import and audit' }).click();
+    const results = page.getByRole('complementary', { name: 'Audit results' });
+    await results.waitFor({ timeout: 60000 });
+    await page.getByRole('button', { name: 'Edit on canvas' }).click();
+    const cdlg = page.getByRole('dialog', { name: /^Design canvas/ });
+    const frame = page.frameLocator('iframe[title^="Editable copy"]');
+    await frame.locator('.cs-t').first().waitFor({ timeout: 20000 });
+    assert.ok(await frame.locator('.cs-t .cs-g path').count() > 5, 'text is drawn from Figma’s glyph outlines');
+    assert.ok(await frame.locator('svg[data-type="VECTOR"]').count() > 5, 'vectors are SVG');
+    assert.ok(await frame.locator('[data-component]').count() > 0, 'instances keep their component');
+    // Editing text shows the live text in place of the outlines.
+    const t = frame.locator('.cs-t').filter({ hasText: 'Hello.' }).first();
+    await t.click();
+    const insp = cdlg.getByRole('complementary', { name: 'Inspector' });
+    await cdlg.getByRole('radio', { name: 'Properties' }).click();
+    await insp.getByLabel('Content').fill('Hello there.'); await insp.getByLabel('Content').press('Tab');
+    await page.waitForFunction(() => { const f = document.querySelector('iframe[title^="Editable copy"]'); return !!f?.contentDocument?.querySelector('[data-cs-reflow] .cs-tx'); }, null, { timeout: 5000 });
+    assert.equal(await frame.locator('[data-cs-reflow] .cs-tx').innerText(), 'Hello there.');
+    await cdlg.getByRole('button', { name: 'Import report' }).click();
+    const rep = page.getByRole('dialog', { name: /^Import report/ });
+    await rep.getByText('How this was checked').waitFor();
+    assert.match(await rep.innerText(), /drawn from Figma’s own glyph outlines/);
+    await page.screenshot({ path: path.join(OUT, 'figma-rich-report.png') });
+    await rep.getByRole('button', { name: /close/i }).first().click();
+    await page.screenshot({ path: path.join(OUT, 'figma-rich.png') });
+  },
+
   // Paste from Figma: clipboard HTML in Figma's own format is decoded, confirmed, audited and opens on the canvas.
   async figmaPaste({ page }) {
     const { screenClipboard } = await import('./figmaClip.mjs');

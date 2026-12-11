@@ -28,6 +28,9 @@ export function nameOf(el: Element): string {
 }
 /** A short label for the layer tree: tag, id or first class, and a little text. */
 export function layerLabel(el: Element): string {
+  // Figma layers carry their layer name, shown as in Figma's layer list.
+  const fig = el.getAttribute('data-name');
+  if (fig !== null && el.hasAttribute('data-type')) return fig || (el.getAttribute('data-type') ?? '').toLowerCase();
   const tag = el.tagName.toLowerCase();
   const id = el.id ? `#${el.id}` : '';
   const cls = !id && typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/)[0]}` : '';

@@ -41,7 +41,7 @@ describe('Figma clipboard', () => {
     expect(inst.fills![0]).toMatchObject({ opacity: 0.5 });
   });
   it('becomes an audit page like a plugin import, marked as pasted', async () => {
-    const { export: ex, frames } = await pasteToExport(fx('frame-with-r-g-b-rect'), async () => PNG);
+    const { export: ex, frames } = await pasteToExport(fx('frame-with-r-g-b-rect'), { draw: async () => PNG });
     expect(frames).toBe(1);
     expect(ex.via).toBe('paste');
     const [cap] = await exportToCaptures(ex);

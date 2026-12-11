@@ -5,6 +5,9 @@
 // Transport: the plugin opens the app (#figma-import) and knocks with postMessage until the app
 // answers; or the user downloads a .csfigma.json file and imports it here.
 import { DEVICE_SIZES, type Capture, type Shot, type LayerNode, type FigmaMeta } from './capture';
+import type { FigNode } from '../figma/scene';
+import type { ImportReport } from '../figma/validate';
+import { sanitizeScene } from '../figma/sanitize';
 import { figmaToFacts, type FNode } from './figma';
 import { sanitizeFacts } from './facts';
 
@@ -14,7 +17,9 @@ export const FIGMA_IMPORT_EVENT = 'cs:figma-import';
 export const FIGMA_PLUGIN_ZIP = 'conversion-studio-figma-plugin.zip';
 export const IMAGE_ONLY = 'That’s an image, not Figma layers. A picture alone can’t be audited here: copy the frames themselves in Figma (Ctrl/⌘ C) and paste, or use the plugin.';
 
-export interface ExportFrame { id: string; name: string; width: number; height: number; scale: number; image: string; tree: LayerNode; startingPoint?: string }
+export interface ExportFrame { id: string; name: string; width: number; height: number; scale: number; image: string; tree: LayerNode; startingPoint?: string;
+  /** The full scene (src/figma/scene.ts) for the canvas, with the import report and Figma's own rendering when there is one. */
+  scene?: FigNode; report?: ImportReport; reference?: string }
 export interface FigmaExport { kind: typeof FIGMA_EXPORT_KIND; v: 1; file: { name: string; key: string | null }; page: string; exportedAt: string; frames: ExportFrame[]; missingFonts: string[]; skipped: string[]; nodeLimitHit: boolean; group?: boolean;
   /** How it arrived: the plugin renders frames in Figma; a paste is decoded from the clipboard and drawn here. */
   via?: 'plugin' | 'paste' }
@@ -61,7 +66,8 @@ export function sanitizeExport(input: unknown): FigmaExport {
     if (typeof r?.image !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(r.image.slice(0, 200))) continue;
     const tree = cleanNode(r.tree, budget);
     if (!tree) continue;
-    frames.push({ id: str(r.id, 60), name: str(r.name, 160) || 'Frame', width: Math.max(1, Math.round(num(r.width, 1))), height: Math.max(1, Math.round(num(r.height, 1))), scale: Math.min(4, Math.max(0.1, num(r.scale, 1))), image: r.image, tree, startingPoint: str(r.startingPoint, 120) || undefined });
+    const scene = r.scene !== undefined ? sanitizeScene(r.scene, budget) : null;
+    frames.push({ id: str(r.id, 60), name: str(r.name, 160) || 'Frame', width: Math.max(1, Math.round(num(r.width, 1))), height: Math.max(1, Math.round(num(r.height, 1))), scale: Math.min(4, Math.max(0.1, num(r.scale, 1))), image: r.image, tree, startingPoint: str(r.startingPoint, 120) || undefined, ...(scene ? { scene } : {}) });
   }
   if (!frames.length) throw new Error('The export has no frames.');
   const file = (o.file ?? {}) as Record<string, unknown>;
@@ -109,11 +115,12 @@ export async function exportToCaptures(ex: FigmaExport, opts: { group?: boolean 
     const shots: Shot[] = [];
     let assumed = false;
     for (const f of [...frames].sort((a, b) => a.width - b.width)) {
+      if (f.scene && !f.report && typeof document !== 'undefined') { try { const { checkPluginFrame } = await import('../figma/importer'); Object.assign(f, await checkPluginFrame(f)); } catch { /* the import works without the check */ } }
       const vp = viewportFor(f.width, f.height);
       assumed ||= vp.assumed;
       const tree = { ...f.tree, absoluteBoundingBox: { ...f.tree.absoluteBoundingBox, x: 0, y: 0 } };
       const facts = sanitizeFacts({ ...figmaToFacts(tree as unknown as FNode, { fileName: ex.file.name, url: frameUrl(ex.file.key, ex.file.name, f.id), fold: vp.height }), viewport: { w: f.width, h: vp.height }, page: { w: f.width, h: f.height } });
-      shots.push({ device: vp.device, width: f.width, height: vp.height, dsf: f.scale, mobile: vp.mobile, image: pngBlob(f.image), imageW: f.width, imageH: f.height, page: { w: f.width, h: f.height }, truncated: false, loaded: true, facts, layers: f.tree, frameId: f.id, frameName: f.name });
+      shots.push({ device: vp.device, width: f.width, height: vp.height, dsf: f.scale, mobile: vp.mobile, image: pngBlob(f.image), imageW: f.width, imageH: f.height, page: { w: f.width, h: f.height }, truncated: false, loaded: true, facts, layers: f.tree, frameId: f.id, frameName: f.name, ...(f.scene ? { scene: f.scene } : {}), ...(f.report ? { fidelity: f.report } : {}), ...(f.reference ? { reference: f.reference } : {}) });
     }
     const first = frames[0];
     const meta: FigmaMeta = { ...(ex.via === 'paste' ? { via: 'paste' as const } : {}), fileName: ex.file.name, fileKey: ex.file.key, page: ex.page, missingFonts: ex.missingFonts, skipped: ex.skipped, nodeLimitHit: ex.nodeLimitHit, foldAssumed: assumed, frames: frames.map((f) => ({ id: f.id, name: f.name, startingPoint: f.startingPoint })), allFrames: ex.frames.map((f) => ({ id: f.id, name: f.name })) };

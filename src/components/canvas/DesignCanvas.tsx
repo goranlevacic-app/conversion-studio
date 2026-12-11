@@ -11,6 +11,8 @@ import { PUBLIC_URL } from '../../lib/share';
 import { apply, canRedo, canUndo, canvasCss, changeList, effective, handoffCss, live, loadDoc, redo, restoreVersion, saveDoc, saveVersion, addIteration, combineVersions, type Iteration, toEdits, undo, type CanvasDoc, type Op } from '../../canvas/model';
 import { checksFor, findingsOn, layerLabel, measure, ROLE_LABEL, tokensOf, toHex, type Measures, type Tokens } from '../../canvas/measure';
 import { EDIT_STYLE_ID, layersToSnapshot, prepareHtml } from '../../canvas/snapshot';
+import { renderScene } from '../../figma/render';
+import { FidelityPanel, fidelitySummary } from './Fidelity';
 import { figmaEdits, figmaPayload } from '../../canvas/figma';
 import { Compare } from '../audit/OptimiseLive';
 import { LayerOverlay, LayerToggles, AnalysisPanel, type Scan } from './Analysis';
@@ -27,7 +29,7 @@ export function DesignCanvas({ cap, audit, onClose, onAdded, flash, initialDevic
   const frames = figma ? cap.shots.filter((s) => s.layers) : [];
   const [frameDevice, setFrameDevice] = useState(frames.find((s) => s.device === initialDevice)?.device ?? frames[0]?.device);
   const source: Source | null = useMemo(() => {
-    if (figma) { const s = frames.find((x) => x.device === frameDevice); if (!s?.layers) return null; const r = layersToSnapshot(s.layers); return { ...r, kind: 'figma', frame: { id: s.frameId ?? s.layers.id, name: s.frameName ?? cap.title, root: s.layers } }; }
+    if (figma) { const s = frames.find((x) => x.device === frameDevice); if (!s?.layers) return null; const r = s.scene ? renderScene(s.scene, { pinned: new Set(s.fidelity?.pinned.map((p) => p.id) ?? []) }) : layersToSnapshot(s.layers); return { ...r, kind: 'figma', frame: { id: s.frameId ?? s.layers.id, name: s.frameName ?? cap.title, root: s.layers } }; }
     const sn = current.snapshot; if (!sn) return null;
     return { html: sn.html, map: sn.map, width: sn.width, height: 900, kind: 'live' };
   }, [current.snapshot, frameDevice]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -89,6 +91,8 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
   const [painted, setPainted] = useState(0); // counts writes of the edits into the copy (not scrolling)
   const [layers, setLayers] = useState<Set<LayerId>>(new Set());
   const [compare, setCompare] = useState(false);
+  const [refMode, setRefMode] = useState<'off' | 'overlay' | 'difference'>('off');
+  const [reportOpen, setReportOpen] = useState(false);
   const [scan, setScan] = useState<Scan>({});
   const frameRef = useRef<HTMLIFrameElement>(null);
   const origRef = useRef<HTMLIFrameElement>(null);
@@ -129,10 +133,14 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
     const st = d.getElementById(EDIT_STYLE_ID);
     if (st) st.textContent = canvasCss(ids ? new Map([...eff].flatMap(([k, v]) => { const t = toView(k); return t === null ? [] : [[t, v] as const]; })) : eff);
     d.querySelectorAll('[data-cs-dup]').forEach((e) => e.remove());
-    for (const [id, orig] of origText.current) { const e = elOf(id); if (e && !eff.get(id)?.text) e.textContent = orig; }
+    // Figma text: the live text sits under Figma's glyph outlines; an edit to its words or type shows the live text instead.
+    const target = (e: Element) => (e.classList.contains('cs-t') ? e.querySelector('.cs-tx') ?? e : e);
+    for (const [id, orig] of origText.current) { const e = elOf(id); if (e && !eff.get(id)?.text) target(e).innerHTML = orig; }
+    d.querySelectorAll('[data-cs-reflow]').forEach((e) => e.removeAttribute('data-cs-reflow'));
     for (const [id, s] of eff) {
       const e = elOf(id); if (!e) continue;
-      if (s.text !== undefined && e.children.length === 0) { if (!origText.current.has(id)) origText.current.set(id, e.textContent ?? ''); e.textContent = s.text; }
+      if (e.classList.contains('cs-t') && (s.text !== undefined || Object.keys(s.styles).some((p) => /^(font|letter-spacing|line-height|width|height|text-transform|white-space|word-spacing)/.test(p)))) e.setAttribute('data-cs-reflow', '');
+      if (s.text !== undefined && (e.children.length === 0 || e.classList.contains('cs-t'))) { const t = target(e); if (!origText.current.has(id)) origText.current.set(id, t.innerHTML); t.textContent = s.text; }
       if (s.duplicate) { const c = e.cloneNode(true) as Element; c.setAttribute('data-cs-dup', ''); c.removeAttribute('id'); e.after(c); }
     }
     setTick((t) => t + 1); setPainted((n) => n + 1);
@@ -211,7 +219,7 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
   };
   const onIt = useMemo(() => (m && shot ? findingsOn(m.box, audit.issues, shot.device) : []), [m, shot?.device]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const valueOf = (id: string, prop: string) => { const e = elOf(id), w = win(); if (!e || !w) return ''; return prop === 'text' ? e.textContent ?? '' : w.getComputedStyle(e).getPropertyValue(prop); };
+  const valueOf = (id: string, prop: string) => { const e = elOf(id), w = win(); if (!e || !w) return ''; return prop === 'text' ? (e.classList.contains('cs-t') ? e.querySelector('.cs-tx') ?? e : e).textContent ?? '' : w.getComputedStyle(e).getPropertyValue(prop); };
   const set = (prop: string, value: string) => {
     if (!sel.length) return;
     const ops: Op[] = sel.map((id) => (prop === 'text' ? { el: id, kind: 'text', value, before: origText.current.get(id) ?? valueOf(id, 'text') } : { el: id, kind: 'style', prop, value, before: effective(live(doc)).get(id)?.styles[prop] ?? valueOf(id, prop) }));
@@ -281,6 +289,8 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
         </div>
         <div className="flex flex-none flex-wrap items-center gap-1.5 border-b border-ink-200 px-2 py-1 text-[12px]">
           <LayerToggles on={layers} onToggle={(l) => setLayers((s) => { const n = new Set(s); if (n.has(l)) n.delete(l); else n.add(l); return n; })} compare={compare} onCompare={() => setCompare((c) => !c)} />
+          {figma && shot?.fidelity && (() => { const f = fidelitySummary(shot.fidelity); return <button type="button" onClick={() => setReportOpen(true)} title={f.text} className={cx('ml-auto h-6 rounded-md border px-2 text-[11.5px] font-medium', f.tone === 'good' ? 'border-green-300 bg-green-50 text-green-800' : f.tone === 'warn' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-red-300 bg-red-50 text-red-800')}>Import report</button>; })()}
+          {figma && shot?.reference && <label className="flex items-center gap-1 text-ink-600">Figma’s rendering <select aria-label="Show Figma’s rendering over the canvas" value={refMode} onChange={(e) => setRefMode(e.target.value as typeof refMode)} className="h-6 rounded border border-ink-200 bg-surface px-1 text-[11.5px]"><option value="off">Off</option><option value="overlay">Overlay (50%)</option><option value="difference">Difference</option></select></label>}
         </div>
         <div ref={area} tabIndex={0} aria-label="Canvas: arrow keys move the selection, Delete removes it, Escape clears it" className="relative min-h-0 flex-1 overflow-hidden bg-ink-100/60 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500">
           {compare && (
@@ -293,6 +303,7 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
             {compare && <span className="absolute left-0 top-0 z-10 -translate-y-full rounded-t bg-accent-600 px-1.5 text-white" style={{ fontSize: 11 / fit, lineHeight: `${18 / fit}px` }}>Edited</span>}
             <iframe ref={frameRef} title={`Editable copy of ${cap.title} at ${size.width}px`} srcDoc={srcDoc} sandbox="allow-same-origin" onLoad={() => setReady((r) => r + 1)} className="block bg-white shadow-[0_10px_40px_-20px_rgba(0,0,0,.6)]" style={{ width: size.width, height: size.height, border: 0 }} />
             <div className="pointer-events-none absolute inset-0 overflow-hidden" onPointerMove={moveDrag} onPointerUp={endDrag}>
+              {refMode !== 'off' && shot?.reference && <img src={shot.reference} alt="" aria-hidden="true" data-testid="figma-reference" className="absolute left-0 max-w-none" style={{ top: -(win()?.scrollY ?? 0), width: size.width, opacity: refMode === 'overlay' ? 0.5 : 1, mixBlendMode: refMode === 'difference' ? 'difference' : 'normal' }} />}
               {layers.size > 0 && <LayerOverlay on={layers} scan={scan} findings={shotFindings} sx={win()?.scrollX ?? 0} sy={win()?.scrollY ?? 0} fit={fit} />}
               {hover && !sel.includes(hover) && (() => { const r = outline(hover); return r && <div className="absolute border border-accent-500/80" style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />; })()}
               {sel.map((id) => { const r = outline(id); if (!r) return null; const g = id === primary && ghost ? ghost : { dx: 0, dy: 0, dw: 0, dh: 0 }; return (
@@ -306,12 +317,13 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
           </div>
         </div>
         {!figma && view.width !== size.width && <p role="note" className="flex-none border-t border-amber-200 bg-amber-50 px-2 py-1 text-[11.5px] text-amber-900">No copy was taken at {size.width}px: the {view.width}px copy is shown at this width, so layouts that JavaScript sets per width may differ from the real page. Captures from Reader 2.8 keep a copy at every captured size.</p>}
-        <p className="flex-none border-t border-ink-200 px-2 py-1 text-[11px] text-ink-500">{figma ? 'Rebuilt from the frame’s layers: image fills, effects and vector shapes are placeholders. Your changes go back to Figma through the plugin, onto a copy of the frame.' : 'A copy of the page without its scripts: menus, carousels and anything drawn by JavaScript stay as they were captured. Measured values come from this copy; “Measure on the live page” checks them for real.'}</p>
+        {reportOpen && shot?.fidelity && <Modal title={`Import report · ${shot.frameName ?? cap.title}`} size="xl" onClose={() => setReportOpen(false)}><FidelityPanel r={shot.fidelity} refImage={shot.reference} /></Modal>}
+        <p className="flex-none border-t border-ink-200 px-2 py-1 text-[11px] text-ink-500">{figma ? (shot?.scene ? 'Built from Figma’s layers as they are: positions, Auto Layout, constraints, text (Figma’s own outlines), vectors, fills and effects. The import report lists what differs. Your changes go back to Figma through the plugin, onto a copy of the frame.' : 'Rebuilt from the frame’s layers: image fills, effects and vector shapes are placeholders. Your changes go back to Figma through the plugin, onto a copy of the frame.') : 'A copy of the page without its scripts: menus, carousels and anything drawn by JavaScript stay as they were captured. Measured values come from this copy; “Measure on the live page” checks them for real.'}</p>
       </section>
       <aside aria-label="Inspector" className="flex min-h-0 flex-col border-l border-ink-200 bg-surface">
         <div className="flex-none border-b border-ink-200 px-2 py-1.5"><Segmented label="Inspector" value={tab} onChange={(v: Tab) => setTab(v)} options={[{ value: 'properties', label: 'Properties' }, { value: 'component', label: 'Component' }, { value: 'analysis', label: 'Analysis' }, { value: 'changes', label: `Changes (${rows.length})` }, { value: 'versions', label: 'Versions' }]} /></div>
         <div className="min-h-0 flex-1 overflow-y-auto p-2.5 text-[12.5px]">
-          {tab === 'properties' && (primary ? <Properties key={sel.join(',')} value={(p) => valueOf(primary, p)} leaf={(elOf(primary)?.children.length ?? 1) === 0} count={sel.length} tokens={tokens} onSet={set} tick={tick} /> : <Empty>Select an element on the canvas or in the layer list.</Empty>)}
+          {tab === 'properties' && (primary ? <Properties key={sel.join(',')} value={(p) => valueOf(primary, p)} leaf={(elOf(primary)?.children.length ?? 1) === 0 || !!elOf(primary)?.classList.contains('cs-t')} count={sel.length} tokens={tokens} onSet={set} tick={tick} /> : <Empty>Select an element on the canvas or in the layer list.</Empty>)}
           {tab === 'component' && (m ? <Component onFix={(styles, label) => fix(sel.map((el) => ({ el, styles })), label, false)} fontSizes={tokens?.fontSize} m={m} issues={onIt} shotLabel={shot ? sizeLabel(shot) : null} mobile={size.width < 768} bodySize={tokens?.bodySize ?? 16} captured={cap.shots.map((s) => s.width)} /> : <Empty>Select an element to see its measurements, findings and the principles that apply.</Empty>)}
           {tab === 'analysis' && <AnalysisPanel on={layers.size ? layers : new Set<LayerId>(['a11y'])} scan={scan} findings={shotFindings.filter((f, i, a) => a.findIndex((x) => x.n === f.n) === i)} tokens={tokens} onPick={pick} onFix={(items, label) => fix(items, label)} nameOf={nameOf} />}
           {tab === 'changes' && <Changes rows={rows} doc={doc} cap={cap} source={source} flash={flash} onAdded={(v) => { onAdded(v); const a = auditPage(v); setDoc((d) => addIteration(d, iterationOf(v, a, `${rows.length} change(s)`, rows.length))); }} onSel={(id) => { setSel([id]); setTab('properties'); }} onReset={() => setDoc((d) => apply({ ...d, ops: [], cursor: 0 }, []))} />}

@@ -39,6 +39,8 @@ export interface Shot {
   perf?: Perf; keyboard?: Keyboard;
   /** Figma imports: the frame's layer tree (positions relative to the frame) and its node id. */
   layers?: LayerNode; frameId?: string; frameName?: string;
+  /** Figma imports with the full scene: what the canvas renders, how the import was checked, and Figma's own rendering (data URL) when available. */
+  scene?: import('../figma/scene').FigNode; fidelity?: import('../figma/validate').ImportReport; reference?: string;
   /** Optimised preview: how many elements each fix changed on this size. */
   applied?: Record<string, number>;
 }

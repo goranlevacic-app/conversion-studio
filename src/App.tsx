@@ -141,7 +141,7 @@ export default function App() {
       if (html.includes('(figma)') && html.includes('(/figma)')) {
         e.preventDefault();
         flash('Reading the Figma selection…');
-        void import('./live/figmaPaste').then((m) => m.pasteToExport(html)).then(({ export: ex }) => offerFigma(ex), (err) => flash((err as Error).message));
+        void import('./live/figmaPaste').then((m) => m.pasteToExport(html, { onProgress: flash })).then(({ export: ex }) => offerFigma(ex), (err) => flash((err as Error).message));
       } else if (!editable && !html && Array.from(e.clipboardData?.items ?? []).some((i) => i.type.startsWith('image/'))) {
         flash(IMAGE_ONLY);
       }
