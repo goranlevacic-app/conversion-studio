@@ -223,7 +223,65 @@ const scenarios = {
     await insp.getByRole('button', { name: 'Measure on the live page' }).click();
     await insp.getByText(/^Measured: overall/).waitFor({ timeout: 240000 });
     assert.match(await insp.innerText(), /1 change\(s\) applied/, 'the edit was applied to the live page');
+    // The run is recorded as a measured iteration next to the original.
+    await dlg.getByRole('radio', { name: 'Versions' }).click();
+    const its = insp.getByRole('region', { name: 'Measured iterations' });
+    await its.getByText('Original').waitFor();
+    assert.match(await its.innerText(), /1 change\(s\)/, 'the measured run is listed');
     await page.screenshot({ path: path.join(OUT, 'canvas.png') });
+  },
+  // Phase 5: analysis layers, one-click fixes, compare with the original, combining versions.
+  async canvasLayers({ page }) {
+    await scenarios.audit({ page });
+    await page.getByRole('button', { name: 'Edit on canvas' }).click();
+    const dlg = page.getByRole('dialog', { name: /^Design canvas/ });
+    const frame = page.frameLocator('iframe[title^="Editable copy"]');
+    await frame.locator('button.cta1').waitFor({ timeout: 20000 });
+    await dlg.getByLabel('Canvas size').selectOption('d1440');
+    const layers = dlg.getByRole('group', { name: 'Analysis layers' });
+    await layers.getByRole('button', { name: 'Accessibility' }).click();
+    assert.equal(await layers.getByRole('button', { name: 'Accessibility' }).getAttribute('aria-pressed'), 'true');
+    await dlg.getByRole('radio', { name: 'Analysis' }).click();
+    const insp = dlg.getByRole('complementary', { name: 'Inspector' });
+    await insp.getByText(/^Text contrast/).first().waitFor({ timeout: 10000 });
+    const grey = () => frame.locator('.hero p').evaluate((e) => getComputedStyle(e).color);
+    assert.equal(await grey(), 'rgb(170, 170, 170)');
+    // The contrast group: fix the hero paragraph (fix all where there are several).
+    const group = insp.locator('div.rounded-lg').filter({ hasText: /^Text contrast/ });
+    const all = group.getByRole('button', { name: /^Fix all/ });
+    if (await all.count()) await all.click(); else await group.getByRole('button', { name: 'Fix' }).first().click();
+    await page.waitForFunction(() => { const f = document.querySelector('iframe[title^="Editable copy"]'); const p = f?.contentDocument?.querySelector('.hero p'); return p && getComputedStyle(p).color !== 'rgb(170, 170, 170)'; }, null, { timeout: 10000 });
+    const after = await grey(); const [r] = after.match(/\d+/g).map(Number);
+    assert.ok(r <= 118, `the fix darkens the grey enough for 4.5:1 (got ${after})`);
+    await dlg.getByRole('radio', { name: /^Changes/ }).click();
+    assert.match(await insp.innerText(), /color/, 'the fix is a normal, listed change');
+    await dlg.getByRole('button', { name: 'Undo' }).click();
+    assert.equal(await grey(), 'rgb(170, 170, 170)', 'one undo takes the fix back');
+    await dlg.getByRole('button', { name: 'Redo' }).click();
+    // Other layers draw and are labelled.
+    for (const l of ['Findings', 'Spacing', 'Hierarchy', 'Attention']) await layers.getByRole('button', { name: l }).click();
+    await dlg.getByRole('radio', { name: 'Analysis' }).click();
+    await insp.getByText(/A model, not eye tracking/).waitFor();
+    assert.match(await insp.innerText(), /H1 · /, 'the headline is listed in the hierarchy');
+    // Compare with the original: a second copy without edits.
+    await layers.getByRole('button', { name: 'Compare with original' }).click();
+    const orig = page.frameLocator('iframe[title^="Original copy"]');
+    await orig.locator('.hero p').waitFor({ timeout: 10000 });
+    assert.equal(await orig.locator('.hero p').evaluate((e) => getComputedStyle(e).color), 'rgb(170, 170, 170)', 'the original keeps the captured styles');
+    await page.screenshot({ path: path.join(OUT, 'canvas-layers.png') });
+    // Two versions combined.
+    await dlg.getByRole('radio', { name: 'Versions' }).click();
+    await insp.getByLabel('Version name').fill('Contrast'); await insp.getByRole('button', { name: 'Save version' }).click();
+    await frame.locator('button.cta1').click();
+    await dlg.getByRole('radio', { name: 'Properties' }).click();
+    await insp.getByLabel('Min height').fill('48px'); await insp.getByLabel('Min height').press('Enter');
+    assert.equal(await frame.locator('button.cta1').evaluate((e) => getComputedStyle(e).minHeight), '48px', 'the edit applies with compare on');
+    await dlg.getByRole('radio', { name: 'Versions' }).click();
+    await insp.getByLabel('Version name').fill('Taller'); await insp.getByRole('button', { name: 'Save version' }).click();
+    await insp.getByLabel('Select Contrast to combine').check(); await insp.getByLabel('Select Taller to combine').check();
+    await insp.getByRole('button', { name: /^Combine selected/ }).click();
+    assert.notEqual(await grey(), 'rgb(170, 170, 170)', 'the combined copy has the contrast fix');
+    assert.equal(await frame.locator('button.cta1').evaluate((e) => getComputedStyle(e).minHeight), '48px', 'and the taller button');
   },
   // Design canvas on an imported Figma frame: rebuilt from layers, edits exported for the plugin.
   async canvasFigma({ page, ctx }) {

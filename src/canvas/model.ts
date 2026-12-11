@@ -13,7 +13,9 @@ export type Op = (
 
 export interface ElState { styles: Record<string, string>; text?: string; hide?: boolean; duplicate?: boolean }
 export interface Version { name: string; at: string; ops: Op[] }
-export interface CanvasDoc { ops: Op[]; cursor: number; versions: Version[] }
+/** A set of changes measured on the live page: the scores the re-capture got. */
+export interface Iteration { at: string; label: string; captureId: string; changes: number; overall: number | null; dims: Record<string, number | null>; issues: number; critical: number }
+export interface CanvasDoc { ops: Op[]; cursor: number; versions: Version[]; iterations?: Iteration[] }
 
 export const emptyDoc = (): CanvasDoc => ({ ops: [], cursor: 0, versions: [] });
 /** The operations in force: everything before the cursor. */
@@ -125,11 +127,12 @@ export function loadDoc(captureId: string): CanvasDoc {
   const d = read()[captureId];
   if (!d || !Array.isArray(d.ops)) return emptyDoc();
   const ops = d.ops.filter(okOp);
-  return { ops, cursor: Math.max(0, Math.min(ops.length, Number(d.cursor) || 0)), versions: (Array.isArray(d.versions) ? d.versions : []).filter((v) => v && typeof v.name === 'string' && Array.isArray(v.ops)).map((v) => ({ name: v.name, at: String(v.at ?? ''), ops: v.ops.filter(okOp) })) };
+  const its = (Array.isArray(d.iterations) ? d.iterations : []).filter((i) => i && typeof i.captureId === 'string' && typeof i.at === 'string').slice(-50);
+  return { iterations: its, ops, cursor: Math.max(0, Math.min(ops.length, Number(d.cursor) || 0)), versions: (Array.isArray(d.versions) ? d.versions : []).filter((v) => v && typeof v.name === 'string' && Array.isArray(v.ops)).map((v) => ({ name: v.name, at: String(v.at ?? ''), ops: v.ops.filter(okOp) })) };
 }
 export function saveDoc(captureId: string, d: CanvasDoc) {
   const all = read();
-  if (!d.ops.length && !d.versions.length) delete all[captureId]; else all[captureId] = d;
+  if (!d.ops.length && !d.versions.length && !d.iterations?.length) delete all[captureId]; else all[captureId] = d;
   try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* storage full: the canvas keeps working for this visit */ }
 }
 export function saveVersion(d: CanvasDoc, name: string): CanvasDoc {
@@ -137,3 +140,20 @@ export function saveVersion(d: CanvasDoc, name: string): CanvasDoc {
   return { ...d, versions: [...d.versions.filter((x) => x.name !== v.name), v] };
 }
 export const restoreVersion = (d: CanvasDoc, v: Version): CanvasDoc => ({ ...d, ops: v.ops.map((o) => ({ ...o, step: 1 })), cursor: v.ops.length });
+
+export const addIteration = (d: CanvasDoc, it: Iteration): CanvasDoc => ({ ...d, iterations: [...(d.iterations ?? []), it].slice(-50) });
+
+/** Several versions as one: their changes in order, the later version winning where two set the same
+ *  property of the same element differently (counted as conflicts so they can be reviewed). */
+export function combineVersions(vs: Version[]): { ops: Op[]; conflicts: number } {
+  const seen = new Map<string, string>(); let conflicts = 0;
+  const ops: Op[] = [];
+  vs.forEach((v, vi) => {
+    for (const [el, st] of effective(v.ops)) {
+      for (const [prop, value] of Object.entries(st.styles)) { const k = `${el}|${prop}`; const prev = seen.get(k); if (prev !== undefined && prev !== `${vi}|${value}` && !prev.endsWith(`|${value}`)) conflicts++; seen.set(k, `${vi}|${value}`); }
+      if (st.text !== undefined) { const k = `${el}|text`; const prev = seen.get(k); if (prev !== undefined && !prev.endsWith(`|${st.text}`)) conflicts++; seen.set(k, `${vi}|${st.text}`); }
+    }
+    ops.push(...v.ops);
+  });
+  return { ops: ops.map((o) => ({ ...o, step: 1 })), conflicts };
+}

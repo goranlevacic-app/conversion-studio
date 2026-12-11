@@ -138,6 +138,33 @@ Tested in Chrome with the extension against a test site with planted problems; t
 - **End-to-end tests in CI** (`e2e/run.mjs`): real Chrome with the extension unzipped from the built zip runs the audit, the optimised version, a recorded journey and the Figma hand-off against a test site with planted problems (`e2e/site/`). Runs on every push after the unit tests; failure screenshots are uploaded.
 - **Ready to publish** (`store/`): Chrome Web Store and Figma Community listings, permission justifications, a privacy policy (`public/privacy.html`), store images generated from the real product (`node e2e/store-assets.mjs`), extension icons at 16/32/48/128, and `conversion-studio-reader-store.zip` with the manifest at its root.
 
+### Phase 5: canvas analysis, one-click fixes, compare and iterations
+
+Above the design canvas, five layers can be switched on and off; the *Analysis* tab in the inspector lists what they find.
+
+- **Findings:** the audit's findings at the current width, pinned where they were marked on the captured page. These come from the original capture and don't move with edits.
+- **Accessibility:** text contrast, target size, missing labels and missing alt text, measured on the copy as it is now, so the marks follow your edits (`src/canvas/layers.ts`, using the same checks as the *Component* tab).
+- **Spacing:** edges 1–3px off an edge that three or more elements share and sibling gaps that are almost equal. These are judged from the layout, and a near-miss can be intentional.
+- **Hierarchy:** headings and text of 20px and up, labelled with level, size and weight.
+- **Attention (predicted):** a heat map from a simple model that weighs size, contrast, element kind and position. It is labelled as a prediction everywhere it appears, and is not eye tracking.
+
+The other Phase 5 features:
+
+- **One-click fixes** (`src/canvas/fixes.ts`) change CSS only and go into the normal edit history: one fix is one undo step, and "Fix all" is also one step. The fixes available:
+  - Contrast: the nearest lightness of the same hue that reaches 4.5:1 (or 3:1 for large text).
+  - Target size: a minimum height and width of 24px, or 44px for touch.
+  - Line length: a max-width of 66ch.
+  - Line spacing: 1.5.
+  - Body size: the page's own body size or 16px.
+  - Hierarchy: the next size up from the page's own type scale.
+  - Labels and alt text have no CSS fix, and the panel says so. The *Component* tab has the same Fix button on each failing check.
+- **Compare with original** shows the copy as captured beside the edited copy at the same width. The two scroll together.
+- **Combining versions:** select two or more saved versions to combine them, oldest first. Where two versions set the same property differently, the newer one wins, and the message gives the number of conflicts.
+- **Measured iterations:** each *Measure on the live page* run is recorded with its overall score, findings and critical count, next to the original (*Versions* tab). Every row is a real capture and audit; nothing is projected.
+- **Tests:**
+  - Unit tests (`tests/canvasPhase5.test.ts`) cover the contrast search, the fixes, combining versions and storing iterations.
+  - End-to-end (`canvasLayers`): fix the grey hero text, undo and redo, the other layers, compare, and combine two versions. The `canvas` scenario checks that a live measurement is recorded as an iteration.
+
 ### Phase 9: paste from Figma
 
 Select frames, components or elements in Figma, press Ctrl/⌘ C, then Ctrl/⌘ V anywhere in Conversion Studio (or *Paste from clipboard* under *Import from Figma*). The selection is offered for import like a plugin export, then audited and opened like one (canvas included).
