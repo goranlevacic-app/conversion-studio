@@ -33,8 +33,8 @@ export interface Colour {
 export const COLOUR_LIMITS = {
   /** Colours closer than this (CIE76 ΔE) read as the same colour. */
   same: 6,
-  /** Saturation below which a colour is a neutral. */
-  neutral: 0.15,
+  /** Chroma (max − min channel, 0–1) below which a colour is a neutral: greys, off-whites, beiges, near-blacks. */
+  neutral: 0.1,
   /** Saturated colours (outside primary and semantic) above which a palette is busy. */
   palette: 5,
   /** Share of the page (images left out) that saturated colours may cover before they stop standing out. */
@@ -45,6 +45,9 @@ export const COLOUR_LIMITS = {
   nonText: 3,
 } as const;
 
+/** How far a colour is from grey: the spread of its channels (0 for greys, 1 for pure red). Unlike HSL saturation,
+ *  pale and very dark tints of a hue stay near 0. */
+export const chromaOf = (c: RGB | [number, number, number]) => (Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])) / 255;
 const hex = (c: RGB | [number, number, number]) => '#' + [c[0], c[1], c[2]].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 const asRgb = (c: RGB | [number, number, number]) => ({ r: c[0], g: c[1], b: c[2], a: 1 });
 const dE = (a: RGB | [number, number, number], b: RGB | [number, number, number]) => deltaE(asRgb(a), asRgb(b));
@@ -144,9 +147,9 @@ export function analyseColour(doc: Document, win: Window, h: Hierarchy): Colour 
   });
 
   // Roles, from how each colour is used.
-  const sat = (g: ColourGroup) => { const [, s, l] = hsl([...g.rgb, 1]); return s >= COLOUR_LIMITS.neutral && l > 0.08 && l < 0.95; };
+  const sat = (g: ColourGroup) => chromaOf(g.rgb) >= COLOUR_LIMITS.neutral;
   const chroma = groups.filter(sat);
-  for (const g of groups) if (!sat(g)) { g.role = 'neutral'; g.roleWhy = 'low saturation: a grey, black or white'; }
+  for (const g of groups) if (!sat(g)) { g.role = 'neutral'; g.roleWhy = 'little colour: a grey, black, white or tint'; }
   const primary = [...chroma].sort((a, b) => b.ctaFills - a.ctaFills || b.links - a.links || b.area - a.area)[0];
   if (primary) { primary.role = 'primary'; primary.roleWhy = primary.ctaFills ? `fills ${primary.ctaFills} of the ${ctaIds.size} buttons` : primary.links ? 'the link colour' : 'the most used saturated colour'; }
   const rest = chroma.filter((g) => g !== primary);
@@ -186,7 +189,7 @@ export function analyseColour(doc: Document, win: Window, h: Hierarchy): Colour 
     while (mainEl && !((fillOf(win.getComputedStyle(mainEl)) ?? [0, 0, 0, 0])[3] > 0.5)) { const p = mainEl.parentElement; if (!p || p === doc.body) { mainEl = null; break; } const r = p.getBoundingClientRect(); if (r.width * r.height > area0 * 4) { mainEl = null; break; } mainEl = p; }
     const mainFill = mainEl ? fillOf(win.getComputedStyle(mainEl)) : null;
     if (mainEl && mainFill && mainFill[3] > 0.5) {
-      const saturatedAction = hsl(mainFill)[1] >= COLOUR_LIMITS.neutral && hsl(mainFill)[2] > 0.08 && hsl(mainFill)[2] < 0.95;
+      const saturatedAction = chromaOf(mainFill) >= COLOUR_LIMITS.neutral;
       const target = blend(mainFill, behindOf(mainEl!));
       const ctaEls = [...ctaIds].map((id) => doc.querySelector(`[data-cs-id="${id}"]`)).filter((x): x is Element => !!x);
       const look = !saturatedAction ? [] : els((el) => {

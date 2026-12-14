@@ -176,7 +176,7 @@ export function TypographyView({ cap, device }: { cap: Capture; device: string }
           <section aria-label="Type scale">
             <h3 className="font-semibold">Type scale: original and proposed</h3>
             <p className="text-ink-700">The closest scale is the <strong>{t.scale.ratioName}</strong> (×{t.scale.ratio} from the {t.body.px}px body); it explains <strong>{pct(t.scale.fit)}</strong> of the {t.sizes.length} sizes in use. The proposal keeps the body size{t.scale.consolidates ? ` and merges ${t.scale.consolidates} size${t.scale.consolidates === 1 ? '' : 's'} into a neighbour` : ''}.</p>
-            <p className="mb-1 text-[11.5px] text-ink-500">Proposed steps (from the body): {t.scale.proposed.map((p) => `${p.name === 'Body' ? 'body ' : ''}${p.px}`).join(' · ')}px</p>
+            <p className="mb-1 text-[11.5px] text-ink-500">Proposed sizes: {[...new Set(t.sizes.map((x) => x.proposed))].sort((a, b) => b - a).join(' · ')}px, {new Set(t.sizes.map((x) => x.proposed)).size} of the scale’s steps from {t.scale.proposed[0].px} to {t.scale.proposed[t.scale.proposed.length - 1].px}px</p>
             <table className="w-full table-fixed text-[12px]">
               <thead><tr className="text-left text-ink-500"><th className="w-[46%] font-medium">Original</th><th className="w-[8%]" /><th className="w-[46%] font-medium">Proposed</th></tr></thead>
               <tbody>{t.sizes.map((s) => (

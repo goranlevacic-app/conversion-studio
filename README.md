@@ -192,7 +192,6 @@ Each category is scored from the audit's checks plus the hierarchy checks, with 
   - Figma-drawn buttons and fills weren't recognised;
   - badges were taken for buttons.
 
-### Figma copy and paste with full fidelity
 ### Design Intelligence: composition and layout (brief 3, phase 3)
 
 **Design analysis → Composition** measures the layout of the same page copy the hierarchy uses (`src/intel/composition.ts`), draws it on the page and lists findings with evidence, why it matters, a suggested change, alternatives and how to validate. Each finding says whether it is **measured** or **judged** against a stated limit (`LIMITS`).
@@ -212,6 +211,41 @@ Each category is scored from the audit's checks plus the hierarchy checks, with 
 Composition findings feed **Design quality** (composition, layout, cognitive load and conversion readiness).
 
 **Tested on real pages.** The "Design analysis on real pages" workflow runs it over the 32 corpus pages at 1440×900 and 390×844 (screenshots with the overlay on the `hierarchy-results` branch). The first run showed two analyses that don't separate a good layout from a poor one: the grid fit placed 2–94% of block edges on 28 well-known pages, and section spacing varied 3–10× on 20 of them (heroes and footers on purpose). Both are now shown but not scored. The proximity check fired on 21 pages, mostly card titles with a badge just above and equal gaps; it now needs a clear difference (still 14 of 28 at 1.2×, so the margin was raised to 1.5×).
+
+### Design Intelligence: typography and colour (brief 3, phase 4)
+
+**Design analysis → Typography** extracts the type system the page uses (`src/intel/typography.ts`): families and the share of text each sets, weights, sizes with their roles (h1–h6, body, links), line height, letter spacing, characters per line, alignment and text contrast. It fits the sizes to the standard scales (×1.125 to ×1.618; a size is on a step within a quarter of the gap between steps, at most 3%, plus ¼px) and proposes a scale that keeps the body size, keeps every size already on a step, and merges the rest into the nearest step. The original and proposed sizes are shown side by side in the page's font, and the proposal can be previewed on the page. **Compare the captured widths** measures the type at every captured width (responsive typography).
+
+| Check | Kind | Limit |
+|---|---|---|
+| `tp-scale` sizes follow a scale | measured | 8 or more sizes with under 60% on the closest scale |
+| `tp-families`, `tp-weights` | judged | more than 3 families (≥ 2% of text) or 4 weights (≥ 1%) |
+| `tp-leading` | judged | median body line height under 1.3× |
+| `tp-measure` | judged | 30% of paragraphs over 90 characters a line |
+| `tp-centred` | judged | centred paragraphs of 4 lines or more |
+| `tp-headings` heading levels look like their level | measured | a lower level 2px larger, or h1–h3 smaller than body; navigation and footers left out |
+| `tp-caps` | judged | small capitals (≤ 14px) with no letter spacing |
+
+Brand personality is **not evaluated**: it needs people's impressions, not measurements.
+
+**Design analysis → Colour** reads every text, fill and border colour (`src/intel/colour.ts`), groups the ones people would see as one (ΔE < 6), and measures how much of the page each covers by painting the visible backgrounds onto a grid (images left out). Roles come from usage: the primary is the colour of the main buttons (or the links), the secondary the next most used saturated colour, neutrals are greys; danger, success and warning are judged from hue and marked so. The tab shows the colour distribution map, harmony (described, not scored) and an editable token set: one token per colour as used, near-identical shades merged, no new colours. Edits are kept per page, previewed on the page, warned when they drift from the brand colour (ΔE > 20) or fail text contrast, and exported as Design Tokens JSON or CSS variables.
+
+| Check | Kind |
+|---|---|
+| `cl-cta` the action colour is reserved for actions (saturated action colours only) | measured |
+| `cl-cta-contrast` the main action against its background, 3:1 (WCAG 1.4.11); consent banners left out | measured |
+| `cl-accent` saturated colour over 30% of the page | judged |
+| `cl-links` links in text with no underline and under 3:1 against the text (WCAG 1.4.1) | measured |
+| `cl-palette` more than 5 saturated colours | judged |
+| `cl-near` colours used in several near-identical shades (each ≥ 5% as used as the main one) | measured |
+| `cl-states` prominent buttons with and without hover styles; only when every stylesheet can be read | measured |
+
+Both feed **Design quality** (typography, colour, accessibility, conversion, interaction, system).
+
+**Tested on real pages.** The first run on the 28 reachable corpus pages showed: the minor second (×1.067) "explained" almost any set of sizes (24 of 28 pages), so it was dropped and the tolerance tied to the step size; footer and menu headings (small h2/h3 by convention) made heading levels look inverted on 11 pages, so navigation and footers are left out; hover styles couldn't be read from other sites' stylesheets, so that check now only runs when every sheet is readable and only on prominent labelled buttons; white and black buttons were "sharing" their colour with every card, so only saturated action colours are checked; cookie banners were taken for the main action. A second run found the scale check firing on 12 of 28 pages (well-known pages explain 50–100% of their sizes, fluid headings landing between steps), so it now needs 8 or more sizes and under 60%; and pale or dark tints (#ece9e2, #201515) were taken for brand colours, so neutrals are now decided by chroma rather than HSL saturation.
+
+
+### Figma copy and paste with full fidelity
 
 
 Paste a Figma selection (Ctrl/⌘ C in Figma, then Ctrl/⌘ V in Conversion Studio). The layers are read in full and rebuilt as editable HTML, and the import is checked against Figma's own geometry. When a Figma rendering is available, it is also compared pixel by pixel. Nothing in the design is optimised, resized or restructured on import.

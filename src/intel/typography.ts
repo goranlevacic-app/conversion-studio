@@ -36,8 +36,9 @@ export interface Typography {
 export const TYPE_LIMITS = {
   /** A size is on a scale when it is within this share of a step (plus a quarter pixel for rounding). */
   onScale: 0.03,
-  /** Share of the sizes in use that should sit on one scale. */
-  scaleFit: 0.7,
+  /** A page with at least `scaleSizes` sizes, under this share of them on one scale, has no scale. (Well-known pages
+   *  explained 50–100%: fluid headings land between steps, so the limit is set below that spread.) */
+  scaleFit: 0.6, scaleSizes: 8,
   /** More families than this (each setting at least 2% of the text) is a mixed system. */
   families: 3,
   /** More weights than this (each at least 1% of the text) dilutes contrast between them. */
@@ -144,9 +145,9 @@ export function analyseTypography(doc: Document, win: Window, h: Hierarchy): Typ
   const flags: TFlag[] = [], passed: TFlag['id'][] = [];
   const name = (r: TextRun) => `“${r.label.slice(0, 40)}${r.label.length > 40 ? '…' : ''}”`;
   // ---- scale
-  if (sizes.length >= 5 && fit.fit < TYPE_LIMITS.scaleFit) {
+  if (sizes.length >= TYPE_LIMITS.scaleSizes && fit.fit < TYPE_LIMITS.scaleFit) {
     const off = sizes.filter((s) => !s.onScale);
-    flags.push({ id: 'tp-scale', severity: 'minor', measured: true, title: 'Text sizes don’t follow a scale', evidence: `${sizes.length} sizes set the text; the closest scale (${fit.name}, ×${fit.ratio} from the ${bodyPx}px body) explains ${Math.round(fit.fit * 100)}% of them. Off the scale: ${off.slice(0, 6).map((s) => `${s.px}px`).join(', ')}${off.length > 6 ? '…' : ''}.`, why: 'Sizes from one ratio make the levels of the hierarchy distinct and predictable; sizes a pixel or two apart look like mistakes and blur levels together.', fix: `Use the proposed ${fit.name} scale (${proposed.map((p) => p.px).join(', ')}px); ${consolidates ? `${consolidates} size${consolidates === 1 ? '' : 's'} merge into a neighbour` : 'each size moves to its nearest step'}.`, alternatives: ['A larger ratio (1.333 or more) for marketing pages with few levels', 'Fluid sizes (clamp) between a phone and a desktop scale'], validate: 'Measured: re-run; the share of sizes on the scale should reach 70% or more.', els: off.flatMap((s) => s.els).slice(0, 30) });
+    flags.push({ id: 'tp-scale', severity: 'minor', measured: true, title: 'Text sizes don’t follow a scale', evidence: `${sizes.length} sizes set the text; the closest scale (${fit.name}, ×${fit.ratio} from the ${bodyPx}px body) explains ${Math.round(fit.fit * 100)}% of them. Off the scale: ${off.slice(0, 6).map((s) => `${s.px}px`).join(', ')}${off.length > 6 ? '…' : ''}.`, why: 'Sizes from one ratio make the levels of the hierarchy distinct and predictable; sizes a pixel or two apart look like mistakes and blur levels together.', fix: `Use the proposed ${fit.name} scale (${proposed.map((p) => p.px).join(', ')}px); ${consolidates ? `${consolidates} size${consolidates === 1 ? '' : 's'} merge into a neighbour` : 'each size moves to its nearest step'}.`, alternatives: ['A larger ratio (1.333 or more) for marketing pages with few levels', 'Fluid sizes (clamp) between a phone and a desktop scale'], validate: 'Measured: re-run; the share of sizes on the scale should reach 60% or more, with fewer sizes.', els: off.flatMap((s) => s.els).slice(0, 30) });
   } else if (sizes.length >= 2) passed.push('tp-scale');
   // ---- families
   const realFams = families.filter((f) => f.share >= 0.02);
