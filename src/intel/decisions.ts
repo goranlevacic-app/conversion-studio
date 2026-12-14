@@ -109,6 +109,7 @@ export function inferContext(doc: Document, url: string, h: Hierarchy, input: Co
 }
 
 const LOGIN = /already have|log ?in|sign ?in|my account/i;
+const UTILITY = /^(show|hide|toggle|choose|select|copy|switch|filter|sort)\b|theme|monthly|annual|yearly|billed|language|currency|region|dark mode|light mode/i;
 const CONVERT = /sign ?up|start|try|get started|free|trial|create|join|register|buy|add to|order|checkout|subscribe|contact|demo|book|get /i;
 /** The main action: the most prominent action (first screen first); among actions nearly as prominent, one that
  *  converts wins over log-in links. */
@@ -116,8 +117,10 @@ function mainAction(h: Hierarchy, own: (e: HElement) => boolean = () => true): H
   const ctas = h.elements.filter((e) => e.kind === 'cta' && own(e));
   const pool = ctas.some((e) => e.aboveFold) ? ctas.filter((e) => e.aboveFold) : ctas;
   const top = [...pool].sort((a, b) => b.prominence - a.prominence)[0]; if (!top) return undefined;
-  const near = pool.filter((e) => e.prominence >= top.prominence * 0.85);
-  return near.filter((e) => CONVERT.test(e.label) && !LOGIN.test(e.label)).sort((a, b) => b.prominence - a.prominence)[0] ?? near.find((e) => !LOGIN.test(e.label)) ?? top;
+  // Toggles and tools (billing switches, themes, copy, language) are controls, not the page's action.
+  const tool = (e: HElement) => UTILITY.test(e.label) || LOGIN.test(e.label);
+  const near = pool.filter((e) => e.prominence >= top.prominence * 0.6 && !tool(e));
+  return near.filter((e) => CONVERT.test(e.label)).sort((a, b) => b.prominence - a.prominence)[0] ?? near.filter((e) => e.prominence >= top.prominence * 0.85).sort((a, b) => b.prominence - a.prominence)[0] ?? pool.find((e) => !tool(e)) ?? top;
 }
 
 // ---------------------------------------------------------------- decisions
@@ -205,7 +208,12 @@ export function analyseDecisions(doc: Document, win: Window, a: { h: Hierarchy; 
   }
 
   // ---- headline
-  const hl = h.elements.filter((e) => e.kind === 'heading' && e.aboveFold).sort((x, y) => (y.measured.fontSize ?? 0) - (x.measured.fontSize ?? 0))[0];
+  // The headline: an h1 in the first screen if there is one, else the largest heading; prices and numbers set as
+  // headings ("$45") aren't headlines.
+  const wordy = (e: HElement) => (e.label.match(/\p{L}{2,}/gu) ?? []).length >= 2;
+  const heads = h.elements.filter((e) => e.kind === 'heading' && e.aboveFold && wordy(e));
+  const h1 = heads.filter((e) => doc.querySelector(`[data-cs-id="${e.el}"]`)?.closest('h1'));
+  const hl = (h1.length ? h1 : heads).sort((x, y) => (y.measured.fontSize ?? 0) - (x.measured.fontSize ?? 0))[0];
   if (hl && !used.has(hl.el)) {
     const n = words(hl.label), answers: Answer[] = [], recs: Recommendation[] = [];
     const size = hl.measured.fontSize ?? 0, onScale = a.t?.sizes.find((s) => Math.abs(s.px - size) < 0.6)?.onScale;
@@ -219,7 +227,9 @@ export function analyseDecisions(doc: Document, win: Window, a: { h: Hierarchy; 
     if (long) recs.push({ id: 'headline-long', problem: 'The headline is long for a page people scan', evidence: `${n} words: ${q(hl.label, 60)}.`, why: 'Long headlines are skimmed, not read; the promise gets lost.', proposal: 'Keep the promise in 6–10 words and move the detail into the line below.', alternatives: ['Bold the key phrase'], impact: 'The promise is more likely to be read (predicted).', complexity: { level: 'Medium', why: 'a copy change needing agreement' }, confidence: conf('Medium', 'word count measured; the limit is a convention'), tradeoffs: 'A shorter headline says less; the subheading must carry the rest.', validate: 'Five-second test; scroll and bounce rates.', basis: 'measured' });
     answers.push({ q: 'goal', verdict: 'not evaluated', basis: 'inferred', text: 'Whether the words promise what visitors came for needs people (a five-second test) or the AI review below.' });
     answers.push({ q: 'business', verdict: 'not evaluated', basis: 'inferred', text: 'Depends on the message, which isn’t judged from measurements.' });
-    answers.push(onScale === undefined ? { q: 'consistency', verdict: 'not evaluated', basis: 'measured', text: 'Typography wasn’t measured.' } : { q: 'consistency', verdict: onScale ? 'fits' : 'concern', basis: 'measured', text: `${size}px ${onScale ? 'is a step of' : 'is off'} the page’s type scale.` });
+    // Display sizes often sit between steps on purpose; it is a concern only where the page has no scale at all.
+    const noScale = !!a.t?.flags.some((f) => f.id === 'tp-scale');
+    answers.push(onScale === undefined ? { q: 'consistency', verdict: 'not evaluated', basis: 'measured', text: 'Typography wasn’t measured.' } : { q: 'consistency', verdict: onScale || !noScale ? 'fits' : 'concern', basis: 'measured', text: `${size}px ${onScale ? 'is a step of' : 'is off'} the page’s type scale${!onScale && !noScale ? ', a display size; the rest of the page follows the scale' : !onScale ? ', and the page’s sizes follow no scale' : ''}.` });
     push({ id: 'd-headline', role: 'headline', el: hl.el, els: [hl.el], label: hl.label, facts: [q(hl.label, 60), `${size}px, ${n} words`, tierText(hl), rankText(hl.el)], intent: 'States the offer or the page’s subject.', predicted: (rank(hl.el) ?? 99) <= 2 ? 'Likely read first or second.' : 'Likely read after other elements.', answers, recommendations: recs });
   }
 
