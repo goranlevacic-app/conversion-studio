@@ -55,7 +55,7 @@ export function buildProposals(doc: Document, win: Window, s: Snapshot): Proposa
       const curFill = fillOf(c); const same = !!P && !!curFill && curFill[3] > 0.5 && (() => { const t = fromHex(P); return Math.abs(t[0] - curFill[0]) + Math.abs(t[1] - curFill[1]) + Math.abs(t[2] - curFill[2]) < 24; })();
       // Already filled in the primary colour: that alternative would change nothing.
       if (P && !same) { const f = fromHex(P); alts.push({ id: 'filled', label: 'Filled in the primary colour', description: `Fill ${P}, ${onFill(f)} text, ${Math.max(fs, body + 2)}px semibold, at least 44px high.`, tradeoff: 'The strongest signal; can feel pushy beside a quiet design.', edits: [{ el, styles: { 'background-color': P, 'background-image': 'none', color: onFill(f), 'font-weight': '600', 'font-size': `${Math.max(fs, body + 2)}px`, padding: `${Math.max(12, padY)}px ${Math.max(24, padX)}px`, 'min-height': '44px', ...(rMd ? { 'border-radius': `${rMd.px}px` } : {}), 'border-color': P } }] }); }
-      alts.push({ id: 'larger', label: 'Larger, same style', description: `Text ${Math.round(fs * 1.25)}px and padding ×1.25; keeps the colours.`, tradeoff: 'Gains prominence through size only; less effect if its colour is weak.', edits: [{ el, styles: { 'font-size': `${Math.round(fs * 1.25)}px`, padding: `${Math.round(Math.max(8, padY) * 1.25)}px ${Math.round(Math.max(16, padX) * 1.25)}px` } }] });
+      alts.push({ id: 'larger', label: 'Larger, same style', description: `Text ${Math.round(fs * 1.25)}px and padding ×1.25; keeps the colours.`, tradeoff: 'Gains prominence through size only; it becomes a new button style unless the other buttons follow.', edits: [{ el, styles: { 'font-size': `${Math.round(fs * 1.25)}px`, padding: `${Math.round(Math.max(8, padY) * 1.25)}px ${Math.round(Math.max(16, padX) * 1.25)}px` } }] });
       alts.push({ id: 'space', label: 'More space around it', description: 'Adds 24px above and below so it stands apart.', tradeoff: 'Pushes content below it down the page.', edits: [{ el, styles: { 'margin-top': `${px(c.marginTop) + 24}px`, 'margin-bottom': `${px(c.marginBottom) + 24}px` } }] });
       out.push({ id: 'main-action', title: 'Make the main action lead', source: 'main-prominence', category: 'hierarchy', why: main.recommendations.find((r) => r.id === 'main-prominence')?.why ?? 'The main action is easy to miss.', els: [el], alternatives: alts });
     }
@@ -84,8 +84,10 @@ export function buildProposals(doc: Document, win: Window, s: Snapshot): Proposa
   // ---- a visual or decoration that outweighs the message
   const decor = [...new Set([...s.h.flags.filter((f) => f.id === 'hi-decor').flatMap((f) => f.els), ...(s.d?.decisions ?? []).filter((d) => d.role === 'visual' && d.recommendations.length).map((d) => d.el)])].slice(0, 4);
   if (decor.length) out.push({ id: 'decor', title: 'Quieten what outweighs the message', source: 'hi-decor', category: 'hierarchy', why: 'Attention spent on decoration isn’t spent on the message and the action.', els: decor, alternatives: [
-    { id: 'quiet', label: 'Softer', description: 'Opacity 85% and less saturation.', tradeoff: 'Keeps the layout; the visual feels a little muted.', edits: decor.map((el) => ({ el, styles: { opacity: '0.85', filter: 'saturate(0.8)' } })) },
-    { id: 'smaller', label: 'Smaller', description: 'At most 80% of its width.', tradeoff: 'Frees space for the message; the page may feel less rich.', edits: decor.map((el) => ({ el, styles: { 'max-width': '80%', height: 'auto' } })) },
+    { id: 'smaller', label: 'Smaller', description: 'At most 70% of its width.', tradeoff: 'Frees space for the message; the page may feel less rich.', edits: decor.map((el) => ({ el, styles: { 'max-width': '70%', height: 'auto' } })) },
+    // Softening changes how loud the visual looks to people, but the measurement weighs images by size: Impact will
+    // show little change, and that is said up front.
+    { id: 'quiet', label: 'Softer', description: 'Opacity 75% and less saturation. The analysis weighs images by size, so expect little measured change.', tradeoff: 'Keeps the layout; the visual feels muted.', edits: decor.map((el) => ({ el, styles: { opacity: '0.75', filter: 'saturate(0.7)' } })) },
   ] });
   // ---- typography
   const tf = (id: string) => s.t?.flags.find((f) => f.id === id);

@@ -334,7 +334,26 @@ Recommendations that can't be a style edit on the copy aren't offered as alterna
 - decision recommendations no longer needed or newly raised;
 - key metrics, each with what moved it: the main action's prominence and place in the order of attention, the headline's place, first-screen coverage, gaps on the spacing scale, sizes on the type scale, text below the contrast minimum, button styles, corner radii and the number of findings.
 
-While a change is still being analysed, the panel says so and dims the old figures. Findings from the live-page audit don't change until the edited page is measured live (Changes → Measure on the live page). What the changes do for people stays a prediction until tested.
+While a change is still being analysed, the panel says so and dims the old figures.
+
+**Tested on real pages.** The real-page workflow applies each proposal's first alternative on its own, re-analyses, records what moved, and undoes it. Results on the 28 reachable corpus pages at desktop width (phone in brackets):
+- **Resolved their finding on (almost) every page:**
+  - links: 8 of 8 (8 of 8);
+  - padding: 6 of 6 (5 of 5);
+  - small capitals: 5 of 5 (3 of 3);
+  - line length: 4 of 4.
+- **Resolved it most of the time:**
+  - near-duplicate styles: 7 of 9 (7 of 7);
+  - radii: 5 of 8 (5 of 5);
+  - centred text: 3 of 3 (9 of 9).
+- **Overall score fell:** on at most one page for any proposal at desktop width, two at phone width.
+
+The visual-hierarchy proposals do less with their first alternative alone:
+- **Main action larger:** resolves its finding on 5 of 11 pages. It usually adds a button style, which is now said in its trade-off.
+- **Headline one step up:** resolves 1 of 5.
+- **Quieten what outweighs the message:** resolved nothing while its first alternative was a softer visual, because the analysis weighs images by size. “Smaller” now comes first, and “Softer” says it will show little measured change.
+
+The whole check takes a median of 0.9s per page (7s at most), for every proposal together. Findings from the live-page audit don't change until the edited page is measured live (Changes → Measure on the live page). What the changes do for people stays a prediction until tested.
 
 ### Figma copy and paste with full fidelity
 
