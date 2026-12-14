@@ -38,7 +38,7 @@ export function Findings({ flags, passed, note, onShow }: { flags: Finding[]; pa
 }
 
 /** The page copy in an iframe, scaled to fit, analysed once it has loaded. */
-function usePageFrame(cap: Capture, device: string, run: (d: Document, w: Window) => void) {
+export function usePageFrame(cap: Capture, device: string, run: (d: Document, w: Window) => void) {
   const src = useMemo(() => renderableOf(cap, device), [cap, device]);
   const frame = useRef<HTMLIFrameElement>(null), box = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(1);
@@ -53,7 +53,7 @@ function usePageFrame(cap: Capture, device: string, run: (d: Document, w: Window
 }
 
 /** Draws an overlay layer inside the page copy; returns helpers for boxes and labels. */
-function overlay(d: Document) {
+export function overlay(d: Document) {
   d.getElementById('cs-intel')?.remove();
   const layer = d.createElement('div'); layer.id = 'cs-intel';
   layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483647';
@@ -64,7 +64,7 @@ function overlay(d: Document) {
   return { add, boxOf, outline };
 }
 
-function FrameShell({ src, frame, box, fit, onLoad, title, status, err, children }: ReturnType<typeof usePageFrame> & { title: string; status: string | null; err: string; children?: ReactNode }) {
+export function FrameShell({ src, frame, box, fit, onLoad, title, status, err, children }: ReturnType<typeof usePageFrame> & { title: string; status: string | null; err: string; children?: ReactNode }) {
   if (!src) return null;
   return (
     <div ref={box} className="relative min-h-[420px] overflow-auto bg-ink-100 p-3">
@@ -78,7 +78,7 @@ function FrameShell({ src, frame, box, fit, onLoad, title, status, err, children
     </div>
   );
 }
-const noCopy = <EmptyState title="No copy of this page to analyse" body="Typography and colour are measured on the page itself. Captures made with Reader extension 2.8 keep a copy at every width; open the page in Page audits and take one from the canvas, or capture it again." actions={<Btn onClick={() => navigate('audit')}>Open Page audits</Btn>} />;
+export const noCopy = <EmptyState title="No copy of this page to analyse" body="Typography and colour are measured on the page itself. Captures made with Reader extension 2.8 keep a copy at every width; open the page in Page audits and take one from the canvas, or capture it again." actions={<Btn onClick={() => navigate('audit')}>Open Page audits</Btn>} />;
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const Bar = ({ share, colour = 'bg-accent-500' }: { share: number; colour?: string }) => <span aria-hidden className="inline-block h-1.5 w-16 overflow-hidden rounded bg-ink-100 align-middle"><span className={cx('block h-full', colour)} style={{ width: `${Math.max(2, Math.min(100, share * 100))}%` }} /></span>;
 
@@ -203,9 +203,9 @@ export function TypographyView({ cap, device }: { cap: Capture; device: string }
 
 // ---------------------------------------------------------------- colour
 
-const TOKENS_KEY = (cap: string) => `conversion-studio/intel/tokens/v1/${cap}`;
-const readEdits = (k: string): Record<string, string> => { try { const v = JSON.parse(localStorage.getItem(k) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
-const writeEdits = (k: string, v: Record<string, string>) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage off */ } };
+export const TOKENS_KEY = (cap: string) => `conversion-studio/intel/tokens/v1/${cap}`;
+export const readEdits = (k: string): Record<string, string> => { try { const v = JSON.parse(localStorage.getItem(k) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+export const writeEdits = (k: string, v: Record<string, string>) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage off */ } };
 const ROLE_LABEL: Record<string, string> = { primary: 'Primary', secondary: 'Secondary', accent: 'Accent', neutral: 'Neutral', danger: 'Danger', success: 'Success', warning: 'Warning' };
 const rgbOf = (hex: string) => { const c = parseColor(hex); return c ? ([c.r, c.g, c.b, 1] as [number, number, number, number]) : null; };
 const dEhex = (a: string, b: string) => { const x = parseColor(a), y = parseColor(b); return x && y ? deltaE(x, y) : 0; };

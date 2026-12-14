@@ -53,7 +53,7 @@ const asRgb = (c: RGB | [number, number, number]) => ({ r: c[0], g: c[1], b: c[2
 const dE = (a: RGB | [number, number, number], b: RGB | [number, number, number]) => deltaE(asRgb(a), asRgb(b));
 
 /** Does a stylesheet rule with this pseudo-class apply to the element? Rules in cross-origin sheets can't be read. */
-function hasStateRule(doc: Document, el: Element, pseudo: RegExp): boolean {
+export function hasStateRule(doc: Document, el: Element, pseudo: RegExp): boolean {
   for (const sheet of Array.from(doc.styleSheets)) {
     let rules: CSSRuleList; try { rules = sheet.cssRules; } catch { continue; }
     const walk = (list: CSSRuleList): boolean => {

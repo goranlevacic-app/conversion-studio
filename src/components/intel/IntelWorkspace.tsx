@@ -10,13 +10,14 @@ import { analyseHierarchy, compareIntended, FACTOR_LABEL, MODEL, type Factors, t
 import { designQuality, QUALITY, type Quality } from '../../intel/quality';
 import { analyseComposition, LIMITS, type Composition } from '../../intel/composition';
 import { devicesOf, renderableOf } from '../../intel/source';
-import { cache, compCache, typeCache, colourCache, analyseRest } from './cache';
+import { cache, compCache, typeCache, colourCache, componentCache, analyseRest } from './cache';
 import { TypographyView, ColourView } from './TypeColourViews';
+import { ComponentsView } from './ComponentsView';
 import { loadDoc } from '../../canvas/model';
 import { navigate, startAnalysis, type Slots } from '../shell/Nav';
 import { Badge, Btn, EmptyState, PageHeader, Segmented, cx } from '../ui';
 
-type Tab = 'hierarchy' | 'composition' | 'typography' | 'colour' | 'quality';
+type Tab = 'hierarchy' | 'composition' | 'typography' | 'colour' | 'components' | 'quality';
 type Show = { tiers: boolean; order: boolean; heat: boolean; flags: boolean };
 const TIER = { 1: { name: 'Primary', colour: '#e11d48' }, 2: { name: 'Secondary', colour: '#d97706' }, 3: { name: 'Tertiary', colour: '#94a3b8' } } as const;
 const KIND: Record<HElement['kind'], string> = { heading: 'Heading', text: 'Text', cta: 'Action', link: 'Link', input: 'Field', image: 'Image', media: 'Media', icon: 'Icon' };
@@ -42,18 +43,19 @@ export function IntelWorkspace({ flash: _flash, slots: _slots }: { flash: (m: st
   const devices = cap ? devicesOf(cap) : [];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader eyebrow="Design Intelligence" title="Design analysis" description="Predicted visual hierarchy and measured composition, drawn on the page, and design quality scores with their evidence. Predictions come from measured visual properties, not eye tracking."
+      <PageHeader eyebrow="Design Intelligence" title="Design analysis" description="Predicted visual hierarchy; measured composition, typography, colour and components, drawn on the page; the extracted design system; and design quality scores with their evidence. Predictions come from measured visual properties, not eye tracking."
         actions={<>
           <label className="flex items-center gap-1.5 text-[12.5px] text-ink-600">Page <select aria-label="Page" value={pageId} onChange={(e) => setPageId(e.target.value)} className="h-8 max-w-[260px] rounded-md border border-ink-200 bg-surface px-2 text-[13px] text-ink-900">{pages.map((p) => <option key={p.captureId} value={p.captureId}>{p.title || p.url}</option>)}</select></label>
           {devices.length > 1 && <label className="flex items-center gap-1.5 text-[12.5px] text-ink-600">{cap?.mode === 'figma' ? 'Frame' : 'Width'} <select aria-label={cap?.mode === 'figma' ? 'Frame' : 'Width'} value={device} onChange={(e) => setDevice(e.target.value)} className="h-8 rounded-md border border-ink-200 bg-surface px-2 text-[13px] text-ink-900">{devices.map((d) => <option key={d.id} value={d.id}>{d.label}{d.own ? '' : ' (widest copy)'}</option>)}</select></label>}
         </>}>
-        <Segmented label="Analysis" value={tab} onChange={setTab} options={[{ value: 'hierarchy', label: 'Visual hierarchy' }, { value: 'composition', label: 'Composition' }, { value: 'typography', label: 'Typography' }, { value: 'colour', label: 'Colour' }, { value: 'quality', label: 'Design quality' }]} />
+        <Segmented label="Analysis" value={tab} onChange={setTab} options={[{ value: 'hierarchy', label: 'Visual hierarchy' }, { value: 'composition', label: 'Composition' }, { value: 'typography', label: 'Typography' }, { value: 'colour', label: 'Colour' }, { value: 'components', label: 'Components' }, { value: 'quality', label: 'Design quality' }]} />
       </PageHeader>
       {!cap ? <p role="status" className="p-6 text-[13px] text-ink-500">Loading the page…</p>
         : tab === 'hierarchy' ? <HierarchyView key={`${cap.id}:${device}`} cap={cap} device={device} />
         : tab === 'composition' ? <CompositionView key={`${cap.id}:${device}`} cap={cap} device={device} />
         : tab === 'typography' ? <TypographyView key={`${cap.id}:${device}`} cap={cap} device={device} />
         : tab === 'colour' ? <ColourView key={`${cap.id}:${device}`} cap={cap} device={device} />
+        : tab === 'components' ? <ComponentsView key={`${cap.id}:${device}`} cap={cap} device={device} />
         : <QualityView key={`${cap.id}:${device}`} cap={cap} device={device} />}
     </div>
   );
@@ -216,8 +218,8 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
     return () => { stop = true; };
   }, [cap, device, h]);
   const comp = h ? compCache.get(`${cap.id}:${device}`) ?? null : null;
-  const typ = h ? typeCache.get(`${cap.id}:${device}`) ?? null : null, col = h ? colourCache.get(`${cap.id}:${device}`) ?? null : null;
-  const q = useMemo(() => designQuality(audit, h ?? null, comp, typ, col), [audit, h, comp, typ, col]);
+  const typ = h ? typeCache.get(`${cap.id}:${device}`) ?? null : null, col = h ? colourCache.get(`${cap.id}:${device}`) ?? null : null, cmp = h ? componentCache.get(`${cap.id}:${device}`) ?? null : null;
+  const q = useMemo(() => designQuality(audit, h ?? null, comp, typ, col, cmp), [audit, h, comp, typ, col, cmp]);
   // After canvas edits: the latest measured iteration, scored the same way (without its hierarchy, which needs that copy rendered).
   const [after, setAfter] = useState<{ label: string; at: string; q: Quality } | null>(null);
   useEffect(() => {
@@ -230,7 +232,7 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
       <div className="mx-auto max-w-[980px] space-y-4 text-[13px]">
-        <p className="text-ink-700"><strong className="text-[22px] tabular-nums text-ink-950">{q.overall ?? '–'}</strong> <span className="text-ink-500">/ 100 design quality, the mean of the {q.evaluated} categories with enough checks (at least two). {h === undefined ? 'Measuring the visual hierarchy, composition, typography and colour…' : h ? `Includes the predicted visual hierarchy${[comp && 'composition', typ && 'typography', col && 'colour'].filter(Boolean).length ? ` and the ${[comp && 'composition', typ && 'typography', col && 'colour'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')} analys${[comp, typ, col].filter(Boolean).length > 1 ? 'es' : 'is'}` : ''}.` : 'The design analyses couldn’t be measured (no copy of the page).'}</span></p>
+        <p className="text-ink-700"><strong className="text-[22px] tabular-nums text-ink-950">{q.overall ?? '–'}</strong> <span className="text-ink-500">/ 100 design quality, the mean of the {q.evaluated} categories with enough checks (at least two). {h === undefined ? 'Measuring the visual hierarchy, composition, typography, colour and components…' : h ? `Includes the predicted visual hierarchy${[comp && 'composition', typ && 'typography', col && 'colour', cmp && 'component'].filter(Boolean).length ? ` and the ${[comp && 'composition', typ && 'typography', col && 'colour', cmp && 'component'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')} analys${[comp, typ, col, cmp].filter(Boolean).length > 1 ? 'es' : 'is'}` : ''}.` : 'The design analyses couldn’t be measured (no copy of the page).'}</span></p>
         <table className="w-full text-[13px]">
           <thead><tr className="border-b border-ink-200 text-left text-[12px] text-ink-500"><th className="py-1 font-medium">Category</th><th className="font-medium">Score</th><th className="font-medium">Confidence</th><th className="font-medium">Checks</th>{after && <th className="font-medium">After edits</th>}</tr></thead>
           <tbody>{q.scores.map((s) => {
@@ -240,7 +242,7 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
               <tr key={s.id} className="border-b border-ink-100 align-top">
                 <td className="py-1.5 pr-2"><button type="button" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className="text-left font-medium hover:underline">{s.label}</button>
                   {open === s.id && <div className="mt-1 space-y-1 text-[12px] font-normal text-ink-700"><p><strong>Criteria:</strong> {def.criteria}</p><p><strong>Not covered:</strong> {def.notCovered}</p>
-                    {s.contributions.length ? <ul className="list-disc pl-5">{s.contributions.slice(0, 12).map((c, i) => <li key={`${c.rule}${i}`}>{c.status === 'found' ? <span className="text-red-800">Found</span> : <span className="text-green-800">Passed</span>}: {c.title}{c.rule.startsWith('hi-') ? ' (predicted hierarchy)' : /^(co|tp|cl)-/.test(c.rule) ? ` (${c.rule.startsWith('co-') ? 'composition' : c.rule.startsWith('tp-') ? 'typography' : 'colour'}, ${c.measured ? 'measured' : 'judged'})` : c.measured ? ' (measured)' : ' (judged)'}{c.penalty ? ` · −${c.penalty}` : ''}</li>)}</ul> : null}</div>}
+                    {s.contributions.length ? <ul className="list-disc pl-5">{s.contributions.slice(0, 12).map((c, i) => <li key={`${c.rule}${i}`}>{c.status === 'found' ? <span className="text-red-800">Found</span> : <span className="text-green-800">Passed</span>}: {c.title}{c.rule.startsWith('hi-') ? ' (predicted hierarchy)' : /^(co|tp|cl|cp)-/.test(c.rule) ? ` (${c.rule.startsWith('co-') ? 'composition' : c.rule.startsWith('tp-') ? 'typography' : c.rule.startsWith('cp-') ? 'components' : 'colour'}, ${c.measured ? 'measured' : 'judged'})` : c.measured ? ' (measured)' : ' (judged)'}{c.penalty ? ` · −${c.penalty}` : ''}</li>)}</ul> : null}</div>}
                 </td>
                 <td className="tabular-nums">{s.score === null ? <span className="text-ink-500" title={s.reason}>Not evaluated</span> : <span className="flex items-center gap-2"><span aria-hidden className="h-1.5 rounded" style={{ width: `${s.score * 0.8}px`, background: s.score >= 80 ? '#16a34a' : s.score >= 60 ? '#d97706' : '#dc2626' }} />{s.score}</span>}</td>
                 <td className="text-ink-600">{s.confidence ?? '–'}</td>
@@ -251,7 +253,7 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
           })}</tbody>
         </table>
         {after && <p className="text-[12px] text-ink-500">“After edits” is the last measured iteration from the canvas ({after.label}, {new Date(after.at).toLocaleString()}): your edits applied to the live page and audited again. Both columns there leave out the predicted hierarchy so they compare like with like.</p>}
-        <p className="text-[12px] text-ink-500">Scored like the audit’s dimensions: each finding takes points by severity (critical 30, major 15, minor 6; half in a category where it counts second). Components gain more checks as that analysis is built.</p>
+        <p className="text-[12px] text-ink-500">Scored like the audit’s dimensions: each finding takes points by severity (critical 30, major 15, minor 6; half in a category where it counts second). </p>
       </div>
     </div>
   );

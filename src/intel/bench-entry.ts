@@ -3,3 +3,4 @@ export { analyseHierarchy } from './hierarchy';
 export { analyseComposition } from './composition';
 export { analyseTypography } from './typography';
 export { analyseColour } from './colour';
+export { analyseComponents } from './components';
