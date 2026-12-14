@@ -291,6 +291,51 @@ Not evaluated: whether the copy says the right thing (it needs people, or the AI
 
 On the final run the main action is the expected one on 23 of 26 desktop pages (reviewed by eye). The three misses: a newsletter “Subscribe” chosen over the plan actions, an element whose only label is “cta”, and “Contact sales” chosen over “Try it free”.
 
+### Design Intelligence in the canvas (brief 3, phase 7)
+
+The design canvas (Page audits → Edit on canvas) is now the place to act on the analyses.
+
+- **Left panel.** Four tabs:
+  - **Layers:** the element tree, as before.
+  - **Sections:** the page's full-width sections, with their height, how much of each is filled, and their spacing. Click one to isolate it.
+  - **Issues:** every Design Intelligence finding and decision recommendation, grouped by category. Each shows how many alternatives can be applied, or whether one was applied or rejected. Click one to select its elements.
+  - **System:** the detected design system (colours, type, spacing, radii, grid, components).
+- **Canvas.**
+  - Free zoom: −/+ buttons, + and − keys, Ctrl/⌘ + wheel over the canvas or the page; 0 or the percentage fits it again; 100% shows actual size.
+  - Panning: the Pan button, H, or holding Space while dragging.
+  - Isolate dims everything except the selected element or section, scrolls it to the top and zooms it to the width (Escape exits).
+- **Right panel.**
+  - **Intelligence:** the selected element's decision evaluation (facts, inferred intent, predicted behaviour, the seven answers, recommendations with impact, complexity, confidence and validation), the findings on it, and the proposals that touch it. With nothing selected, it lists every proposal for the page.
+  - **Impact:** what the edits did (below).
+
+**Proposals** (`src/intel/proposals.ts`) turn findings into one to three concrete alternatives. Each is a set of style edits built from the page's own values: its primary colour, its type scale, its consolidated radii, and the measured offsets and gaps. Each alternative comes with its trade-off. They cover:
+
+| Proposal | Alternatives |
+|---|---|
+| Make the main action lead | filled in the primary colour (only when it isn't already), larger, more space around it |
+| Let the other actions step back | outline buttons, text links |
+| Make the headline stand out | one or two steps up the type scale |
+| Quieten what outweighs the message | softer, smaller |
+| Line height, line length, centred paragraphs, small capitals | 1.5 or 1.6; 65 or 75 characters; left-aligned; 0.06em letter spacing |
+| Text sizes off the scale | the proposed scale |
+| Main action contrast | a deeper fill of the same hue reaching 3:1 (computed), or a contrasting border |
+| Links told apart by colour alone | underlined, or underlined and semibold |
+| Small targets | at least 24×24px, or 44×44px |
+| Scattered radii, near-duplicate variants, uneven padding | the consolidated radii; the main style; the most used padding per size |
+| Near-aligned edges, headings away from their content | snap to the line; move the space above the heading |
+
+You can apply an alternative (one undo step), reject a proposal, revert an applied one (exactly the properties it set), or customise it (its elements are selected in Properties). Compare with original works as before. Proposal states are kept per canvas.
+
+Recommendations that can't be a style edit on the copy aren't offered as alternatives; they stay as advice in Design analysis. Examples are new wording, fewer navigation items, and focus styles that need a stylesheet rule.
+
+**Impact** (`src/intel/reanalyse.ts`). The original copy is analysed once, off-screen. The edited copy is analysed again after each change; this runs 0.6s after the last edit and can be switched off. The difference shows:
+- the overall and per-category design quality before and after;
+- for each category that moved, the findings resolved, new or changed (for example, “3 actions compete for first place” is now “2 actions compete for first place”);
+- decision recommendations no longer needed or newly raised;
+- key metrics, each with what moved it: the main action's prominence and place in the order of attention, the headline's place, first-screen coverage, gaps on the spacing scale, sizes on the type scale, text below the contrast minimum, button styles, corner radii and the number of findings.
+
+While a change is still being analysed, the panel says so and dims the old figures. Findings from the live-page audit don't change until the edited page is measured live (Changes → Measure on the live page). What the changes do for people stays a prediction until tested.
+
 ### Figma copy and paste with full fidelity
 
 

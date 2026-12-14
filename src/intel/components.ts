@@ -90,7 +90,8 @@ const sigBounded = (cs: CSSStyleDeclaration) => { const f = fillOf(cs); return (
 /** The style that shows focus; compared before and after focusing. */
 const focusStyle = (cs: CSSStyleDeclaration) => [cs.outlineStyle === 'none' ? 'none' : `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`, cs.boxShadow, cs.borderTopColor, cs.borderBottomColor, cs.borderTopWidth, cs.backgroundColor, cs.backgroundImage, cs.color, cs.textDecorationLine].join('|');
 
-export function analyseComponents(doc: Document, win: Window, h: Hierarchy): Components {
+/** opts.focus: false skips the focus test (it moves keyboard focus), for re-analysing a copy someone is editing. */
+export function analyseComponents(doc: Document, win: Window, h: Hierarchy, opts: { focus?: boolean } = {}): Components {
   const sx = win.scrollX, sy = win.scrollY, vw = win.innerWidth;
   const memo = new Map<Element, RGB>(); const bd = (el: Element) => { let v = memo.get(el); if (!v) { v = backdrop(el, win); memo.set(el, v); } return v; };
   const ctaIds = new Set(h.elements.filter((e) => e.kind === 'cta').map((e) => e.el));
@@ -196,7 +197,7 @@ export function analyseComponents(doc: Document, win: Window, h: Hierarchy): Com
     const nm = nameOf(doc, el);
     // Focus: focus the control and compare its style (and its first child's, for drawn buttons) before and after.
     let focus: boolean | null = null;
-    if (!design && FOCUSABLE.includes(type) && !(el as HTMLButtonElement).disabled) {
+    if (opts.focus !== false && !design && FOCUSABLE.includes(type) && !(el as HTMLButtonElement).disabled) {
       const target = (type === 'accordion' && el.tagName === 'DETAILS' ? el.querySelector('summary') : el) as HTMLElement | null;
       if (target && typeof target.focus === 'function') {
         // The control, its first child (drawn buttons) and its parent (:focus-within rings) can each show focus.

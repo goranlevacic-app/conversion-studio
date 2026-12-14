@@ -176,6 +176,61 @@ const scenarios = {
 
   // Design canvas on a live page: the editable copy, selection, component checks, an edit, undo,
   // persistence across a reload, then the edit measured on the live page.
+  // The canvas as a design-intelligence workspace: issues and sections on the left, decision evaluation and
+  // alternatives on the right; apply one, see the edited copy re-analysed (scores and metrics with reasons),
+  // revert it; zoom, pan and isolate a section.
+  async canvasIntel({ page }) {
+    await scenarios.audit({ page });
+    await page.getByRole('button', { name: 'Edit on canvas' }).click();
+    const dlg = page.getByRole('dialog', { name: /^Design canvas/ });
+    const frame = page.frameLocator('iframe[title^="Editable copy"]');
+    await frame.locator('button.cta1').waitFor({ timeout: 20000 });
+    // Issues: every finding and recommendation, by category.
+    await dlg.getByRole('radio', { name: /^Issues/ }).click();
+    const issues = dlg.getByRole('complementary', { name: 'Layers' });
+    await issues.getByRole('region', { name: /^Issues: / }).first().waitFor({ timeout: 30000 });
+    assert.ok(await issues.getByRole('listitem').count() >= 2, 'findings are listed');
+    // Proposals with alternatives in the Intelligence tab (nothing selected: all proposals).
+    await dlg.getByRole('radio', { name: 'Intelligence' }).click();
+    const insp = dlg.getByRole('complementary', { name: 'Inspector' });
+    const prop = insp.getByRole('region', { name: 'Proposal: Make the main action lead' });
+    await prop.waitFor({ timeout: 30000 });
+    const title = (await prop.getAttribute('aria-label')).replace('Proposal: ', '');
+    assert.ok(await prop.getByRole('button', { name: /^Apply / }).count() >= 1, 'alternatives can be applied');
+    await prop.getByRole('button', { name: /^Apply / }).first().click();
+    // Impact: the edited copy is re-analysed against the original.
+    await dlg.getByRole('radio', { name: /^Impact/ }).click();
+    const metrics = insp.getByRole('region', { name: 'Metrics before and after' });
+    await metrics.waitFor({ timeout: 30000 });
+    await insp.getByText(/^Re-analysing your last change/).waitFor({ state: 'detached', timeout: 30000 });
+    await insp.getByText(/Overall design quality: \d+ → \d+/).waitFor({ timeout: 30000 });
+    await insp.getByText(/after 1 change|after \d+ changes/).waitFor();
+    assert.match(await metrics.innerText(), /Design findings/);
+    await metrics.getByText(/prominence \d+, \S+ in attention → prominence \d+/).waitFor();
+    const mainRow = await metrics.getByRole('row', { name: /Main action/ }).innerText();
+    const [p0, p1] = [...mainRow.matchAll(/prominence (\d+)/g)].map((m) => +m[1]);
+    assert.ok(p1 > p0, `the larger main action is more prominent (${p0} → ${p1})`);
+    await page.screenshot({ path: path.join(OUT, 'canvas-impact.png') });
+    // The applied proposal can be reverted.
+    await dlg.getByRole('radio', { name: 'Intelligence' }).click();
+    await insp.getByText(/^Applied: /).first().waitFor({ timeout: 20000 });
+    const applied = insp.locator('section', { hasText: title }).getByRole('button', { name: 'Revert' });
+    if (await applied.count()) { await applied.first().click(); await insp.getByRole('region', { name: `Proposal: ${title}` }).getByRole('button', { name: /^Apply / }).first().waitFor({ timeout: 20000 }); }
+    // Selecting an element shows its decision evaluation.
+    await frame.locator('button.cta1').click();
+    await insp.getByRole('region', { name: 'Decision evaluation' }).waitFor({ timeout: 20000 });
+    await page.screenshot({ path: path.join(OUT, 'canvas-intel.png') });
+    // Zoom, pan, isolate.
+    await dlg.getByRole('button', { name: 'Zoom in' }).click();
+    const pct = await dlg.getByRole('group', { name: 'Zoom' }).innerText();
+    assert.match(pct, /\d+%/);
+    await dlg.getByRole('radio', { name: 'Sections' }).click();
+    const sec = issues.getByRole('button').first(); await sec.waitFor({ timeout: 10000 }); await sec.click();
+    await dlg.getByTestId('isolation-mask').waitFor();
+    await dlg.getByRole('button', { name: 'Exit isolation' }).click();
+    assert.equal(await dlg.getByTestId('isolation-mask').count(), 0);
+    await page.screenshot({ path: path.join(OUT, 'canvas-sections.png') });
+  },
   async canvas({ page }) {
     await scenarios.audit({ page });
     await page.getByRole('button', { name: 'Edit on canvas' }).click();

@@ -19,8 +19,15 @@ import { LayerOverlay, LayerToggles, AnalysisPanel, type Scan } from './Analysis
 import { scanA11y, scanSpacing, scanHierarchy, predictAttention, type LayerId } from '../../canvas/layers';
 import { fixFor } from '../../canvas/fixes';
 import { Btn, Modal, Segmented, cx } from '../ui';
+import { analyseAll, diffSnapshots, type Snapshot } from '../../intel/reanalyse';
+import { buildProposals, type Proposal } from '../../intel/proposals';
+import { SectionsList, IssuesList, SystemSummary, IntelPanel, ImpactPanel, type ProposalState } from './CanvasIntel';
 
-type Tab = 'properties' | 'component' | 'analysis' | 'changes' | 'versions';
+type Tab = 'properties' | 'component' | 'intel' | 'impact' | 'analysis' | 'changes' | 'versions';
+type LeftTab = 'layers' | 'sections' | 'issues' | 'system';
+const CONTEXT_KEY = (cap: string) => `conversion-studio/intel/context/v1/${cap}`;
+const PROPOSALS_KEY = (doc: string) => `conversion-studio/canvas/proposals/v1/${doc}`;
+const readJson = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) ?? 'null'); return v ?? d; } catch { return d; } };
 type Source = { html: string; map: string[]; width: number; height: number; kind: 'live' | 'figma'; frame?: { id: string; name: string; root: LayerNode } };
 
 export function DesignCanvas({ cap, audit, onClose, onAdded, flash, initialDevice }: { cap: Capture; audit: PageAudit; onClose: () => void; onAdded: (c: Capture) => void; flash: (m: string) => void; initialDevice?: string }) {
@@ -98,6 +105,22 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
   const origRef = useRef<HTMLIFrameElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(0.6);
+  // Free zoom (null: fit to the space) and panning; a section can be isolated (dimmed around, zoomed to).
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [hand, setHand] = useState(false);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [isolated, setIsolated] = useState<string | null>(null);
+  const [leftTab, setLeftTab] = useState<LeftTab>('layers');
+  // Design Intelligence: the original copy analysed once, the edited copy after each change, and the proposals.
+  const [baseline, setBaseline] = useState<Snapshot | null>(null);
+  const [current, setCurrentSnap] = useState<Snapshot | null>(null);
+  const [auto, setAuto] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [snapAt, setSnapAt] = useState(-1); // the `painted` count the current analysis was taken at
+  const [pstate, setPstateRaw] = useState<ProposalState>(() => readJson(PROPOSALS_KEY(docKey), {}));
+  const setPstate = (f: (s: ProposalState) => ProposalState) => setPstateRaw((s) => { const n = f(s); try { localStorage.setItem(PROPOSALS_KEY(docKey), JSON.stringify(n)); } catch { /* storage off */ } return n; });
+  const appliedOps = useRef(new Map<string, Op[]>());
   const origText = useRef(new Map<string, string>());
   // The copy shown: the one taken at this width when there is one (extension 2.8), else the widest. Edits are
   // kept against the widest copy's elements and translated through the live-page selectors both copies share.
@@ -239,11 +262,66 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
     setDoc((d) => apply(d, ops));
   };
 
+  const scale = zoom ?? fit;
+  const zoomTo = (z: number | null) => { const old = scale; const nz = z === null ? null : Math.max(0.1, Math.min(4, z)); setZoom(nz); setPan((p) => (nz === null ? { x: 0, y: 0 } : { x: p.x * (nz / old), y: p.y * (nz / old) })); };
+  const zoomBy = (f: number) => zoomTo(scale * f);
+  // Ctrl/⌘ + wheel zooms, over the canvas and inside the page copy.
+  const zoomRef = useRef(zoomBy); zoomRef.current = zoomBy;
+  useEffect(() => {
+    const onWheel = (e: WheelEvent) => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); zoomRef.current(Math.exp(-e.deltaY * 0.002)); };
+    const a = area.current, d = ready ? idoc() : null;
+    a?.addEventListener('wheel', onWheel, { passive: false }); d?.addEventListener('wheel', onWheel, { passive: false });
+    return () => { a?.removeEventListener('wheel', onWheel); d?.removeEventListener('wheel', onWheel); };
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const panDrag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const panning = hand || spaceHeld;
+  /** Isolate a section: dim everything around it, scroll it to the top and zoom it to the available width. */
+  const isolate = (viewId: string) => {
+    const b = toBase(viewId); const e = idoc()?.querySelector(`[data-cs-id="${viewId}"]`), w = win(); if (b === null || !e || !w || !area.current) return;
+    w.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + w.scrollY - 16));
+    const r = e.getBoundingClientRect(); const z = Math.max(0.15, Math.min(2.5, (area.current.clientWidth - 48) / Math.max(40, r.width)));
+    setZoom(z); setPan({ x: (size.width / 2 - (r.left + r.width / 2)) * z, y: 0 }); setIsolated(b); setSel([b]); setTick((t) => t + 1);
+  };
+  const exitIsolation = () => { setIsolated(null); setZoom(null); setPan({ x: 0, y: 0 }); };
+
+  // Design Intelligence: the original copy (analysed once, off-screen) and the edited copy (after each change).
+  const ctxInput = () => readJson(CONTEXT_KEY(cap.id), {});
+  useEffect(() => {
+    let stop = false; setBaseline(null);
+    void import('../../figma/validate').then(({ inFrame }) => inFrame(srcDoc, size.width, size.height, (d, w) => analyseAll(d, w, audit, cap.url, ctxInput(), { focus: false })))
+      .then((r) => { if (!stop) setBaseline(r); }).catch(() => { /* shown as not analysed */ });
+    return () => { stop = true; };
+  }, [srcDoc, size.width, size.height]); // eslint-disable-line react-hooks/exhaustive-deps
+  const runAnalysis = () => {
+    const d = idoc(), w = win(); if (!d || !w) return; setBusy(true);
+    const at = painted;
+    setTimeout(() => { try { setCurrentSnap(analyseAll(d, w, audit, cap.url, ctxInput(), { focus: false })); setSnapAt(at); } catch { /* keep the last result */ } setBusy(false); }, 20);
+  };
+  useEffect(() => { if (!ready || !auto) return; const t = setTimeout(runAnalysis, 600); return () => clearTimeout(t); }, [painted, auto, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const diff = useMemo(() => (baseline && current ? diffSnapshots(baseline, current) : null), [baseline, current]);
+  const proposals = useMemo<Proposal[]>(() => { const d = idoc(), w = win(); try { return current && d && w ? buildProposals(d, w, current) : []; } catch { return []; } }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
+  const contains = (a: string, b: string) => { const d = idoc(); if (!d) return false; const x = d.querySelector(`[data-cs-id="${a}"]`), y = d.querySelector(`[data-cs-id="${b}"]`); return !!x && !!y && x.contains(y); };
+  const applyAlt = (p: Proposal, altId: string) => {
+    const alt = p.alternatives.find((a) => a.id === altId); if (!alt) return;
+    const eff = effective(live(doc)); const ops: Op[] = []; const revert: { el: string; prop: string; value: string }[] = [];
+    for (const it of alt.edits) { const b = toBase(it.el); if (b === null) continue; for (const [prop, value] of Object.entries(it.styles)) { const prev = eff.get(b)?.styles[prop]; ops.push({ el: b, kind: 'style', prop, value, before: prev ?? valueOf(b, prop) }); revert.push({ el: b, prop, value: prev ?? '' }); } }
+    if (!ops.length) { flash('Those elements exist only in this width’s copy, so the alternative can’t be applied here.'); return; }
+    setDoc((d) => apply(d, ops)); appliedOps.current.set(p.id, ops);
+    setPstate((st) => ({ ...st, [p.id]: { status: 'applied', alt: alt.id, altLabel: alt.label, title: p.title, revert } as ProposalState[string] }));
+    flash(`Applied “${alt.label}”. The design is re-analysed; see Impact. Undo with Ctrl+Z.`);
+  };
+  const revertAlt = (p: Proposal) => {
+    const st = pstate[p.id] as (ProposalState[string] & { revert?: { el: string; prop: string; value: string }[] }) | undefined;
+    if (st?.status === 'applied' && st.revert?.length) { const eff = effective(live(doc)); setDoc((d) => apply(d, st.revert!.map((r): Op => ({ el: r.el, kind: 'style', prop: r.prop, value: r.value, before: eff.get(r.el)?.styles[r.prop] ?? '' })))); flash(`Reverted “${st.altLabel}”.`); }
+    setPstate((s0) => { const n = { ...s0 }; delete n[p.id]; return n; });
+  };
+  const rejectAlt = (p: Proposal) => setPstate((st) => ({ ...st, [p.id]: { status: 'rejected', title: p.title } }));
+  const customise = (p: Proposal) => { const ids = p.els.map((v) => toBase(v)).filter((x): x is string => x !== null); if (ids.length) { setSel(ids.slice(0, 20)); setTab('properties'); } };
   // Drag the grip to move, the corner to resize (one undo step per drag).
   const drag = useRef<{ mode: 'move' | 'size'; x: number; y: number; w: number; h: number } | null>(null);
   const [ghost, setGhost] = useState<{ dx: number; dy: number; dw: number; dh: number } | null>(null);
   const startDrag = (mode: 'move' | 'size') => (e: RPointerEvent) => { if (!primary) return; e.preventDefault(); const r = rectOf(primary)!; drag.current = { mode, x: e.clientX, y: e.clientY, w: r.w, h: r.h }; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); setGhost({ dx: 0, dy: 0, dw: 0, dh: 0 }); };
-  const moveDrag = (e: RPointerEvent) => { const g = drag.current; if (!g) return; const dx = (e.clientX - g.x) / fit, dy = (e.clientY - g.y) / fit; setGhost(g.mode === 'move' ? { dx, dy, dw: 0, dh: 0 } : { dx: 0, dy: 0, dw: dx, dh: dy }); };
+  const moveDrag = (e: RPointerEvent) => { const g = drag.current; if (!g) return; const dx = (e.clientX - g.x) / scale, dy = (e.clientY - g.y) / scale; setGhost(g.mode === 'move' ? { dx, dy, dw: 0, dh: 0 } : { dx: 0, dy: 0, dw: dx, dh: dy }); };
   const endDrag = () => {
     const g = drag.current; drag.current = null; const gh = ghost; setGhost(null); if (!g || !gh || !primary) return;
     if (g.mode === 'move') { const dx = Math.round(gh.dx), dy = Math.round(gh.dy); if (dx || dy) nudge(dx, dy); }
@@ -253,6 +331,12 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
   const keys = (e: RKeyboardEvent) => {
     const tag = (e.target as HTMLElement).tagName; if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
     const mod = e.metaKey || e.ctrlKey;
+    if (e.key === ' ' && !mod) { e.preventDefault(); setSpaceHeld(true); return; }
+    if (e.key.toLowerCase() === 'h' && !mod && !e.altKey) { setHand((x) => !x); return; }
+    if ((e.key === '+' || e.key === '=') && !mod) { zoomBy(1.25); return; }
+    if (e.key === '-' && !mod) { zoomBy(0.8); return; }
+    if (e.key === '0' && !mod) { zoomTo(null); return; }
+    if (e.key === 'Escape' && isolated) { e.stopPropagation(); exitIsolation(); return; }
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); setDoc(e.shiftKey ? redo : undo); return; }
     if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); setDoc(redo); return; }
     if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); act('duplicate'); return; }
@@ -270,10 +354,13 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
   const outline = (id: string) => rectOf(id);
   void tick;
   return (
-    <div className="grid h-full min-h-0 grid-cols-[220px_minmax(0,1fr)_340px] gap-0 max-lg:grid-cols-1" onKeyDown={keys}>
+    <div className="grid h-full min-h-0 grid-cols-[250px_minmax(0,1fr)_380px] gap-0 max-lg:grid-cols-1" onKeyDown={keys} onKeyUp={(e) => { if (e.key === ' ') setSpaceHeld(false); }}>
       <aside aria-label="Layers" className="flex min-h-0 flex-col border-r border-ink-200 max-lg:max-h-48">
-        <h3 className="flex-none px-2 py-1.5 text-[13px] font-semibold text-ink-950">Layers</h3>
-        <div className="min-h-0 flex-1 overflow-auto pb-2 text-[12px]">{tree.root && <LayerTree nodes={tree.nodes} root={tree.root} sel={sel} onSel={(id, add) => setSel((s) => (add ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : [id]))} onHover={setHover} hidden={new Set([...effective(live(doc))].filter(([, s]) => s.hide).map(([k]) => k))} />}</div>
+        <div className="flex-none px-2 py-1.5"><Segmented label="Structure" size="xs" value={leftTab} onChange={(v: LeftTab) => setLeftTab(v)} options={[{ value: 'layers', label: 'Layers' }, { value: 'sections', label: 'Sections' }, { value: 'issues', label: `Issues${current ? ` (${(current.d?.decisions.reduce((a, x) => a + x.recommendations.length, 0) ?? 0) + current.h.flags.length + (current.c?.flags.length ?? 0) + (current.t?.flags.length ?? 0) + (current.k?.flags.length ?? 0) + (current.p?.flags.length ?? 0)})` : ''}` }, { value: 'system', label: 'System' }]} /></div>
+        {leftTab === 'sections' && <div className="min-h-0 flex-1 overflow-auto px-1.5 pb-2 text-[12px]"><SectionsList s={current} isolated={isolated ? toView(isolated) : null} onIsolate={isolate} /></div>}
+        {leftTab === 'issues' && <div className="min-h-0 flex-1 overflow-auto px-1.5 pb-2 text-[12px]"><IssuesList s={current} proposals={proposals} state={pstate} onPick={(els) => { const ids = els.map((v) => toBase(v)).filter((x): x is string => x !== null); if (ids.length) { setSel(ids.slice(0, 20)); setTab('intel'); const e = elOf(ids[0]); const w = win(); if (e && w) w.scrollTo({ top: Math.max(0, e.getBoundingClientRect().top + w.scrollY - 120), behavior: 'smooth' }); } }} /></div>}
+        {leftTab === 'system' && <div className="min-h-0 flex-1 overflow-auto px-2 pb-2"><SystemSummary s={current} /></div>}
+        <div className={cx('min-h-0 flex-1 overflow-auto pb-2 text-[12px]', leftTab !== 'layers' && 'hidden')}>{tree.root && <LayerTree nodes={tree.nodes} root={tree.root} sel={sel} onSel={(id, add) => setSel((s) => (add ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : [id]))} onHover={setHover} hidden={new Set([...effective(live(doc))].filter(([, s]) => s.hide).map(([k]) => k))} />}</div>
       </aside>
       <section aria-label="Canvas" className="flex min-h-0 flex-col">
         <div className="flex flex-none flex-wrap items-center gap-1.5 border-b border-ink-200 px-2 py-1.5 text-[12px]">
@@ -285,7 +372,17 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
           <Btn size="xs" disabled={!sel.length} onClick={() => act('duplicate')} title="Ctrl+D">Duplicate</Btn>
           <Btn size="xs" disabled={!sel.length} onClick={() => act('hide')} title="Delete">Delete</Btn>
           {primary && tree.nodes.get(primary)?.parent && <Btn size="xs" onClick={() => setSel([tree.nodes.get(primary)!.parent!])} title="Alt+↑">Select parent</Btn>}
-          <span className="ml-auto text-ink-500">{sel.length ? `${sel.length} selected · arrows move, Shift+click adds` : 'Click an element to select it'} · {Math.round(fit * 100)}%</span>
+          <span className="mx-1 h-4 w-px bg-ink-200" aria-hidden />
+          <span role="group" aria-label="Zoom" className="flex items-center gap-0.5">
+            <Btn size="xs" onClick={() => zoomBy(0.8)} aria-label="Zoom out" title="Zoom out (−, Ctrl+wheel)">−</Btn>
+            <button type="button" onClick={() => zoomTo(null)} title="Fit (0)" className="h-6 min-w-[44px] rounded px-1 tabular-nums hover:bg-ink-100">{Math.round(scale * 100)}%</button>
+            <Btn size="xs" onClick={() => zoomBy(1.25)} aria-label="Zoom in" title="Zoom in (+, Ctrl+wheel)">+</Btn>
+            <Btn size="xs" onClick={() => zoomTo(1)} title="Actual size">100%</Btn>
+            <Btn size="xs" aria-pressed={hand} onClick={() => setHand((x) => !x)} title="Pan (H, or hold Space)">{hand ? 'Panning' : 'Pan'}</Btn>
+          </span>
+          {primary && !isolated && <Btn size="xs" onClick={() => { const v = toView(primary); if (v) isolate(v); }} title="Dim everything else and zoom to it">Isolate</Btn>}
+          {isolated && <Btn size="xs" onClick={exitIsolation} title="Escape">Exit isolation</Btn>}
+          <span className="ml-auto text-ink-500">{sel.length ? `${sel.length} selected · arrows move, Shift+click adds` : 'Click an element to select it'}</span>
         </div>
         <div className="flex flex-none flex-wrap items-center gap-1.5 border-b border-ink-200 px-2 py-1 text-[12px]">
           <LayerToggles on={layers} onToggle={(l) => setLayers((s) => { const n = new Set(s); if (n.has(l)) n.delete(l); else n.add(l); return n; })} compare={compare} onCompare={() => setCompare((c) => !c)} />
@@ -293,24 +390,29 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
           {figma && shot?.reference && <label className="flex items-center gap-1 text-ink-600">Figma’s rendering <select aria-label="Show Figma’s rendering over the canvas" value={refMode} onChange={(e) => setRefMode(e.target.value as typeof refMode)} className="h-6 rounded border border-ink-200 bg-surface px-1 text-[11.5px]"><option value="off">Off</option><option value="overlay">Overlay (50%)</option><option value="difference">Difference</option></select></label>}
         </div>
         <div ref={area} tabIndex={0} aria-label="Canvas: arrow keys move the selection, Delete removes it, Escape clears it" className="relative min-h-0 flex-1 overflow-hidden bg-ink-100/60 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500">
+          {panning && <div aria-hidden className="absolute inset-0 z-30 cursor-grab active:cursor-grabbing"
+            onPointerDown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); panDrag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }; }}
+            onPointerMove={(e) => { const g = panDrag.current; if (g) setPan({ x: g.px + e.clientX - g.x, y: g.py + e.clientY - g.y }); }}
+            onPointerUp={() => { panDrag.current = null; }} />}
           {compare && (
-            <div className="absolute top-4 origin-top-right" style={{ right: 'calc(50% + 8px)', width: size.width, height: size.height, transform: `scale(${fit})` }}>
-              <span className="absolute -top-0 left-0 z-10 -translate-y-full rounded-t bg-ink-700 px-1.5 text-white" style={{ fontSize: 11 / fit, lineHeight: `${18 / fit}px` }}>Original</span>
+            <div className="absolute top-4 origin-top-right" style={{ right: 'calc(50% + 8px)', width: size.width, height: size.height, transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }}>
+              <span className="absolute -top-0 left-0 z-10 -translate-y-full rounded-t bg-ink-700 px-1.5 text-white" style={{ fontSize: 11 / scale, lineHeight: `${18 / scale}px` }}>Original</span>
               <iframe ref={origRef} title={`Original copy of ${cap.title} at ${size.width}px`} srcDoc={srcDoc} sandbox="allow-same-origin" tabIndex={-1} className="pointer-events-none block bg-white shadow-[0_10px_40px_-20px_rgba(0,0,0,.6)]" style={{ width: size.width, height: size.height, border: 0 }} />
             </div>
           )}
-          <div className={compare ? 'absolute top-4 origin-top-left' : 'absolute left-1/2 top-4 origin-top'} style={compare ? { left: 'calc(50% + 8px)', width: size.width, height: size.height, transform: `scale(${fit})` } : { width: size.width, height: size.height, transform: `translateX(-50%) scale(${fit})` }}>
-            {compare && <span className="absolute left-0 top-0 z-10 -translate-y-full rounded-t bg-accent-600 px-1.5 text-white" style={{ fontSize: 11 / fit, lineHeight: `${18 / fit}px` }}>Edited</span>}
+          <div className={compare ? 'absolute top-4 origin-top-left' : 'absolute left-1/2 top-4 origin-top'} style={compare ? { left: 'calc(50% + 8px)', width: size.width, height: size.height, transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` } : { width: size.width, height: size.height, transform: `translate(calc(-50% + ${pan.x}px), ${pan.y}px) scale(${scale})` }}>
+            {compare && <span className="absolute left-0 top-0 z-10 -translate-y-full rounded-t bg-accent-600 px-1.5 text-white" style={{ fontSize: 11 / scale, lineHeight: `${18 / scale}px` }}>Edited</span>}
             <iframe ref={frameRef} title={`Editable copy of ${cap.title} at ${size.width}px`} srcDoc={srcDoc} sandbox="allow-same-origin" onLoad={() => setReady((r) => r + 1)} className="block bg-white shadow-[0_10px_40px_-20px_rgba(0,0,0,.6)]" style={{ width: size.width, height: size.height, border: 0 }} />
             <div className="pointer-events-none absolute inset-0 overflow-hidden" onPointerMove={moveDrag} onPointerUp={endDrag}>
               {refMode !== 'off' && shot?.reference && <img src={shot.reference} alt="" aria-hidden="true" data-testid="figma-reference" className="absolute left-0 max-w-none" style={{ top: -(win()?.scrollY ?? 0), width: size.width, opacity: refMode === 'overlay' ? 0.5 : 1, mixBlendMode: refMode === 'difference' ? 'difference' : 'normal' }} />}
-              {layers.size > 0 && <LayerOverlay on={layers} scan={scan} findings={shotFindings} sx={win()?.scrollX ?? 0} sy={win()?.scrollY ?? 0} fit={fit} />}
+              {layers.size > 0 && <LayerOverlay on={layers} scan={scan} findings={shotFindings} sx={win()?.scrollX ?? 0} sy={win()?.scrollY ?? 0} fit={scale} />}
+              {isolated && (() => { const r = outline(isolated); return r && <div data-testid="isolation-mask" className="absolute rounded-sm" style={{ left: r.x, top: r.y, width: r.w, height: r.h, boxShadow: '0 0 0 99999px rgba(15,23,42,.55)' }} />; })()}
               {hover && !sel.includes(hover) && (() => { const r = outline(hover); return r && <div className="absolute border border-accent-500/80" style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />; })()}
               {sel.map((id) => { const r = outline(id); if (!r) return null; const g = id === primary && ghost ? ghost : { dx: 0, dy: 0, dw: 0, dh: 0 }; return (
                 <div key={id} className="absolute border-2 border-accent-600" style={{ left: r.x + g.dx, top: r.y + g.dy, width: r.w + g.dw, height: r.h + g.dh }}>
                   {id === primary && <>
-                    <span onPointerDown={startDrag('move')} onPointerMove={moveDrag} onPointerUp={endDrag} title="Drag to move" className="pointer-events-auto absolute -top-6 left-[-2px] cursor-move whitespace-nowrap rounded-t bg-accent-600 px-1.5 text-white" style={{ fontSize: 11 / fit, lineHeight: `${18 / fit}px`, top: -20 / fit }}>⠿ {m ? `${ROLE_LABEL[m.role]} · ${Math.round(r.w)}×${Math.round(r.h)}` : ''}</span>
-                    <span onPointerDown={startDrag('size')} onPointerMove={moveDrag} onPointerUp={endDrag} title="Drag to resize" className="pointer-events-auto absolute cursor-nwse-resize rounded-sm border-2 border-accent-600 bg-white" style={{ width: 10 / fit, height: 10 / fit, right: -6 / fit, bottom: -6 / fit }} />
+                    <span onPointerDown={startDrag('move')} onPointerMove={moveDrag} onPointerUp={endDrag} title="Drag to move" className="pointer-events-auto absolute -top-6 left-[-2px] cursor-move whitespace-nowrap rounded-t bg-accent-600 px-1.5 text-white" style={{ fontSize: 11 / scale, lineHeight: `${18 / scale}px`, top: -20 / scale }}>⠿ {m ? `${ROLE_LABEL[m.role]} · ${Math.round(r.w)}×${Math.round(r.h)}` : ''}</span>
+                    <span onPointerDown={startDrag('size')} onPointerMove={moveDrag} onPointerUp={endDrag} title="Drag to resize" className="pointer-events-auto absolute cursor-nwse-resize rounded-sm border-2 border-accent-600 bg-white" style={{ width: 10 / scale, height: 10 / scale, right: -6 / scale, bottom: -6 / scale }} />
                   </>}
                 </div>); })}
             </div>
@@ -321,10 +423,12 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
         <p className="flex-none border-t border-ink-200 px-2 py-1 text-[11px] text-ink-500">{figma ? (shot?.scene ? 'Built from Figma’s layers as they are: positions, Auto Layout, constraints, text (Figma’s own outlines), vectors, fills and effects. The import report lists what differs. Your changes go back to Figma through the plugin, onto a copy of the frame.' : 'Rebuilt from the frame’s layers: image fills, effects and vector shapes are placeholders. Your changes go back to Figma through the plugin, onto a copy of the frame.') : 'A copy of the page without its scripts: menus, carousels and anything drawn by JavaScript stay as they were captured. Measured values come from this copy; “Measure on the live page” checks them for real.'}</p>
       </section>
       <aside aria-label="Inspector" className="flex min-h-0 flex-col border-l border-ink-200 bg-surface">
-        <div className="flex-none border-b border-ink-200 px-2 py-1.5"><Segmented label="Inspector" value={tab} onChange={(v: Tab) => setTab(v)} options={[{ value: 'properties', label: 'Properties' }, { value: 'component', label: 'Component' }, { value: 'analysis', label: 'Analysis' }, { value: 'changes', label: `Changes (${rows.length})` }, { value: 'versions', label: 'Versions' }]} /></div>
+        <div className="flex-none border-b border-ink-200 px-2 py-1.5"><Segmented label="Inspector" value={tab} onChange={(v: Tab) => setTab(v)} options={[{ value: 'properties', label: 'Properties' }, { value: 'component', label: 'Component' }, { value: 'intel', label: 'Intelligence' }, { value: 'impact', label: diff && diff.overall.after !== diff.overall.before ? `Impact ${(diff.overall.after ?? 0) > (diff.overall.before ?? 0) ? '▲' : '▼'}` : 'Impact' }, { value: 'analysis', label: 'Analysis' }, { value: 'changes', label: `Changes (${rows.length})` }, { value: 'versions', label: 'Versions' }]} /></div>
         <div className="min-h-0 flex-1 overflow-y-auto p-2.5 text-[12.5px]">
           {tab === 'properties' && (primary ? <Properties key={sel.join(',')} value={(p) => valueOf(primary, p)} leaf={(elOf(primary)?.children.length ?? 1) === 0 || !!elOf(primary)?.classList.contains('cs-t')} count={sel.length} tokens={tokens} onSet={set} tick={tick} /> : <Empty>Select an element on the canvas or in the layer list.</Empty>)}
           {tab === 'component' && (m ? <Component onFix={(styles, label) => fix(sel.map((el) => ({ el, styles })), label, false)} fontSizes={tokens?.fontSize} m={m} issues={onIt} shotLabel={shot ? sizeLabel(shot) : null} mobile={size.width < 768} bodySize={tokens?.bodySize ?? 16} captured={cap.shots.map((s) => s.width)} /> : <Empty>Select an element to see its measurements, findings and the principles that apply.</Empty>)}
+          {tab === 'intel' && <IntelPanel s={current} busy={busy || !current} sel={primary ? toView(primary) : null} proposals={proposals} state={pstate} contains={contains} onApply={applyAlt} onReject={rejectAlt} onRevert={revertAlt} onCustomise={customise} />}
+          {tab === 'impact' && <ImpactPanel diff={diff} stale={auto && snapAt !== painted} busy={busy || !baseline} auto={auto} onAuto={setAuto} onRun={runAnalysis} ms={current?.ms ?? null} changes={rows.length} />}
           {tab === 'analysis' && <AnalysisPanel on={layers.size ? layers : new Set<LayerId>(['a11y'])} scan={scan} findings={shotFindings.filter((f, i, a) => a.findIndex((x) => x.n === f.n) === i)} tokens={tokens} onPick={pick} onFix={(items, label) => fix(items, label)} nameOf={nameOf} />}
           {tab === 'changes' && <Changes rows={rows} doc={doc} cap={cap} source={source} flash={flash} onAdded={(v) => { onAdded(v); const a = auditPage(v); setDoc((d) => addIteration(d, iterationOf(v, a, `${rows.length} change(s)`, rows.length))); }} onSel={(id) => { setSel([id]); setTab('properties'); }} onReset={() => setDoc((d) => apply({ ...d, ops: [], cursor: 0 }, []))} />}
           {tab === 'versions' && <Versions baseline={audit} cap={cap} onCombine={(vs) => { const { ops, conflicts } = combineVersions(vs); setDoc((d) => ({ ...d, ops, cursor: ops.length })); flash(`Combined ${vs.map((v) => `“${v.name}”`).join(' + ')}${conflicts ? `: ${conflicts} property set differently, the later version kept` : ''}. This replaced the current changes.`); }} doc={doc} onSave={(n) => { setDoc((d) => saveVersion(d, n)); flash('Version saved'); }} onRestore={(v) => { setDoc((d) => restoreVersion(d, v)); flash(`Restored “${v.name}”`); }} />}
