@@ -22,6 +22,8 @@ export interface Sig { bg: string | null; fg: string; border: string | null; rad
 export interface Instance {
   el: string; type: CType; label: string; box: { x: number; y: number; w: number; h: number }; sig: Sig;
   nodes: number; depth: number; name: string | null; nameFrom: string; focus: boolean | null; disabled: boolean; small: boolean;
+  /** A button drawn as plain text (no fill or border): menu items, toggles, “Read more”. */
+  textOnly: boolean; consent: boolean;
 }
 export interface Variant { id: string; type: CType; sig: Sig; count: number; els: string[]; sample: string; mergeInto: string | null; diff: string | null; hover: boolean | null; focus: boolean | null; disabled: boolean }
 export interface PFlag {
@@ -37,7 +39,7 @@ export interface Components {
 
 export const COMPONENT_LIMITS = {
   /** Variants (after merging near-duplicates) above which a type has more styles than roles. */
-  variants: { button: 6, input: 3, select: 3, badge: 5, card: 4, tabs: 2 } as Partial<Record<CType, number>>,
+  variants: { button: 6, input: 3, select: 3, badge: 5, card: 6, tabs: 2 } as Partial<Record<CType, number>>,
   /** Distinct corner radii across buttons, inputs, badges and cards (pill and square included). */
   radii: 4,
   /** Two variants are near-duplicates when they differ by no more than these. */
@@ -83,6 +85,8 @@ function insetStroke(cs: CSSStyleDeclaration): { w: number; c: RGB } | null {
   return c && c[3] > 0.2 && w >= 1 ? { w, c } : null;
 }
 
+const sigBounded = (cs: CSSStyleDeclaration) => { const f = fillOf(cs); return (!!f && f[3] > 0.3) || ((parseFloat(cs.borderTopWidth) || 0) >= 1 && cs.borderTopStyle !== 'none') || insetStroke(cs) !== null; };
+
 /** The style that shows focus; compared before and after focusing. */
 const focusStyle = (cs: CSSStyleDeclaration) => [cs.outlineStyle === 'none' ? 'none' : `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`, cs.boxShadow, cs.borderTopColor, cs.borderBottomColor, cs.borderTopWidth, cs.backgroundColor, cs.backgroundImage, cs.color, cs.textDecorationLine].join('|');
 
@@ -94,6 +98,9 @@ export function analyseComponents(doc: Document, win: Window, h: Hierarchy): Com
   const all = Array.from(doc.body.querySelectorAll<HTMLElement>('*')).filter((el) => !el.closest('#cs-intel,script,style,noscript,template,head'));
   const visible = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.width >= 1 && r.height >= 1 && reallyVisible(el, r, win); };
   const looksBounded = (el: HTMLElement) => { const cs = win.getComputedStyle(el); const f = fillOf(cs); return (!!f && f[3] > 0.3) || ((parseFloat(cs.borderTopWidth) || 0) >= 1 && cs.borderTopStyle !== 'none') || insetStroke(cs) !== null || (cs.outlineStyle !== 'none' && (parseFloat(cs.outlineWidth) || 0) >= 1); };
+  // Cookie and consent banners come from a third party; they're listed but not judged as the page's components.
+  const CONSENT = /cookie|consent|gdpr|onetrust|didomi|usercentrics|truste/i;
+  const inConsent = (el: Element) => { for (let a: Element | null = el; a && a !== doc.body; a = a.parentElement) if (CONSENT.test(`${a.id} ${a.getAttribute('class') ?? ''} ${a.getAttribute('aria-label') ?? ''}`)) return true; return false; };
   // A Figma frame is a picture of a design: it has no names, focus or real hit areas to test.
   const design = !!doc.querySelector('[data-type]');
   const interactive = 'a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=switch],[role=radio],[role=menuitem],[tabindex]:not([tabindex="-1"])';
@@ -191,17 +198,20 @@ export function analyseComponents(doc: Document, win: Window, h: Hierarchy): Com
     if (!design && FOCUSABLE.includes(type) && !(el as HTMLButtonElement).disabled) {
       const target = (type === 'accordion' && el.tagName === 'DETAILS' ? el.querySelector('summary') : el) as HTMLElement | null;
       if (target && typeof target.focus === 'function') {
-        const kid = target.firstElementChild as HTMLElement | null;
-        const before = focusStyle(win.getComputedStyle(target)) + (kid ? focusStyle(win.getComputedStyle(kid)) : '');
-        target.focus({ preventScroll: true });
-        if (doc.activeElement === target) { const after = focusStyle(win.getComputedStyle(target)) + (kid ? focusStyle(win.getComputedStyle(kid)) : ''); focus = after !== before; target.blur(); }
+        // The control, its first child (drawn buttons) and its parent (:focus-within rings) can each show focus.
+        const kid = target.firstElementChild as HTMLElement | null, par = target.parentElement;
+        const look = () => focusStyle(win.getComputedStyle(target)) + (kid ? focusStyle(win.getComputedStyle(kid)) : '') + (par ? focusStyle(win.getComputedStyle(par)) : '');
+        const before = look();
+        target.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+        if (doc.activeElement === target) { focus = look() !== before; target.blur(); }
       }
     }
     instances.push({
       el: id, type, label: (nm.name ?? (el.textContent ?? '')).replace(/\s+/g, ' ').trim().slice(0, 50), box: { x: r.left + sx, y: r.top + sy, w: r.width, h: r.height }, sig,
       nodes: el.querySelectorAll('*').length, depth, name: nm.name, nameFrom: nm.from, focus,
       disabled: (el as HTMLButtonElement).disabled === true || el.getAttribute('aria-disabled') === 'true',
-      small: !design && (type === 'button' || type === 'checkbox' || type === 'select' || type === 'input') && (r.width < COMPONENT_LIMITS.target || r.height < COMPONENT_LIMITS.target) && !el.closest('p,li') && !(type === 'checkbox' && (el.closest('label') || (el.id && doc.querySelector(`label[for="${CSS.escape(el.id)}"]`)))),
+      textOnly: type === 'button' && !sigBounded(cs), consent: inConsent(el),
+      small: !design && r.width >= 4 && r.height >= 4 && (type === 'button' || type === 'checkbox' || type === 'select' || type === 'input') && (r.width < COMPONENT_LIMITS.target || r.height < COMPONENT_LIMITS.target) && !el.closest('p,li') && !(type === 'checkbox' && (el.closest('label') || (el.id && doc.querySelector(`label[for="${CSS.escape(el.id)}"]`)))),
     });
   }
   if (active && typeof active.focus === 'function') active.focus({ preventScroll: true });
@@ -210,7 +220,7 @@ export function analyseComponents(doc: Document, win: Window, h: Hierarchy): Com
   const keyOf = (t: CType, s: Sig) => [t, s.bg ?? '-', s.fg, s.border ?? '-', s.radius, s.fontSize, s.weight, Math.round(s.height / 2) * 2, Math.round(s.padX / 2) * 2, s.shadow ? 's' : ''].join('|');
   const sheetsReadable = Array.from(doc.styleSheets).every((sh) => { try { void sh.cssRules; return true; } catch { return false; } });
   const byKey = new Map<string, Instance[]>();
-  for (const i of instances) if (STYLED.includes(i.type)) { const k = keyOf(i.type, i.sig); byKey.set(k, [...(byKey.get(k) ?? []), i]); }
+  for (const i of instances) if (STYLED.includes(i.type) && !i.textOnly && !i.consent) { const k = keyOf(i.type, i.sig); byKey.set(k, [...(byKey.get(k) ?? []), i]); }
   const variants: Variant[] = [...byKey.entries()].map(([, is], n) => {
     const el = doc.querySelector(`[data-cs-id="${is[0].el}"]`);
     const fs = is.filter((i) => i.focus !== null);
@@ -225,7 +235,7 @@ export function analyseComponents(doc: Document, win: Window, h: Hierarchy): Com
     const d: string[] = [];
     if (a.bg !== b.bg) d.push(`fill ${a.bg ?? 'none'} vs ${b.bg ?? 'none'}`); if (a.fg !== b.fg) d.push(`text ${a.fg} vs ${b.fg}`); if (a.border !== b.border) d.push(`border ${a.border ?? 'none'} vs ${b.border ?? 'none'}`);
     if (a.radius !== b.radius) d.push(`radius ${a.radius === 999 ? 'pill' : a.radius + 'px'} vs ${b.radius === 999 ? 'pill' : b.radius + 'px'}`); if (Math.abs(a.height - b.height) >= 1) d.push(`height ${a.height} vs ${b.height}px`);
-    if (Math.abs(a.padX - b.padX) >= 1) d.push(`padding ${a.padX} vs ${b.padX}px`); if (a.fontSize !== b.fontSize) d.push(`text ${a.fontSize} vs ${b.fontSize}px`); if (a.weight !== b.weight) d.push(`weight ${a.weight} vs ${b.weight}`);
+    if (Math.abs(a.padX - b.padX) >= 1) d.push(`padding ${a.padX} vs ${b.padX}px`); if (a.fontSize !== b.fontSize) d.push(`text ${a.fontSize} vs ${b.fontSize}px`); if (a.weight !== b.weight) d.push(`weight ${a.weight} vs ${b.weight}`); if (a.shadow !== b.shadow) d.push(a.shadow ? 'a shadow vs none' : 'no shadow vs a shadow'); if (!d.length) d.push('less than a pixel of size or padding');
     return d.join(', ');
   };
   for (const v of variants) {
@@ -256,16 +266,20 @@ export function analyseComponents(doc: Document, win: Window, h: Hierarchy): Com
   }
   if (uneven.length) flags.push({ id: 'cp-padding', severity: 'minor', measured: true, title: 'Components of the same size have different padding', evidence: `Horizontal padding: ${uneven.slice(0, 4).join('; ')}.`, why: 'Same-size components with different insides look misaligned next to each other and suggest a style was copied by hand.', fix: 'Give each component size one padding from the spacing scale (for example 12, 16 and 24px for small, medium and large).', alternatives: ['Fixed widths for buttons that sit side by side'], validate: 'Measured: padding per component size after the change.', els: unevenEls.slice(0, 30) });
   else if (variants.some((v) => v.type === 'button')) passed.push('cp-padding');
-  const noFocus = instances.filter((i) => i.focus === false);
-  if (noFocus.length) { const by = new Map<CType, number>(); for (const i of noFocus) by.set(i.type, (by.get(i.type) ?? 0) + 1); const tested = instances.filter((i) => i.focus !== null).length;
+  const noFocus = instances.filter((i) => i.focus === false && !i.consent);
+  if (noFocus.length) { const by = new Map<CType, number>(); for (const i of noFocus) by.set(i.type, (by.get(i.type) ?? 0) + 1); const tested = instances.filter((i) => i.focus !== null && !i.consent).length;
     flags.push({ id: 'cp-focus', severity: noFocus.length / Math.max(1, tested) > 0.3 ? 'major' : 'minor', measured: true, title: 'Some controls show no change when focused', evidence: `${noFocus.length} of ${tested} controls tested look the same focused as unfocused (${[...by].map(([t, n]) => `${n} ${TYPE_LABEL[t].toLowerCase()}`).join(', ')}), for example “${noFocus[0].label.slice(0, 30)}”.`, why: 'Keyboard users can’t see where they are (WCAG 2.4.7); a focus style is a missing interaction state of the component.', fix: 'Give each component a focus style, for example a 2px outline in the primary colour with 2px offset on :focus-visible.', alternatives: ['A ring with box-shadow where outlines clash with the design'], validate: 'Measured: focus each control and compare its style; then a keyboard walk-through.', els: noFocus.map((i) => i.el).slice(0, 30) }); }
   else if (instances.some((i) => i.focus !== null)) passed.push('cp-focus');
-  const controls = instances.filter((i) => ['button', 'input', 'select', 'checkbox', 'accordion', 'tabs'].includes(i.type));
+  const controls = instances.filter((i) => !i.consent && ['button', 'input', 'select', 'checkbox', 'accordion', 'tabs'].includes(i.type));
   const unnamed = design ? [] : controls.filter((i) => !i.name || ((i.type === 'input' || i.type === 'select') && i.nameFrom === 'placeholder'));
   if (unnamed.length) flags.push({ id: 'cp-names', severity: unnamed.some((i) => !i.name) ? 'major' : 'minor', measured: true, title: 'Controls without a proper name', evidence: `${unnamed.filter((i) => !i.name).length} control${unnamed.filter((i) => !i.name).length === 1 ? ' has' : 's have'} no accessible name; ${unnamed.filter((i) => i.name).length} input${unnamed.filter((i) => i.name).length === 1 ? ' is' : 's are'} named only by placeholder text.`, why: 'A screen reader announces an unnamed control as just “button” or “edit text” (WCAG 4.1.2); placeholders disappear once people type (WCAG 3.3.2).', fix: 'Give icon buttons an aria-label and inputs a visible label.', alternatives: ['Visually hidden labels where the design has no room'], validate: 'Measured: controls without a name after the change; then a screen reader pass.', els: unnamed.map((i) => i.el).slice(0, 30) });
   else if (controls.length && !design) passed.push('cp-names');
-  const small = instances.filter((i) => i.small);
-  if (small.length) flags.push({ id: 'cp-targets', severity: 'minor', measured: true, title: `${small.length} control${small.length === 1 ? ' is' : 's are'} smaller than ${COMPONENT_LIMITS.target}×${COMPONENT_LIMITS.target}px`, evidence: small.slice(0, 4).map((i) => `“${i.label.slice(0, 24) || TYPE_LABEL[i.type]}” ${Math.round(i.box.w)}×${Math.round(i.box.h)}px`).join(', ') + '.', why: 'Small targets are hard to hit with a finger or an unsteady hand (WCAG 2.5.8 asks 24×24px, or enough space around).', fix: 'Make the clickable area at least 24×24px (44×44px is better on touch screens), with padding rather than a bigger icon.', alternatives: ['Keep the look, extend the target with a pseudo-element'], validate: 'Measured: control sizes after the change.', els: small.map((i) => i.el).slice(0, 30) });
+  const targets = Array.from(doc.body.querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=switch]')).map((el) => { const r = el.getBoundingClientRect(); return { el, x: r.left + sx, y: r.top + sy, w: r.width, h: r.height }; }).filter((b) => b.w >= 1 && b.h >= 1);
+  const crowded = (i: Instance) => { const cx = i.box.x + i.box.w / 2, cy = i.box.y + i.box.h / 2, R = COMPONENT_LIMITS.target / 2; const self = doc.querySelector(`[data-cs-id="${i.el}"]`);
+    return targets.some((b) => b.el !== self && !b.el.contains(self) && !(self && self.contains(b.el)) && Math.max(b.x - cx, 0, cx - (b.x + b.w)) ** 2 + Math.max(b.y - cy, 0, cy - (b.y + b.h)) ** 2 < R * R); };
+  // Undersized targets pass when nothing else is within the 24px circle (the spacing exception), and consent banners aren't the page's.
+  const small = instances.filter((i) => i.small && !i.consent && crowded(i));
+  if (small.length) flags.push({ id: 'cp-targets', severity: 'minor', measured: true, title: `${small.length} control${small.length === 1 ? ' is' : 's are'} smaller than ${COMPONENT_LIMITS.target}×${COMPONENT_LIMITS.target}px and close to other targets`, evidence: small.slice(0, 4).map((i) => `“${i.label.slice(0, 24) || TYPE_LABEL[i.type]}” ${Math.round(i.box.w)}×${Math.round(i.box.h)}px`).join(', ') + '.', why: 'Small targets close to other targets are hard to hit with a finger or an unsteady hand (WCAG 2.5.8 asks 24×24px, or no other target within a 24px circle).', fix: 'Make the clickable area at least 24×24px (44×44px is better on touch screens), with padding rather than a bigger icon.', alternatives: ['Keep the look, extend the target with a pseudo-element'], validate: 'Measured: control sizes after the change.', els: small.map((i) => i.el).slice(0, 30) });
   else if (controls.length && !design) passed.push('cp-targets');
   const heavy = design ? [] : instances.filter((i) => (i.type === 'button' || i.type === 'badge' || i.type === 'input' || i.type === 'checkbox') && i.nodes > COMPONENT_LIMITS.nodes);
   if (heavy.length) flags.push({ id: 'cp-complexity', severity: 'minor', measured: false, title: 'Simple components built from many elements', evidence: heavy.slice(0, 4).map((i) => `“${i.label.slice(0, 24) || TYPE_LABEL[i.type]}”: ${i.nodes} elements, ${i.depth} levels deep`).join('; ') + `. Judged complex above ${COMPONENT_LIMITS.nodes}.`, why: 'Deep markup for a button or tag is harder to style consistently, slower to render, and often hides the real control from assistive technology.', fix: 'Rebuild it from the shared component: one element, an icon and a label.', alternatives: ['Flatten wrappers that only add spacing'], validate: 'Measured: elements per component after the change.', els: heavy.map((i) => i.el).slice(0, 30) });

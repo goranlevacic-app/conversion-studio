@@ -26,12 +26,14 @@ export interface DesignSystem {
 const STEP_NAME = (k: number) => (k === 0 ? 'body' : k === -1 ? 'sm' : k === -2 ? 'xs' : k < -2 ? `${-k - 1}xs` : k === 1 ? 'lg' : k === 2 ? 'xl' : `${k - 1}xl`);
 const close = (a: string, b: string, lim = 6) => { const x = parseColor(a), y = parseColor(b); return !!x && !!y && deltaE(x, y) < lim; };
 
-/** Radii consolidated into at most three steps (plus none and pill): split the sorted values at the largest gaps. */
+/** Radii consolidated into at most three steps (plus none and pill): close values merge, then the closest groups. */
 export function consolidateRadii(radii: { px: number; uses: number }[]): RadiusToken[] {
   const out: RadiusToken[] = [];
   const none = radii.find((r) => r.px === 0), pill = radii.find((r) => r.px === 999);
   const mid = radii.filter((r) => r.px > 0 && r.px !== 999).sort((a, b) => a.px - b.px);
-  let groups: { px: number; uses: number }[][] = mid.map((r) => [r]);
+  // Radii within 2px of each other are one intent; then merge the closest groups until there are three.
+  let groups: { px: number; uses: number }[][] = [];
+  for (const r of mid) { const last = groups[groups.length - 1]; if (last && r.px - last[last.length - 1].px <= 2) last.push(r); else groups.push([r]); }
   while (groups.length > 3) {
     let gi = 0, best = Infinity;
     for (let i = 0; i < groups.length - 1; i++) { const gap = groups[i + 1][0].px - groups[i][groups[i].length - 1].px; if (gap < best) { best = gap; gi = i; } }

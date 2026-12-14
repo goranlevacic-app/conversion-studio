@@ -59,6 +59,11 @@ export function ComponentsView({ cap, device }: { cap: Capture; device: string }
           return (
             <section key={t} aria-label={TYPE_LABEL[t]}>
               <h3 className="mb-1 flex items-baseline gap-1.5 font-semibold"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: TYPE_COLOUR[t] }} />{TYPE_LABEL[t]} <span className="font-normal text-ink-500">{p.counts[t]}{vs.length ? ` · ${own.length} style${own.length === 1 ? '' : 's'}${vs.length > own.length ? ` (+${vs.length - own.length} near-duplicate${vs.length - own.length === 1 ? '' : 's'})` : ''}` : ''}</span></h3>
+              {(() => { const txt = p.instances.filter((i) => i.type === t && i.textOnly && !i.consent), con = p.instances.filter((i) => i.type === t && i.consent); return (txt.length > 0 || con.length > 0) && (
+                <p className="mb-1 text-[11.5px] text-ink-600">
+                  {txt.length > 0 && <><button type="button" className="text-accent-700 underline" onClick={() => setFocus(txt.map((i) => i.el))}>{txt.length} drawn as plain text</button> (menu items, toggles) aren’t compared as styles. </>}
+                  {con.length > 0 && <><button type="button" className="text-accent-700 underline" onClick={() => setFocus(con.map((i) => i.el))}>{con.length} in a cookie banner</button> are left out of the findings.</>}
+                </p>); })()}
               {!vs.length ? <button type="button" className="text-[12px] text-accent-700 underline" onClick={() => setFocus(p.instances.filter((i) => i.type === t).map((i) => i.el))}>Show on the page</button> : (
                 <ul className="space-y-1.5">{[...own, ...vs.filter((v) => v.mergeInto)].map((v) => (
                   <li key={v.id} className={cx('rounded border p-1.5', v.mergeInto ? 'ml-4 border-dashed border-amber-300 bg-amber-50/40' : 'border-ink-100')}>

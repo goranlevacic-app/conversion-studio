@@ -5,6 +5,7 @@
 // Browser: Playwright's Chromium (npx playwright-core install chromium), or CHROME_PATH. Screenshots of failures go to e2e/out/.
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { open, servers, APP, SITE_URL, OUT, posthogCalls, aiCalls } from './lib.mjs';
 
 export // The sidebar's workspace links.
@@ -371,9 +372,24 @@ const scenarios = {
     await page.getByRole('img', { name: /Colour distribution map/ }).waitFor();
     await page.screenshot({ path: path.join(OUT, 'intel-colour-map.png') });
     await tokens.getByRole('button', { name: 'Reset all' }).click();
+    // Components: the library with variants and states, findings, and the extracted design system with export.
+    await page.getByRole('radio', { name: 'Components' }).click();
+    const lib = page.getByRole('complementary', { name: 'Component library' });
+    await lib.getByRole('region', { name: 'Buttons' }).waitFor({ timeout: 20000 });
+    assert.ok(await lib.getByRole('region', { name: 'Buttons' }).locator('li').count() >= 1, 'button styles are listed');
+    await lib.getByText(/Focus [✓✗]/).first().waitFor();
+    const sys = page.getByRole('region', { name: 'Extracted design system' });
+    await sys.getByText('Type styles').waitFor();
+    const radius = sys.getByLabel(/^Radius (sm|md|lg)$/).first();
+    if (await radius.count()) { await radius.fill('12'); await sys.getByRole('button', { name: 'Reset edits' }).waitFor(); }
+    const [dl] = await Promise.all([page.waitForEvent('download'), sys.getByRole('button', { name: 'Download tokens (JSON)' }).click()]);
+    const tokensJson = JSON.parse(readFileSync(await dl.path(), 'utf8'));
+    assert.ok(tokensJson.color && tokensJson.space && tokensJson.radius && tokensJson.component?.button, 'the token export has colour, spacing, radius and component tokens');
+    await page.screenshot({ path: path.join(OUT, 'intel-components.png') });
+    if (await sys.getByRole('button', { name: 'Reset edits' }).count()) await sys.getByRole('button', { name: 'Reset edits' }).click();
     // Design quality, including the predicted hierarchy and the composition.
     await page.getByRole('radio', { name: 'Design quality' }).click();
-    await page.getByText('Includes the predicted visual hierarchy and the composition, typography and colour analyses.').waitFor({ timeout: 20000 });
+    await page.getByText('Includes the predicted visual hierarchy and the composition, typography, colour and component analyses.').waitFor({ timeout: 20000 });
     const table = page.locator('table').filter({ hasText: 'Conversion readiness' });
     assert.equal(await table.locator('tbody tr').count(), 12);
     await table.getByRole('button', { name: 'Visual hierarchy' }).click();
