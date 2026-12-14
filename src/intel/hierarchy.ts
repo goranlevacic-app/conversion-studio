@@ -99,6 +99,8 @@ function backdrop(el: Element, win: Window): RGB {
 }
 const ownText = (el: Element) => Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('').trim();
 const looksLikeButton = (el: HTMLElement, cs: CSSStyleDeclaration, win: Window) => {
+  // Disclosures (menus, accordions, FAQ questions) open content rather than act; long labels are cards or questions.
+  if (el.hasAttribute('aria-expanded') || el.hasAttribute('aria-haspopup') || el.closest('summary') || (el.textContent ?? '').trim().length > 40) return false;
   if (el.tagName === 'BUTTON' || el.getAttribute('role') === 'button' || (el.tagName === 'INPUT' && /^(submit|button)$/i.test((el as HTMLInputElement).type))) return true;
   // Buttons drawn without button markup (common on real sites, and every Figma frame): a short label in a filled or
   // outlined box of button proportions, or a Figma layer named as a button.
@@ -107,6 +109,8 @@ const looksLikeButton = (el: HTMLElement, cs: CSSStyleDeclaration, win: Window) 
     // Under 28px tall, a filled box with a few words is usually a badge or tag, not an action.
     if (!text || text.length > 40 || r.height < 28 || r.height > 96 || r.width < 40 || r.width > 960 || el.querySelectorAll('img,input,p,h1,h2,h3,li,td').length > 0 || el.querySelectorAll('svg').length > 4 || el.closest('td,th,table')) return false;
     if (/button|\bbtn|\bcta\b/i.test(el.getAttribute('data-name') ?? '')) return true;
+    // On a live page an action without button markup still shows a pointer; Figma frames (data-type) have no cursor.
+    if (!el.hasAttribute('data-type') && cs.cursor !== 'pointer') return false;
     if (el.querySelectorAll('.cs-t,p,span,div').length > 8) return false;
     // Without button markup or a button name, only a filled box counts: outlined boxes are as often table cells or cards.
     const bg = fillOf(cs), behind = el.parentElement ? backdrop(el.parentElement, win) : [255, 255, 255, 1] as RGB;
@@ -119,6 +123,24 @@ const looksLikeButton = (el: HTMLElement, cs: CSSStyleDeclaration, win: Window) 
   return (filled || bordered) && (el.tagName !== 'A' || parseFloat(cs.paddingLeft) >= 8);
 };
 
+/** Not hidden by an ancestor (opacity, visibility), not clipped to nothing (visually-hidden text, skip links),
+ *  and mostly inside any ancestor that clips its content (closed drawers and carousels off to the side). */
+function reallyVisible(el: HTMLElement, r: DOMRect, win: Window): boolean {
+  const cv = (el as HTMLElement & { checkVisibility?: (o: object) => boolean }).checkVisibility;
+  if (cv && !cv.call(el, { opacityProperty: true, visibilityProperty: true })) return false;
+  for (let a: HTMLElement | null = el; a && a.tagName !== 'BODY'; a = a.parentElement) {
+    const cs = win.getComputedStyle(a);
+    if (/rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)/.test(cs.clip) || /inset\(50%/.test(cs.clipPath)) return false;
+    // Only clipping containers: a scrolling one (auto, scroll) shows its content when scrolled.
+    if (a !== el && /hidden|clip/.test(cs.overflow)) {
+      const p = a.getBoundingClientRect();
+      const iw = Math.max(0, Math.min(r.right, p.right) - Math.max(r.left, p.left)), ih = Math.max(0, Math.min(r.bottom, p.bottom) - Math.max(r.top, p.top));
+      if (iw * ih < 0.3 * r.width * r.height) return false;
+    }
+  }
+  return true;
+}
+
 /** The elements that carry the page, measured. */
 export function collect(doc: Document, win: Window): Omit<HElement, 'factors' | 'prominence' | 'tier'>[] {
   const fold = win.innerHeight, sx = win.scrollX, sy = win.scrollY;
@@ -126,6 +148,7 @@ export function collect(doc: Document, win: Window): Omit<HElement, 'factors' | 
   const taken = new Set<Element>();
   const bodySize = parseFloat(win.getComputedStyle(doc.body).fontSize) || 16;
   const all = Array.from(doc.body.querySelectorAll<HTMLElement>('[data-cs-id]'));
+  const pageW = doc.documentElement.scrollWidth;
   for (const el of all) {
     if ([...taken].some((t) => t.contains(el))) continue;
     const cs = win.getComputedStyle(el);
@@ -133,6 +156,7 @@ export function collect(doc: Document, win: Window): Omit<HElement, 'factors' | 
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4) continue;
     const box = { x: r.left + sx, y: r.top + sy, w: r.width, h: r.height };
+    if (box.x + box.w <= 0 || box.x >= pageW || box.y + box.h <= 0) continue;
     const tag = el.tagName;
     let kind: Kind | null = null, label = '';
     if (looksLikeButton(el, cs, win)) { kind = 'cta'; label = (el.innerText || el.getAttribute('aria-label') || (el as HTMLInputElement).value || '').trim(); }
@@ -149,6 +173,7 @@ export function collect(doc: Document, win: Window): Omit<HElement, 'factors' | 
       label = t.replace(/\s+/g, ' ');
     }
     if (!kind) continue;
+    if (!reallyVisible(el, r, win)) continue;
     if (kind === 'cta' || kind === 'input' || kind === 'image' || kind === 'media' || kind === 'icon' || el.classList.contains('cs-t')) taken.add(el);
     const fs = parseFloat(cs.fontSize), fw = parseInt(cs.fontWeight, 10);
     // Contrast: text against what's behind it; a filled button against what's behind the button; images get none.
