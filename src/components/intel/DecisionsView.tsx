@@ -11,6 +11,12 @@ import { FrameShell, noCopy, overlay, readEdits, usePageFrame, writeEdits } from
 import { Badge, Btn, cx } from '../ui';
 
 const CONTEXT_KEY = (cap: string) => `conversion-studio/intel/context/v1/${cap}`;
+/** Numbers and sizes of effect in an AI answer that the evidence sent doesn't contain. */
+export function unsupportedClaims(answer: string, evidence: string): string[] {
+  const ev = evidence.toLowerCase();
+  const found = answer.match(/\b\d+(?:[.,]\d+)?\s?(?:%|x|×|px|percent|times)?|\b(?:double[sd]?|triple[sd]?|quadruple[sd]?|halve[sd]?|tenfold)\b/gi) ?? [];
+  return [...new Set(found.map((x) => x.trim()))].filter((x) => !ev.includes(x.toLowerCase().replace(/\s/g, '')) && !ev.includes(x.toLowerCase()));
+}
 const BASIS: Record<Basis, { label: string; tone: string }> = { measured: { label: 'Observed', tone: 'bg-sky-100 text-sky-900' }, inferred: { label: 'Inferred intent', tone: 'bg-violet-100 text-violet-900' }, predicted: { label: 'Predicted behaviour', tone: 'bg-amber-100 text-amber-900' } };
 const BasisTag = ({ b }: { b: Basis }) => <span className={cx('rounded px-1 text-[10.5px] font-medium', BASIS[b].tone)}>{BASIS[b].label}</span>;
 const Verdict = ({ v }: { v: 'fits' | 'concern' | 'not evaluated' }) => <Badge tone={v === 'fits' ? 'good' : v === 'concern' ? 'warn' : 'neutral'}>{v === 'fits' ? 'Fits' : v === 'concern' ? 'Concern' : 'Not evaluated'}</Badge>;
@@ -135,6 +141,7 @@ export function DecisionsView({ cap, device }: { cap: Capture; device: string })
                 <div className="mt-1">
                   <p className="text-[11px] text-ink-500">{ai.engine}{ai.remote ? ' · sent to your provider' : ' · on this device'} · not verified</p>
                   {ai.error ? <p role="alert" className="text-red-700">{ai.error}</p> : <p className="whitespace-pre-wrap">{ai.text || (ai.busy ? 'Thinking…' : '')}</p>}
+                  {!ai.busy && !ai.error && r && (() => { const bad = unsupportedClaims(ai.text, reviewMessages(d, r.context).map((m) => m.content).join('\n')); return bad.length > 0 && <p className="mt-1 rounded bg-red-50 p-1 text-[11.5px] text-red-800">Not in the evidence: {bad.map((x) => `“${x}”`).join(', ')}. No measurement here supports these figures; treat them as the model’s invention.</p>; })()}
                   {ai.busy ? <Btn size="sm" onClick={() => { abort.current?.abort(); setAi((a) => a && { ...a, busy: false }); }}>Stop</Btn> : <Btn size="sm" onClick={() => void askAi()}>Ask again</Btn>}
                 </div>
               ) : <Btn size="sm" className="mt-1" onClick={() => void askAi()}>Ask for a second opinion</Btn>}

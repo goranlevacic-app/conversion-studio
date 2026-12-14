@@ -47,6 +47,8 @@ export interface Decision {
 }
 export interface DecisionReport { context: Context; decisions: Decision[]; notEvaluated: string[] }
 
+/** “a landing page”, “an application screen”. */
+const aPage = (t: PageType) => { const l = PAGE_TYPES[t].toLowerCase(); return `${/^[aeiou]/.test(l) ? 'an' : 'a'} ${l}`; };
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 const q = (s: string, n = 40) => `“${s.replace(/\s+/g, ' ').trim().slice(0, n)}${s.length > n ? '…' : ''}”`;
 const GOAL_RE: Record<Goal, RegExp> = {
@@ -94,7 +96,7 @@ export function inferContext(doc: Document, url: string, h: Hierarchy, input: Co
   const fallback: Goal = pt === 'article' || pt === 'docs' ? 'read' : pt === 'app' ? 'task' : pt === 'product' || pt === 'checkout' ? 'purchase' : 'signup';
   const goal: Inferred<Goal> = input.goal ? { value: input.goal, source: 'entered', confidence: 'high', evidence: ['entered by you'] }
     : byLabel && pt !== 'article' && pt !== 'docs' && pt !== 'app' ? { value: byLabel, source: 'inferred', confidence: 'medium', evidence: [`the main action says ${q(main!.label, 30)}`] }
-    : { value: fallback, source: 'inferred', confidence: 'low', evidence: [`usual for a ${PAGE_TYPES[pt].toLowerCase()}`] };
+    : { value: fallback, source: 'inferred', confidence: 'low', evidence: [`usual for ${aPage(pt)}`] };
   const dev = (text.match(/\b(API|SDK|CLI|developers?|npm|GitHub|endpoints?|webhooks?)\b/g) ?? []).length, biz = (text.match(/\b(teams?|enterprise|business(es)?|B2B|workspace|organi[sz]ation|sales|SSO|admin)\b/gi) ?? []).length;
   const audience: Inferred<Audience> = input.audience ? { value: input.audience, source: 'entered', confidence: 'high', evidence: ['entered by you'] }
     : pt === 'app' ? { value: 'internal', source: 'inferred', confidence: 'low', evidence: ['an application screen is used by signed-in people'] }
@@ -106,17 +108,25 @@ export function inferContext(doc: Document, url: string, h: Hierarchy, input: Co
   return { pageType, audience, goal, objective };
 }
 
+const LOGIN = /already have|log ?in|sign ?in|my account/i;
+const CONVERT = /sign ?up|start|try|get started|free|trial|create|join|register|buy|add to|order|checkout|subscribe|contact|demo|book|get /i;
+/** The main action: the most prominent action (first screen first); among actions nearly as prominent, one that
+ *  converts wins over log-in links. */
 function mainAction(h: Hierarchy): HElement | undefined {
   const ctas = h.elements.filter((e) => e.kind === 'cta');
-  return [...ctas].sort((a, b) => Number(b.aboveFold) - Number(a.aboveFold) || b.prominence - a.prominence)[0];
+  const pool = ctas.some((e) => e.aboveFold) ? ctas.filter((e) => e.aboveFold) : ctas;
+  const top = [...pool].sort((a, b) => b.prominence - a.prominence)[0]; if (!top) return undefined;
+  const near = pool.filter((e) => e.prominence >= top.prominence * 0.85);
+  return near.filter((e) => CONVERT.test(e.label) && !LOGIN.test(e.label)).sort((a, b) => b.prominence - a.prominence)[0] ?? near.find((e) => !LOGIN.test(e.label)) ?? top;
 }
 
 // ---------------------------------------------------------------- decisions
 
 /** What the page type expects of the main action, navigation and reading. */
-const PROFILE: Record<PageType, { conversion: boolean; dominantAction: boolean; maxNav: number; reading: boolean }> = {
+/** actionRank: how early in the order of attention the main action should come (a pricing page leads with its plans). */
+const PROFILE: Record<PageType, { conversion: boolean; dominantAction: boolean; maxNav: number; reading: boolean; actionRank?: number; planActions?: boolean }> = {
   landing: { conversion: true, dominantAction: true, maxNav: 9, reading: false }, home: { conversion: true, dominantAction: true, maxNav: 9, reading: false },
-  pricing: { conversion: true, dominantAction: true, maxNav: 9, reading: false }, product: { conversion: true, dominantAction: true, maxNav: 9, reading: false },
+  pricing: { conversion: true, dominantAction: true, maxNav: 9, reading: false, actionRank: 8, planActions: true }, product: { conversion: true, dominantAction: true, maxNav: 9, reading: false },
   checkout: { conversion: true, dominantAction: true, maxNav: 3, reading: false }, signup: { conversion: true, dominantAction: true, maxNav: 5, reading: false },
   article: { conversion: false, dominantAction: false, maxNav: 9, reading: true }, docs: { conversion: false, dominantAction: false, maxNav: 12, reading: true },
   app: { conversion: false, dominantAction: false, maxNav: 12, reading: false },
@@ -144,20 +154,25 @@ export function analyseDecisions(doc: Document, win: Window, a: { h: Hierarchy; 
   const m = mainAction(h);
   if (m) {
     const v = variantOf(m.el), fill = v?.sig.bg ?? null, cg = colourOf(fill);
-    const rivals = aboveCtas.filter((e) => e !== m && e.prominence >= m.prominence * 0.85);
+    // Repeats of the main action's label (one per plan card, say) are the same choice, not rivals.
+    const norm = (l: string) => l.toLowerCase().replace(/\s+/g, ' ').trim();
+    const rivalAll = aboveCtas.filter((e) => e !== m && e.prominence >= m.prominence * 0.85 && norm(e.label) !== norm(m.label) && !LOGIN.test(e.label));
+    const rivals = rivalAll.filter((e, i) => rivalAll.findIndex((o) => norm(o.label) === norm(e.label)) === i);
+    const repeats = aboveCtas.filter((e) => e !== m && norm(e.label) === norm(m.label)).length;
     const second = [...h.elements].filter((e) => e !== m).sort((x, y) => y.prominence - x.prominence)[0];
     const matches = GOAL_RE[goal].test(m.label);
     const answers: Answer[] = [], recs: Recommendation[] = [];
     answers.push({ q: 'purpose', verdict: 'fits', basis: 'inferred', text: `Lets people ${matches ? GOALS[goal].toLowerCase() : `act on ${q(m.label, 30)}`}; taken as the main action because it is the most prominent action${m.aboveFold ? ' in the first screen' : ''}.` });
     if (prof.conversion) {
-      answers.push(m.aboveFold ? { q: 'position', verdict: 'fits', basis: 'measured', text: `In the first screen (top at ${Math.round(m.box.y)}px), where a ${PAGE_TYPES[pt].toLowerCase()} needs its action.` } : { q: 'position', verdict: 'concern', basis: 'measured', text: `Below the first screen (top at ${Math.round(m.box.y)}px of a ${h.viewport.h}px viewport); people who don’t scroll never see it.` });
-      const ok = m.tier === 1 && (rank(m.el) ?? 99) <= 3;
-      answers.push({ q: 'prominence', verdict: ok ? 'fits' : 'concern', basis: 'predicted', text: `${tierText(m)}, ${rankText(m.el)}. On a ${PAGE_TYPES[pt].toLowerCase()} the action should lead: ${ok ? 'it does' : 'it doesn’t'}.` });
+      answers.push(m.aboveFold ? { q: 'position', verdict: 'fits', basis: 'measured', text: `In the first screen (top at ${Math.round(m.box.y)}px), where ${aPage(pt)} needs its action.` } : { q: 'position', verdict: 'concern', basis: 'measured', text: `Below the first screen (top at ${Math.round(m.box.y)}px of a ${h.viewport.h}px viewport); people who don’t scroll never see it.` });
+      const wantRank = prof.actionRank ?? 3, wantTier = prof.actionRank ? 2 : 1;
+      const ok = m.tier <= wantTier && (rank(m.el) ?? 99) <= wantRank;
+      answers.push({ q: 'prominence', verdict: ok ? 'fits' : 'concern', basis: 'predicted', text: `${tierText(m)}, ${rankText(m.el)}. ${prof.actionRank ? `On ${aPage(pt)} the plans lead; the action should be among the first ${wantRank} things seen` : `On ${aPage(pt)} the action should lead`}: ${ok ? 'it is' : 'it isn’t'}.` });
       if (!ok || !m.aboveFold) recs.push({ id: 'main-prominence', problem: 'The main action doesn’t lead the page', evidence: `${q(m.label, 30)}: ${tierText(m)}, ${rankText(m.el)}, ${m.aboveFold ? 'in' : 'below'} the first screen.`, why: `The page’s job (${GOALS[goal].toLowerCase()}) depends on people finding this action; actions seen later are clicked less.`, proposal: `Make it the strongest element after the headline: ${m.aboveFold ? '' : 'move it into the first screen, '}a filled button in the primary colour, larger (at least 44px high), with space around it.`, alternatives: ['Repeat the action after each main section', 'A sticky bar with the action on long pages'], impact: 'More visitors are likely to notice the action sooner (predicted, not measured); expect more clicks on it.', complexity: { level: m.aboveFold ? 'Low' : 'Medium', why: m.aboveFold ? 'a style change' : 'moves content in the layout' }, confidence: conf('High', 'measured prominence and order, and a well-supported principle for conversion pages'), tradeoffs: 'A louder action can feel pushy to people still deciding; keep the supporting message next to it.', validate: 'A/B test click-through on the action; a five-second test asking what the page wants you to do.', basis: 'predicted' });
     } else {
-      answers.push({ q: 'position', verdict: 'fits', basis: 'measured', text: `${m.aboveFold ? 'In' : 'Below'} the first screen; on a ${PAGE_TYPES[pt].toLowerCase()} the main job is ${prof.reading ? 'reading' : 'the task'}, so its place is flexible.` });
+      answers.push({ q: 'position', verdict: 'fits', basis: 'measured', text: `${m.aboveFold ? 'In' : 'Below'} the first screen; on ${aPage(pt)} the main job is ${prof.reading ? 'reading' : 'the task'}, so its place is flexible.` });
       const dominant = m.prominence >= 99 && (second?.prominence ?? 0) < 60;
-      answers.push({ q: 'prominence', verdict: dominant ? 'concern' : 'fits', basis: 'predicted', text: `${tierText(m)}; the next element reaches ${Math.round(second?.prominence ?? 0)}. ${dominant ? `On a ${PAGE_TYPES[pt].toLowerCase()} it dominates the screen more than its role needs.` : 'Its weight is in proportion for this kind of page.'}` });
+      answers.push({ q: 'prominence', verdict: dominant ? 'concern' : 'fits', basis: 'predicted', text: `${tierText(m)}; the next element reaches ${Math.round(second?.prominence ?? 0)}. ${dominant ? `On ${aPage(pt)} it dominates the screen more than its role needs.` : 'Its weight is in proportion for this kind of page.'}` });
       if (dominant) recs.push({ id: 'main-dominant', problem: 'The action dominates a page whose job is something else', evidence: `${q(m.label, 30)} has prominence 100; the next element ${Math.round(second?.prominence ?? 0)}. Context: ${ctxNote}.`, why: prof.reading ? 'Readers came for the content; a loud action pulls the eye away from it at every glance.' : 'In an application people move between many controls; one shouting control makes the others harder to find.', proposal: 'Tone it down to a standard button size and weight, or a secondary style, and let the content or task lead.', alternatives: ['Keep the colour but reduce the size', 'Place it at the end of the content'], impact: 'Less distraction from reading or the task (predicted); clicks on the action may drop a little.', complexity: { level: 'Low', why: 'a style change' }, confidence: conf('Medium', 'measured prominence; whether it is too much depends on the page type'), tradeoffs: 'Fewer people may notice the action at once.', validate: 'Task completion or scroll depth before and after; clicks on the action.', basis: 'predicted' });
     }
     // The label is only checked against a goal that is known (entered); a guessed goal would make the check circular.
@@ -165,10 +180,11 @@ export function analyseDecisions(doc: Document, win: Window, a: { h: Hierarchy; 
     answers.push(matches ? { q: 'goal', verdict: 'fits', basis: 'inferred', text: `Its words (${q(m.label, 30)}) match the goal: ${GOALS[goal].toLowerCase()}.` } : goal === 'read' || goal === 'task' ? { q: 'goal', verdict: 'not evaluated', basis: 'inferred', text: 'The visitor’s goal isn’t an action here; nothing to compare.' } : !goalKnown ? { q: 'goal', verdict: 'not evaluated', basis: 'inferred', text: `Its words (${q(m.label, 30)}) don’t name a common goal, and the goal is only a guess: set the goal above to check the label.` } : { q: 'goal', verdict: 'concern', basis: 'inferred', text: `Its words (${q(m.label, 30)}) don’t name the goal you entered (${GOALS[goal].toLowerCase()}).` });
     if (!matches && goalKnown && goal !== 'read' && goal !== 'task') recs.push({ id: 'main-label', problem: 'The main action doesn’t say what the visitor gets', evidence: `Label ${q(m.label, 30)}; goal ${ctx.goal.source === 'entered' ? '(entered)' : '(inferred)'}: ${GOALS[goal].toLowerCase()}.`, why: 'A label that names the outcome (“Start free trial”) tells people what happens next and lowers hesitation.', proposal: `Name the outcome in the label, for example “${goal === 'signup' ? 'Start free trial' : goal === 'purchase' ? 'Add to cart' : goal === 'contact' ? 'Book a demo' : 'Subscribe'}”.`, alternatives: ['Keep the label and add a one-line note under it about what happens next'], impact: 'Clearer expectations, likely more clicks from people who are ready (predicted).', complexity: { level: 'Low', why: 'a copy change' }, confidence: conf('Medium', 'the goal is entered; the wording effect is a judgement', false), tradeoffs: 'Specific labels fit one intent; people with another intent may need a second action.', validate: 'A/B test the label; first-click test.', basis: 'inferred' });
     answers.push({ q: 'business', verdict: matches || ctx.objective.source === 'entered' ? 'fits' : 'not evaluated', basis: 'inferred', text: ctx.objective.source === 'entered' ? `It is the step towards the objective you entered (${ctx.objective.value}).` : matches ? `It leads towards ${ctx.objective.value} (objective inferred from the goal).` : 'Not evaluated: enter the business objective above.' });
-    answers.push(rivals.length >= 2 ? { q: 'load', verdict: 'concern', basis: 'measured', text: `${rivals.length} other actions in the first screen are nearly as prominent (${rivals.slice(0, 3).map((r) => q(r.label, 18)).join(', ')}), so people have to choose before they act.` } : { q: 'load', verdict: 'fits', basis: 'measured', text: rivals.length ? `One other action is nearly as prominent (${q(rivals[0].label, 18)}): a clear pair.` : 'No other action in the first screen competes with it.' });
+    answers.push(rivals.length >= 2 ? { q: 'load', verdict: 'concern', basis: 'measured', text: `${rivals.length} other actions in the first screen are nearly as prominent (${rivals.slice(0, 3).map((r) => q(r.label, 18)).join(', ')}), so people have to choose before they act.` } : { q: 'load', verdict: 'fits', basis: 'measured', text: (rivals.length ? `One other action is nearly as prominent (${q(rivals[0].label, 18)}): a clear pair.` : 'No other action in the first screen competes with it.') + (repeats ? ` The same action appears ${repeats} more time${repeats === 1 ? '' : 's'} (one choice, repeated).` : '') });
     if (rivals.length >= 2) recs.push({ id: 'main-rivals', problem: 'Several actions compete for the first click', evidence: `Within 15% of the main action’s prominence: ${rivals.map((r) => `${q(r.label, 18)} (${Math.round(r.prominence)})`).join(', ')}.`, why: 'Each equal choice adds a decision; when everything asks for attention, people hesitate or leave.', proposal: 'Keep one primary action; restyle the others as secondary (outline or text) buttons.', alternatives: ['Group the alternatives in a menu', 'Move secondary actions lower on the page'], impact: 'A clearer path to the main action (predicted); clicks may shift from the others to it.', complexity: { level: 'Low', why: 'a style change' }, confidence: conf('Medium', 'measured prominence; the effect of choice on conversion varies by audience'), tradeoffs: 'People who wanted the other options find them a little later.', validate: 'Click distribution across the actions before and after; A/B test conversion.', basis: 'measured' });
     const dup = v?.mergeInto ? a.p?.variants.find((o) => o.id === v.mergeInto) : null;
-    const notPrimary = fill && cg && cg.role !== 'primary' && a.k?.groups.some((g) => g.role === 'primary');
+    // A neutral (black or white) main button is a design choice; a stray accent colour is the inconsistency.
+    const notPrimary = fill && cg && cg.role !== 'primary' && cg.role !== 'neutral' && a.k?.groups.some((g) => g.role === 'primary' && g.ctaFills >= 2);
     answers.push(dup ? { q: 'consistency', verdict: 'concern', basis: 'measured', text: `Its style is a near-duplicate of another button (${v!.diff}).` } : notPrimary ? { q: 'consistency', verdict: 'concern', basis: 'measured', text: `Filled ${fill}, a ${cg!.role} colour; other actions use the primary colour.` } : v ? { q: 'consistency', verdict: 'fits', basis: 'measured', text: `One of ${a.p!.variants.filter((x) => x.type === 'button' && !x.mergeInto).length} button styles, ${v.count} use${v.count === 1 ? '' : 's'} on the page${fill ? `, filled ${fill}` : ''}.` } : { q: 'consistency', verdict: 'not evaluated', basis: 'measured', text: 'Not drawn as a styled button, so there is no style to compare.' });
     push({ id: 'd-main', role: 'main-action', el: m.el, els: [m.el], label: m.label, facts: [`${q(m.label, 40)}, ${Math.round(m.box.w)}×${Math.round(m.box.h)}px at ${Math.round(m.box.x)}, ${Math.round(m.box.y)}`, tierText(m), rankText(m.el), m.measured.contrast ? `contrast ${m.measured.contrast}:1 against its surroundings` : '', fill ? `filled ${fill}${cg ? ` (${cg.role})` : ''}` : 'no fill'].filter(Boolean), intent: `The step the page wants people to take (${GOALS[goal].toLowerCase()}).`, predicted: (rank(m.el) ?? 99) <= 3 ? 'Likely to be seen within the first few glances.' : 'Likely to be seen after several other elements, or missed by people who don’t scroll.', answers, recommendations: recs });
   }
@@ -193,19 +209,23 @@ export function analyseDecisions(doc: Document, win: Window, a: { h: Hierarchy; 
   }
 
   // ---- secondary actions (first screen)
-  for (const s of aboveCtas.filter((e) => e !== m && !used.has(e.el)).sort((x, y) => y.prominence - x.prominence).slice(0, 3)) {
+  const inPlan = (id: string) => { const node = doc.querySelector(`[data-cs-id="${id}"]`); return !!node && (a.p?.instances ?? []).some((c) => c.type === 'card' && doc.querySelector(`[data-cs-id="${c.el}"]`)?.contains(node) && /[$€£¥]\s?\d|\d\s?€|\/\s?(mo|month|yr|year)|free/i.test(doc.querySelector(`[data-cs-id="${c.el}"]`)?.textContent ?? '')); };
+  const normL = (l: string) => l.toLowerCase().replace(/\s+/g, ' ').trim();
+  const secs = aboveCtas.filter((e) => e !== m && !used.has(e.el) && (!m || normL(e.label) !== normL(m.label))).sort((x, y) => y.prominence - x.prominence);
+  for (const s of secs.filter((e, i) => secs.findIndex((o) => normL(o.label) === normL(e.label)) === i).slice(0, 3)) {
     const answers: Answer[] = [], recs: Recommendation[] = [];
     const sv = variantOf(s.el), mv = m ? variantOf(m.el) : undefined;
     const same = !!sv && !!mv && sv.id === mv.id;
-    const close = !!m && s.prominence >= m.prominence * 0.9;
-    answers.push({ q: 'purpose', verdict: 'fits', basis: 'inferred', text: `An alternative path: ${q(s.label, 30)}.` });
+    const plan = !!prof.planActions && inPlan(s.el);
+    const close = !!m && s.prominence >= m.prominence * 0.9 && !plan && !LOGIN.test(s.label);
+    answers.push({ q: 'purpose', verdict: 'fits', basis: 'inferred', text: plan ? `The action of one plan: ${q(s.label, 30)}.` : LOGIN.test(s.label) ? `A way in for existing customers: ${q(s.label, 30)}.` : `An alternative path: ${q(s.label, 30)}.` });
     answers.push({ q: 'position', verdict: 'fits', basis: 'measured', text: `In the first screen, ${m && Math.abs(s.box.y - m.box.y) < 40 ? 'beside the main action' : 'apart from the main action'}.` });
     answers.push({ q: 'prominence', verdict: close && prof.dominantAction ? 'concern' : 'fits', basis: 'predicted', text: `${tierText(s)}${m ? `; the main action has ${Math.round(m.prominence)}` : ''}.${close && prof.dominantAction ? ' Nearly equal, so it competes rather than supports.' : ''}` });
-    answers.push(same ? { q: 'consistency', verdict: 'concern', basis: 'measured', text: 'It uses exactly the main action’s style, so the two read as equals.' } : { q: 'consistency', verdict: sv ? 'fits' : 'not evaluated', basis: 'measured', text: sv ? 'A different style from the main action, as a secondary action should be.' : 'Not drawn as a styled button.' });
+    answers.push(same && !plan ? { q: 'consistency', verdict: 'concern', basis: 'measured', text: 'It uses exactly the main action’s style, so the two read as equals.' } : { q: 'consistency', verdict: sv ? 'fits' : 'not evaluated', basis: 'measured', text: sv ? 'A different style from the main action, as a secondary action should be.' : 'Not drawn as a styled button.' });
     answers.push({ q: 'goal', verdict: GOAL_RE[goal].test(s.label) ? 'fits' : 'not evaluated', basis: 'inferred', text: GOAL_RE[goal].test(s.label) ? 'It also leads towards the goal.' : 'Serves a different intent; whether that intent matters is for you to judge.' });
     answers.push({ q: 'business', verdict: 'not evaluated', basis: 'inferred', text: 'Depends on what this path is worth to the business.' });
     answers.push({ q: 'load', verdict: close ? 'concern' : 'fits', basis: 'measured', text: close ? 'Adds an equal choice next to the main action.' : 'Clearly weaker than the main action, so it adds little load.' });
-    if ((close || same) && prof.dominantAction && m) recs.push({ id: `secondary-${s.el}`, problem: 'A secondary action looks as important as the main one', evidence: `${q(s.label, 30)} (${Math.round(s.prominence)}) vs ${q(m.label, 30)} (${Math.round(m.prominence)})${same ? ', same style' : ''}.`, why: 'Two equal actions split attention and slow the decision.', proposal: 'Give it a secondary style: outline or text button, same height, neutral colour.', alternatives: ['Move it below the main action', 'Turn it into a text link'], impact: 'More attention to the main action (predicted); fewer clicks on this one.', complexity: { level: 'Low', why: 'a style change' }, confidence: conf('Medium', 'measured prominence and style; effect predicted'), tradeoffs: 'People who wanted this path need a moment longer to find it.', validate: 'Click distribution between the two; A/B test.', basis: 'predicted' });
+    if ((close || (same && !plan)) && prof.dominantAction && m) recs.push({ id: `secondary-${s.el}`, problem: 'A secondary action looks as important as the main one', evidence: `${q(s.label, 30)} (${Math.round(s.prominence)}) vs ${q(m.label, 30)} (${Math.round(m.prominence)})${same ? ', same style' : ''}.`, why: 'Two equal actions split attention and slow the decision.', proposal: 'Give it a secondary style: outline or text button, same height, neutral colour.', alternatives: ['Move it below the main action', 'Turn it into a text link'], impact: 'More attention to the main action (predicted); fewer clicks on this one.', complexity: { level: 'Low', why: 'a style change' }, confidence: conf('Medium', 'measured prominence and style; effect predicted'), tradeoffs: 'People who wanted this path need a moment longer to find it.', validate: 'Click distribution between the two; A/B test.', basis: 'predicted' });
     push({ id: `d-sec-${s.el}`, role: 'secondary-action', el: s.el, els: [s.el], label: s.label, facts: [q(s.label, 40), tierText(s), rankText(s.el), sv?.sig.bg ? `filled ${sv.sig.bg}` : sv?.sig.border ? `outlined ${sv.sig.border}` : 'text style'], intent: 'An alternative for people not ready for the main action.', predicted: close ? 'Likely to draw about as many first looks as the main action.' : 'Likely seen after the main action.', answers, recommendations: recs });
   }
 
@@ -229,15 +249,15 @@ export function analyseDecisions(doc: Document, win: Window, a: { h: Hierarchy; 
   // ---- navigation
   const nav = Array.from(doc.querySelectorAll<HTMLElement>('header nav, nav, [role=navigation]')).find((n) => { const r = n.getBoundingClientRect(); return r.top + win.scrollY < 200 && r.width > 0 && r.height > 0; });
   if (nav) {
-    const links = Array.from(nav.querySelectorAll<HTMLElement>('a[href],button')).filter((l) => { const r = l.getBoundingClientRect(); return r.width > 0 && r.height > 0 && win.getComputedStyle(l).visibility !== 'hidden'; });
+    const links = Array.from(nav.querySelectorAll<HTMLElement>('a[href],button')).filter((l) => { const r = l.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.top + win.scrollY > 200) return false; for (let x: HTMLElement | null = l; x && x !== nav.parentElement; x = x.parentElement) { const cs = win.getComputedStyle(x); if (cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) return false; } return true; });
     const id = nav.getAttribute('data-cs-id') ?? ''; const answers: Answer[] = [], recs: Recommendation[] = [];
     const over = links.length > prof.maxNav;
     answers.push({ q: 'purpose', verdict: 'fits', basis: 'inferred', text: 'Lets people move to other parts of the site.' });
     answers.push({ q: 'position', verdict: 'fits', basis: 'measured', text: 'At the top, where people look for it.' });
     answers.push({ q: 'prominence', verdict: 'not evaluated', basis: 'predicted', text: 'Navigation is meant to be findable rather than prominent; see the hierarchy tab for its weight.' });
-    answers.push({ q: 'goal', verdict: (pt === 'checkout' || pt === 'signup') && over ? 'concern' : 'fits', basis: 'inferred', text: (pt === 'checkout' || pt === 'signup') ? `${links.length} visible links: on a ${PAGE_TYPES[pt].toLowerCase()} every link is a way out of the flow.` : 'Supports people who need something else than this page.' });
+    answers.push({ q: 'goal', verdict: (pt === 'checkout' || pt === 'signup') && over ? 'concern' : 'fits', basis: 'inferred', text: (pt === 'checkout' || pt === 'signup') ? `${links.length} visible links: on ${aPage(pt)} every link is a way out of the flow.` : 'Supports people who need something else than this page.' });
     answers.push({ q: 'business', verdict: 'not evaluated', basis: 'inferred', text: 'Not judged from measurements.' });
-    answers.push({ q: 'load', verdict: over ? 'concern' : 'fits', basis: 'measured', text: `${links.length} visible links and buttons (judged many above ${prof.maxNav} for a ${PAGE_TYPES[pt].toLowerCase()}).` });
+    answers.push({ q: 'load', verdict: over ? 'concern' : 'fits', basis: 'measured', text: `${links.length} visible links and buttons (judged many above ${prof.maxNav} for ${aPage(pt)}).` });
     answers.push({ q: 'consistency', verdict: 'not evaluated', basis: 'measured', text: 'Compared with the other pages in Design System, not here.' });
     if (over) recs.push({ id: 'nav-count', problem: pt === 'checkout' || pt === 'signup' ? 'The navigation offers ways out of the flow' : 'The navigation offers many choices', evidence: `${links.length} visible items in the top navigation; context: ${ctxNote}.`, why: pt === 'checkout' || pt === 'signup' ? 'Every exit in a checkout or sign-up is a chance to abandon it.' : 'Each extra item makes the right one slower to find (Hick’s law).', proposal: pt === 'checkout' || pt === 'signup' ? 'Show only the logo (linking home) and help or contact in the flow.' : `Group items under ${Math.min(prof.maxNav, 7)} or fewer top-level entries.`, alternatives: ['Move secondary links to the footer', 'A “More” menu'], impact: pt === 'checkout' || pt === 'signup' ? 'Fewer people leaving mid-flow (predicted).' : 'Faster navigation (predicted).', complexity: { level: 'Medium', why: 'changes the information architecture' }, confidence: conf(pt === 'checkout' || pt === 'signup' ? 'High' : 'Medium', 'measured count; enclosed checkouts are a well-supported practice'), tradeoffs: 'Some people lose a direct link they used.', validate: 'Funnel completion before and after; tree test of the new grouping.', basis: 'measured' });
     push({ id: 'd-nav', role: 'navigation', el: id, els: id ? [id] : [], label: 'Top navigation', facts: [`${links.length} visible items`, links.slice(0, 6).map((l) => q(l.textContent ?? '', 14)).join(', ')], intent: 'Wayfinding.', predicted: over ? 'Likely to slow people who scan the options.' : 'Easy to scan.', answers, recommendations: recs });

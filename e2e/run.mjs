@@ -387,6 +387,30 @@ const scenarios = {
     assert.ok(tokensJson.color && tokensJson.space && tokensJson.radius && tokensJson.component?.button, 'the token export has colour, spacing, radius and component tokens');
     await page.screenshot({ path: path.join(OUT, 'intel-components.png') });
     if (await sys.getByRole('button', { name: 'Reset edits' }).count()) await sys.getByRole('button', { name: 'Reset edits' }).click();
+    // Decisions: context inferred and labelled, each element judged in it, re-judged when the context changes,
+    // and an AI second opinion through the person's own engine (a stand-in API here), labelled as unverified.
+    await page.getByRole('radio', { name: 'Decisions' }).click();
+    const ctxPanel = page.getByRole('region', { name: 'Page context' });
+    await ctxPanel.getByText(/Inferred \((high|medium|low) confidence\)/).first().waitFor({ timeout: 20000 });
+    const list = page.getByRole('region', { name: 'Decisions' });
+    assert.ok(await list.getByRole('listitem').count() >= 2, 'several elements are judged');
+    await list.getByRole('button', { name: /^\d+ ?Main action/ }).click();
+    const detail = page.getByRole('complementary', { name: 'Decision detail' });
+    await detail.getByRole('table').waitFor();
+    for (const q of ['What is it for?', 'Is its prominence right?', 'Does it add unnecessary load?']) await detail.getByRole('rowheader', { name: q }).waitFor();
+    await ctxPanel.getByLabel('Page type').selectOption('app');
+    await detail.getByText(/its place is flexible/).waitFor({ timeout: 10000 });
+    await ctxPanel.getByText('Entered by you.').waitFor();
+    await page.evaluate(() => { localStorage.setItem('conversion-studio/ai/v1', JSON.stringify({ engine: 'remote', provider: 'custom', baseUrl: 'http://127.0.0.1:8127/v1', model: 'mock-model', localModel: '', rememberKey: true })); localStorage.setItem('conversion-studio/cloud/ai-key', 'test-key'); });
+    const aiBefore = aiCalls.length;
+    await detail.getByRole('button', { name: 'Ask for a second opinion' }).click();
+    await detail.getByText(/not verified/).waitFor({ timeout: 20000 });
+    await detail.getByText(/triple conversions/).waitFor({ timeout: 20000 });
+    await detail.getByText(/Not in the evidence: .*“triple”/).waitFor();
+    assert.ok(aiCalls.length > aiBefore && /review one design decision/.test(aiCalls.at(-1).messages[0].content), 'only the decision’s evidence is sent');
+    await page.screenshot({ path: path.join(OUT, 'intel-decisions.png') });
+    await ctxPanel.getByRole('button', { name: 'Use the inferred context' }).click();
+    await page.evaluate(() => { localStorage.removeItem('conversion-studio/ai/v1'); localStorage.removeItem('conversion-studio/cloud/ai-key'); });
     // Design quality, including the predicted hierarchy and the composition.
     await page.getByRole('radio', { name: 'Design quality' }).click();
     await page.getByText('Includes the predicted visual hierarchy and the composition, typography, colour and component analyses.').waitFor({ timeout: 20000 });
