@@ -112,8 +112,8 @@ const LOGIN = /already have|log ?in|sign ?in|my account/i;
 const CONVERT = /sign ?up|start|try|get started|free|trial|create|join|register|buy|add to|order|checkout|subscribe|contact|demo|book|get /i;
 /** The main action: the most prominent action (first screen first); among actions nearly as prominent, one that
  *  converts wins over log-in links. */
-function mainAction(h: Hierarchy): HElement | undefined {
-  const ctas = h.elements.filter((e) => e.kind === 'cta');
+function mainAction(h: Hierarchy, own: (e: HElement) => boolean = () => true): HElement | undefined {
+  const ctas = h.elements.filter((e) => e.kind === 'cta' && own(e));
   const pool = ctas.some((e) => e.aboveFold) ? ctas.filter((e) => e.aboveFold) : ctas;
   const top = [...pool].sort((a, b) => b.prominence - a.prominence)[0]; if (!top) return undefined;
   const near = pool.filter((e) => e.prominence >= top.prominence * 0.85);
@@ -148,15 +148,30 @@ export function analyseDecisions(doc: Document, win: Window, a: { h: Hierarchy; 
   const decisions: Decision[] = [];
   const used = new Set<string>();
   const push = (d: Omit<Decision, 'status'>) => { for (const id of d.els) used.add(id); decisions.push({ ...d, status: d.answers.some((x) => x.verdict === 'concern') ? 'concern' : 'fits' }); };
-  const aboveCtas = h.elements.filter((e) => e.kind === 'cta' && e.aboveFold);
+  // Actions that are the page's own choices: not cookie banners, skip links, floating chat launchers, or plain-text
+  // menu items in the navigation.
+  const CONSENT = /cookie|consent|gdpr|onetrust|didomi|usercentrics|truste/i;
+  const own = (e: HElement) => {
+    const node = doc.querySelector<HTMLElement>(`[data-cs-id="${e.el}"]`); if (!node) return true;
+    if (/^skip\b/i.test(e.label)) return false;
+    for (let x: HTMLElement | null = node; x && x !== doc.body; x = x.parentElement) {
+      if (CONSENT.test(`${x.id} ${x.getAttribute('class') ?? ''} ${x.getAttribute('aria-label') ?? ''}`)) return false;
+      const cs = win.getComputedStyle(x); if (cs.position === 'fixed' && x.getBoundingClientRect().top > win.innerHeight * 0.4) return false;
+    }
+    if (node.closest('nav,[role=navigation]') && !e.measured.filled) return false;
+    return true;
+  };
+  const aboveCtas = h.elements.filter((e) => e.kind === 'cta' && e.aboveFold && own(e));
+  /** Actions in one row of side-by-side columns (plans): the same choice set, not rivals. */
+  const sameRow = (x: HElement, y: HElement) => Math.abs(x.box.y - y.box.y) < 80 && Math.abs(x.box.x - y.box.x) >= 150 && Math.min(x.box.w, y.box.w) / Math.max(x.box.w, y.box.w) > 0.6;
 
   // ---- main action
-  const m = mainAction(h);
+  const m = mainAction(h, own);
   if (m) {
     const v = variantOf(m.el), fill = v?.sig.bg ?? null, cg = colourOf(fill);
     // Repeats of the main action's label (one per plan card, say) are the same choice, not rivals.
     const norm = (l: string) => l.toLowerCase().replace(/\s+/g, ' ').trim();
-    const rivalAll = aboveCtas.filter((e) => e !== m && e.prominence >= m.prominence * 0.85 && norm(e.label) !== norm(m.label) && !LOGIN.test(e.label));
+    const rivalAll = aboveCtas.filter((e) => e !== m && e.prominence >= m.prominence * 0.85 && norm(e.label) !== norm(m.label) && !LOGIN.test(e.label) && !(prof.planActions && sameRow(e, m)));
     const rivals = rivalAll.filter((e, i) => rivalAll.findIndex((o) => norm(o.label) === norm(e.label)) === i);
     const repeats = aboveCtas.filter((e) => e !== m && norm(e.label) === norm(m.label)).length;
     const second = [...h.elements].filter((e) => e !== m).sort((x, y) => y.prominence - x.prominence)[0];
@@ -216,7 +231,7 @@ export function analyseDecisions(doc: Document, win: Window, a: { h: Hierarchy; 
     const answers: Answer[] = [], recs: Recommendation[] = [];
     const sv = variantOf(s.el), mv = m ? variantOf(m.el) : undefined;
     const same = !!sv && !!mv && sv.id === mv.id;
-    const plan = !!prof.planActions && inPlan(s.el);
+    const plan = !!prof.planActions && (inPlan(s.el) || (!!m && sameRow(s, m)) || aboveCtas.filter((o) => o !== s && sameRow(o, s)).length >= 2);
     const close = !!m && s.prominence >= m.prominence * 0.9 && !plan && !LOGIN.test(s.label);
     answers.push({ q: 'purpose', verdict: 'fits', basis: 'inferred', text: plan ? `The action of one plan: ${q(s.label, 30)}.` : LOGIN.test(s.label) ? `A way in for existing customers: ${q(s.label, 30)}.` : `An alternative path: ${q(s.label, 30)}.` });
     answers.push({ q: 'position', verdict: 'fits', basis: 'measured', text: `In the first screen, ${m && Math.abs(s.box.y - m.box.y) < 40 ? 'beside the main action' : 'apart from the main action'}.` });

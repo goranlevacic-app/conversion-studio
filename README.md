@@ -268,6 +268,20 @@ Components feed **Design quality** (component consistency, design system maturit
 
 **Tested on real pages.** On the first run over the 28 reachable corpus pages, plain-text `<button>`s (menu items, footer links, FAQ toggles) were treated as styled buttons: they made button styles look excessive on 15 pages and small targets on 13. They are now listed apart, cookie-banner controls are left out, and the target check applies WCAG's spacing exception (counting only visible targets). That brought the style count to 6 pages and small targets to 3. The focus test reads the parent too (focus rings drawn with `:focus-within`) and runs with transitions switched off, so a ring that animates in is read at its end state; it still fires on 12 pages, mostly one or two controls each.
 
+### Design Intelligence: the design decision engine (brief 3, phase 6)
+
+**Design analysis → Decisions** judges each significant element of the page in its context (`src/intel/decisions.ts`). The context is the page type (landing, home, pricing, product, checkout, sign-up, article, documentation, application screen), the audience, the visitor's goal and the business objective. Each is entered by you or inferred from the page (the address, prices and plan names, password fields, articles and code blocks, the main action's words, business or developer language) and shown with its evidence and confidence. Your entries are kept per page.
+
+The elements judged: the main action (the most prominent action in the first screen; among near-equals, one that converts beats a log-in link), the headline, up to three secondary actions, the lead visual, the top navigation, forms, plan cards, and elements the hierarchy found outweighing the message. For each, seven questions: what it is for, why it is here, whether its prominence is right, whether it supports the visitor's goal and the business objective, whether it adds unnecessary load, and whether it is consistent with its neighbours. Each answer is **Fits**, **Concern** or **Not evaluated**, and is labelled **Observed** (measured), **Inferred intent** or **Predicted behaviour**. The facts, the inferred intent and the predicted behaviour of each element are shown apart.
+
+The same element is judged differently in different contexts: a dominant main action fits a landing page, and is a concern on an application screen or article. On a pricing page the plans lead, so the action only needs to be among the first eight things seen. Repeats of the main action across plan cards count as one choice, and each plan's own action isn't a rival. The main action's label is only checked against a goal you entered: checking it against a guessed goal would be circular.
+
+Each recommendation has the brief's ten parts: problem, evidence, why it matters, proposal, alternatives, expected impact (a direction, never a number), complexity (with the reason), confidence (with the reason, lowered when the page type is only a guess), trade-offs and how to validate.
+
+**AI second opinion** (optional): sends only that element's evidence to the engine chosen under Ask: the model in the browser, or your own key (decision 2). The answer is labelled as an unverified opinion, and any number or size of effect in it that the evidence doesn't contain is pointed out as the model's invention.
+
+Not evaluated: whether the copy says the right thing (it needs people, or the AI opinion), and the size of any effect (only an experiment measures it).
+
 ### Figma copy and paste with full fidelity
 
 
