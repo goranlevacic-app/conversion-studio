@@ -10,20 +10,19 @@ import { analyseHierarchy, compareIntended, FACTOR_LABEL, MODEL, type Factors, t
 import { designQuality, QUALITY, type Quality } from '../../intel/quality';
 import { analyseComposition, LIMITS, type Composition } from '../../intel/composition';
 import { devicesOf, renderableOf } from '../../intel/source';
+import { cache, compCache, typeCache, colourCache, analyseRest } from './cache';
+import { TypographyView, ColourView } from './TypeColourViews';
 import { loadDoc } from '../../canvas/model';
 import { navigate, startAnalysis, type Slots } from '../shell/Nav';
 import { Badge, Btn, EmptyState, PageHeader, Segmented, cx } from '../ui';
 
-type Tab = 'hierarchy' | 'composition' | 'quality';
+type Tab = 'hierarchy' | 'composition' | 'typography' | 'colour' | 'quality';
 type Show = { tiers: boolean; order: boolean; heat: boolean; flags: boolean };
 const TIER = { 1: { name: 'Primary', colour: '#e11d48' }, 2: { name: 'Secondary', colour: '#d97706' }, 3: { name: 'Tertiary', colour: '#94a3b8' } } as const;
 const KIND: Record<HElement['kind'], string> = { heading: 'Heading', text: 'Text', cta: 'Action', link: 'Link', input: 'Field', image: 'Image', media: 'Media', icon: 'Icon' };
 const INTENDED_KEY = (cap: string, dev: string) => `conversion-studio/intel/intended/v1/${cap}:${dev}`;
 const readIntended = (k: string): string[] => { try { const v = JSON.parse(localStorage.getItem(k) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 20) : []; } catch { return []; } };
 const writeIntended = (k: string, v: string[]) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage off */ } };
-/** Hierarchy results this session, by capture and width, so Design quality can use them without rendering again. */
-const cache = new Map<string, Hierarchy>();
-const compCache = new Map<string, Composition>();
 
 export function IntelWorkspace({ flash: _flash, slots: _slots }: { flash: (m: string) => void; slots?: Slots }) {
   const project = useActiveProject();
@@ -48,11 +47,13 @@ export function IntelWorkspace({ flash: _flash, slots: _slots }: { flash: (m: st
           <label className="flex items-center gap-1.5 text-[12.5px] text-ink-600">Page <select aria-label="Page" value={pageId} onChange={(e) => setPageId(e.target.value)} className="h-8 max-w-[260px] rounded-md border border-ink-200 bg-surface px-2 text-[13px] text-ink-900">{pages.map((p) => <option key={p.captureId} value={p.captureId}>{p.title || p.url}</option>)}</select></label>
           {devices.length > 1 && <label className="flex items-center gap-1.5 text-[12.5px] text-ink-600">{cap?.mode === 'figma' ? 'Frame' : 'Width'} <select aria-label={cap?.mode === 'figma' ? 'Frame' : 'Width'} value={device} onChange={(e) => setDevice(e.target.value)} className="h-8 rounded-md border border-ink-200 bg-surface px-2 text-[13px] text-ink-900">{devices.map((d) => <option key={d.id} value={d.id}>{d.label}{d.own ? '' : ' (widest copy)'}</option>)}</select></label>}
         </>}>
-        <Segmented label="Analysis" value={tab} onChange={setTab} options={[{ value: 'hierarchy', label: 'Visual hierarchy' }, { value: 'composition', label: 'Composition' }, { value: 'quality', label: 'Design quality' }]} />
+        <Segmented label="Analysis" value={tab} onChange={setTab} options={[{ value: 'hierarchy', label: 'Visual hierarchy' }, { value: 'composition', label: 'Composition' }, { value: 'typography', label: 'Typography' }, { value: 'colour', label: 'Colour' }, { value: 'quality', label: 'Design quality' }]} />
       </PageHeader>
       {!cap ? <p role="status" className="p-6 text-[13px] text-ink-500">Loading the page…</p>
         : tab === 'hierarchy' ? <HierarchyView key={`${cap.id}:${device}`} cap={cap} device={device} />
         : tab === 'composition' ? <CompositionView key={`${cap.id}:${device}`} cap={cap} device={device} />
+        : tab === 'typography' ? <TypographyView key={`${cap.id}:${device}`} cap={cap} device={device} />
+        : tab === 'colour' ? <ColourView key={`${cap.id}:${device}`} cap={cap} device={device} />
         : <QualityView key={`${cap.id}:${device}`} cap={cap} device={device} />}
     </div>
   );
@@ -79,7 +80,7 @@ function HierarchyView({ cap, device }: { cap: Capture; device: string }) {
     const d = frame.current?.contentDocument, w = frame.current?.contentWindow; if (!d || !w) return;
     // Wait for fonts and images, then analyse.
     void Promise.race([(d as Document & { fonts?: FontFaceSet }).fonts?.ready, new Promise((r) => setTimeout(r, 1500))]).then(() => {
-      try { const r = analyseHierarchy(d, w); cache.set(`${cap.id}:${device}`, r); try { compCache.set(`${cap.id}:${device}`, analyseComposition(d, w, r)); } catch { /* the hierarchy stands on its own */ } setH(r); setErr(''); } catch (e) { setErr((e as Error).message); }
+      try { const r = analyseHierarchy(d, w); cache.set(`${cap.id}:${device}`, r); analyseRest(`${cap.id}:${device}`, d, w, r); setH(r); setErr(''); } catch (e) { setErr((e as Error).message); }
     });
     d.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -211,11 +212,12 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
     if (h !== undefined) return;
     const src = renderableOf(cap, device); if (!src) { setH(null); return; }
     let stop = false;
-    void import('../../figma/validate').then(({ inFrame }) => inFrame(src.html, src.width, src.height, (d, w) => { const hh = analyseHierarchy(d, w); return { hh, cc: analyseComposition(d, w, hh) }; })).then(({ hh, cc }) => { if (stop) return; cache.set(`${cap.id}:${device}`, hh); compCache.set(`${cap.id}:${device}`, cc); setH(hh); }).catch(() => { if (!stop) setH(null); });
+    void import('../../figma/validate').then(({ inFrame }) => inFrame(src.html, src.width, src.height, (d, w) => { const hh = analyseHierarchy(d, w); analyseRest(`${cap.id}:${device}`, d, w, hh); return hh; })).then((hh) => { if (stop) return; cache.set(`${cap.id}:${device}`, hh); setH(hh); }).catch(() => { if (!stop) setH(null); });
     return () => { stop = true; };
   }, [cap, device, h]);
   const comp = h ? compCache.get(`${cap.id}:${device}`) ?? null : null;
-  const q = useMemo(() => designQuality(audit, h ?? null, comp), [audit, h, comp]);
+  const typ = h ? typeCache.get(`${cap.id}:${device}`) ?? null : null, col = h ? colourCache.get(`${cap.id}:${device}`) ?? null : null;
+  const q = useMemo(() => designQuality(audit, h ?? null, comp, typ, col), [audit, h, comp, typ, col]);
   // After canvas edits: the latest measured iteration, scored the same way (without its hierarchy, which needs that copy rendered).
   const [after, setAfter] = useState<{ label: string; at: string; q: Quality } | null>(null);
   useEffect(() => {
@@ -228,7 +230,7 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
       <div className="mx-auto max-w-[980px] space-y-4 text-[13px]">
-        <p className="text-ink-700"><strong className="text-[22px] tabular-nums text-ink-950">{q.overall ?? '–'}</strong> <span className="text-ink-500">/ 100 design quality, the mean of the {q.evaluated} categories with enough checks (at least two). {h === undefined ? 'Measuring the visual hierarchy and composition…' : h ? `Includes the predicted visual hierarchy${comp ? ' and the composition analysis' : ''}.` : 'The visual hierarchy and composition couldn’t be measured (no copy of the page).'}</span></p>
+        <p className="text-ink-700"><strong className="text-[22px] tabular-nums text-ink-950">{q.overall ?? '–'}</strong> <span className="text-ink-500">/ 100 design quality, the mean of the {q.evaluated} categories with enough checks (at least two). {h === undefined ? 'Measuring the visual hierarchy, composition, typography and colour…' : h ? `Includes the predicted visual hierarchy${[comp && 'composition', typ && 'typography', col && 'colour'].filter(Boolean).length ? ` and the ${[comp && 'composition', typ && 'typography', col && 'colour'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')} analys${[comp, typ, col].filter(Boolean).length > 1 ? 'es' : 'is'}` : ''}.` : 'The design analyses couldn’t be measured (no copy of the page).'}</span></p>
         <table className="w-full text-[13px]">
           <thead><tr className="border-b border-ink-200 text-left text-[12px] text-ink-500"><th className="py-1 font-medium">Category</th><th className="font-medium">Score</th><th className="font-medium">Confidence</th><th className="font-medium">Checks</th>{after && <th className="font-medium">After edits</th>}</tr></thead>
           <tbody>{q.scores.map((s) => {
@@ -238,7 +240,7 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
               <tr key={s.id} className="border-b border-ink-100 align-top">
                 <td className="py-1.5 pr-2"><button type="button" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className="text-left font-medium hover:underline">{s.label}</button>
                   {open === s.id && <div className="mt-1 space-y-1 text-[12px] font-normal text-ink-700"><p><strong>Criteria:</strong> {def.criteria}</p><p><strong>Not covered:</strong> {def.notCovered}</p>
-                    {s.contributions.length ? <ul className="list-disc pl-5">{s.contributions.slice(0, 12).map((c, i) => <li key={`${c.rule}${i}`}>{c.status === 'found' ? <span className="text-red-800">Found</span> : <span className="text-green-800">Passed</span>}: {c.title}{c.rule.startsWith('hi-') ? ' (predicted hierarchy)' : c.rule.startsWith('co-') ? (c.measured ? ' (composition, measured)' : ' (composition, judged)') : c.measured ? ' (measured)' : ' (judged)'}{c.penalty ? ` · −${c.penalty}` : ''}</li>)}</ul> : null}</div>}
+                    {s.contributions.length ? <ul className="list-disc pl-5">{s.contributions.slice(0, 12).map((c, i) => <li key={`${c.rule}${i}`}>{c.status === 'found' ? <span className="text-red-800">Found</span> : <span className="text-green-800">Passed</span>}: {c.title}{c.rule.startsWith('hi-') ? ' (predicted hierarchy)' : /^(co|tp|cl)-/.test(c.rule) ? ` (${c.rule.startsWith('co-') ? 'composition' : c.rule.startsWith('tp-') ? 'typography' : 'colour'}, ${c.measured ? 'measured' : 'judged'})` : c.measured ? ' (measured)' : ' (judged)'}{c.penalty ? ` · −${c.penalty}` : ''}</li>)}</ul> : null}</div>}
                 </td>
                 <td className="tabular-nums">{s.score === null ? <span className="text-ink-500" title={s.reason}>Not evaluated</span> : <span className="flex items-center gap-2"><span aria-hidden className="h-1.5 rounded" style={{ width: `${s.score * 0.8}px`, background: s.score >= 80 ? '#16a34a' : s.score >= 60 ? '#d97706' : '#dc2626' }} />{s.score}</span>}</td>
                 <td className="text-ink-600">{s.confidence ?? '–'}</td>
@@ -249,7 +251,7 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
           })}</tbody>
         </table>
         {after && <p className="text-[12px] text-ink-500">“After edits” is the last measured iteration from the canvas ({after.label}, {new Date(after.at).toLocaleString()}): your edits applied to the live page and audited again. Both columns there leave out the predicted hierarchy so they compare like with like.</p>}
-        <p className="text-[12px] text-ink-500">Scored like the audit’s dimensions: each finding takes points by severity (critical 30, major 15, minor 6; half in a category where it counts second). Typography, colour and components gain more checks as those analyses are built.</p>
+        <p className="text-[12px] text-ink-500">Scored like the audit’s dimensions: each finding takes points by severity (critical 30, major 15, minor 6; half in a category where it counts second). Components gain more checks as that analysis is built.</p>
       </div>
     </div>
   );

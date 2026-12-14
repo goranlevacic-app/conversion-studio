@@ -34,8 +34,8 @@ export interface Typography {
 }
 
 export const TYPE_LIMITS = {
-  /** A size is on a scale when it is within this share of a step (or 1px). */
-  onScale: 0.04,
+  /** A size is on a scale when it is within this share of a step (plus a quarter pixel for rounding). */
+  onScale: 0.03,
   /** Share of the sizes in use that should sit on one scale. */
   scaleFit: 0.7,
   /** More families than this (each setting at least 2% of the text) is a mixed system. */
@@ -50,36 +50,35 @@ export const TYPE_LIMITS = {
   centredLines: 4,
 } as const;
 
-export const RATIOS: [number, string][] = [[1.067, 'minor second'], [1.125, 'major second'], [1.2, 'minor third'], [1.25, 'major third'], [1.333, 'perfect fourth'], [1.414, 'augmented fourth'], [1.5, 'perfect fifth'], [1.618, 'golden ratio']];
+// The minor second (×1.067) is left out: steps under ~7% are hard to tell apart, and with so small a step
+// almost any set of sizes would look like a scale.
+export const RATIOS: [number, string][] = [[1.125, 'major second'], [1.2, 'minor third'], [1.25, 'major third'], [1.333, 'perfect fourth'], [1.414, 'augmented fourth'], [1.5, 'perfect fifth'], [1.618, 'golden ratio']];
 const ICON_FONT = /icon|awesome|material symbols|material icons|glyph/i;
 const median = (a: number[]) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 /** The scale steps (body × ratio^k) that best explain the sizes, and the share they explain. */
+/** Tolerance for "on a step" with this ratio: under a quarter of the gap between steps (so small ratios can't fit
+ *  everything), at most 3%, plus a quarter pixel for rounding. */
+const tolerance = (ratio: number, px: number) => Math.min(TYPE_LIMITS.onScale, (ratio - 1) / 4) * px + 0.25;
+export const onStep = (px: number, body: number, ratio: number) => { const k = Math.round(Math.log(px / body) / Math.log(ratio)); return Math.abs(px - body * ratio ** k) <= tolerance(ratio, px); };
+
+/** The scale (body × ratio^k) that best explains the sizes in use, and the share it explains. Among ratios that
+ *  explain nearly as much (within 10 points), the largest wins: fewer, more distinct steps. */
 export function fitScale(body: number, sizes: number[]): { ratio: number; name: string; fit: number } {
   if (!sizes.length) return { ratio: 1.25, name: 'major third', fit: 1 };
-  let best = { ratio: 1.25, name: 'major third', fit: -1, err: Infinity };
-  for (const [ratio, name] of RATIOS) {
-    let on = 0, err = 0;
-    for (const s of sizes) {
-      const k = Math.round(Math.log(s / body) / Math.log(ratio)), p = body * ratio ** k, e = Math.abs(s - p);
-      if (e <= 1 || e / s <= TYPE_LIMITS.onScale) on++;
-      err += e / s;
-    }
-    const fit = on / sizes.length;
-    // Ties go to the ratio with the smaller error, then the larger ratio (fewer steps to remember).
-    if (fit > best.fit + 1e-9 || (Math.abs(fit - best.fit) < 1e-9 && err < best.err - 1e-9)) best = { ratio, name, fit, err };
-  }
-  return { ratio: best.ratio, name: best.name, fit: Math.round(best.fit * 100) / 100 };
+  const fits = RATIOS.map(([ratio, name]) => ({ ratio, name, fit: sizes.filter((s) => onStep(s, body, ratio)).length / sizes.length }));
+  const best = Math.max(...fits.map((f) => f.fit));
+  const pick = fits.filter((f) => f.fit >= best - 0.1 - 1e-9).sort((a, b) => b.ratio - a.ratio)[0];
+  return { ratio: pick.ratio, name: pick.name, fit: Math.round(pick.fit * 100) / 100 };
 }
 
 /** A proposed scale: the body size kept, steps of the ratio, rounded to whole pixels, covering the sizes in use. */
 export function proposeScale(body: number, ratio: number, sizes: number[]): ScaleStep[] {
   const ks = sizes.map((s) => Math.round(Math.log(s / body) / Math.log(ratio)));
   const lo = Math.min(-2, ...ks), hi = Math.max(1, ...ks);
-  const names: Record<number, string> = { [-2]: 'Caption', [-1]: 'Small', 0: 'Body', 1: 'Large', 2: 'Heading 4', 3: 'Heading 3', 4: 'Heading 2', 5: 'Heading 1', 6: 'Display' };
   const out: ScaleStep[] = [];
-  for (let k = lo; k <= hi; k++) { const px = Math.max(11, Math.round(body * ratio ** k)); if (out.length && out[out.length - 1].px === px) continue; out.push({ px, step: k, name: names[k] ?? (k < 0 ? `Step ${k}` : `Display ${k - 5}`) }); }
+  for (let k = lo; k <= hi; k++) { const px = Math.max(11, Math.round(body * ratio ** k)); if (out.length && out[out.length - 1].px === px) continue; out.push({ px, step: k, name: k === 0 ? 'Body' : k > 0 ? `+${k}` : `${k}` }); }
   return out;
 }
 const nearestStep = (px: number, steps: ScaleStep[]) => steps.reduce((a, b) => (Math.abs(Math.log(b.px / px)) < Math.abs(Math.log(a.px / px)) ? b : a)).px;
@@ -125,13 +124,21 @@ export function analyseTypography(doc: Document, win: Window, h: Hierarchy): Typ
   const used = [...bySize.entries()].filter(([, rs]) => chars(rs) / total >= 0.01 || rs.some((r) => r.role === 'heading'));
   const fit = fitScale(bodyPx, used.map(([px]) => px));
   const proposed = proposeScale(bodyPx, fit.ratio, used.map(([px]) => px));
-  const onScale = (px: number) => { const k = Math.round(Math.log(px / bodyPx) / Math.log(fit.ratio)), p = bodyPx * fit.ratio ** k; return Math.abs(px - p) <= 1 || Math.abs(px - p) / px <= TYPE_LIMITS.onScale; };
+  // A step that a size in use already sits on keeps that size (the most used one), so the brand's sizes survive.
+  for (const st of proposed) {
+    const on = used.filter(([px]) => onStep(px, bodyPx, fit.ratio) && Math.round(Math.log(px / bodyPx) / Math.log(fit.ratio)) === st.step).sort((a, b) => chars(b[1]) - chars(a[1]))[0];
+    if (on) st.px = on[0];
+  }
+  const onScale = (px: number) => onStep(px, bodyPx, fit.ratio);
   const sizes: SizeUse[] = used.map(([px, rs]) => {
     const levels = rs.map((r) => r.level).filter((l): l is number => l !== null);
     const roles = [...new Set(rs.map((r) => r.level ? `h${r.level}` : r.role === 'heading' ? 'heading (styled)' : r.role === 'link' ? 'link' : px === bodyPx ? 'body' : 'text'))];
     const sample = [...rs].sort((a, b) => b.chars - a.chars)[0];
     return { px, chars: chars(rs), share: Math.round(chars(rs) / total * 1000) / 1000, roles, sample: sample.label.slice(0, 48), els: rs.map((r) => r.el), onScale: onScale(px), proposed: nearestStep(px, proposed), level: levels.length ? Math.min(...levels) : null };
   }).sort((a, b) => b.px - a.px);
+  // A size on a step that a more used size also sits on still merges into it, so it isn't counted as on the scale.
+  for (const sz of sizes) sz.onScale = sz.onScale && sz.proposed === sz.px;
+  fit.fit = sizes.length ? Math.round(sizes.filter((x) => x.onScale).length / sizes.length * 100) / 100 : 1;
   const consolidates = sizes.length - new Set(sizes.map((s) => s.proposed)).size;
 
   const flags: TFlag[] = [], passed: TFlag['id'][] = [];
@@ -167,11 +174,15 @@ export function analyseTypography(doc: Document, win: Window, h: Hierarchy): Typ
   if (centred.length) flags.push({ id: 'tp-centred', severity: 'minor', measured: false, title: `${centred.length} long paragraph${centred.length === 1 ? ' is' : 's are'} centred`, evidence: centred.slice(0, 4).map((r) => `${name(r)}: ${r.lines} lines`).join('; ') + '.', why: 'Each centred line starts somewhere different, so the eye has to search for it; centring suits short headings and captions.', fix: 'Left-align paragraphs of more than three lines.', alternatives: ['Shorten the text so it fits in two or three lines'], validate: 'Measured: centred paragraphs of four lines or more after the change.', els: centred.map((r) => r.el) });
   else if (textRuns.some((r) => r.lines >= TYPE_LIMITS.centredLines)) passed.push('tp-centred');
   // ---- heading levels: does each level look like its level?
-  const lv = new Map<number, number[]>(); for (const r of runs) if (r.level) lv.set(r.level, [...(lv.get(r.level) ?? []), r.size]);
+  // Headings in navigation, footers and sidebars are labels for link lists (often small h2–h4 by convention), so
+  // only the content's headings are compared.
+  const inChrome = (id: string) => !!doc.querySelector(`[data-cs-id="${id}"]`)?.closest('nav,footer,aside,dialog,[role=navigation],[role=contentinfo],[role=complementary],[role=dialog],[aria-modal=true]');
+  const content = runs.filter((r) => r.level && !inChrome(r.el));
+  const lv = new Map<number, number[]>(); for (const r of content) lv.set(r.level!, [...(lv.get(r.level!) ?? []), r.size]);
   const headings = [...lv.entries()].map(([level, px]) => ({ level, px: median(px)!, count: px.length })).sort((a, b) => a.level - b.level);
-  const inverted = headings.filter((x, i) => headings.slice(i + 1).some((y) => y.px > x.px + 0.5));
-  const smallH = runs.filter((r) => r.level && r.level <= 3 && r.size < bodyPx);
-  if (inverted.length || smallH.length) flags.push({ id: 'tp-headings', severity: 'minor', measured: true, title: 'Heading levels don’t look like their level', evidence: [inverted.length ? `Lower-level headings are larger: ${headings.map((x) => `h${x.level} ${x.px}px`).join(', ')}` : '', smallH.length ? `${smallH.length} h1–h3 set smaller than the ${bodyPx}px body (${smallH.slice(0, 3).map(name).join(', ')})` : ''].filter(Boolean).join('. ') + '.', why: 'When the visual and the document outline disagree, people scanning and people using screen readers get different structures.', fix: 'Make each level at least as large as the next one down, or change the heading level to match how it looks.', alternatives: ['Style eyebrows and labels as text, not headings'], validate: 'Measured: heading sizes by level after the change.', els: [...inverted.flatMap((x) => runs.filter((r) => r.level === x.level).map((r) => r.el)), ...smallH.map((r) => r.el)].slice(0, 30) });
+  const inverted = headings.filter((x, i) => headings.slice(i + 1).some((y) => y.px > x.px + 2));
+  const smallH = content.filter((r) => r.level! <= 3 && r.size < bodyPx);
+  if (inverted.length || smallH.length) flags.push({ id: 'tp-headings', severity: 'minor', measured: true, title: 'Heading levels don’t look like their level', evidence: [inverted.length ? `In the content (navigation and footers left out), lower-level headings are larger: ${headings.map((x) => `h${x.level} ${x.px}px`).join(', ')}` : '', smallH.length ? `${smallH.length} h1–h3 set smaller than the ${bodyPx}px body (${smallH.slice(0, 3).map(name).join(', ')})` : ''].filter(Boolean).join('. ') + '.', why: 'When the visual and the document outline disagree, people scanning and people using screen readers get different structures.', fix: 'Make each level at least as large as the next one down, or change the heading level to match how it looks.', alternatives: ['Style eyebrows and labels as text, not headings'], validate: 'Measured: heading sizes by level after the change.', els: [...inverted.flatMap((x) => content.filter((r) => r.level === x.level).map((r) => r.el)), ...smallH.map((r) => r.el)].slice(0, 30) });
   else if (headings.length >= 2) passed.push('tp-headings');
   // ---- small capitals without tracking
   const caps = runs.filter((r) => r.upper && r.size <= 14 && r.tracking <= 0 && r.chars >= 6);

@@ -25,7 +25,7 @@ export interface ColourMap { cols: number; rows: number; cell: number; data: Int
 export interface Colour {
   groups: ColourGroup[]; map: ColourMap; imageShare: number;
   harmony: { kind: string; hues: number[] } | null;
-  states: { ctas: number; hover: number; focus: number } | null;
+  states: { ctas: number; hover: number; focus: number; unreadable: number } | null;
   flags: KFlag[]; passed: KFlag['id'][];
   notEvaluated: string[];
 }
@@ -148,7 +148,7 @@ export function analyseColour(doc: Document, win: Window, h: Hierarchy): Colour 
   const chroma = groups.filter(sat);
   for (const g of groups) if (!sat(g)) { g.role = 'neutral'; g.roleWhy = 'low saturation: a grey, black or white'; }
   const primary = [...chroma].sort((a, b) => b.ctaFills - a.ctaFills || b.links - a.links || b.area - a.area)[0];
-  if (primary) { primary.role = 'primary'; primary.roleWhy = primary.ctaFills ? `fills ${primary.ctaFills} of the ${ctaIds.size} main actions` : primary.links ? 'the link colour' : 'the most used saturated colour'; }
+  if (primary) { primary.role = 'primary'; primary.roleWhy = primary.ctaFills ? `fills ${primary.ctaFills} of the ${ctaIds.size} buttons` : primary.links ? 'the link colour' : 'the most used saturated colour'; }
   const rest = chroma.filter((g) => g !== primary);
   for (const g of rest) {
     const [hue] = hsl([...g.rgb, 1]); const small = g.area < 0.01 && g.ctaFills === 0;
@@ -172,7 +172,10 @@ export function analyseColour(doc: Document, win: Window, h: Hierarchy): Colour 
 
   const flags: KFlag[] = [], passed: KFlag['id'][] = [];
   const els = (pred: (el: HTMLElement) => boolean, limit = 30) => Array.from(doc.body.querySelectorAll<HTMLElement>('[data-cs-id]')).filter(pred).slice(0, limit).map((e) => e.getAttribute('data-cs-id')!);
-  const ctas = h.elements.filter((e) => e.kind === 'cta' && e.measured.filled);
+  // Cookie and consent banners are not the page's own actions.
+  const CONSENT = /cookie|consent|gdpr|privacy|onetrust|didomi|usercentrics/i;
+  const inConsent = (id: string) => { for (let a = doc.querySelector(`[data-cs-id="${id}"]`); a && a !== doc.body; a = a.parentElement) if (CONSENT.test(`${a.id} ${a.getAttribute('class') ?? ''} ${a.getAttribute('aria-label') ?? ''}`)) return true; return false; };
+  const ctas = h.elements.filter((e) => e.kind === 'cta' && e.measured.filled && !inConsent(e.el));
   const main = ctas.sort((a, b) => b.prominence - a.prominence)[0];
   // ---- the main action's colour is also used on things that aren't actions
   if (main && primary) {
@@ -183,17 +186,19 @@ export function analyseColour(doc: Document, win: Window, h: Hierarchy): Colour 
     while (mainEl && !((fillOf(win.getComputedStyle(mainEl)) ?? [0, 0, 0, 0])[3] > 0.5)) { const p = mainEl.parentElement; if (!p || p === doc.body) { mainEl = null; break; } const r = p.getBoundingClientRect(); if (r.width * r.height > area0 * 4) { mainEl = null; break; } mainEl = p; }
     const mainFill = mainEl ? fillOf(win.getComputedStyle(mainEl)) : null;
     if (mainEl && mainFill && mainFill[3] > 0.5) {
+      const saturatedAction = hsl(mainFill)[1] >= COLOUR_LIMITS.neutral && hsl(mainFill)[2] > 0.08 && hsl(mainFill)[2] < 0.95;
       const target = blend(mainFill, behindOf(mainEl!));
       const ctaEls = [...ctaIds].map((id) => doc.querySelector(`[data-cs-id="${id}"]`)).filter((x): x is Element => !!x);
-      const look = els((el) => {
+      const look = !saturatedAction ? [] : els((el) => {
         const f = fillOf(win.getComputedStyle(el)); if (!f || f[3] < 0.5) return false;
         const r = el.getBoundingClientRect(); if (r.width * r.height < area0 * 0.8 || r.width * r.height > win.innerWidth * win.innerHeight * 0.5) return false;
         if (ctaIds.has(el.getAttribute('data-cs-id')!) || el.contains(mainEl!) || mainEl!.contains(el) || ctaEls.some((c) => el.contains(c) || c.contains(el)) || el.closest('a,button,[role=button]') || el.querySelector('a,button,[role=button]')) return false;
 
         return dE(blend(f, behindOf(el)), target) < COLOUR_LIMITS.same;
       });
-      if (look.length >= COLOUR_LIMITS.ctaLookalikes) flags.push({ id: 'cl-cta', severity: look.length >= 5 ? 'major' : 'minor', measured: true, title: 'The main action’s colour is also used on things that aren’t actions', evidence: `“${main.label.slice(0, 30)}” is filled ${hex(target)}; ${look.length} non-interactive blocks at least as large use the same colour.`, why: 'An action stands out when its colour is reserved for actions; shared with banners or cards, it stops signalling “click here”.', fix: `Keep ${hex(target)} for actions; give the other blocks a tint of it or a neutral.`, alternatives: ['Keep the colour on the blocks, but give actions a distinct shape and contrast'], validate: 'Measured: non-interactive blocks in the action colour after the change; then an A/B test of clicks on the main action.', els: look });
-      else passed.push('cl-cta');
+      // Only a saturated action colour can be “reserved”: white and black buttons share their colour with every surface.
+      if (saturatedAction && look.length >= COLOUR_LIMITS.ctaLookalikes) flags.push({ id: 'cl-cta', severity: look.length >= 5 ? 'major' : 'minor', measured: true, title: 'The main action’s colour is also used on things that aren’t actions', evidence: `“${main.label.slice(0, 30)}” is filled ${hex(target)}; ${look.length} non-interactive blocks at least as large use the same colour.`, why: 'An action stands out when its colour is reserved for actions; shared with banners or cards, it stops signalling “click here”.', fix: `Keep ${hex(target)} for actions; give the other blocks a tint of it or a neutral.`, alternatives: ['Keep the colour on the blocks, but give actions a distinct shape and contrast'], validate: 'Measured: non-interactive blocks in the action colour after the change; then an A/B test of clicks on the main action.', els: look });
+      else if (saturatedAction) passed.push('cl-cta');
       // ---- contrast of the main action against what's behind it
       const behind = behindOf(mainEl!), cr = contrastRatio(target, behind);
       if (cr < COLOUR_LIMITS.nonText) flags.push({ id: 'cl-cta-contrast', severity: 'major', measured: true, title: 'The main action barely stands out from its background', evidence: `“${main.label.slice(0, 30)}” (${hex(target)}) on ${hex(behind)}: ${Math.round(cr * 100) / 100}:1; WCAG 1.4.11 asks 3:1 for the boundary of a control.`, why: 'A button that blends into its background is found later, or not at all, and people with low vision may not see it.', fix: 'Darken or lighten the fill (within the brand hue) until it reaches 3:1, or add a contrasting border.', alternatives: ['Change the background behind the button instead'], validate: 'Measured: the contrast ratio after the change.', els: [main.el] });
@@ -214,18 +219,21 @@ export function analyseColour(doc: Document, win: Window, h: Hierarchy): Colour 
   if (brandish.length > COLOUR_LIMITS.palette) flags.push({ id: 'cl-palette', severity: 'minor', measured: false, title: `${brandish.length} distinct saturated colours`, evidence: brandish.slice(0, 8).map((g) => `${g.hex} (${g.role})`).join(', ') + `. Judged busy above ${COLOUR_LIMITS.palette}.`, why: 'Each extra colour competes for attention and weakens what colour means on the page.', fix: `Keep the primary (${primary?.hex ?? '—'}) and one or two accents; map the rest to tints of those or to neutrals.`, alternatives: ['Keep illustrative colours inside illustrations only'], validate: 'Measured: the number of saturated colours after the change.', els: [] });
   else if (chroma.length) passed.push('cl-palette');
   // ---- near-identical shades
-  const near = groups.filter((g) => g.members.length >= 2 && g.members.some((_m, i) => i > 0 && dE(seen[raw[g.id].members[i]], g.rgb) >= 1.5));
-  if (near.length >= 2) flags.push({ id: 'cl-near', severity: 'minor', measured: true, title: `${near.length} colours appear in several near-identical shades`, evidence: near.slice(0, 5).map((g) => `${g.hex}: ${g.members.map((m) => m.hex).join(', ')}`).join('; ') + '.', why: 'Shades a few steps apart look like mistakes and make the colour system hard to keep consistent.', fix: 'Use one value for each (the most used, kept in the tokens below).', alternatives: ['Define the variants on purpose as tints (100–900) and use only those'], validate: 'Measured: shades per colour after the change.', els: [] });
+  // Shades that are actually used (each at least 5% as much as the main one), not antialiasing or one-offs.
+  const near = groups.filter((g) => g.members.some((m, i) => i > 0 && m.uses >= Math.max(1, g.members[0].uses * 0.05) && dE(seen[raw[g.id].members[i]], g.rgb) >= 1.5));
+  if (near.length >= 2) flags.push({ id: 'cl-near', severity: 'minor', measured: true, title: `${near.length} colours appear in several near-identical shades`, evidence: near.slice(0, 5).map((g) => `${g.hex}: ${g.members.filter((m, i) => i === 0 || m.uses >= Math.max(1, g.members[0].uses * 0.05)).map((m) => m.hex).join(', ')}`).join('; ') + '.', why: 'Shades a few steps apart look like mistakes and make the colour system hard to keep consistent.', fix: 'Use one value for each (the most used, kept in the tokens below).', alternatives: ['Define the variants on purpose as tints (100–900) and use only those'], validate: 'Measured: shades per colour after the change.', els: [] });
   else passed.push('cl-near');
   // ---- interactive states: do the actions that look alike all have hover styles?
   let states: Colour['states'] = null;
-  const actionEls = h.elements.filter((e) => e.kind === 'cta').map((e) => doc.querySelector(`[data-cs-id="${e.el}"]`)).filter((e): e is Element => !!e);
-  if (actionEls.length >= 2) {
+  // Rules in stylesheets from other sites can't be read, so the check only runs when every sheet could be.
+  const unreadable = Array.from(doc.styleSheets).filter((sh) => { try { void sh.cssRules; return false; } catch { return true; } }).length;
+  const actionEls = h.elements.filter((e) => e.kind === 'cta' && e.tier <= 2 && e.label.trim().length >= 2 && !inConsent(e.el)).map((e) => doc.querySelector(`[data-cs-id="${e.el}"]`)).filter((e): e is Element => !!e);
+  if (actionEls.length >= 2 && !unreadable) {
     const hover = actionEls.filter((e) => hasStateRule(doc, e, /:hover/)), focus = actionEls.filter((e) => hasStateRule(doc, e, /:focus/));
-    states = { ctas: actionEls.length, hover: hover.length, focus: focus.length };
-    if (hover.length > 0 && hover.length < actionEls.length) flags.push({ id: 'cl-states', severity: 'minor', measured: true, title: 'Some actions change on hover and others don’t', evidence: `${hover.length} of ${actionEls.length} buttons have a hover style in the page’s stylesheets; ${actionEls.length - hover.length} have none (for example “${(actionEls.find((e) => !hover.includes(e))?.textContent ?? '').trim().slice(0, 30)}”). Styles set by scripts aren’t seen.`, why: 'Consistent feedback tells people what is clickable; an action that doesn’t respond looks broken or disabled.', fix: 'Give every button the same hover and focus treatment (for example a darker fill and a focus ring).', alternatives: ['Shared button component with built-in states'], validate: 'Measured: buttons with hover and focus styles after the change.', els: actionEls.filter((e) => !hover.includes(e)).map((e) => e.getAttribute('data-cs-id')!).slice(0, 30) });
+    states = { ctas: actionEls.length, hover: hover.length, focus: focus.length, unreadable };
+    if (hover.length > 0 && hover.length < actionEls.length) flags.push({ id: 'cl-states', severity: 'minor', measured: true, title: 'Some actions change on hover and others don’t', evidence: `${hover.length} of ${actionEls.length} prominent buttons have a hover style in the page’s stylesheets; ${actionEls.length - hover.length} have none (for example “${(actionEls.find((e) => !hover.includes(e))?.textContent ?? '').trim().slice(0, 30)}”). Styles set by scripts aren’t seen.`, why: 'Consistent feedback tells people what is clickable; an action that doesn’t respond looks broken or disabled.', fix: 'Give every button the same hover and focus treatment (for example a darker fill and a focus ring).', alternatives: ['Shared button component with built-in states'], validate: 'Measured: buttons with hover and focus styles after the change.', els: actionEls.filter((e) => !hover.includes(e)).map((e) => e.getAttribute('data-cs-id')!).slice(0, 30) });
     else if (hover.length === actionEls.length) passed.push('cl-states');
-  }
+  } else if (actionEls.length >= 2) states = { ctas: actionEls.length, hover: 0, focus: 0, unreadable };
 
   // Downsample the map to at most 160 columns for drawing.
   const step = Math.max(1, Math.ceil(cols / 160)); const mc = Math.ceil(cols / step), mr = Math.ceil(rows / step);

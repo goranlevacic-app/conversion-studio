@@ -341,9 +341,39 @@ const scenarios = {
     await comp.getByLabel('Visual weight, first screen').check();
     assert.ok(await cf.locator('#cs-intel div').count() > 5, 'the overlay is drawn');
     await page.screenshot({ path: path.join(OUT, 'intel-composition.png') });
+    // Typography: the type system, original and proposed scale side by side, previewed on the page.
+    await page.getByRole('radio', { name: 'Typography' }).click();
+    const scale = page.getByRole('region', { name: 'Type scale' });
+    await scale.getByText(/The closest scale is the/).waitFor({ timeout: 20000 });
+    assert.ok(await scale.locator('tbody tr').count() >= 2, 'the sizes in use are listed');
+    const typ = page.getByRole('complementary', { name: 'Typography', exact: true });
+    await typ.getByText(/px, weight \d+, line height/).waitFor();
+    const tf = page.frameLocator('iframe[title^="Page copy for typography"]');
+    await typ.getByLabel('Preview the proposed scale').check();
+    await tf.locator('[data-cs-fs]').first().waitFor({ state: 'attached' });
+    await typ.getByRole('button', { name: 'Compare the captured widths' }).click();
+    await typ.getByRole('table').waitFor({ timeout: 20000 });
+    await page.screenshot({ path: path.join(OUT, 'intel-typography.png') });
+    // Colour: roles from usage, the distribution map, and editable tokens previewed on the page.
+    await page.getByRole('radio', { name: 'Colour' }).click();
+    const roles = page.getByRole('region', { name: 'Colour roles' });
+    await roles.getByText('Neutral').first().waitFor({ timeout: 20000 });
+    const tokens = page.getByRole('region', { name: 'Colour tokens' });
+    const first = tokens.locator('input[type=color]').first();
+    const before = await first.inputValue();
+    await first.fill(before === '#123456' ? '#654321' : '#123456');
+    await tokens.getByRole('button', { name: 'Reset' }).first().waitFor();
+    await tokens.getByLabel('Preview edited tokens on the page').check();
+    const cfr = page.frameLocator('iframe[title^="Page copy for colour"]');
+    await cfr.locator('[data-cs-orig-style]').first().waitFor({ state: 'attached', timeout: 10000 });
+    await page.screenshot({ path: path.join(OUT, 'intel-colour.png') });
+    await page.getByRole('radio', { name: 'Distribution map' }).click();
+    await page.getByRole('img', { name: /Colour distribution map/ }).waitFor();
+    await page.screenshot({ path: path.join(OUT, 'intel-colour-map.png') });
+    await tokens.getByRole('button', { name: 'Reset all' }).click();
     // Design quality, including the predicted hierarchy and the composition.
     await page.getByRole('radio', { name: 'Design quality' }).click();
-    await page.getByText('Includes the predicted visual hierarchy and the composition analysis.').waitFor({ timeout: 20000 });
+    await page.getByText('Includes the predicted visual hierarchy and the composition, typography and colour analyses.').waitFor({ timeout: 20000 });
     const table = page.locator('table').filter({ hasText: 'Conversion readiness' });
     assert.equal(await table.locator('tbody tr').count(), 12);
     await table.getByRole('button', { name: 'Visual hierarchy' }).click();
