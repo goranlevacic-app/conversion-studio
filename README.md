@@ -289,7 +289,7 @@ Not evaluated: whether the copy says the right thing (it needs people, or the AI
 - Prices set as headings aren't headlines.
 - Display sizes off the type scale only count against a page that has no scale.
 
-The main action is now the expected one on 23 of 26 desktop pages. The rest picked a control or a log-in link where the converting action isn't marked up as one.
+On the final run the main action is the expected one on 23 of 26 desktop pages (reviewed by eye). The three misses: a newsletter “Subscribe” chosen over the plan actions, an element whose only label is “cta”, and “Contact sales” chosen over “Try it free”.
 
 ### Figma copy and paste with full fidelity
 
