@@ -57,7 +57,7 @@ export const FACTOR_LABEL: Record<keyof Factors, string> = { size: 'Size', weigh
 const KIND_WEIGHT: Record<Kind, number> = { cta: 1, heading: 0.8, input: 0.6, image: 0.55, media: 0.6, link: 0.35, text: 0.3, icon: 0.2 };
 
 // ---------------------------------------------------------------- colour helpers
-type RGB = [number, number, number, number];
+export type RGB = [number, number, number, number];
 export function parseRgb(s: string): RGB | null {
   const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)/.exec(s);
   if (!m) return null;
@@ -67,8 +67,8 @@ export function parseRgb(s: string): RGB | null {
 const lin = (c: number) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 export const luminance = (c: RGB) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
 export const contrastRatio = (a: RGB, b: RGB) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-const blend = (top: RGB, under: RGB): RGB => [top[0] * top[3] + under[0] * (1 - top[3]), top[1] * top[3] + under[1] * (1 - top[3]), top[2] * top[3] + under[2] * (1 - top[3]), 1];
-function hsl(c: RGB): [number, number, number] {
+export const blend = (top: RGB, under: RGB): RGB => [top[0] * top[3] + under[0] * (1 - top[3]), top[1] * top[3] + under[1] * (1 - top[3]), top[2] * top[3] + under[2] * (1 - top[3]), 1];
+export function hsl(c: RGB): [number, number, number] {
   const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
   if (mx === mn) return [0, 0, l];
   const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
@@ -89,7 +89,7 @@ export function fillOf(cs: CSSStyleDeclaration): RGB | null {
   return c;
 }
 /** The colour behind an element: the first ancestor background that isn't transparent (white if none). */
-function backdrop(el: Element, win: Window): RGB {
+export function backdrop(el: Element, win: Window): RGB {
   const stack: RGB[] = [];
   for (let e: Element | null = el; e; e = e.parentElement) {
     const c = fillOf(win.getComputedStyle(e));
@@ -97,7 +97,7 @@ function backdrop(el: Element, win: Window): RGB {
   }
   return stack.reduceRight<RGB>((under, top) => blend(top, under), [255, 255, 255, 1]);
 }
-const ownText = (el: Element) => Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('').trim();
+export const ownText = (el: Element) => Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('').trim();
 const looksLikeButton = (el: HTMLElement, cs: CSSStyleDeclaration, win: Window) => {
   // Disclosures (menus, accordions, FAQ questions) open content rather than act; long labels are cards or questions.
   if (el.hasAttribute('aria-expanded') || el.hasAttribute('aria-haspopup') || el.closest('summary') || (el.textContent ?? '').trim().length > 40) return false;
@@ -125,7 +125,7 @@ const looksLikeButton = (el: HTMLElement, cs: CSSStyleDeclaration, win: Window) 
 
 /** Not hidden by an ancestor (opacity, visibility), not clipped to nothing (visually-hidden text, skip links),
  *  and mostly inside any ancestor that clips its content (closed drawers and carousels off to the side). */
-function reallyVisible(el: HTMLElement, r: DOMRect, win: Window): boolean {
+export function reallyVisible(el: HTMLElement, r: DOMRect, win: Window): boolean {
   const cv = (el as HTMLElement & { checkVisibility?: (o: object) => boolean }).checkVisibility;
   if (cv && !cv.call(el, { opacityProperty: true, visibilityProperty: true })) return false;
   for (let a: HTMLElement | null = el; a && a.tagName !== 'BODY'; a = a.parentElement) {
