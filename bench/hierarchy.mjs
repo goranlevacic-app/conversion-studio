@@ -1,5 +1,5 @@
-// Runs the visual hierarchy engine (src/intel/hierarchy.ts) on pages in a real browser and writes, per page,
-// the prediction as JSON and a screenshot with the tiers and the predicted order drawn on it.
+// Runs the design analyses (src/intel: visual hierarchy and composition) on pages in a real browser and writes,
+// per page, the results as JSON and screenshots with each drawn on the page (NN.png hierarchy, NN-comp.png composition).
 // Usage: [W=1440 H=900 OUT=dir] node bench/hierarchy.mjs <url, file or .txt list> [...]
 import { chromium } from 'playwright-core';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -8,7 +8,7 @@ const OUT = process.env.OUT ?? 'bench/out/hierarchy';
 mkdirSync(OUT, { recursive: true });
 import { execSync } from 'node:child_process';
 mkdirSync('bench/out', { recursive: true });
-execSync('npx esbuild src/intel/hierarchy.ts --bundle --format=iife --global-name=CSH --outfile=bench/out/hierarchy.iife.js --log-level=warning');
+execSync('npx esbuild src/intel/bench-entry.ts --bundle --format=iife --global-name=CSH --outfile=bench/out/hierarchy.iife.js --log-level=warning');
 const engine = readFileSync('bench/out/hierarchy.iife.js', 'utf8');
 const targets = process.argv.slice(2).flatMap((a) => (a.endsWith('.txt') ? readFileSync(a, 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) : [a]));
 const width = Number(process.env.W ?? 1440), height = Number(process.env.H ?? 900);
@@ -36,10 +36,24 @@ for (const [i, t] of targets.entries()) {
     }, h);
     const name = String(i).padStart(2, '0');
     await page.screenshot({ path: `${OUT}/${name}.png` });
+    // Composition, drawn on a clean page.
+    const c = await page.evaluate(() => { document.querySelectorAll('body > div[style*="2147483647"]').forEach((x) => x.remove()); const h = window.CSH.analyseHierarchy(document, window); return window.CSH.analyseComposition(document, window, h); });
+    await page.evaluate((c) => {
+      const layer = document.createElement('div'); layer.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:2147483647';
+      const add = (css, text) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;box-sizing:border-box;' + css; if (text) { d.textContent = text; } layer.appendChild(d); return d; };
+      if (c.grid) { const cw = (c.grid.width - (c.grid.columns - 1) * c.grid.gutter) / c.grid.columns; for (let k = 0; k < c.grid.columns; k++) add(`left:${c.grid.left + k * (cw + c.grid.gutter)}px;top:0;width:${cw}px;height:${c.page.h}px;background:rgba(244,63,94,.07);border-left:1px solid rgba(244,63,94,.25);border-right:1px solid rgba(244,63,94,.25)`); }
+      for (const s of c.sections) add(`left:${s.box.x + 2}px;top:${s.box.y + 2}px;width:${s.box.w - 4}px;height:${s.box.h - 4}px;border:2px dashed rgba(37,99,235,.55)`).appendChild(Object.assign(document.createElement('span'), { textContent: `${s.label.slice(0, 30)} · pad ${s.padTop}/${s.padBottom} · ${Math.round(s.coverage * 100)}%`, style: 'position:absolute;left:4px;top:4px;background:#2563eb;color:#fff;font:600 11px/16px system-ui;padding:0 4px;border-radius:3px' }));
+      for (const g of c.gaps) add(`left:${g.x - 2}px;top:${g.y}px;width:3px;height:${g.px}px;background:${g.onScale ? 'rgba(16,185,129,.8)' : 'rgba(239,68,68,.9)'}`);
+      for (const m of c.nearMisses) { const el = document.querySelector(`[data-cs-id="${m.el}"]`); if (!el) continue; const r = el.getBoundingClientRect(); add(`left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${r.width}px;height:${r.height}px;border:2px solid #ef4444`); add(`left:${m.line}px;top:${r.top + scrollY - 12}px;width:1px;height:${r.height + 24}px;background:#ef4444`); }
+      for (const p of c.proximity) { const el = document.querySelector(`[data-cs-id="${p.heading}"]`); if (!el) continue; const r = el.getBoundingClientRect(); add(`left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${r.width}px;height:${r.height}px;border:2px solid #f59e0b`); }
+      add(`left:${c.balance.cx - 10}px;top:${c.balance.cy - 10}px;width:20px;height:20px;border:3px solid #7c3aed;border-radius:50%`);
+      document.body.appendChild(layer);
+    }, c);
+    await page.screenshot({ path: `${OUT}/${name}-comp.png` });
     const top = h.elements.slice(0, 8).map((e) => ({ kind: e.kind, label: e.label, prominence: e.prominence, tier: e.tier, order: e.order }));
-    writeFileSync(`${OUT}/${name}.json`, JSON.stringify({ url: t, flags: h.flags, passed: h.passed, top, counts: { elements: h.elements.length, primary: h.elements.filter((e) => e.tier === 1).length, secondary: h.elements.filter((e) => e.tier === 2).length } }, null, 1));
-    summary.push({ i: name, url: t, flags: h.flags.map((f) => f.id), primary: top.filter((e) => e.tier === 1).map((e) => `${e.kind}:${e.label.slice(0, 30)}`) });
-    console.log(name, t.slice(0, 60), '| flags:', h.flags.map((f) => f.id).join(',') || '-', '| primary:', top.filter((e) => e.tier === 1).map((e) => `${e.kind}:${e.label.slice(0, 24)}`).join(' / '));
+    writeFileSync(`${OUT}/${name}.json`, JSON.stringify({ url: t, flags: h.flags, passed: h.passed, composition: { flags: c.flags, passed: c.passed, grid: c.grid, rhythm: { ...c.rhythm, values: undefined }, balance: { ...c.balance, cells: undefined }, density: c.density, sections: c.sections.map((s) => ({ label: s.label, pad: [s.padTop, s.padBottom], coverage: s.coverage })) }, top, counts: { elements: h.elements.length, primary: h.elements.filter((e) => e.tier === 1).length, secondary: h.elements.filter((e) => e.tier === 2).length } }, null, 1));
+    summary.push({ i: name, url: t, flags: h.flags.map((f) => f.id), comp: c.flags.map((f) => f.id), grid: c.grid && `${c.grid.columns}col/${c.grid.gutter}px ${Math.round(c.grid.explained * 100)}%`, primary: top.filter((e) => e.tier === 1).map((e) => `${e.kind}:${e.label.slice(0, 30)}`) });
+    console.log(name, t.slice(0, 60), '| comp:', c.flags.map((f) => f.id).join(',') || '-', c.grid ? `grid ${c.grid.columns}/${c.grid.gutter} ${Math.round(c.grid.explained * 100)}%` : 'no grid', `rhythm ${c.rhythm.base}px ${Math.round(c.rhythm.onScale * 100)}% ${c.rhythm.distinct}`, `sections ${c.sections.length}`, `bal ${c.balance.offsetX.toFixed(2)}`, `dens ${c.density.firstScreen}`, '| flags:', h.flags.map((f) => f.id).join(',') || '-', '| primary:', top.filter((e) => e.tier === 1).map((e) => `${e.kind}:${e.label.slice(0, 24)}`).join(' / '));
   } catch (e) { console.log(String(i).padStart(2, '0'), t, 'FAILED', e.message.split('\n')[0]); summary.push({ url: t, error: e.message.split('\n')[0] }); }
   await page.close();
 }

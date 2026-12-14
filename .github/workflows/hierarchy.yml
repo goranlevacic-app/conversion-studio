@@ -1,12 +1,12 @@
-name: Hierarchy on real pages
+name: Design analysis on real pages
 
-# Runs the visual hierarchy prediction (src/intel/hierarchy.ts) on every page in bench/corpus/urls.txt at
+# Runs the design analyses (src/intel: hierarchy and composition) on every page in bench/corpus/urls.txt at
 # desktop and phone sizes, draws it on screenshots, and publishes them to the hierarchy-results branch.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['src/intel/hierarchy.ts', 'bench/hierarchy.mjs', 'bench/corpus/urls.txt', '.github/workflows/hierarchy.yml']
+    paths: ['src/intel/**', 'bench/hierarchy.mjs', 'bench/corpus/urls.txt', '.github/workflows/hierarchy.yml']
 
 permissions:
   contents: write
