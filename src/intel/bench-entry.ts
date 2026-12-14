@@ -4,3 +4,4 @@ export { analyseComposition } from './composition';
 export { analyseTypography } from './typography';
 export { analyseColour } from './colour';
 export { analyseComponents } from './components';
+export { analyseDecisions } from './decisions';

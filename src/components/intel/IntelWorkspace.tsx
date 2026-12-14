@@ -13,11 +13,12 @@ import { devicesOf, renderableOf } from '../../intel/source';
 import { cache, compCache, typeCache, colourCache, componentCache, analyseRest } from './cache';
 import { TypographyView, ColourView } from './TypeColourViews';
 import { ComponentsView } from './ComponentsView';
+import { DecisionsView } from './DecisionsView';
 import { loadDoc } from '../../canvas/model';
 import { navigate, startAnalysis, type Slots } from '../shell/Nav';
 import { Badge, Btn, EmptyState, PageHeader, Segmented, cx } from '../ui';
 
-type Tab = 'hierarchy' | 'composition' | 'typography' | 'colour' | 'components' | 'quality';
+type Tab = 'hierarchy' | 'composition' | 'typography' | 'colour' | 'components' | 'decisions' | 'quality';
 type Show = { tiers: boolean; order: boolean; heat: boolean; flags: boolean };
 const TIER = { 1: { name: 'Primary', colour: '#e11d48' }, 2: { name: 'Secondary', colour: '#d97706' }, 3: { name: 'Tertiary', colour: '#94a3b8' } } as const;
 const KIND: Record<HElement['kind'], string> = { heading: 'Heading', text: 'Text', cta: 'Action', link: 'Link', input: 'Field', image: 'Image', media: 'Media', icon: 'Icon' };
@@ -43,12 +44,12 @@ export function IntelWorkspace({ flash: _flash, slots: _slots }: { flash: (m: st
   const devices = cap ? devicesOf(cap) : [];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader eyebrow="Design Intelligence" title="Design analysis" description="Predicted visual hierarchy; measured composition, typography, colour and components, drawn on the page; the extracted design system; and design quality scores with their evidence. Predictions come from measured visual properties, not eye tracking."
+      <PageHeader eyebrow="Design Intelligence" title="Design analysis" description="Predicted visual hierarchy; measured composition, typography, colour and components, drawn on the page; the extracted design system; each significant element judged in the page’s context; and design quality scores with their evidence. Predictions come from measured visual properties, not eye tracking."
         actions={<>
           <label className="flex items-center gap-1.5 text-[12.5px] text-ink-600">Page <select aria-label="Page" value={pageId} onChange={(e) => setPageId(e.target.value)} className="h-8 max-w-[260px] rounded-md border border-ink-200 bg-surface px-2 text-[13px] text-ink-900">{pages.map((p) => <option key={p.captureId} value={p.captureId}>{p.title || p.url}</option>)}</select></label>
           {devices.length > 1 && <label className="flex items-center gap-1.5 text-[12.5px] text-ink-600">{cap?.mode === 'figma' ? 'Frame' : 'Width'} <select aria-label={cap?.mode === 'figma' ? 'Frame' : 'Width'} value={device} onChange={(e) => setDevice(e.target.value)} className="h-8 rounded-md border border-ink-200 bg-surface px-2 text-[13px] text-ink-900">{devices.map((d) => <option key={d.id} value={d.id}>{d.label}{d.own ? '' : ' (widest copy)'}</option>)}</select></label>}
         </>}>
-        <Segmented label="Analysis" value={tab} onChange={setTab} options={[{ value: 'hierarchy', label: 'Visual hierarchy' }, { value: 'composition', label: 'Composition' }, { value: 'typography', label: 'Typography' }, { value: 'colour', label: 'Colour' }, { value: 'components', label: 'Components' }, { value: 'quality', label: 'Design quality' }]} />
+        <Segmented label="Analysis" value={tab} onChange={setTab} options={[{ value: 'hierarchy', label: 'Visual hierarchy' }, { value: 'composition', label: 'Composition' }, { value: 'typography', label: 'Typography' }, { value: 'colour', label: 'Colour' }, { value: 'components', label: 'Components' }, { value: 'decisions', label: 'Decisions' }, { value: 'quality', label: 'Design quality' }]} />
       </PageHeader>
       {!cap ? <p role="status" className="p-6 text-[13px] text-ink-500">Loading the page…</p>
         : tab === 'hierarchy' ? <HierarchyView key={`${cap.id}:${device}`} cap={cap} device={device} />
@@ -56,6 +57,7 @@ export function IntelWorkspace({ flash: _flash, slots: _slots }: { flash: (m: st
         : tab === 'typography' ? <TypographyView key={`${cap.id}:${device}`} cap={cap} device={device} />
         : tab === 'colour' ? <ColourView key={`${cap.id}:${device}`} cap={cap} device={device} />
         : tab === 'components' ? <ComponentsView key={`${cap.id}:${device}`} cap={cap} device={device} />
+        : tab === 'decisions' ? <DecisionsView key={`${cap.id}:${device}`} cap={cap} device={device} />
         : <QualityView key={`${cap.id}:${device}`} cap={cap} device={device} />}
     </div>
   );
