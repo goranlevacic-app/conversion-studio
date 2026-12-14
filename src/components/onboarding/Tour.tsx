@@ -36,16 +36,16 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
   return createPortal(
     <div className="fixed inset-0 z-[60]" aria-live="polite">
       <div className="absolute inset-0" onClick={onClose} style={{ background: rect ? 'transparent' : 'rgba(0,0,0,.55)' }} />
-      {rect && <div aria-hidden className="pointer-events-none absolute rounded-lg ring-2 ring-accent-400 transition-all duration-200" style={{ top: rect.top - 4, left: rect.left - 4, width: rect.width + 8, height: rect.height + 8, boxShadow: '0 0 0 9999px rgba(5,6,10,.62)' }} />}
-      <div role="dialog" aria-modal="true" aria-label={`Tour step ${i + 1} of ${steps.length}: ${step.title}`} className="anim-in absolute rounded-xl border border-ink-200 bg-surface-2 p-4 shadow-2xl" style={{ top, left, width: W }}>
-        <div className="text-[11px] font-medium text-accent-700">Step {i + 1} of {steps.length}</div>
-        <h2 className="mt-0.5 text-[15px] font-semibold text-ink-900">{step.title}</h2>
-        <p className="mt-1 text-[12.5px] leading-relaxed text-ink-600">{step.body}</p>
+      {rect && <div aria-hidden className="pointer-events-none absolute rounded-lg ring-2 ring-ring transition-all duration-200" style={{ top: rect.top - 4, left: rect.left - 4, width: rect.width + 8, height: rect.height + 8, boxShadow: '0 0 0 9999px rgba(5,6,10,.62)' }} />}
+      <div role="dialog" aria-modal="true" aria-label={`Tour step ${i + 1} of ${steps.length}: ${step.title}`} className="anim-in absolute rounded-xl border border-border bg-card-2 p-4 shadow-lg" style={{ top, left, width: W }}>
+        <div className="text-2xs font-medium text-primary-text">Step {i + 1} of {steps.length}</div>
+        <h2 className="mt-0.5 text-lg font-semibold text-foreground">{step.title}</h2>
+        <p className="mt-1 text-sm leading-relaxed text-subtle-foreground">{step.body}</p>
         <div className="mt-3 flex items-center gap-2">
-          <button type="button" onClick={onClose} className="text-[12px] text-ink-500 hover:text-ink-800">Skip tour</button>
+          <button type="button" onClick={onClose} className="text-xs text-muted-foreground hover:text-foreground">Skip tour</button>
           <div className="ml-auto flex gap-1.5">
-            {i > 0 && <button type="button" onClick={() => setI(i - 1)} className="h-8 rounded-md border border-ink-200 px-3 text-[12px] font-medium text-ink-800 hover:bg-ink-100">Back</button>}
-            <button type="button" autoFocus onClick={() => (i === steps.length - 1 ? onClose() : setI(i + 1))} className="h-8 rounded-md bg-accent-600 px-3 text-[12px] font-semibold text-white hover:bg-accent-500">{i === steps.length - 1 ? 'Finish' : 'Next'}</button>
+            {i > 0 && <button type="button" onClick={() => setI(i - 1)} className="h-8 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-hover">Back</button>}
+            <button type="button" autoFocus onClick={() => (i === steps.length - 1 ? onClose() : setI(i + 1))} className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-white hover:bg-primary/90">{i === steps.length - 1 ? 'Finish' : 'Next'}</button>
           </div>
         </div>
       </div>

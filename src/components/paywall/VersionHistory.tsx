@@ -24,8 +24,8 @@ export function VersionHistory({ p, onClose, onRestore, onRestoreCopy, flash, fo
         <div className="flex-1"><Text label="Save the current design as a version" value={name} onChange={setName} placeholder="e.g. Before pricing test" autoFocus={focusSave} /></div>
         <Btn type="submit" variant="primary"><Icon d={I.save} size={12} /> Save version</Btn>
       </form>
-      <p className="mt-2 text-[11.5px] text-ink-500">Autosaves are kept every 10 minutes while you edit (last 25). Named versions are kept until you delete them (up to 30). Both are included in backups and cloud sync.</p>
-      {!list.length ? <p className="mt-4 rounded-md bg-ink-100 p-3 text-[12px] text-ink-600">No versions yet. An autosave appears after your first changes, or save one above.</p> : (
+      <p className="mt-2 text-xs text-muted-foreground">Autosaves are kept every 10 minutes while you edit (last 25). Named versions are kept until you delete them (up to 30). Both are included in backups and cloud sync.</p>
+      {!list.length ? <p className="mt-4 rounded-md bg-muted p-3 text-xs text-subtle-foreground">No versions yet. An autosave appears after your first changes, or save one above.</p> : (
         <ol className="mt-3 space-y-1.5" aria-label="Versions, newest first">
           {list.map((s, i) => {
             const prev = list[i + 1];
@@ -33,12 +33,12 @@ export function VersionHistory({ p, onClose, onRestore, onRestoreCopy, flash, fo
             const vsNow = changedAreas(s.design, p);
             const t = when(s.at);
             return (
-              <li key={s.id} className={cx('flex items-center gap-3 rounded-lg border p-2.5', s.auto ? 'border-ink-200' : 'border-accent-300 bg-accent-50/40')}>
+              <li key={s.id} className={cx('flex items-center gap-3 rounded-lg border p-2.5', s.auto ? 'border-border' : 'border-accent-300 bg-primary-soft/40')}>
                 <ScoreRing value={s.score} size={34} />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[13px] font-medium text-ink-950">{s.label}{!s.auto && <span className="ml-1.5 rounded bg-accent-100 px-1.5 py-px text-[11px] text-accent-700">named</span>}</div>
-                  <div className="text-[11.5px] text-ink-500"><time dateTime={new Date(s.at).toISOString()} title={t.abs}>{t.rel}</time>{prev && changes.length > 0 && <> · changed: {changes.join(', ')}</>}{!prev && ' · oldest kept'}</div>
-                  {!vsNow.length && <div className="text-[11.5px] text-green-700">Same as the current design</div>}
+                  <div className="text-sm font-medium text-foreground">{s.label}{!s.auto && <span className="ml-1.5 rounded bg-accent-100 px-1.5 py-px text-2xs text-primary-text">named</span>}</div>
+                  <div className="text-xs text-muted-foreground"><time dateTime={new Date(s.at).toISOString()} title={t.abs}>{t.rel}</time>{prev && changes.length > 0 && <> · changed: {changes.join(', ')}</>}{!prev && ' · oldest kept'}</div>
+                  {!vsNow.length && <div className="text-xs text-success-text">Same as the current design</div>}
                 </div>
                 <div className="flex flex-none flex-wrap justify-end gap-1">
                   <Btn size="xs" disabled={!vsNow.length} onClick={() => setConfirm(s)}>Restore</Btn>
@@ -51,7 +51,7 @@ export function VersionHistory({ p, onClose, onRestore, onRestoreCopy, flash, fo
         </ol>
       )}
       {confirm && (
-        <div role="alertdialog" aria-label="Confirm restore" className="mt-3 rounded-md bg-amber-50 p-2.5 text-[12px] text-amber-950">
+        <div role="alertdialog" aria-label="Confirm restore" className="mt-3 rounded-md bg-warning-50 p-2.5 text-xs text-warning-text border border-warning-200">
           <p>Restore “{confirm.label}” from {when(confirm.at).abs}? It replaces: {changedAreas(confirm.design, p).join(', ')}. The current design is saved as a version first, and Undo works too.</p>
           <div className="mt-2 flex gap-2"><Btn size="xs" onClick={() => setConfirm(null)}>Cancel</Btn><Btn size="xs" variant="primary" onClick={() => { saveVersion(p, 'Before restoring'); onRestore(confirm); setConfirm(null); refresh(); }}>Restore</Btn></div>
         </div>

@@ -15,7 +15,7 @@ function Spark({ values }: { values: (number | null)[] }) {
   const v = values.filter((x): x is number => x !== null);
   if (v.length < 2) return null;
   const w = 80, h = 20, pts = v.map((x, i) => `${(i / (v.length - 1)) * w},${h - (x / 100) * h}`).join(' ');
-  return <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden className="flex-none text-accent-600"><polyline points={pts} fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>;
+  return <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden className="flex-none text-primary-text"><polyline points={pts} fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>;
 }
 
 /** "Monitor this page" for a captured live page. */
@@ -39,29 +39,29 @@ export function Monitoring({ flash }: { flash: (m: string) => void }) {
   };
   return (
     <section aria-labelledby="mon-h" className="mt-4 space-y-1.5">
-      <h3 id="mon-h" className="text-[12px] font-semibold uppercase tracking-wide text-ink-500">Monitoring ({list.length})</h3>
+      <h3 id="mon-h" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Monitoring ({list.length})</h3>
       <ul className="space-y-1.5">{list.map((m) => {
         const ok = m.runs.filter((r) => !r.error), last = m.runs[m.runs.length - 1];
         const changes = ok.length >= 2 ? compareRuns(ok[ok.length - 2], ok[ok.length - 1], LABELS) : [];
         const bad = regressions(changes);
         const mine = m.runner === me;
         return (
-          <li key={m.id} className={cx('rounded-md border p-2 text-[12px]', m.unseen ? 'border-red-300 bg-red-50/40' : 'border-ink-200')}>
+          <li key={m.id} className={cx('rounded-md border p-2 text-xs', m.unseen ? 'border-danger-300 bg-danger-50/40' : 'border-border')}>
             <button type="button" aria-expanded={open === m.id} onClick={() => { setOpen(open === m.id ? null : m.id); if (m.unseen) updateMonitor(m.id, (x) => ({ ...x, unseen: 0 })); }} className="flex w-full items-center gap-2 text-left">
-              <span className="min-w-0 flex-1"><span className="block truncate font-medium text-ink-900">{m.title}</span><span className="block truncate text-[11px] text-ink-500">{m.paused ? 'Paused' : `${m.every === 'daily' ? 'Daily' : 'Weekly'}`} · {last ? `last ${when(last.at)}${last.error ? ' (failed)' : ` · ${last.overall ?? '–'}`}` : 'not run yet'}</span></span>
+              <span className="min-w-0 flex-1"><span className="block truncate font-medium text-foreground">{m.title}</span><span className="block truncate text-2xs text-muted-foreground">{m.paused ? 'Paused' : `${m.every === 'daily' ? 'Daily' : 'Weekly'}`} · {last ? `last ${when(last.at)}${last.error ? ' (failed)' : ` · ${last.overall ?? '–'}`}` : 'not run yet'}</span></span>
               <Spark values={ok.map((r) => r.overall)} />
-              {!!m.unseen && <span className="rounded-full bg-red-600 px-1.5 text-[10.5px] font-semibold text-white">{m.unseen}</span>}
+              {!!m.unseen && <span className="rounded-full bg-destructive px-1.5 text-2xs font-semibold text-white">{m.unseen}</span>}
             </button>
             {open === m.id && (
-              <div className="mt-2 space-y-1.5 border-t border-ink-100 pt-2">
-                <p className="truncate text-ink-500">{m.url}</p>
-                {last?.error && <p className="text-red-800">Last run failed: {last.error}</p>}
-                {ok.length < 2 ? <p className="text-ink-600">Changes appear after the second run.</p> : !changes.length ? <p className="text-green-800">No change since the previous run.</p> : (
-                  <ul className="space-y-0.5">{changes.map((c, i) => <li key={i} className={c.kind === 'fixed' ? 'text-green-800' : c.severity === 'critical' ? 'font-medium text-red-800' : 'text-amber-900'}>{c.text}</li>)}</ul>
+              <div className="mt-2 space-y-1.5 border-t border-border pt-2">
+                <p className="truncate text-muted-foreground">{m.url}</p>
+                {last?.error && <p className="text-destructive-text">Last run failed: {last.error}</p>}
+                {ok.length < 2 ? <p className="text-subtle-foreground">Changes appear after the second run.</p> : !changes.length ? <p className="text-success-text">No change since the previous run.</p> : (
+                  <ul className="space-y-0.5">{changes.map((c, i) => <li key={i} className={c.kind === 'fixed' ? 'text-success-text' : c.severity === 'critical' ? 'font-medium text-destructive-text' : 'text-warning-text'}>{c.text}</li>)}</ul>
                 )}
-                {bad.length > 0 && <p className="text-[11px] text-ink-500">Compared with the run of {when(ok[ok.length - 2].at)}. Differences are measured between the two captures; content that changes on its own (ads, rotating banners) can cause some.</p>}
-                <p className="text-ink-600">{mine ? (m.paused ? 'Paused.' : `Next run ${nextDue(m) <= Date.now() ? 'when due (now)' : when(nextDue(m))}, while this app is open here${extensionVersion() ? '' : ' (needs the Reader extension)'}.`) : 'Runs in a teammate’s browser; results appear here when the project syncs.'}</p>
-                {running === m.id && <p role="status" className="text-ink-600">{progress || 'Capturing…'}</p>}
+                {bad.length > 0 && <p className="text-2xs text-muted-foreground">Compared with the run of {when(ok[ok.length - 2].at)}. Differences are measured between the two captures; content that changes on its own (ads, rotating banners) can cause some.</p>}
+                <p className="text-subtle-foreground">{mine ? (m.paused ? 'Paused.' : `Next run ${nextDue(m) <= Date.now() ? 'when due (now)' : when(nextDue(m))}, while this app is open here${extensionVersion() ? '' : ' (needs the Reader extension)'}.`) : 'Runs in a teammate’s browser; results appear here when the project syncs.'}</p>
+                {running === m.id && <p role="status" className="text-subtle-foreground">{progress || 'Capturing…'}</p>}
                 <div className="flex flex-wrap gap-1.5">
                   <Btn size="xs" variant="primary" disabled={!!running || !extensionVersion()} onClick={() => void run(m)}>Run now</Btn>
                   {mine ? <Btn size="xs" onClick={() => updateMonitor(m.id, (x) => ({ ...x, paused: !x.paused }))}>{m.paused ? 'Resume' : 'Pause'}</Btn> : <Btn size="xs" onClick={() => updateMonitor(m.id, (x) => ({ ...x, runner: me }))}>Run it in this browser</Btn>}
@@ -73,7 +73,7 @@ export function Monitoring({ flash }: { flash: (m: string) => void }) {
           </li>
         );
       })}</ul>
-      {'Notification' in window && Notification.permission === 'default' && <button type="button" className="text-[11.5px] text-accent-700 underline" onClick={() => void Notification.requestPermission()}>Also notify me with a browser notification</button>}
+      {'Notification' in window && Notification.permission === 'default' && <button type="button" className="text-xs text-primary-text underline" onClick={() => void Notification.requestPermission()}>Also notify me with a browser notification</button>}
     </section>
   );
 }

@@ -41,7 +41,7 @@ export function CommentCount({ kind, id }: { kind: CommentTarget; id: string }) 
   const { list, cloudId } = useComments();
   if (!cloudId) return null;
   const n = list.filter((c) => c.target_kind === kind && c.target_id === id && !c.resolved_at).length;
-  return n ? <span className="rounded-full bg-accent-100 px-1.5 text-[11px] font-medium text-accent-800" title={`${n} open comment${n === 1 ? '' : 's'}`}>{n} comment{n === 1 ? '' : 's'}</span> : null;
+  return n ? <span className="rounded-full bg-accent-100 px-1.5 text-2xs font-medium text-accent-800" title={`${n} open comment${n === 1 ? '' : 's'}`}>{n} comment{n === 1 ? '' : 's'}</span> : null;
 }
 
 export function CommentThread({ kind, id, flash }: { kind: CommentTarget; id: string; flash?: (m: string) => void }) {
@@ -53,22 +53,22 @@ export function CommentThread({ kind, id, flash }: { kind: CommentTarget; id: st
   const act = async (fn: () => Promise<unknown>) => { setErr(''); try { await fn(); reload(); } catch (e) { setErr((e as Error).message); } };
   const post = async () => { setBusy(true); await act(async () => { await remote.addComment({ project_id: cloudId, target_kind: kind, target_id: id, body: body.trim() }); setBody(''); flash?.('Comment added'); }); setBusy(false); };
   return (
-    <section aria-label="Comments" className="space-y-1.5 rounded-md border border-ink-200 bg-ink-50 p-2 text-[12px]">
-      <h4 className="font-semibold text-ink-700">Comments{open.length ? ` (${open.length})` : ''}</h4>
+    <section aria-label="Comments" className="space-y-1.5 rounded-md border border-border bg-card-2 p-2 text-xs">
+      <h4 className="font-semibold text-subtle-foreground">Comments{open.length ? ` (${open.length})` : ''}</h4>
       {[...open, ...(showResolved ? done : [])].map((c) => (
-        <article key={c.id} className={cx('rounded bg-surface p-1.5', c.resolved_at && 'opacity-60')}>
-          <p className="text-[11px] text-ink-500">{c.author_email ?? 'Someone'} · {when(c.created_at)}{c.resolved_at ? ' · resolved' : ''}</p>
-          <p className="whitespace-pre-wrap text-ink-900">{c.body}</p>
-          <p className="mt-0.5 flex gap-2 text-[11px]">
-            <button type="button" className="text-accent-700 underline" onClick={() => void act(() => remote.resolveComment(c.id, !c.resolved_at))}>{c.resolved_at ? 'Reopen' : 'Resolve'}</button>
-            {c.author === meId && <button type="button" className="text-ink-500 underline" onClick={() => void act(() => remote.deleteComment(c.id))}>Delete</button>}
+        <article key={c.id} className={cx('rounded bg-card p-1.5', c.resolved_at && 'opacity-60')}>
+          <p className="text-2xs text-muted-foreground">{c.author_email ?? 'Someone'} · {when(c.created_at)}{c.resolved_at ? ' · resolved' : ''}</p>
+          <p className="whitespace-pre-wrap text-foreground">{c.body}</p>
+          <p className="mt-0.5 flex gap-2 text-2xs">
+            <button type="button" className="text-primary-text underline" onClick={() => void act(() => remote.resolveComment(c.id, !c.resolved_at))}>{c.resolved_at ? 'Reopen' : 'Resolve'}</button>
+            {c.author === meId && <button type="button" className="text-muted-foreground underline" onClick={() => void act(() => remote.deleteComment(c.id))}>Delete</button>}
           </p>
         </article>
       ))}
-      {done.length > 0 && <button type="button" className="text-[11px] text-ink-500 underline" onClick={() => setShowResolved(!showResolved)}>{showResolved ? 'Hide' : 'Show'} {done.length} resolved</button>}
-      <label className="block"><span className="sr-only">Add a comment</span><textarea value={body} onChange={(e) => setBody(e.target.value.slice(0, 4000))} rows={2} placeholder="Add a comment for the team…" className="w-full rounded-md border border-ink-200 bg-surface p-1.5 text-[12px]" /></label>
+      {done.length > 0 && <button type="button" className="text-2xs text-muted-foreground underline" onClick={() => setShowResolved(!showResolved)}>{showResolved ? 'Hide' : 'Show'} {done.length} resolved</button>}
+      <label className="block"><span className="sr-only">Add a comment</span><textarea value={body} onChange={(e) => setBody(e.target.value.slice(0, 4000))} rows={2} placeholder="Add a comment for the team…" className="w-full rounded-md border border-border bg-card p-1.5 text-xs" /></label>
       <div className="flex justify-end"><Btn size="xs" variant="primary" disabled={busy || !body.trim()} onClick={() => void post()}>Comment</Btn></div>
-      {err && <p role="alert" className="text-red-700">{err}</p>}
+      {err && <p role="alert" className="text-destructive-text">{err}</p>}
     </section>
   );
 }

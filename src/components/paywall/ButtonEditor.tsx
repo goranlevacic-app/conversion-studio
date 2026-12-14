@@ -30,19 +30,19 @@ export function ButtonEditor({ p, up, onClose }: { p: Paywall; up: Up; onClose: 
           <div className="rounded-lg p-6 text-center" style={{ background: p.style.surface }}>
             <CTAButton config={p.cta} locale={locale} />
           </div>
-          <div className="flex items-center justify-between text-[12px]"><span className="font-semibold">Button score</span><span className="font-semibold tabular-nums">{e.overall}/100</span></div>
+          <div className="flex items-center justify-between text-xs"><span className="font-semibold">Button score</span><span className="font-semibold tabular-nums">{e.overall}/100</span></div>
           {issues.length ? (
             <ul className="space-y-1.5">
               {issues.map((f) => (
-                <li key={f.ruleId} className="rounded-md border border-ink-200 p-2 text-[12px]">
-                  <div className="flex items-start gap-2"><span className="flex-1 font-medium text-ink-900">{f.title}</span><EvidenceBadge e={f.evidence} /></div>
-                  <p className="mt-0.5 text-[11.5px] text-ink-600">{f.suggestion}</p>
+                <li key={f.ruleId} className="rounded-md border border-border p-2 text-xs">
+                  <div className="flex items-start gap-2"><span className="flex-1 font-medium text-foreground">{f.title}</span><EvidenceBadge e={f.evidence} /></div>
+                  <p className="mt-0.5 text-xs text-subtle-foreground">{f.suggestion}</p>
                   {f.fix && <Btn size="xs" className="mt-1" onClick={() => up((x) => ({ ...x, cta: f.fix!(x.cta) }))}><Icon d={I.wand} size={11} /> {f.fixLabel ?? 'Fix'}</Btn>}
                 </li>
               ))}
             </ul>
-          ) : <p className="text-[12px] text-ink-500">No issues found for this button.</p>}
-          <p className="text-[11px] text-ink-500">Plan buttons use each plan’s own label with this styling. Colour changes here override the accent from Style.</p>
+          ) : <p className="text-xs text-muted-foreground">No issues found for this button.</p>}
+          <p className="text-2xs text-muted-foreground">Plan buttons use each plan’s own label with this styling. Colour changes here override the accent from Style.</p>
         </div>
       </div>
     </Modal>

@@ -25,31 +25,31 @@ export function StudyPanel({ study, onStudy, variants, sessions, onStart, onImpo
   const chosen = study.variantIds.filter((id) => variants.some((v) => v.id === id));
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <section className="space-y-3 rounded-lg border border-ink-200 bg-surface p-3">
-        <h3 className="text-[13px] font-semibold">Study setup</h3>
+      <section className="space-y-3 rounded-lg border border-border bg-card p-3">
+        <h3 className="text-sm font-semibold">Study setup</h3>
         <Text label="Study name" value={study.name} onChange={(name) => set({ name })} />
         <Text label="Task shown to participants (don’t mention the button or design being tested)" multiline value={study.task} onChange={(task) => set({ task })} />
-        {/\b(button|cta|click|call to action)\b/i.test(study.task) && <p className="text-[11px] text-amber-800">The task mentions the button or clicking. That primes participants and biases the measurement. Describe the goal instead.</p>}
+        {/\b(button|cta|click|call to action)\b/i.test(study.task) && <p className="text-2xs text-warning-text">The task mentions the button or clicking. That primes participants and biases the measurement. Describe the goal instead.</p>}
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className="text-[11px] font-medium text-ink-500">Scenario
-            <select className="mt-1 h-8 w-full rounded-md border border-ink-200 bg-surface px-2 text-[12px] text-ink-900" value={study.scenario} onChange={(e) => set({ scenario: e.target.value })}>{SCENARIOS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+          <label className="text-2xs font-medium text-muted-foreground">Scenario
+            <select className="mt-1 h-8 w-full rounded-md border border-border bg-card px-2 text-xs text-foreground" value={study.scenario} onChange={(e) => set({ scenario: e.target.value })}>{SCENARIOS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
           </label>
-          <div className="space-y-1"><span className="block text-[11px] font-medium text-ink-500">Design</span>
+          <div className="space-y-1"><span className="block text-2xs font-medium text-muted-foreground">Design</span>
             <Segmented size="xs" label="Study design" value={study.design} onChange={(design) => set({ design })} options={[{ value: 'between', label: 'Between-subject' }, { value: 'within', label: 'Within (counterbalanced)' }]} />
           </div>
         </div>
-        <p className="text-[11px] text-ink-500">{study.design === 'between' ? 'Each participant sees one variant. Assignment is random, with the least-filled variant first, so groups stay balanced. No carryover, but you need more participants.' : 'Each participant sees every variant, ordered by a balanced Latin square so each variant appears in each position equally. Needs fewer people, but learning carries over between tasks.'} <SourceLinks ids={['nng-between-within']} /></p>
-        <fieldset><legend className="mb-1 text-[11px] font-medium text-ink-500">Variants in this study</legend>
-          <div className="flex flex-wrap gap-1">{variants.map((v) => { const on = study.variantIds.includes(v.id); return <button key={v.id} type="button" aria-pressed={on} onClick={() => set({ variantIds: on ? study.variantIds.filter((x) => x !== v.id) : [...study.variantIds, v.id] })} className={cx('rounded-full border px-2.5 py-0.5 text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', on ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-ink-200 text-ink-600')}>{v.name} · “{v.copy.label}”</button>; })}</div>
+        <p className="text-2xs text-muted-foreground">{study.design === 'between' ? 'Each participant sees one variant. Assignment is random, with the least-filled variant first, so groups stay balanced. No carryover, but you need more participants.' : 'Each participant sees every variant, ordered by a balanced Latin square so each variant appears in each position equally. Needs fewer people, but learning carries over between tasks.'} <SourceLinks ids={['nng-between-within']} /></p>
+        <fieldset><legend className="mb-1 text-2xs font-medium text-muted-foreground">Variants in this study</legend>
+          <div className="flex flex-wrap gap-1">{variants.map((v) => { const on = study.variantIds.includes(v.id); return <button key={v.id} type="button" aria-pressed={on} onClick={() => set({ variantIds: on ? study.variantIds.filter((x) => x !== v.id) : [...study.variantIds, v.id] })} className={cx('rounded-full border px-2.5 py-0.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', on ? 'border-primary bg-primary-soft text-primary-text' : 'border-border text-subtle-foreground')}>{v.name} · “{v.copy.label}”</button>; })}</div>
         </fieldset>
-        <fieldset className="space-y-2 rounded-md border border-ink-100 p-2"><legend className="px-1 text-[11px] font-semibold text-ink-600">Completion flow after the CTA</legend>
+        <fieldset className="space-y-2 rounded-md border border-border p-2"><legend className="px-1 text-2xs font-semibold text-subtle-foreground">Completion flow after the CTA</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             <Range label="Steps" value={study.flow.steps} min={1} max={6} onChange={(steps) => set({ flow: { ...study.flow, steps } })} />
             <Range label="Fields per step" value={study.flow.fieldsPerStep} min={0} max={6} onChange={(fieldsPerStep) => set({ flow: { ...study.flow, fieldsPerStep } })} />
           </div>
           <Toggle label="Require account creation step" checked={study.flow.requireAccount} onChange={(requireAccount) => set({ flow: { ...study.flow, requireAccount } })} />
           <Toggle label="Validate fields (records validation errors)" checked={study.flow.validation} onChange={(validation) => set({ flow: { ...study.flow, validation } })} />
-          <p className="text-[11px] text-ink-500">Field contents are never stored. Only focus, first input and validation events are recorded.</p>
+          <p className="text-2xs text-muted-foreground">Field contents are never stored. Only focus, first input and validation events are recorded.</p>
         </fieldset>
         <Toggle label="Ask the post-task questions" checked={study.survey} onChange={(survey) => set({ survey })} />
         <Toggle label="Record pointer path (for replay)" checked={study.recordPointer} onChange={(recordPointer) => set({ recordPointer })} hint="Sampled every 100 ms inside the test page only" />
@@ -58,15 +58,15 @@ export function StudyPanel({ study, onStudy, variants, sessions, onStart, onImpo
       </section>
 
       <aside className="space-y-3">
-        <div className="rounded-lg border border-ink-200 bg-surface p-3">
-          <p className="text-[13px] font-semibold">Run a session</p>
-          <p className="mt-1 text-[11.5px] text-ink-600">Opens a full-screen test that hides the design tool. Hand the device to the participant. Each run records one anonymous participant.</p>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <p className="text-sm font-semibold">Run a session</p>
+          <p className="mt-1 text-xs text-subtle-foreground">Opens a full-screen test that hides the design tool. Hand the device to the participant. Each run records one anonymous participant.</p>
           <Btn className="mt-2 w-full" variant="primary" disabled={!chosen.length} onClick={onStart}><Icon d={I.play} size={12} />Start participant session</Btn>
-          {!chosen.length && <p className="mt-1 text-[11px] text-red-700">Select at least one variant.</p>}
-          <p className="mt-2 text-[11px] text-ink-500">{mine.length} session(s) · {new Set(mine.map((s) => s.participant)).size} participant(s) in this study{chosen.length > 1 && study.design === 'between' ? ` · per variant: ${chosen.map((id) => `${variants.find((v) => v.id === id)?.name} ${mine.filter((s) => s.variantId === id).length}`).join(', ')}` : ''}</p>
+          {!chosen.length && <p className="mt-1 text-2xs text-destructive-text">Select at least one variant.</p>}
+          <p className="mt-2 text-2xs text-muted-foreground">{mine.length} session(s) · {new Set(mine.map((s) => s.participant)).size} participant(s) in this study{chosen.length > 1 && study.design === 'between' ? ` · per variant: ${chosen.map((id) => `${variants.find((v) => v.id === id)?.name} ${mine.filter((s) => s.variantId === id).length}`).join(', ')}` : ''}</p>
         </div>
-        <div className="rounded-lg border border-ink-200 bg-surface p-3 text-[11.5px] text-ink-600">
-          <p className="text-[12px] font-semibold text-ink-900">Testing on other devices</p>
+        <div className="rounded-lg border border-border bg-card p-3 text-xs text-subtle-foreground">
+          <p className="text-xs font-semibold text-foreground">Testing on other devices</p>
           <p className="mt-1">Sessions are stored only in the browser that ran them. To collect from several devices, open the app there (for example the standalone HTML file), run sessions, export them, then import the files here.</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <input ref={file} type="file" accept="application/json,.json" multiple className="hidden" onChange={async (e) => {
@@ -76,10 +76,10 @@ export function StudyPanel({ study, onStudy, variants, sessions, onStart, onImpo
             }} />
             <Btn size="xs" onClick={() => file.current?.click()}><Icon d={I.upload} size={12} />Import sessions (JSON)</Btn>
           </div>
-          {msg && <p className="mt-1 text-[11px] text-ink-700" role="status">{msg}</p>}
+          {msg && <p className="mt-1 text-2xs text-subtle-foreground" role="status">{msg}</p>}
         </div>
-        <div className="rounded-lg border border-ink-200 bg-surface p-3 text-[11.5px] text-ink-600">
-          <p className="text-[12px] font-semibold text-ink-900">Privacy</p>
+        <div className="rounded-lg border border-border bg-card p-3 text-xs text-subtle-foreground">
+          <p className="text-xs font-semibold text-foreground">Privacy</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             <li>Anonymous random codes; no names, emails, IP addresses or user-agent strings.</li>
             <li>No keystrokes or field values. Passwords and payment details are never captured.</li>

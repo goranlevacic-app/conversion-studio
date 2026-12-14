@@ -2,7 +2,7 @@
 // Workspaces render their own controls into the top bar through <TopBarSlot>.
 import { createPortal } from 'react-dom';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Icon, cx } from '../ui';
+import { Icon, PageTabs, cx } from '../ui';
 import { ProjectSwitcher } from './ProjectSwitcher';
 
 export type Mode = 'home' | 'audit' | 'intel' | 'flows' | 'design' | 'strategy' | 'compare' | 'test' | 'buttons' | 'decisions' | 'system' | 'reports' | 'learn';
@@ -43,12 +43,12 @@ export const readMode = (v: string | null): Mode => (v === 'cta' ? 'buttons' : v
 /** Desktop: one segmented switch. Audit and flows, the paywall & checkout studio, then the tools. */
 export function MainSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void }) {
   return (
-    <div role="radiogroup" aria-label="Workspace" data-tour="modes" className="inline-flex items-center rounded-lg border border-ink-200 bg-ink-50 p-0.5">
+    <div role="radiogroup" aria-label="Workspace" data-tour="modes" className="inline-flex items-center rounded-lg border border-border bg-card-2 p-0.5">
       {MAIN.map((m, i) => (
         <span key={m.label} className="flex items-center">
           {i > 0 && MAIN[i - 1].group !== m.group && <span aria-hidden className="mx-1 h-4 w-px bg-ink-300" />}
           <button type="button" role="radio" aria-checked={active(m, mode)} title={m.hint} onClick={() => onMode(m.paywall && isPaywall(mode) ? mode : m.id)}
-            className={cx('min-h-[28px] whitespace-nowrap rounded-md px-2.5 text-[12.5px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', active(m, mode) ? 'bg-surface text-ink-950 shadow-sm' : 'text-ink-500 hover:text-ink-900')}>
+            className={cx('min-h-[28px] whitespace-nowrap rounded-md px-2.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', active(m, mode) ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
             {m.label}
           </button>
         </span>
@@ -61,11 +61,9 @@ export function MainSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => 
 export function PaywallSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void }) {
   if (!isPaywall(mode)) return null;
   return (
-    <div role="radiogroup" aria-label="Paywall & Checkout" className="flex flex-none items-center gap-1 border-b border-ink-200 bg-surface px-3 py-1">
-      {PAYWALL_MODES.map((m) => (
-        <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} title={m.hint} onClick={() => onMode(m.id)}
-          className={cx('min-h-[28px] rounded-md px-2.5 text-[12.5px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', mode === m.id ? 'bg-accent-100 text-accent-700' : 'text-ink-600 hover:bg-ink-100')}>{m.label}</button>
-      ))}
+    // The paywall's sections are a page's own sections: the same underlined tabs as every other page.
+    <div className="flex-none border-b border-border bg-card px-4 pt-1.5 sm:px-6">
+      <PageTabs label="Paywall & Checkout" value={mode} onChange={onMode} options={PAYWALL_MODES.map((m) => ({ value: m.id, label: m.label, title: m.hint }))} />
     </div>
   );
 }
@@ -74,7 +72,7 @@ export interface Slots { left: HTMLElement | null; right: HTMLElement | null }
 
 /** Puts a workspace's own controls (file menu, undo, share…) into the shared top bar. */
 export function TopBarSlot({ slots, left, right }: { slots?: Slots; left?: ReactNode; right?: ReactNode }) {
-  if (!slots) return <div className="flex flex-wrap items-center gap-2 border-b border-ink-200 bg-surface px-3 py-1.5">{left}<div className="ml-auto flex items-center gap-2">{right}</div></div>;
+  if (!slots) return <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-1.5">{left}<div className="ml-auto flex items-center gap-2">{right}</div></div>;
   return <>{slots.left && left ? createPortal(left, slots.left) : null}{slots.right && right ? createPortal(right, slots.right) : null}</>;
 }
 
@@ -105,7 +103,7 @@ function useNarrow() {
 const readCollapsed = () => { try { return localStorage.getItem(SIDEBAR_KEY) === 'collapsed'; } catch { return false; } };
 
 /** A label shown beside an icon-only item while the sidebar is collapsed (the button keeps its name for screen readers). */
-const Tip = ({ show, children }: { show: boolean; children: ReactNode }) => (show ? <span aria-hidden className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-ink-950 px-2 py-1 text-[12px] font-medium text-canvas shadow-lg group-hover:block group-focus-visible:block">{children}</span> : null);
+const Tip = ({ show, children }: { show: boolean; children: ReactNode }) => (show ? <span aria-hidden className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-ink-950 px-2 py-1 text-xs font-medium text-canvas shadow-lg group-hover:block group-focus-visible:block">{children}</span> : null);
 
 /** The navigation, grouped by what people do: look at the project, analyse, act on findings, design, learn. */
 export const NAV_GROUPS: { title: string | null; ids: Mode[] }[] = [
@@ -118,12 +116,12 @@ export const NAV_GROUPS: { title: string | null; ids: Mode[] }[] = [
 const itemOf = (id: Mode) => MAIN.find((m) => m.id === id)!;
 
 export const LOGO = (
-  <span aria-hidden className="grid h-7 w-7 flex-none place-items-center rounded-lg bg-accent-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_1px_2px_rgb(0_0_0/0.2)]">
+  <span aria-hidden className="grid h-7 w-7 flex-none place-items-center rounded-lg bg-primary text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_1px_2px_rgb(0_0_0/0.2)]">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 17l5-5 4 4 7-7" /><path d="M15 9h5v5" /></svg>
   </span>
 );
 
-const ITEM = 'group relative flex w-full items-center rounded-md text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500';
+const ITEM = 'group relative flex w-full items-center rounded-md text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** The navigation list itself, shared by the desktop sidebar and the phone drawer. */
 export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = false, onHelp, onSettings }: { mode: Mode; onMode: (m: Mode) => void; analysis: AnalysisKind | null; onAnalyze: (k: AnalysisKind) => void; flash?: (m: string) => void; collapsed?: boolean; onHelp: () => void; onSettings: () => void }) {
@@ -136,12 +134,12 @@ export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = 
           {ANALYSES.map((a) => {
             const on = analysis === a.kind && mode === 'audit', primary = a.kind === 'live';
             return (
-              <button key={a.kind} type="button" onClick={() => onAnalyze(a.kind)} aria-current={on ? 'page' : undefined} title={collapsed ? undefined : a.hint} aria-label={a.label}
-                className={cx('group relative flex h-8 items-center rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', collapsed ? 'w-full justify-center' : primary ? 'min-w-0 flex-1 justify-center gap-1.5 px-2.5' : 'flex-none justify-center gap-1.5 px-2.5',
-                  primary ? 'bg-accent-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.2)] hover:bg-accent-500' : 'border border-ink-200 bg-surface text-ink-700 hover:border-ink-300 hover:text-ink-950', on && 'ring-2 ring-accent-400 ring-offset-1 ring-offset-surface')}>
+              <button key={a.kind} type="button" onClick={() => onAnalyze(a.kind)} aria-current={on ? 'page' : undefined} title={collapsed ? undefined : a.hint} aria-label={collapsed ? a.label : primary ? 'Analyze a page (live website)' : 'Figma: analyze a design'}
+                className={cx('group relative flex h-8 items-center rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', collapsed ? 'w-full justify-center' : primary ? 'min-w-0 flex-1 justify-center gap-1.5 px-2.5' : 'flex-none justify-center gap-1.5 px-2.5',
+                  primary ? 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90' : 'border border-border bg-card text-subtle-foreground hover:border-border-strong hover:text-foreground', on && 'ring-2 ring-ring ring-offset-1 ring-offset-surface')}>
                 <Icon d={a.icon} size={15} />
-                {!collapsed && primary && <span aria-hidden className="whitespace-nowrap text-[12.5px]">Analyze a page</span>}
-                {!collapsed && !primary && <span aria-hidden className="text-[12.5px]">Figma</span>}
+                {!collapsed && primary && <span className="whitespace-nowrap text-sm">Analyze a page</span>}
+                {!collapsed && !primary && <span className="text-sm">Figma</span>}
                 <Tip show={collapsed}>{a.label}</Tip>
               </button>
             );
@@ -150,15 +148,15 @@ export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = 
         <div data-tour="modes" className="space-y-4">
           {NAV_GROUPS.map((g) => (
             <div key={g.title ?? 'top'} role="group" aria-label={g.title ?? 'Overview'}>
-              {g.title && (collapsed ? <hr className="mx-1.5 mb-2 border-ink-200" /> : <h2 className="mb-1 px-2 text-[11.5px] font-medium text-ink-500">{g.title}</h2>)}
+              {g.title && (collapsed ? <hr className="mx-1.5 mb-2 border-border" /> : <h2 className="mb-1 px-2 text-xs font-medium text-muted-foreground">{g.title}</h2>)}
               <ul className="space-y-px">
                 {g.ids.map((id) => {
                   const m = itemOf(id), on = active(m, mode);
                   return (
                     <li key={id}>
                       <button type="button" aria-current={on ? 'page' : undefined} title={collapsed ? undefined : m.hint} onClick={() => go(m)}
-                        className={cx(ITEM, 'h-8 text-[13px] font-medium', collapsed ? 'justify-center' : 'gap-2.5 px-2', on ? 'bg-ink-100 text-ink-950' : 'text-ink-600 hover:bg-ink-50 hover:text-ink-950')}>
-                        <span className={cx('flex-none', on ? 'text-accent-600' : 'text-ink-500 group-hover:text-ink-700')}><Icon d={m.icon} size={16} /></span>
+                        className={cx(ITEM, 'h-8 text-sm font-medium', collapsed ? 'justify-center' : 'gap-2.5 px-2', on ? 'bg-muted text-foreground' : 'text-subtle-foreground hover:bg-hover hover:text-foreground')}>
+                        <span className={cx('flex-none', on ? 'text-primary-text' : 'text-muted-foreground group-hover:text-subtle-foreground')}><Icon d={m.icon} size={16} /></span>
                         <span className={cx('truncate', collapsed && 'sr-only')}>{m.label}</span>
                         <Tip show={collapsed}>{m.label}</Tip>
                       </button>
@@ -170,11 +168,11 @@ export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = 
           ))}
         </div>
       </div>
-      <div className={cx('flex-none space-y-px border-t border-ink-200 py-2', collapsed ? 'px-2' : 'px-3')}>
+      <div className={cx('flex-none space-y-px border-t border-border py-2', collapsed ? 'px-2' : 'px-3')}>
         {[{ label: 'Help', d: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01', on: onHelp },
           { label: 'Settings', d: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', on: onSettings }].map((b) => (
-          <button key={b.label} type="button" onClick={b.on} className={cx(ITEM, 'h-8 text-[13px] text-ink-600 hover:bg-ink-50 hover:text-ink-950', collapsed ? 'justify-center' : 'gap-2.5 px-2')}>
-            <span className="flex-none text-ink-500"><Icon d={b.d} size={16} /></span><span className={cx(collapsed && 'sr-only')}>{b.label}</span><Tip show={collapsed}>{b.label}</Tip>
+          <button key={b.label} type="button" onClick={b.on} className={cx(ITEM, 'h-8 text-sm text-subtle-foreground hover:bg-hover hover:text-foreground', collapsed ? 'justify-center' : 'gap-2.5 px-2')}>
+            <span className="flex-none text-muted-foreground"><Icon d={b.d} size={16} /></span><span className={cx(collapsed && 'sr-only')}>{b.label}</span><Tip show={collapsed}>{b.label}</Tip>
           </button>
         ))}
       </div>
@@ -190,10 +188,10 @@ export function Sidebar(props: { mode: Mode; onMode: (m: Mode) => void; analysis
   const collapsed = chosen || narrow;
   const toggle = () => { const n = !chosen; setCollapsed(n); try { localStorage.setItem(SIDEBAR_KEY, n ? 'collapsed' : 'open'); } catch { /* private mode */ } };
   return (
-    <nav aria-label="Main" className={cx('hidden flex-none flex-col border-r border-ink-200 bg-surface transition-[width] duration-150 lg:flex', collapsed ? 'w-[60px]' : 'w-[244px]')}>
-      <div className={cx('flex h-12 flex-none items-center border-b border-ink-200', collapsed ? 'justify-center px-2' : 'gap-2.5 px-3')}>
-        {!collapsed && <>{LOGO}<span className="text-[13.5px] font-semibold tracking-[-0.01em] text-ink-950">Conversion Studio</span></>}
-        {!narrow && <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className={cx('grid h-7 w-7 place-items-center rounded-md text-ink-500 hover:bg-ink-100 hover:text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', !collapsed && 'ml-auto')}>
+    <nav aria-label="Main" className={cx('hidden flex-none flex-col border-r border-border bg-card transition-[width] duration-150 lg:flex', collapsed ? 'w-[60px]' : 'w-[244px]')}>
+      <div className={cx('flex h-12 flex-none items-center border-b border-border', collapsed ? 'justify-center px-2' : 'gap-2.5 px-3')}>
+        {!collapsed && <>{LOGO}<span className="text-sm font-semibold tracking-[-0.01em] text-foreground">Conversion Studio</span></>}
+        {!narrow && <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className={cx('grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', !collapsed && 'ml-auto')}>
           <Icon d="M4 5h16v14H4zM9 5v14" size={16} />
         </button>}
         {narrow && LOGO}
@@ -209,10 +207,10 @@ export function NavDrawer({ open, onClose, ...props }: { open: boolean; onClose:
   return (
     <div className="fixed inset-0 z-[60] lg:hidden" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div aria-hidden className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
-      <nav aria-label="Main" className="anim-in absolute inset-y-0 left-0 flex w-[min(300px,86vw)] flex-col border-r border-ink-200 bg-surface shadow-2xl">
-        <div className="flex h-12 flex-none items-center gap-2.5 border-b border-ink-200 px-3">
-          {LOGO}<span className="text-[13.5px] font-semibold text-ink-950">Conversion Studio</span>
-          <button type="button" autoFocus onClick={onClose} aria-label="Close menu" className="ml-auto grid h-8 w-8 place-items-center rounded-md text-ink-500 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"><Icon d="M6 6l12 12M18 6L6 18" size={16} /></button>
+      <nav aria-label="Main" className="anim-in absolute inset-y-0 left-0 flex w-[min(300px,86vw)] flex-col border-r border-border bg-card shadow-lg">
+        <div className="flex h-12 flex-none items-center gap-2.5 border-b border-border px-3">
+          {LOGO}<span className="text-sm font-semibold text-foreground">Conversion Studio</span>
+          <button type="button" autoFocus onClick={onClose} aria-label="Close menu" className="ml-auto grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Icon d="M6 6l12 12M18 6L6 18" size={16} /></button>
         </div>
         <NavList {...props} onMode={(m) => { onClose(); props.onMode(m); }} onAnalyze={(k) => { onClose(); props.onAnalyze(k); }} onHelp={() => { onClose(); props.onHelp(); }} onSettings={() => { onClose(); props.onSettings(); }} />
       </nav>

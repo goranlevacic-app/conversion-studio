@@ -43,8 +43,8 @@ export function ConfigPanel({ config: c, onChange, advanced, locale, onLocale }:
           <Range label="Primary CTAs in view" value={ctx.primaryCount} min={1} max={6} onChange={(primaryCount) => setX({ primaryCount })} />
           <Range label="Competing actions" value={ctx.competingActions} min={0} max={10} onChange={(competingActions) => setX({ competingActions })} />
         </div>
-        <fieldset className="space-y-2 rounded-md border border-ink-100 p-2">
-          <legend className="px-1 text-[11px] font-semibold text-ink-600">Audience (behaviour &amp; context, not demographics)</legend>
+        <fieldset className="space-y-2 rounded-md border border-border p-2">
+          <legend className="px-1 text-2xs font-semibold text-subtle-foreground">Audience (behaviour &amp; context, not demographics)</legend>
           <div className="grid grid-cols-2 gap-x-2 gap-y-2">
             <Row label="Visitor"><Segmented size="xs" label="Visitor" value={ctx.user.visitor} onChange={(visitor) => setU({ visitor })} options={[{ value: 'first-time', label: 'First' }, { value: 'returning', label: 'Returning' }]} /></Row>
             <Row label="Auth"><Segmented size="xs" label="Authentication" value={ctx.user.auth} onChange={(auth) => setU({ auth })} options={[{ value: 'anonymous', label: 'Anon' }, { value: 'authenticated', label: 'Signed in' }]} /></Row>
@@ -59,11 +59,11 @@ export function ConfigPanel({ config: c, onChange, advanced, locale, onLocale }:
           </div>
           {advanced && (
             <div>
-              <p className="mb-1 text-[11px] font-medium text-ink-500">Accessibility requirements</p>
+              <p className="mb-1 text-2xs font-medium text-muted-foreground">Accessibility requirements</p>
               <div className="flex flex-wrap gap-1">
                 {NEEDS.map((n) => { const on = ctx.user.a11yNeeds.includes(n.v); return (
                   <button key={n.v} type="button" aria-pressed={on} onClick={() => setU({ a11yNeeds: on ? ctx.user.a11yNeeds.filter((x) => x !== n.v) : [...ctx.user.a11yNeeds, n.v] })}
-                    className={cx('rounded-full border px-2 py-0.5 text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', on ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-ink-200 text-ink-600')}>{n.l}</button>); })}
+                    className={cx('rounded-full border px-2 py-0.5 text-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', on ? 'border-primary bg-primary-soft text-primary-text' : 'border-border text-subtle-foreground')}>{n.l}</button>); })}
               </div>
             </div>
           )}
@@ -76,14 +76,14 @@ export function ConfigPanel({ config: c, onChange, advanced, locale, onLocale }:
           <Select label="Variant" value={v.variant} onChange={(variant) => setV(variant === 'outline' ? { variant, borderWidth: Math.max(2, v.borderWidth), borderColor: v.bg, fg: v.variant === 'solid' ? v.bg : v.fg } : variant === 'solid' ? { variant, fg: bestTextOn(v.bg) } : { variant, fg: v.variant === 'solid' ? v.bg : v.fg })} options={['solid', 'outline', 'ghost', 'text'] as const} />
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium text-ink-500">Layout</span>
+          <span className="text-2xs font-medium text-muted-foreground">Layout</span>
           <Segmented size="xs" label="Layout" value={v.layout} onChange={(layout) => setV({ layout })} options={[{ value: 'content', label: 'Adaptive' }, { value: 'fixed', label: 'Fixed' }, { value: 'full', label: 'Full width' }]} />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Color label={v.variant === 'solid' ? 'Background' : 'Accent'} value={v.bg} onChange={(bg) => setV({ bg, borderColor: v.variant === 'solid' ? bg : v.borderColor })} />
           <Color label="Text" value={v.fg} onChange={(fg) => setV({ fg })} />
         </div>
-        <p className="text-[11px] text-ink-500">Label contrast <strong className={contrast(v.fg, v.variant === 'solid' ? v.bg : v.surfaceBg) >= 4.5 ? 'text-green-700' : 'text-red-700'}>{contrast(v.fg, v.variant === 'solid' ? v.bg : v.surfaceBg).toFixed(2)}:1</strong>{v.variant === 'solid' && <> · <button type="button" className="underline" onClick={() => setV({ fg: bestTextOn(v.bg) })}>auto text colour</button></>}</p>
+        <p className="text-2xs text-muted-foreground">Label contrast <strong className={contrast(v.fg, v.variant === 'solid' ? v.bg : v.surfaceBg) >= 4.5 ? 'text-success-text' : 'text-destructive-text'}>{contrast(v.fg, v.variant === 'solid' ? v.bg : v.surfaceBg).toFixed(2)}:1</strong>{v.variant === 'solid' && <> · <button type="button" className="underline" onClick={() => setV({ fg: bestTextOn(v.bg) })}>auto text colour</button></>}</p>
         <div className="grid grid-cols-2 gap-2">
           <Range label="Height" value={v.height} min={24} max={88} onChange={(height) => setV({ height })} unit="px" />
           <Range label="Corner radius" value={Math.min(v.radius, 48)} min={0} max={48} onChange={(radius) => setV({ radius })} unit="px" />
@@ -114,7 +114,7 @@ export function ConfigPanel({ config: c, onChange, advanced, locale, onLocale }:
             <Range label="Letter spacing" value={v.letterSpacing} min={-0.05} max={0.2} step={0.01} onChange={(letterSpacing) => setV({ letterSpacing })} unit="em" />
             <Range label="Icon size" value={v.iconSize} min={12} max={32} onChange={(iconSize) => setV({ iconSize })} unit="px" />
           </div>
-          <div className="flex items-center justify-between"><span className="text-[11px] font-medium text-ink-500">Icon placement</span><Segmented size="xs" label="Icon placement" value={v.iconPos} onChange={(iconPos) => setV({ iconPos })} options={[{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }]} /></div>
+          <div className="flex items-center justify-between"><span className="text-2xs font-medium text-muted-foreground">Icon placement</span><Segmented size="xs" label="Icon placement" value={v.iconPos} onChange={(iconPos) => setV({ iconPos })} options={[{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }]} /></div>
           <div className="grid grid-cols-3 gap-2">
             <Color label="Focus ring" value={v.focusColor} onChange={(focusColor) => setV({ focusColor })} />
             <Range label="Ring width" value={v.focusWidth} min={0} max={6} onChange={(focusWidth) => setV({ focusWidth })} unit="px" />
@@ -123,14 +123,14 @@ export function ConfigPanel({ config: c, onChange, advanced, locale, onLocale }:
         </>}
       </Section>
 
-      <Section title="Copy & messaging" right={<span className={cx('rounded px-1.5 text-[11px] font-semibold tabular-nums', copyScore >= 85 ? 'bg-green-100 text-green-800' : copyScore >= 60 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800')} title="Copy category score">{copyScore}</span>}>
+      <Section title="Copy & messaging" right={<span className={cx('rounded px-1.5 text-2xs font-semibold tabular-nums', copyScore >= 85 ? 'bg-success-100 text-success-text' : copyScore >= 60 ? 'bg-yellow-100 text-yellow-800' : 'bg-danger-100 text-destructive-text')} title="Copy category score">{copyScore}</span>}>
         <Text label="Button label" value={cp.label} onChange={(label) => setC({ label })} hint={`${copy.words} words · ${copy.chars} chars · ${copy.startsWithVerb ? 'verb-led ✓' : 'no leading verb'}${copy.generic ? ' · generic ✗' : ''}`} />
         {copy.alternatives.length > 0 && (
           <div>
-            <p className="mb-1 text-[11px] text-ink-500">Suggested labels for {ctx.purpose} (hypotheses, so A/B test them):</p>
+            <p className="mb-1 text-2xs text-muted-foreground">Suggested labels for {ctx.purpose} (hypotheses, so A/B test them):</p>
             <div className="flex flex-wrap gap-1">{copy.alternatives.map((a) => {
               const delta = evaluate(mergeCTA(c, { copy: { label: a } })).overall - evaluate(c).overall;
-              return <button key={a} type="button" onClick={() => setC({ label: a })} className="rounded-full border border-ink-200 bg-surface px-2 py-0.5 text-[11px] text-ink-700 hover:border-accent-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">{a}{delta !== 0 && <span className={delta > 0 ? 'ml-1 text-green-700' : 'ml-1 text-red-700'}>{delta > 0 ? '+' : ''}{delta}</span>}</button>;
+              return <button key={a} type="button" onClick={() => setC({ label: a })} className="rounded-full border border-border bg-card px-2 py-0.5 text-2xs text-subtle-foreground hover:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">{a}{delta !== 0 && <span className={delta > 0 ? 'ml-1 text-success-text' : 'ml-1 text-destructive-text'}>{delta > 0 ? '+' : ''}{delta}</span>}</button>;
             })}</div>
           </div>
         )}
@@ -183,7 +183,7 @@ export function ConfigPanel({ config: c, onChange, advanced, locale, onLocale }:
 
       <Section title="Trigger & display logic" defaultOpen={false}>
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium text-ink-500">Combine conditions</span>
+          <span className="text-2xs font-medium text-muted-foreground">Combine conditions</span>
           <Segmented size="xs" label="Combinator" value={tr.combinator} onChange={(combinator) => setT({ combinator })} options={[{ value: 'AND', label: 'All (AND)' }, { value: 'OR', label: 'Any (OR)' }]} />
         </div>
         <ul className="space-y-1.5">
@@ -191,22 +191,22 @@ export function ConfigPanel({ config: c, onChange, advanced, locale, onLocale }:
             const m = TRIGGER_META[r.type];
             const upd = (p: Partial<typeof r>) => setT({ rules: tr.rules.map((x) => (x.id === r.id ? { ...x, ...p } : x)) });
             return (
-              <li key={r.id} className="flex items-center gap-1 rounded-md border border-ink-100 bg-ink-50 p-1.5">
-                {i > 0 && <span className="w-7 text-[11px] font-bold text-ink-400">{tr.combinator}</span>}
+              <li key={r.id} className="flex items-center gap-1 rounded-md border border-border bg-card-2 p-1.5">
+                {i > 0 && <span className="w-7 text-2xs font-bold text-muted-foreground">{tr.combinator}</span>}
                 <label className="sr-only" htmlFor={`tt-${r.id}`}>Condition type</label>
-                <select id={`tt-${r.id}`} className="min-w-0 flex-1 rounded border border-ink-200 bg-surface px-1 py-1 text-[11px]" value={r.type} onChange={(e) => { const t = e.target.value as TriggerType; upd({ type: t, value: TRIGGER_META[t].default, op: TRIGGER_META[t].op }); }}>
+                <select id={`tt-${r.id}`} className="min-w-0 flex-1 rounded border border-border bg-card px-1 py-1 text-2xs" value={r.type} onChange={(e) => { const t = e.target.value as TriggerType; upd({ type: t, value: TRIGGER_META[t].default, op: TRIGGER_META[t].op }); }}>
                   {Object.entries(TRIGGER_META).map(([k, mm]) => <option key={k} value={k}>{mm.label}</option>)}
                 </select>
                 {m.kind === 'number' && <>
                   <label className="sr-only" htmlFor={`to-${r.id}`}>Operator</label>
-                  <select id={`to-${r.id}`} className="rounded border border-ink-200 bg-surface px-0.5 py-1 text-[11px]" value={r.op} onChange={(e) => upd({ op: e.target.value as any })}><option value="gte">≥</option><option value="lte">≤</option><option value="eq">=</option></select>
-                  <input aria-label="Value" type="number" className="w-14 rounded border border-ink-200 px-1 py-1 text-[11px]" value={Number(r.value)} onChange={(e) => upd({ value: Number(e.target.value) })} />
-                  <span className="text-[11px] text-ink-400">{m.unit}</span>
+                  <select id={`to-${r.id}`} className="rounded border border-border bg-card px-0.5 py-1 text-2xs" value={r.op} onChange={(e) => upd({ op: e.target.value as any })}><option value="gte">≥</option><option value="lte">≤</option><option value="eq">=</option></select>
+                  <input aria-label="Value" type="number" className="w-14 rounded border border-border px-1 py-1 text-2xs" value={Number(r.value)} onChange={(e) => upd({ value: Number(e.target.value) })} />
+                  <span className="text-2xs text-muted-foreground">{m.unit}</span>
                 </>}
-                {m.kind === 'bool' && <select aria-label="Value" className="rounded border border-ink-200 bg-surface px-1 py-1 text-[11px]" value={String(r.value)} onChange={(e) => upd({ value: e.target.value === 'true' })}><option value="true">true</option><option value="false">false</option></select>}
-                {m.kind === 'text' && <input aria-label="Value" className="w-24 rounded border border-ink-200 px-1 py-1 font-mono text-[11px]" value={String(r.value)} onChange={(e) => upd({ value: e.target.value })} />}
-                {m.kind === 'auth' && <select aria-label="Value" className="rounded border border-ink-200 bg-surface px-1 py-1 text-[11px]" value={String(r.value)} onChange={(e) => upd({ value: e.target.value })}><option value="anonymous">anonymous</option><option value="authenticated">signed in</option></select>}
-                <button type="button" aria-label={`Remove condition ${m.label}`} onClick={() => setT({ rules: tr.rules.filter((x) => x.id !== r.id) })} className="rounded p-1 text-ink-400 hover:bg-ink-200 hover:text-ink-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"><Icon d={I.trash} size={12} /></button>
+                {m.kind === 'bool' && <select aria-label="Value" className="rounded border border-border bg-card px-1 py-1 text-2xs" value={String(r.value)} onChange={(e) => upd({ value: e.target.value === 'true' })}><option value="true">true</option><option value="false">false</option></select>}
+                {m.kind === 'text' && <input aria-label="Value" className="w-24 rounded border border-border px-1 py-1 font-mono text-2xs" value={String(r.value)} onChange={(e) => upd({ value: e.target.value })} />}
+                {m.kind === 'auth' && <select aria-label="Value" className="rounded border border-border bg-card px-1 py-1 text-2xs" value={String(r.value)} onChange={(e) => upd({ value: e.target.value })}><option value="anonymous">anonymous</option><option value="authenticated">signed in</option></select>}
+                <button type="button" aria-label={`Remove condition ${m.label}`} onClick={() => setT({ rules: tr.rules.filter((x) => x.id !== r.id) })} className="rounded p-1 text-muted-foreground hover:bg-ink-200 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Icon d={I.trash} size={12} /></button>
               </li>
             );
           })}
@@ -230,32 +230,32 @@ export function ConfigPanel({ config: c, onChange, advanced, locale, onLocale }:
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="space-y-1"><span className="block text-[11px] font-medium text-ink-500">{label}</span>{children}</div>;
+  return <div className="space-y-1"><span className="block text-2xs font-medium text-muted-foreground">{label}</span>{children}</div>;
 }
 
 function Localization({ config: c, onChange, locale, onLocale }: { config: CTAConfig; onChange: Props['onChange']; locale: string; onLocale: (l: string) => void }) {
   const [newLoc, setNewLoc] = useState('');
   const locales = [c.copy.locale, ...Object.keys(c.copy.translations)];
   return (
-    <fieldset className="space-y-1.5 rounded-md border border-ink-100 p-2">
-      <legend className="px-1 text-[11px] font-semibold text-ink-600">Localisation</legend>
+    <fieldset className="space-y-1.5 rounded-md border border-border p-2">
+      <legend className="px-1 text-2xs font-semibold text-subtle-foreground">Localisation</legend>
       <div className="flex flex-wrap items-center gap-1">
-        <span className="text-[11px] text-ink-500">Preview in:</span>
-        {locales.map((l) => <button key={l} type="button" aria-pressed={locale === l} onClick={() => onLocale(l)} className={cx('rounded px-1.5 py-0.5 font-mono text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', locale === l ? 'bg-accent-600 text-white' : 'bg-ink-100 text-ink-700')}>{l}</button>)}
+        <span className="text-2xs text-muted-foreground">Preview in:</span>
+        {locales.map((l) => <button key={l} type="button" aria-pressed={locale === l} onClick={() => onLocale(l)} className={cx('rounded px-1.5 py-0.5 font-mono text-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', locale === l ? 'bg-primary text-white' : 'bg-muted text-subtle-foreground')}>{l}</button>)}
       </div>
       {Object.entries(c.copy.translations).map(([l, t]) => (
         <div key={l} className="flex items-center gap-1">
-          <span className="w-6 font-mono text-[11px] text-ink-500">{l}</span>
-          <input aria-label={`Translation ${l}`} className="min-w-0 flex-1 rounded border border-ink-200 px-1.5 py-1 text-[12px]" value={t} onChange={(e) => onChange({ copy: { translations: { ...c.copy.translations, [l]: e.target.value } } })} />
-          <span className={cx('text-[11px] tabular-nums', t.length > c.copy.label.length * 1.3 ? 'text-amber-700' : 'text-ink-400')} title="Length vs. source">{c.copy.label.length ? Math.round((t.length / c.copy.label.length) * 100) : 0}%</span>
-          <button type="button" aria-label={`Remove ${l}`} className="rounded p-0.5 text-ink-400 hover:text-ink-800" onClick={() => { const n = { ...c.copy.translations }; delete n[l]; onChange({ copy: { translations: n } }); if (locale === l) onLocale(c.copy.locale); }}><Icon d={I.trash} size={11} /></button>
+          <span className="w-6 font-mono text-2xs text-muted-foreground">{l}</span>
+          <input aria-label={`Translation ${l}`} className="min-w-0 flex-1 rounded border border-border px-1.5 py-1 text-xs" value={t} onChange={(e) => onChange({ copy: { translations: { ...c.copy.translations, [l]: e.target.value } } })} />
+          <span className={cx('text-2xs tabular-nums', t.length > c.copy.label.length * 1.3 ? 'text-warning-text' : 'text-muted-foreground')} title="Length vs. source">{c.copy.label.length ? Math.round((t.length / c.copy.label.length) * 100) : 0}%</span>
+          <button type="button" aria-label={`Remove ${l}`} className="rounded p-0.5 text-muted-foreground hover:text-foreground" onClick={() => { const n = { ...c.copy.translations }; delete n[l]; onChange({ copy: { translations: n } }); if (locale === l) onLocale(c.copy.locale); }}><Icon d={I.trash} size={11} /></button>
         </div>
       ))}
       <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); const l = newLoc.trim().toLowerCase(); if (l && !locales.includes(l)) { onChange({ copy: { translations: { ...c.copy.translations, [l]: c.copy.label } } }); setNewLoc(''); } }}>
-        <input aria-label="New locale code" placeholder="locale e.g. it" className="w-24 rounded border border-ink-200 px-1.5 py-1 text-[11px]" value={newLoc} onChange={(e) => setNewLoc(e.target.value)} />
+        <input aria-label="New locale code" placeholder="locale e.g. it" className="w-24 rounded border border-border px-1.5 py-1 text-2xs" value={newLoc} onChange={(e) => setNewLoc(e.target.value)} />
         <Btn size="xs" type="submit">Add</Btn>
       </form>
-      <p className="text-[11px] text-ink-400">Translations are entered by you. Labels over 130% of the source length are highlighted.</p>
+      <p className="text-2xs text-muted-foreground">Translations are entered by you. Labels over 130% of the source length are highlighted.</p>
     </fieldset>
   );
 }

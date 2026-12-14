@@ -107,51 +107,51 @@ export function A11yAudit({ p, onClose }: { p: Paywall; onClose: () => void }) {
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex bg-black/70" role="dialog" aria-modal="true" aria-label="Accessibility check">
-      <div className="m-auto flex h-[92vh] w-[min(1280px,96vw)] overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-2xl">
-        <div className="flex w-[420px] flex-none flex-col border-r border-ink-200">
-          <div className="border-b border-ink-200 p-4">
-            <h2 className="text-[15px] font-semibold">Accessibility check</h2>
-            <p className="mt-1 text-[12px] leading-relaxed text-ink-600">Renders every stage of the flow, including checkout steps with errors showing, and tests it with axe-core against WCAG 2.2 A/AA rules. It also lists the keyboard order and checks that errors are announced.</p>
+      <div className="m-auto flex h-[92vh] w-[min(1280px,96vw)] overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+        <div className="flex w-[420px] flex-none flex-col border-r border-border">
+          <div className="border-b border-border p-4">
+            <h2 className="text-lg font-semibold">Accessibility check</h2>
+            <p className="mt-1 text-xs leading-relaxed text-subtle-foreground">Renders every stage of the flow, including checkout steps with errors showing, and tests it with axe-core against WCAG 2.2 A/AA rules. It also lists the keyboard order and checks that errors are announced.</p>
             <div className="mt-3 flex items-center gap-2">
-              <div role="radiogroup" aria-label="Device" className="inline-flex rounded-md border border-ink-200 p-0.5 text-[12px]">
-                {(['desktop', 'mobile'] as Device[]).map((d) => <button key={d} type="button" role="radio" aria-checked={device === d} disabled={running} onClick={() => setDevice(d)} className={cx('rounded px-2 py-0.5 capitalize', device === d ? 'bg-ink-200 font-medium text-ink-900' : 'text-ink-500')}>{d}</button>)}
+              <div role="radiogroup" aria-label="Device" className="inline-flex rounded-md border border-border p-0.5 text-xs">
+                {(['desktop', 'mobile'] as Device[]).map((d) => <button key={d} type="button" role="radio" aria-checked={device === d} disabled={running} onClick={() => setDevice(d)} className={cx('rounded px-2 py-0.5 capitalize', device === d ? 'bg-ink-200 font-medium text-foreground' : 'text-muted-foreground')}>{d}</button>)}
               </div>
               <Btn variant="primary" onClick={start} disabled={running}>{running ? `Checking ${i + 1} of ${stages.length}…` : results.length ? 'Run again' : `Check ${stages.length} stages`}</Btn>
               <Btn variant="ghost" onClick={onClose}>Close</Btn>
             </div>
           </div>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
-            {error && <p className="rounded-md bg-red-50 p-2 text-[12px] text-red-900" role="alert">The check couldn’t run: {error}</p>}
+            {error && <p className="rounded-md bg-danger-50 p-2 text-xs text-destructive-text border border-danger-200" role="alert">The check couldn’t run: {error}</p>}
             {i === stages.length && !error && (
-              <div className={cx('rounded-lg p-3 text-[12.5px]', total || problems ? 'bg-amber-50 text-amber-900' : 'bg-green-50 text-green-900')}>
+              <div className={cx('rounded-lg p-3 text-sm', total || problems ? 'bg-warning-50 text-warning-text' : 'bg-success-50 text-success-text')}>
                 <strong>{total ? `${total} rule violation${total > 1 ? 's' : ''}` : 'No rule violations'}{problems ? ` and ${problems} other problem${problems > 1 ? 's' : ''}` : ''}</strong> across {results.length} stages.
-                <p className="mt-1 text-[11.5px] opacity-80">Automated checks find only some accessibility problems. Also try the flow with a keyboard only, and with a screen reader (VoiceOver, NVDA or TalkBack).</p>
+                <p className="mt-1 text-xs opacity-80">Automated checks find only some accessibility problems. Also try the flow with a keyboard only, and with a screen reader (VoiceOver, NVDA or TalkBack).</p>
               </div>
             )}
             {results.map((r) => (
-              <details key={r.id} open={r.violations.length > 0 || r.announce.some((a) => !a.ok)} className="rounded-lg border border-ink-200">
-                <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-[12.5px] font-medium">
-                  <span aria-hidden className={cx('h-2 w-2 rounded-full', r.violations.length ? 'bg-red-500' : r.announce.some((a) => !a.ok) ? 'bg-amber-500' : 'bg-green-500')} />
+              <details key={r.id} open={r.violations.length > 0 || r.announce.some((a) => !a.ok)} className="rounded-lg border border-border">
+                <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium">
+                  <span aria-hidden className={cx('h-2 w-2 rounded-full', r.violations.length ? 'bg-destructive' : r.announce.some((a) => !a.ok) ? 'bg-warning' : 'bg-success')} />
                   <span className="flex-1">{r.label}</span>
-                  <span className="text-[11px] font-normal text-ink-500">{r.violations.length} issue{r.violations.length === 1 ? '' : 's'} · {r.passes} passed{r.incomplete ? ` · ${r.incomplete} to check by hand` : ''}</span>
+                  <span className="text-2xs font-normal text-muted-foreground">{r.violations.length} issue{r.violations.length === 1 ? '' : 's'} · {r.passes} passed{r.incomplete ? ` · ${r.incomplete} to check by hand` : ''}</span>
                 </summary>
-                <div className="space-y-2 border-t border-ink-100 px-3 py-2 text-[12px]">
+                <div className="space-y-2 border-t border-border px-3 py-2 text-xs">
                   {r.violations.map((v) => (
-                    <div key={v.id} className="rounded-md bg-red-50/60 p-2">
-                      <div className="font-medium text-ink-900">{v.help} <span className="text-[11px] font-normal uppercase text-red-700">{v.impact}</span></div>
-                      <div className="text-[11px] text-ink-500">{v.tags.join(', ')} · <a className="underline" href={v.helpUrl} target="_blank" rel="noreferrer">How to fix ↗</a></div>
-                      <ul className="mt-1 list-disc pl-4 text-[11px] text-ink-600">{v.nodes.map((n, k) => <li key={k}><code>{n.target}</code>{n.summary && `: ${n.summary}`}</li>)}</ul>
+                    <div key={v.id} className="rounded-md bg-danger-50/60 p-2">
+                      <div className="font-medium text-foreground">{v.help} <span className="text-2xs font-normal uppercase text-destructive-text">{v.impact}</span></div>
+                      <div className="text-2xs text-muted-foreground">{v.tags.join(', ')} · <a className="underline" href={v.helpUrl} target="_blank" rel="noreferrer">How to fix ↗</a></div>
+                      <ul className="mt-1 list-disc pl-4 text-2xs text-subtle-foreground">{v.nodes.map((n, k) => <li key={k}><code>{n.target}</code>{n.summary && `: ${n.summary}`}</li>)}</ul>
                     </div>
                   ))}
-                  <ul className="space-y-0.5">{r.announce.map((a, k) => <li key={k} className={a.ok ? 'text-ink-600' : 'font-medium text-amber-800'}>{a.ok ? '✓' : '!'} {a.text}</li>)}</ul>
+                  <ul className="space-y-0.5">{r.announce.map((a, k) => <li key={k} className={a.ok ? 'text-subtle-foreground' : 'font-medium text-warning-text'}>{a.ok ? '✓' : '!'} {a.text}</li>)}</ul>
                   <div>
-                    <div className="text-[11px] font-medium text-ink-500">Keyboard order ({r.order.length})</div>
-                    <ol className="mt-0.5 list-decimal pl-5 text-[11.5px] text-ink-700">{r.order.map((o, k) => <li key={k}>{o}</li>)}</ol>
+                    <div className="text-2xs font-medium text-muted-foreground">Keyboard order ({r.order.length})</div>
+                    <ol className="mt-0.5 list-decimal pl-5 text-xs text-subtle-foreground">{r.order.map((o, k) => <li key={k}>{o}</li>)}</ol>
                   </div>
                 </div>
               </details>
             ))}
-            {i === -1 && <p className="text-[12px] text-ink-500">Stages: {stages.map((s) => s.label).join(' · ')}</p>}
+            {i === -1 && <p className="text-xs text-muted-foreground">Stages: {stages.map((s) => s.label).join(' · ')}</p>}
           </div>
         </div>
         <div className="studio-canvas min-w-0 flex-1 overflow-auto p-4" ref={host} aria-hidden={!running}>
@@ -160,7 +160,7 @@ export function A11yAudit({ p, onClose }: { p: Paywall; onClose: () => void }) {
               {/* Rendered at true size: target-size and contrast are measured on real pixels. */}
               <PaywallPreview key={`${stages[i].id}-${device}`} paywall={p} device={device} annotate={false} initial={stages[i].initial} />
             </div>
-          ) : <div className="grid h-full place-items-center text-[13px] text-ink-500">{i === -1 ? 'Each stage appears here while it’s checked.' : 'Done. Results are on the left.'}</div>}
+          ) : <div className="grid h-full place-items-center text-sm text-muted-foreground">{i === -1 ? 'Each stage appears here while it’s checked.' : 'Done. Results are on the left.'}</div>}
         </div>
       </div>
     </div>,

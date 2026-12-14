@@ -19,7 +19,7 @@ const SyncPanel = lazy(() => import('./components/SyncPanel').then((m) => ({ def
 const AutoSync = lazy(() => import('./components/SyncPanel').then((m) => ({ default: m.AutoSync })));
 import { Welcome, type Role } from './components/onboarding/Welcome';
 import { Tour, type TourStep } from './components/onboarding/Tour';
-import { Modal, Icon, Segmented, cx } from './components/ui';
+import { Modal, Icon, Segmented, buttonCls, cx, Toaster } from './components/ui';
 import { persist } from './lib/persist';
 import { DataBackup, SaveFailedBanner } from './components/DataBackup';
 import { Sidebar, NavDrawer, LOGO, PaywallSwitch, ANALYZE_EVENT, MODES, NAV_EVENT, type AnalysisKind, readMode, toPaywallMode, fromPaywallMode, type Mode, type Slots } from './components/shell/Nav';
@@ -54,7 +54,7 @@ function skipTo(id: string) {
 }
 
 const IconBtn = ({ label, d, onClick, className }: { label: string; d: string; onClick: () => void; className?: string }) => (
-  <button type="button" aria-label={label} title={label} onClick={onClick} className={cx('grid h-8 w-8 flex-none place-items-center rounded-md text-ink-500 hover:bg-ink-100 hover:text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', className)}><Icon d={d} size={17} /></button>
+  <button type="button" aria-label={label} title={label} onClick={onClick} className={cx('grid h-8 w-8 flex-none place-items-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', className)}><Icon d={d} size={17} /></button>
 );
 
 export default function App() {
@@ -184,7 +184,7 @@ export default function App() {
   const label = pm ? 'Paywall & Checkout' : MODES.find((m) => m.id === mode)!.label;
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-canvas font-sans text-ink-900">
+    <div className="flex h-[100dvh] flex-col bg-background font-sans text-foreground">
       <a href="#main" onClick={(e) => { e.preventDefault(); skipTo('main'); }} className="skip-link">Skip to content</a>
 
       <div className="flex min-h-0 flex-1">
@@ -192,17 +192,18 @@ export default function App() {
       <NavDrawer open={drawer} onClose={() => setDrawer(false)} mode={mode} onMode={setMode} analysis={analysis?.kind ?? null} onAnalyze={analyze} flash={flash} onHelp={() => setHelp(true)} onSettings={() => setSettings(true)} />
       <div className="flex min-w-0 flex-1 flex-col">
       {/* Top bar: (phones: menu) · where you are · the workspace's own controls · Ask. Navigation is the sidebar or the drawer. */}
-      <header className="flex h-12 flex-none items-center gap-2 border-b border-ink-200 bg-surface px-2 sm:px-3">
+      <header className="flex h-12 flex-none items-center gap-2 border-b border-border bg-card px-2 sm:px-3">
         <IconBtn label="Open menu" d="M4 7h16M4 12h16M4 17h16" onClick={() => setDrawer(true)} className="lg:hidden" />
         <span className="lg:hidden">{LOGO}</span>
-        <h1 className="flex min-w-0 flex-none items-center gap-1.5 text-[13.5px] font-semibold tracking-[-0.01em] text-ink-950">
-          <span className="hidden truncate font-medium text-ink-500 xl:inline" aria-hidden>{projectName}</span>
+        <h1 className="flex min-w-0 shrink items-center gap-1.5 text-sm font-semibold tracking-tight text-foreground max-sm:max-w-[38vw]">
+          <span className="hidden truncate font-medium text-muted-foreground xl:inline" aria-hidden>{projectName}</span>
           <span className="hidden text-ink-300 xl:inline" aria-hidden>/</span>
           <span className="truncate">{label}</span>
         </h1>
-        <div ref={setSlotL} className="flex min-w-0 items-center gap-1 pl-1" />
-        <div ref={setSlotR} className="ml-auto flex flex-none items-center gap-2" />
-        <button type="button" onClick={() => setAsk(true)} className="flex h-8 flex-none items-center gap-1.5 rounded-md border border-ink-200 bg-surface px-2.5 text-[12.5px] font-medium text-ink-800 shadow-[0_1px_2px_rgb(0_0_0/0.05)] hover:border-ink-300 hover:bg-ink-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" title="Ask a question about this project, answered from its own evidence">
+        {/* The workspace’s own controls: they give way (clip) before anything overlaps on narrow screens. */}
+        <div ref={setSlotL} data-slot="left" className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden pl-1" />
+        <div ref={setSlotR} className="flex flex-none items-center gap-2" />
+        <button type="button" onClick={() => setAsk(true)} className={buttonCls('outline', 'md', 'flex-none')} title="Ask a question about this project, answered from its own evidence">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M9 10h6M9 13.5h4" /></svg>
           <span className="hidden sm:inline">Ask</span><span className="sr-only sm:hidden">Ask the project</span>
         </button>
@@ -210,7 +211,7 @@ export default function App() {
       <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col focus:outline-none">
         <PaywallSwitch mode={mode} onMode={setMode} />
         {pm && <PaywallStudio flash={flash} incoming={incomingPaywall} incomingFacts={incomingFacts} incomingTab={incomingTab} register={(h) => { studio.current = h; }} mode={pm} onMode={(m) => setMode(fromPaywallMode(m))} slots={slots} />}
-        <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}>
+        <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-sm text-muted-foreground">Loading…</div>}>
           {mode === 'home' && <Overview key={projectId} onMode={setMode} onAnalyze={analyze} />}
           {mode === 'audit' && <AuditWorkspace flash={flash} slots={slots} intent={analysis} />}
           {mode === 'flows' && <FlowsWorkspace flash={flash} slots={slots} />}
@@ -226,44 +227,44 @@ export default function App() {
       </div>
 
 
-      <div role="status" aria-live="polite" className={cx('pointer-events-none fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 rounded-full border border-ink-200 bg-surface-2 px-3.5 py-1.5 text-[12px] text-ink-900 shadow-xl transition-opacity lg:bottom-6', toast ? 'opacity-100' : 'opacity-0')}>{toast}</div>
+      <Toaster message={toast} />
 
       <SaveFailedBanner flash={flash} onHelp={() => setSettings(true)} />
       {ask && <Suspense fallback={null}><AssistantPanel onClose={() => setAsk(false)} /></Suspense>}
       {syncOn && <Suspense fallback={null}><AutoSync flash={flash} /></Suspense>}
       {welcome && <Welcome onDone={onWelcome} />}
       {shared && (
-        <Modal title="Open a shared design?" onClose={() => { setShared(null); clearShareFromLocation(); }} footer={<><button type="button" className="h-8 rounded-md border border-ink-200 px-3 text-[12px] font-medium hover:bg-ink-100" onClick={() => { setShared(null); clearShareFromLocation(); }}>Not now</button><button type="button" autoFocus className="h-8 rounded-md bg-accent-600 px-3 text-[12px] font-semibold text-white hover:bg-accent-500" onClick={openShared}>Open a copy</button></>}>
-          <p className="text-[13px] leading-relaxed">Someone shared {shared.k === 'paywall' ? 'a paywall design' : 'a button (CTA) project'} with you: <strong>{String((shared.d as { name?: unknown })?.name ?? 'Untitled')}</strong>. A copy will be added to the designs saved in this browser. Nothing of yours is changed or sent anywhere.</p>
+        <Modal title="Open a shared design?" onClose={() => { setShared(null); clearShareFromLocation(); }} footer={<><button type="button" className="h-8 rounded-md border border-border px-3 text-xs font-medium hover:bg-hover" onClick={() => { setShared(null); clearShareFromLocation(); }}>Not now</button><button type="button" autoFocus className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-white hover:bg-primary/90" onClick={openShared}>Open a copy</button></>}>
+          <p className="text-sm leading-relaxed">Someone shared {shared.k === 'paywall' ? 'a paywall design' : 'a button (CTA) project'} with you: <strong>{String((shared.d as { name?: unknown })?.name ?? 'Untitled')}</strong>. A copy will be added to the designs saved in this browser. Nothing of yours is changed or sent anywhere.</p>
         </Modal>
       )}
       {tour && <Tour steps={steps} onClose={() => setTour(false)} />}
       {help && (
         <Modal title="Help" onClose={() => setHelp(false)}>
-          <div className="space-y-3 text-[13px] leading-relaxed">
-            <p><strong>Analyze live website</strong> and <strong>Analyze Figma design</strong> sit at the top of the sidebar (on a phone, the globe and grid icons in the top bar). One click opens the Audit ready to start: the address field for a live page, or the Figma import for frames sent from the plugin.</p>
+          <div className="space-y-3 text-sm leading-relaxed">
+            <p><strong>Analyze a page</strong> and <strong>Figma</strong> sit at the top of the sidebar (on a phone, the globe and grid icons in the top bar). One click opens the Audit ready to start: the address field for a live page, or the Figma import for frames sent from the plugin.</p>
             <p><strong>Design · Strategy · Compare · Test</strong> work on your paywall and checkout designs: <em>Design</em> to edit and score, <em>Strategy</em> for personas, copy, pricing economics, funnel, upsells and competitor benchmarks, <em>Compare</em> to see two versions side by side, <em>Test</em> to run sessions with real people on 2–4 versions (with hypotheses, click maps and drop-off) and add live results.</p>
             <p><strong>Buttons</strong> (the CTA studio): design and test individual buttons, step by step or in the full workspace.</p>
             <p><strong>Learn</strong>: the principles behind buying decisions, their limits, and hands-on exercises.</p>
-            <p className="rounded-md bg-ink-100 p-2 text-[12px]">Scores are design assessments based on WCAG 2.2, platform guidelines and published research. They are not measured conversion rates. Only tests with real people show real impact.</p>
+            <p className="rounded-md bg-muted p-2 text-xs">Scores are design assessments based on WCAG 2.2, platform guidelines and published research. They are not measured conversion rates. Only tests with real people show real impact.</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="h-8 rounded-md bg-accent-600 px-3 text-[12px] font-semibold text-white hover:bg-accent-500" onClick={() => { setHelp(false); setMode('design'); window.setTimeout(() => setTour(true), 60); }}>Take the tour</button>
-              <button type="button" className="h-8 rounded-md border border-ink-200 px-3 text-[12px] font-medium hover:bg-ink-100" onClick={() => { setHelp(false); setWelcome(true); }}>Show welcome screen</button>
+              <button type="button" className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-white hover:bg-primary/90" onClick={() => { setHelp(false); setMode('design'); window.setTimeout(() => setTour(true), 60); }}>Take the tour</button>
+              <button type="button" className="h-8 rounded-md border border-border px-3 text-xs font-medium hover:bg-hover" onClick={() => { setHelp(false); setWelcome(true); }}>Show welcome screen</button>
             </div>
-            <p className="text-[12px] text-ink-500">Shortcuts in Design and Strategy: Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo. Backups, sync and theme are under Settings.</p>
-            <p className="text-[12px] text-ink-500">Source code and the Figma plugin: <a className="font-medium text-accent-700 underline" href="https://github.com/goranlevacic-app/conversion-studio" target="_blank" rel="noreferrer">github.com/goranlevacic-app/conversion-studio</a> (plugin in <a className="font-medium text-accent-700 underline" href="https://github.com/goranlevacic-app/conversion-studio/tree/main/figma-plugin" target="_blank" rel="noreferrer">figma-plugin/</a>).</p>
+            <p className="text-xs text-muted-foreground">Shortcuts in Design and Strategy: Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo. Backups, sync and theme are under Settings.</p>
+            <p className="text-xs text-muted-foreground">Source code and the Figma plugin: <a className="font-medium text-primary-text underline" href="https://github.com/goranlevacic-app/conversion-studio" target="_blank" rel="noreferrer">github.com/goranlevacic-app/conversion-studio</a> (plugin in <a className="font-medium text-primary-text underline" href="https://github.com/goranlevacic-app/conversion-studio/tree/main/figma-plugin" target="_blank" rel="noreferrer">figma-plugin/</a>).</p>
           </div>
         </Modal>
       )}
       {settings && (
         <Modal title="Settings" onClose={() => setSettings(false)}>
-          <div className="space-y-4 text-[13px]">
+          <div className="space-y-4 text-sm">
             <section aria-label="Appearance">
-              <h3 className="mb-1.5 text-[13px] font-semibold">Appearance</h3>
+              <h3 className="mb-1.5 text-sm font-semibold">Appearance</h3>
               <Segmented label="Theme" value={theme} onChange={(v: ThemePref) => setTheme(v)} options={[{ value: 'system', label: 'Match system' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
             </section>
             <DataBackup flash={flash} />
-            <Suspense fallback={<p role="status" className="text-[12px] text-ink-500">Loading sync…</p>}><SyncPanel flash={flash} /></Suspense>
+            <Suspense fallback={<p role="status" className="text-xs text-muted-foreground">Loading sync…</p>}><SyncPanel flash={flash} /></Suspense>
           </div>
         </Modal>
       )}

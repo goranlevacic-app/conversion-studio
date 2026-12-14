@@ -64,15 +64,15 @@ function NoSnapshot({ cap, onTaken }: { cap: Capture; onTaken: (c: Capture) => v
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); setProgress(''); }
   };
   return (
-    <div className="space-y-2 text-[13px]">
+    <div className="space-y-2 text-sm">
       <p>This capture has no editable copy of the page. Captures made with Reader extension 2.8 keep one at every captured size (2.7 kept one at the widest size).</p>
-      {cap.snapshotError && <p className="text-amber-900">When it was captured: {cap.snapshotError}</p>}
+      {cap.snapshotError && <p className="text-warning-text">When it was captured: {cap.snapshotError}</p>}
       {cap.mode !== 'url' ? <p>Pages audited from an already-open tab can be made editable by capturing their address again.</p> : null}
       {ok ? <Btn variant="primary" disabled={busy} onClick={() => void take()}>{busy ? 'Taking a copy…' : 'Take an editable copy now'}</Btn>
-        : <p className="rounded-md bg-amber-50 p-2 text-amber-900">Install Reader extension 2.7: <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>download it</a>, unzip over the old folder and press reload in <code>chrome://extensions</code>.</p>}
-      <p className="text-[12px] text-ink-500">The copy is today’s page, so it can differ from the screenshots if the page changed since.</p>
-      {busy && <p role="status" className="text-ink-600">{progress || 'Starting…'}</p>}
-      {err && <p role="alert" className="text-red-700">{err}</p>}
+        : <p className="rounded-md bg-warning-50 p-2 text-warning-text border border-warning-200">Install Reader extension 2.7: <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>download it</a>, unzip over the old folder and press reload in <code>chrome://extensions</code>.</p>}
+      <p className="text-xs text-muted-foreground">The copy is today’s page, so it can differ from the screenshots if the page changed since.</p>
+      {busy && <p role="status" className="text-subtle-foreground">{progress || 'Starting…'}</p>}
+      {err && <p role="alert" className="text-destructive-text">{err}</p>}
     </div>
   );
 }
@@ -355,17 +355,17 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
   void tick;
   return (
     <div className="grid h-full min-h-0 grid-cols-[250px_minmax(0,1fr)_380px] gap-0 max-lg:grid-cols-1" onKeyDown={keys} onKeyUp={(e) => { if (e.key === ' ') setSpaceHeld(false); }}>
-      <aside aria-label="Layers" className="flex min-h-0 flex-col border-r border-ink-200 max-lg:max-h-48">
+      <aside aria-label="Layers" className="flex min-h-0 flex-col border-r border-border max-lg:max-h-48">
         <div className="flex-none px-2 py-1.5"><Segmented label="Structure" size="xs" value={leftTab} onChange={(v: LeftTab) => setLeftTab(v)} options={[{ value: 'layers', label: 'Layers' }, { value: 'sections', label: 'Sections' }, { value: 'issues', label: `Issues${current ? ` (${(current.d?.decisions.reduce((a, x) => a + x.recommendations.length, 0) ?? 0) + current.h.flags.length + (current.c?.flags.length ?? 0) + (current.t?.flags.length ?? 0) + (current.k?.flags.length ?? 0) + (current.p?.flags.length ?? 0)})` : ''}` }, { value: 'system', label: 'System' }]} /></div>
-        {leftTab === 'sections' && <div className="min-h-0 flex-1 overflow-auto px-1.5 pb-2 text-[12px]"><SectionsList s={current} isolated={isolated ? toView(isolated) : null} onIsolate={isolate} /></div>}
-        {leftTab === 'issues' && <div className="min-h-0 flex-1 overflow-auto px-1.5 pb-2 text-[12px]"><IssuesList s={current} proposals={proposals} state={pstate} onPick={(els) => { const ids = els.map((v) => toBase(v)).filter((x): x is string => x !== null); if (ids.length) { setSel(ids.slice(0, 20)); setTab('intel'); const e = elOf(ids[0]); const w = win(); if (e && w) w.scrollTo({ top: Math.max(0, e.getBoundingClientRect().top + w.scrollY - 120), behavior: 'smooth' }); } }} /></div>}
+        {leftTab === 'sections' && <div className="min-h-0 flex-1 overflow-auto px-1.5 pb-2 text-xs"><SectionsList s={current} isolated={isolated ? toView(isolated) : null} onIsolate={isolate} /></div>}
+        {leftTab === 'issues' && <div className="min-h-0 flex-1 overflow-auto px-1.5 pb-2 text-xs"><IssuesList s={current} proposals={proposals} state={pstate} onPick={(els) => { const ids = els.map((v) => toBase(v)).filter((x): x is string => x !== null); if (ids.length) { setSel(ids.slice(0, 20)); setTab('intel'); const e = elOf(ids[0]); const w = win(); if (e && w) w.scrollTo({ top: Math.max(0, e.getBoundingClientRect().top + w.scrollY - 120), behavior: 'smooth' }); } }} /></div>}
         {leftTab === 'system' && <div className="min-h-0 flex-1 overflow-auto px-2 pb-2"><SystemSummary s={current} /></div>}
-        <div className={cx('min-h-0 flex-1 overflow-auto pb-2 text-[12px]', leftTab !== 'layers' && 'hidden')}>{tree.root && <LayerTree nodes={tree.nodes} root={tree.root} sel={sel} onSel={(id, add) => setSel((s) => (add ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : [id]))} onHover={setHover} hidden={new Set([...effective(live(doc))].filter(([, s]) => s.hide).map(([k]) => k))} />}</div>
+        <div className={cx('min-h-0 flex-1 overflow-auto pb-2 text-xs', leftTab !== 'layers' && 'hidden')}>{tree.root && <LayerTree nodes={tree.nodes} root={tree.root} sel={sel} onSel={(id, add) => setSel((s) => (add ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : [id]))} onHover={setHover} hidden={new Set([...effective(live(doc))].filter(([, s]) => s.hide).map(([k]) => k))} />}</div>
       </aside>
       <section aria-label="Canvas" className="flex min-h-0 flex-col">
-        <div className="flex flex-none flex-wrap items-center gap-1.5 border-b border-ink-200 px-2 py-1.5 text-[12px]">
-          {frames ? <label className="flex items-center gap-1">Frame<select className="h-7 rounded border border-ink-200 bg-surface px-1" value={frame} onChange={(e) => onFrame(e.target.value)}>{frames.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
-            : <label className="flex items-center gap-1">Size<select aria-label="Canvas size" className="h-7 rounded border border-ink-200 bg-surface px-1" value={size.id} onChange={(e) => { const p = DEVICE_SIZES.find((d) => d.id === e.target.value); if (p) setSize({ id: p.id, width: p.width, height: p.height }); }}>{size.id === 'custom' && <option value="custom">{size.width}px</option>}{DEVICE_SIZES.map((d) => <option key={d.id} value={d.id}>{d.label} · {d.width}×{d.height}</option>)}</select></label>}
+        <div className="flex flex-none flex-wrap items-center gap-1.5 border-b border-border px-2 py-1.5 text-xs">
+          {frames ? <label className="flex items-center gap-1">Frame<select className="h-7 rounded border border-border bg-card px-1" value={frame} onChange={(e) => onFrame(e.target.value)}>{frames.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+            : <label className="flex items-center gap-1">Size<select aria-label="Canvas size" className="h-7 rounded border border-border bg-card px-1" value={size.id} onChange={(e) => { const p = DEVICE_SIZES.find((d) => d.id === e.target.value); if (p) setSize({ id: p.id, width: p.width, height: p.height }); }}>{size.id === 'custom' && <option value="custom">{size.width}px</option>}{DEVICE_SIZES.map((d) => <option key={d.id} value={d.id}>{d.label} · {d.width}×{d.height}</option>)}</select></label>}
           <Btn size="xs" disabled={!canUndo(doc)} onClick={() => setDoc(undo)} title="Undo (Ctrl+Z)">Undo</Btn>
           <Btn size="xs" disabled={!canRedo(doc)} onClick={() => setDoc(redo)} title="Redo (Ctrl+Shift+Z)">Redo</Btn>
           <span className="mx-1 h-4 w-px bg-ink-200" aria-hidden />
@@ -375,21 +375,21 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
           <span className="mx-1 h-4 w-px bg-ink-200" aria-hidden />
           <span role="group" aria-label="Zoom" className="flex items-center gap-0.5">
             <Btn size="xs" onClick={() => zoomBy(0.8)} aria-label="Zoom out" title="Zoom out (−, Ctrl+wheel)">−</Btn>
-            <button type="button" onClick={() => zoomTo(null)} title="Fit (0)" className="h-6 min-w-[44px] rounded px-1 tabular-nums hover:bg-ink-100">{Math.round(scale * 100)}%</button>
+            <button type="button" onClick={() => zoomTo(null)} title="Fit (0)" className="h-6 min-w-[44px] rounded px-1 tabular-nums hover:bg-hover">{Math.round(scale * 100)}%</button>
             <Btn size="xs" onClick={() => zoomBy(1.25)} aria-label="Zoom in" title="Zoom in (+, Ctrl+wheel)">+</Btn>
             <Btn size="xs" onClick={() => zoomTo(1)} title="Actual size">100%</Btn>
             <Btn size="xs" aria-pressed={hand} onClick={() => setHand((x) => !x)} title="Pan (H, or hold Space)">{hand ? 'Panning' : 'Pan'}</Btn>
           </span>
           {primary && !isolated && <Btn size="xs" onClick={() => { const v = toView(primary); if (v) isolate(v); }} title="Dim everything else and zoom to it">Isolate</Btn>}
           {isolated && <Btn size="xs" onClick={exitIsolation} title="Escape">Exit isolation</Btn>}
-          <span className="ml-auto text-ink-500">{sel.length ? `${sel.length} selected · arrows move, Shift+click adds` : 'Click an element to select it'}</span>
+          <span className="ml-auto text-muted-foreground">{sel.length ? `${sel.length} selected · arrows move, Shift+click adds` : 'Click an element to select it'}</span>
         </div>
-        <div className="flex flex-none flex-wrap items-center gap-1.5 border-b border-ink-200 px-2 py-1 text-[12px]">
+        <div className="flex flex-none flex-wrap items-center gap-1.5 border-b border-border px-2 py-1 text-xs">
           <LayerToggles on={layers} onToggle={(l) => setLayers((s) => { const n = new Set(s); if (n.has(l)) n.delete(l); else n.add(l); return n; })} compare={compare} onCompare={() => setCompare((c) => !c)} />
-          {figma && shot?.fidelity && (() => { const f = fidelitySummary(shot.fidelity); return <button type="button" onClick={() => setReportOpen(true)} title={f.text} className={cx('ml-auto h-6 rounded-md border px-2 text-[11.5px] font-medium', f.tone === 'good' ? 'border-green-300 bg-green-50 text-green-800' : f.tone === 'warn' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-red-300 bg-red-50 text-red-800')}>Import report</button>; })()}
-          {figma && shot?.reference && <label className="flex items-center gap-1 text-ink-600">Figma’s rendering <select aria-label="Show Figma’s rendering over the canvas" value={refMode} onChange={(e) => setRefMode(e.target.value as typeof refMode)} className="h-6 rounded border border-ink-200 bg-surface px-1 text-[11.5px]"><option value="off">Off</option><option value="overlay">Overlay (50%)</option><option value="difference">Difference</option></select></label>}
+          {figma && shot?.fidelity && (() => { const f = fidelitySummary(shot.fidelity); return <button type="button" onClick={() => setReportOpen(true)} title={f.text} className={cx('ml-auto h-6 rounded-md border px-2 text-xs font-medium', f.tone === 'good' ? 'border-success-300 bg-success-50 text-success-text' : f.tone === 'warn' ? 'border-warning-300 bg-warning-50 text-warning-text' : 'border-danger-300 bg-danger-50 text-destructive-text')}>Import report</button>; })()}
+          {figma && shot?.reference && <label className="flex items-center gap-1 text-subtle-foreground">Figma’s rendering <select aria-label="Show Figma’s rendering over the canvas" value={refMode} onChange={(e) => setRefMode(e.target.value as typeof refMode)} className="h-6 rounded border border-border bg-card px-1 text-xs"><option value="off">Off</option><option value="overlay">Overlay (50%)</option><option value="difference">Difference</option></select></label>}
         </div>
-        <div ref={area} tabIndex={0} aria-label="Canvas: arrow keys move the selection, Delete removes it, Escape clears it" className="relative min-h-0 flex-1 overflow-hidden bg-ink-100/60 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500">
+        <div ref={area} tabIndex={0} aria-label="Canvas: arrow keys move the selection, Delete removes it, Escape clears it" className="relative min-h-0 flex-1 overflow-hidden bg-muted/60 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
           {panning && <div aria-hidden className="absolute inset-0 z-30 cursor-grab active:cursor-grabbing"
             onPointerDown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); panDrag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }; }}
             onPointerMove={(e) => { const g = panDrag.current; if (g) setPan({ x: g.px + e.clientX - g.x, y: g.py + e.clientY - g.y }); }}
@@ -397,34 +397,34 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
           {compare && (
             <div className="absolute top-4 origin-top-right" style={{ right: 'calc(50% + 8px)', width: size.width, height: size.height, transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }}>
               <span className="absolute -top-0 left-0 z-10 -translate-y-full rounded-t bg-ink-700 px-1.5 text-white" style={{ fontSize: 11 / scale, lineHeight: `${18 / scale}px` }}>Original</span>
-              <iframe ref={origRef} title={`Original copy of ${cap.title} at ${size.width}px`} srcDoc={srcDoc} sandbox="allow-same-origin" tabIndex={-1} className="pointer-events-none block bg-white shadow-[0_10px_40px_-20px_rgba(0,0,0,.6)]" style={{ width: size.width, height: size.height, border: 0 }} />
+              <iframe ref={origRef} title={`Original copy of ${cap.title} at ${size.width}px`} srcDoc={srcDoc} sandbox="allow-same-origin" tabIndex={-1} className="pointer-events-none block bg-white shadow-frame" style={{ width: size.width, height: size.height, border: 0 }} />
             </div>
           )}
           <div className={compare ? 'absolute top-4 origin-top-left' : 'absolute left-1/2 top-4 origin-top'} style={compare ? { left: 'calc(50% + 8px)', width: size.width, height: size.height, transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` } : { width: size.width, height: size.height, transform: `translate(calc(-50% + ${pan.x}px), ${pan.y}px) scale(${scale})` }}>
-            {compare && <span className="absolute left-0 top-0 z-10 -translate-y-full rounded-t bg-accent-600 px-1.5 text-white" style={{ fontSize: 11 / scale, lineHeight: `${18 / scale}px` }}>Edited</span>}
-            <iframe ref={frameRef} title={`Editable copy of ${cap.title} at ${size.width}px`} srcDoc={srcDoc} sandbox="allow-same-origin" onLoad={() => setReady((r) => r + 1)} className="block bg-white shadow-[0_10px_40px_-20px_rgba(0,0,0,.6)]" style={{ width: size.width, height: size.height, border: 0 }} />
+            {compare && <span className="absolute left-0 top-0 z-10 -translate-y-full rounded-t bg-primary px-1.5 text-white" style={{ fontSize: 11 / scale, lineHeight: `${18 / scale}px` }}>Edited</span>}
+            <iframe ref={frameRef} title={`Editable copy of ${cap.title} at ${size.width}px`} srcDoc={srcDoc} sandbox="allow-same-origin" onLoad={() => setReady((r) => r + 1)} className="block bg-white shadow-frame" style={{ width: size.width, height: size.height, border: 0 }} />
             <div className="pointer-events-none absolute inset-0 overflow-hidden" onPointerMove={moveDrag} onPointerUp={endDrag}>
               {refMode !== 'off' && shot?.reference && <img src={shot.reference} alt="" aria-hidden="true" data-testid="figma-reference" className="absolute left-0 max-w-none" style={{ top: -(win()?.scrollY ?? 0), width: size.width, opacity: refMode === 'overlay' ? 0.5 : 1, mixBlendMode: refMode === 'difference' ? 'difference' : 'normal' }} />}
               {layers.size > 0 && <LayerOverlay on={layers} scan={scan} findings={shotFindings} sx={win()?.scrollX ?? 0} sy={win()?.scrollY ?? 0} fit={scale} />}
               {isolated && (() => { const r = outline(isolated); return r && <div data-testid="isolation-mask" className="absolute rounded-sm" style={{ left: r.x, top: r.y, width: r.w, height: r.h, boxShadow: '0 0 0 99999px rgba(15,23,42,.55)' }} />; })()}
-              {hover && !sel.includes(hover) && (() => { const r = outline(hover); return r && <div className="absolute border border-accent-500/80" style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />; })()}
+              {hover && !sel.includes(hover) && (() => { const r = outline(hover); return r && <div className="absolute border border-primary/80" style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />; })()}
               {sel.map((id) => { const r = outline(id); if (!r) return null; const g = id === primary && ghost ? ghost : { dx: 0, dy: 0, dw: 0, dh: 0 }; return (
-                <div key={id} className="absolute border-2 border-accent-600" style={{ left: r.x + g.dx, top: r.y + g.dy, width: r.w + g.dw, height: r.h + g.dh }}>
+                <div key={id} className="absolute border-2 border-primary" style={{ left: r.x + g.dx, top: r.y + g.dy, width: r.w + g.dw, height: r.h + g.dh }}>
                   {id === primary && <>
-                    <span onPointerDown={startDrag('move')} onPointerMove={moveDrag} onPointerUp={endDrag} title="Drag to move" className="pointer-events-auto absolute -top-6 left-[-2px] cursor-move whitespace-nowrap rounded-t bg-accent-600 px-1.5 text-white" style={{ fontSize: 11 / scale, lineHeight: `${18 / scale}px`, top: -20 / scale }}>⠿ {m ? `${ROLE_LABEL[m.role]} · ${Math.round(r.w)}×${Math.round(r.h)}` : ''}</span>
-                    <span onPointerDown={startDrag('size')} onPointerMove={moveDrag} onPointerUp={endDrag} title="Drag to resize" className="pointer-events-auto absolute cursor-nwse-resize rounded-sm border-2 border-accent-600 bg-white" style={{ width: 10 / scale, height: 10 / scale, right: -6 / scale, bottom: -6 / scale }} />
+                    <span onPointerDown={startDrag('move')} onPointerMove={moveDrag} onPointerUp={endDrag} title="Drag to move" className="pointer-events-auto absolute -top-6 left-[-2px] cursor-move whitespace-nowrap rounded-t bg-primary px-1.5 text-white" style={{ fontSize: 11 / scale, lineHeight: `${18 / scale}px`, top: -20 / scale }}>⠿ {m ? `${ROLE_LABEL[m.role]} · ${Math.round(r.w)}×${Math.round(r.h)}` : ''}</span>
+                    <span onPointerDown={startDrag('size')} onPointerMove={moveDrag} onPointerUp={endDrag} title="Drag to resize" className="pointer-events-auto absolute cursor-nwse-resize rounded-sm border-2 border-primary bg-white" style={{ width: 10 / scale, height: 10 / scale, right: -6 / scale, bottom: -6 / scale }} />
                   </>}
                 </div>); })}
             </div>
           </div>
         </div>
-        {!figma && view.width !== size.width && <p role="note" className="flex-none border-t border-amber-200 bg-amber-50 px-2 py-1 text-[11.5px] text-amber-900">No copy was taken at {size.width}px: the {view.width}px copy is shown at this width, so layouts that JavaScript sets per width may differ from the real page. Captures from Reader 2.8 keep a copy at every captured size.</p>}
+        {!figma && view.width !== size.width && <p role="note" className="flex-none border-t border-warning-200 bg-warning-50 px-2 py-1 text-xs text-warning-text">No copy was taken at {size.width}px: the {view.width}px copy is shown at this width, so layouts that JavaScript sets per width may differ from the real page. Captures from Reader 2.8 keep a copy at every captured size.</p>}
         {reportOpen && shot?.fidelity && <Modal title={`Import report · ${shot.frameName ?? cap.title}`} size="xl" onClose={() => setReportOpen(false)}><FidelityPanel r={shot.fidelity} refImage={shot.reference} onDownload={cap.figma?.paste ? () => { const body = JSON.stringify({ kind: 'conversion-studio/figma-paste-debug', v: 1, title: cap.title, at: new Date().toISOString(), frames: cap.shots.map((s) => ({ name: s.frameName, width: s.width, report: s.fidelity ? { ...s.fidelity, reference: s.fidelity.reference && 'match' in s.fidelity.reference ? { ...s.fidelity.reference, diff: undefined } : s.fidelity.reference } : null })), clipboard: cap.figma!.paste }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' })); a.download = `${(shot.frameName ?? 'figma').replace(/[^\w]+/g, '-').toLowerCase()}.figma-paste.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); } : undefined} /></Modal>}
-        <p className="flex-none border-t border-ink-200 px-2 py-1 text-[11px] text-ink-500">{figma ? (shot?.scene ? 'Built from Figma’s layers as they are: positions, Auto Layout, constraints, text (Figma’s own outlines), vectors, fills and effects. The import report lists what differs. Your changes go back to Figma through the plugin, onto a copy of the frame.' : 'Rebuilt from the frame’s layers: image fills, effects and vector shapes are placeholders. Your changes go back to Figma through the plugin, onto a copy of the frame.') : 'A copy of the page without its scripts: menus, carousels and anything drawn by JavaScript stay as they were captured. Measured values come from this copy; “Measure on the live page” checks them for real.'}</p>
+        <p className="flex-none border-t border-border px-2 py-1 text-2xs text-muted-foreground">{figma ? (shot?.scene ? 'Built from Figma’s layers as they are: positions, Auto Layout, constraints, text (Figma’s own outlines), vectors, fills and effects. The import report lists what differs. Your changes go back to Figma through the plugin, onto a copy of the frame.' : 'Rebuilt from the frame’s layers: image fills, effects and vector shapes are placeholders. Your changes go back to Figma through the plugin, onto a copy of the frame.') : 'A copy of the page without its scripts: menus, carousels and anything drawn by JavaScript stay as they were captured. Measured values come from this copy; “Measure on the live page” checks them for real.'}</p>
       </section>
-      <aside aria-label="Inspector" className="flex min-h-0 flex-col border-l border-ink-200 bg-surface">
-        <div className="flex-none border-b border-ink-200 px-2 py-1.5"><Segmented label="Inspector" value={tab} onChange={(v: Tab) => setTab(v)} options={[{ value: 'properties', label: 'Properties' }, { value: 'component', label: 'Component' }, { value: 'intel', label: 'Intelligence' }, { value: 'impact', label: diff && diff.overall.after !== diff.overall.before ? `Impact ${(diff.overall.after ?? 0) > (diff.overall.before ?? 0) ? '▲' : '▼'}` : 'Impact' }, { value: 'analysis', label: 'Analysis' }, { value: 'changes', label: `Changes (${rows.length})` }, { value: 'versions', label: 'Versions' }]} /></div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-2.5 text-[12.5px]">
+      <aside aria-label="Inspector" className="flex min-h-0 flex-col border-l border-border bg-card">
+        <div className="flex-none border-b border-border px-2 py-1.5"><Segmented label="Inspector" value={tab} onChange={(v: Tab) => setTab(v)} options={[{ value: 'properties', label: 'Properties' }, { value: 'component', label: 'Component' }, { value: 'intel', label: 'Intelligence' }, { value: 'impact', label: diff && diff.overall.after !== diff.overall.before ? `Impact ${(diff.overall.after ?? 0) > (diff.overall.before ?? 0) ? '▲' : '▼'}` : 'Impact' }, { value: 'analysis', label: 'Analysis' }, { value: 'changes', label: `Changes (${rows.length})` }, { value: 'versions', label: 'Versions' }]} /></div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-2.5 text-sm">
           {tab === 'properties' && (primary ? <Properties key={sel.join(',')} value={(p) => valueOf(primary, p)} leaf={(elOf(primary)?.children.length ?? 1) === 0 || !!elOf(primary)?.classList.contains('cs-t')} count={sel.length} tokens={tokens} onSet={set} tick={tick} /> : <Empty>Select an element on the canvas or in the layer list.</Empty>)}
           {tab === 'component' && (m ? <Component onFix={(styles, label) => fix(sel.map((el) => ({ el, styles })), label, false)} fontSizes={tokens?.fontSize} m={m} issues={onIt} shotLabel={shot ? sizeLabel(shot) : null} mobile={size.width < 768} bodySize={tokens?.bodySize ?? 16} captured={cap.shots.map((s) => s.width)} /> : <Empty>Select an element to see its measurements, findings and the principles that apply.</Empty>)}
           {tab === 'intel' && <IntelPanel s={current} busy={busy || !current} sel={primary ? toView(primary) : null} proposals={proposals} state={pstate} contains={contains} onApply={applyAlt} onReject={rejectAlt} onRevert={revertAlt} onCustomise={customise} />}
@@ -438,7 +438,7 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
   );
 }
 
-const Empty = ({ children }: { children: ReactNode }) => <p className="text-ink-500">{children}</p>;
+const Empty = ({ children }: { children: ReactNode }) => <p className="text-muted-foreground">{children}</p>;
 
 function LayerTree({ nodes, root, sel, onSel, onHover, hidden }: { nodes: Map<string, Node>; root: string; sel: string[]; onSel: (id: string, add: boolean) => void; onHover: (id: string | null) => void; hidden: Set<string> }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set([root, ...(nodes.get(root)?.kids.slice(0, 1) ?? [])]));
@@ -450,10 +450,10 @@ function LayerTree({ nodes, root, sel, onSel, onHover, hidden }: { nodes: Map<st
     return (
       <li key={id} role="treeitem" aria-expanded={n.kids.length ? isOpen : undefined} aria-selected={sel.includes(id)}>
         <div className={cx('flex items-center', sel.includes(id) && 'bg-accent-100')} style={{ paddingLeft: Math.min(n.depth, 14) * 10 }}>
-          {n.kids.length ? <button type="button" aria-label={isOpen ? 'Collapse' : 'Expand'} onClick={() => setOpen((o) => { const x = new Set(o); if (isOpen) x.delete(id); else x.add(id); return x; })} className="h-5 w-4 flex-none text-ink-500">{isOpen ? '▾' : '▸'}</button> : <span className="w-4 flex-none" />}
-          <button id={`layer-${id}`} type="button" onClick={(e) => onSel(id, e.shiftKey)} onMouseEnter={() => onHover(id)} onMouseLeave={() => onHover(null)} onFocus={() => onHover(id)} className={cx('min-w-0 flex-1 truncate py-0.5 pr-1 text-left font-mono text-[11px] hover:bg-ink-100', hidden.has(id) && 'text-ink-400 line-through')}>{n.label}</button>
+          {n.kids.length ? <button type="button" aria-label={isOpen ? 'Collapse' : 'Expand'} onClick={() => setOpen((o) => { const x = new Set(o); if (isOpen) x.delete(id); else x.add(id); return x; })} className="h-6 w-6 flex-none rounded-sm text-muted-foreground hover:bg-hover">{isOpen ? '▾' : '▸'}</button> : <span className="w-6 flex-none" />}
+          <button id={`layer-${id}`} type="button" onClick={(e) => onSel(id, e.shiftKey)} onMouseEnter={() => onHover(id)} onMouseLeave={() => onHover(null)} onFocus={() => onHover(id)} className={cx('min-w-0 flex-1 truncate rounded-sm min-h-6 pr-1 text-left font-mono text-2xs hover:bg-hover', hidden.has(id) && 'text-muted-foreground line-through')}>{n.label}</button>
         </div>
-        {isOpen && n.kids.length > 0 && <ul role="group">{n.kids.slice(0, 300).map(row)}{n.kids.length > 300 && <li className="pl-6 text-ink-500">{n.kids.length - 300} more</li>}</ul>}
+        {isOpen && n.kids.length > 0 && <ul role="group">{n.kids.slice(0, 300).map(row)}{n.kids.length > 300 && <li className="pl-6 text-muted-foreground">{n.kids.length - 300} more</li>}</ul>}
       </li>
     );
   };
@@ -468,14 +468,14 @@ function Properties({ value, leaf, count, tokens, onSet, tick }: { value: (p: st
   void tick;
   const F = (p: string, label: string, tok?: [string, number][]) => <Field key={p} p={p} label={label} value={value(p)} onSet={onSet} tok={tok} />;
   const sel = (p: string, label: string, opts: string[]) => (
-    <label className="flex flex-col gap-0.5 text-[11px] text-ink-600">{label}
-      <select className="h-7 rounded border border-ink-200 bg-surface px-1 text-[12px] text-ink-900" value={opts.includes(value(p)) ? value(p) : ''} onChange={(e) => onSet(p, e.target.value)}>{!opts.includes(value(p)) && <option value="">{value(p) || '–'}</option>}{opts.map((o) => <option key={o} value={o}>{o}</option>)}</select>
+    <label className="flex flex-col gap-0.5 text-2xs text-subtle-foreground">{label}
+      <select className="h-7 rounded border border-border bg-card px-1 text-xs text-foreground" value={opts.includes(value(p)) ? value(p) : ''} onChange={(e) => onSet(p, e.target.value)}>{!opts.includes(value(p)) && <option value="">{value(p) || '–'}</option>}{opts.map((o) => <option key={o} value={o}>{o}</option>)}</select>
     </label>
   );
   const flex = /flex|grid/.test(value('display'));
   return (
     <div className="space-y-3">
-      {count > 1 && <p className="rounded bg-accent-50 px-2 py-1 text-[11.5px]">Changes apply to all {count} selected elements. Values shown are the last one’s.</p>}
+      {count > 1 && <p className="rounded bg-primary-soft px-2 py-1 text-xs">Changes apply to all {count} selected elements. Values shown are the last one’s.</p>}
       {leaf && <Group title="Text"><TextField value={value('text')} onSet={(v) => onSet('text', v)} /></Group>}
       <Group title="Typography">
         {F('font-size', 'Size', tokens?.fontSize)}
@@ -491,7 +491,7 @@ function Properties({ value, leaf, count, tokens, onSet, tick }: { value: (p: st
         {sel('border-top-style', 'Border style', ['none', 'solid', 'dashed', 'dotted'])}
         <ColorField p="border-top-color" label="Border colour" value={value('border-top-color')} onSet={(_, v) => { onSet('border-color', v); }} />
         {F('border-radius', 'Radius', tokens?.radius)}
-        <label className="flex flex-col gap-0.5 text-[11px] text-ink-600">Shadow<select className="h-7 rounded border border-ink-200 bg-surface px-1 text-[12px] text-ink-900" value={SHADOWS.find(([v]) => v === value('box-shadow'))?.[0] ?? ''} onChange={(e) => onSet('box-shadow', e.target.value)}>{!SHADOWS.some(([v]) => v === value('box-shadow')) && <option value="">Current</option>}{SHADOWS.map(([v, l]) => <option key={l} value={v}>{l}</option>)}</select></label>
+        <label className="flex flex-col gap-0.5 text-2xs text-subtle-foreground">Shadow<select className="h-7 rounded border border-border bg-card px-1 text-xs text-foreground" value={SHADOWS.find(([v]) => v === value('box-shadow'))?.[0] ?? ''} onChange={(e) => onSet('box-shadow', e.target.value)}>{!SHADOWS.some(([v]) => v === value('box-shadow')) && <option value="">Current</option>}{SHADOWS.map(([v, l]) => <option key={l} value={v}>{l}</option>)}</select></label>
         {F('opacity', 'Opacity')}
       </Group>
       <Group title="Spacing">
@@ -505,11 +505,11 @@ function Properties({ value, leaf, count, tokens, onSet, tick }: { value: (p: st
         {sel('display', 'Display', ['block', 'inline-block', 'inline', 'flex', 'inline-flex', 'grid', 'none'])}
         {flex && <>{sel('flex-direction', 'Direction', ['row', 'column', 'row-reverse', 'column-reverse'])}{sel('justify-content', 'Justify', ['normal', 'flex-start', 'center', 'flex-end', 'space-between', 'space-around'])}{sel('align-items', 'Align items', ['normal', 'stretch', 'flex-start', 'center', 'flex-end', 'baseline'])}{F('gap', 'Gap', tokens?.spacing)}</>}
       </Group>
-      <p className="text-[11px] text-ink-500">Suggestions under a field are values this page already uses, most used first, so changes stay consistent with it.</p>
+      <p className="text-2xs text-muted-foreground">Suggestions under a field are values this page already uses, most used first, so changes stay consistent with it.</p>
     </div>
   );
 }
-const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="grid grid-cols-2 gap-1.5 rounded-md border border-ink-200 p-2"><legend className="px-1 text-[12px] font-semibold text-ink-700">{title}</legend>{children}</fieldset>;
+const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="grid grid-cols-2 gap-1.5 rounded-md border border-border p-2"><legend className="px-1 text-xs font-semibold text-subtle-foreground">{title}</legend>{children}</fieldset>;
 
 function Field({ p, label, value, onSet, tok }: { p: string; label: string; value: string; onSet: (p: string, v: string) => void; tok?: [string, number][] }) {
   const [v, setV] = useState(value);
@@ -517,9 +517,9 @@ function Field({ p, label, value, onSet, tok }: { p: string; label: string; valu
   const commit = () => { const x = v.trim(); if (x && x !== value && /^[\w.%#(),\s/-]{1,80}$/.test(x)) onSet(p, x); else setV(value); };
   return (
     <div className="flex flex-col gap-0.5">
-      <label className="text-[11px] text-ink-600" htmlFor={`f-${p}`}>{label}</label>
-      <input id={`f-${p}`} value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { e.stopPropagation(); setV(value); } }} className="h-7 rounded border border-ink-200 bg-surface px-1.5 font-mono text-[11.5px]" />
-      {tok && tok.length > 0 && <div className="flex flex-wrap gap-0.5">{tok.slice(0, 4).map(([t, n]) => <button key={t} type="button" title={`Used ${n} times on this page`} onClick={() => onSet(p, t)} className={cx('rounded border px-1 font-mono text-[10px]', t === value ? 'border-accent-500 bg-accent-50' : 'border-ink-200 hover:border-accent-400')}>{t}</button>)}</div>}
+      <label className="text-2xs text-subtle-foreground" htmlFor={`f-${p}`}>{label}</label>
+      <input id={`f-${p}`} value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { e.stopPropagation(); setV(value); } }} className="h-7 rounded border border-border bg-card px-1.5 font-mono text-xs" />
+      {tok && tok.length > 0 && <div className="flex flex-wrap gap-0.5">{tok.slice(0, 4).map(([t, n]) => <button key={t} type="button" title={`Used ${n} times on this page`} onClick={() => onSet(p, t)} className={cx('rounded border px-1 font-mono text-2xs', t === value ? 'border-primary bg-primary-soft' : 'border-border hover:border-accent-400')}>{t}</button>)}</div>}
     </div>
   );
 }
@@ -527,48 +527,48 @@ function ColorField({ p, label, value, onSet, tok }: { p: string; label: string;
   const hex = toHex(value) ?? '#000000';
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] text-ink-600" id={`c-${p}`}>{label}</span>
-      <span className="flex items-center gap-1"><input type="color" aria-labelledby={`c-${p}`} value={hex} onChange={(e) => onSet(p, e.target.value)} className="h-7 w-8 rounded border border-ink-200" /><span className="truncate font-mono text-[10.5px] text-ink-600">{hex}</span></span>
-      {tok && tok.length > 0 && <div className="flex flex-wrap gap-0.5">{tok.slice(0, 6).map(([t, n]) => <button key={t} type="button" aria-label={`Use ${toHex(t) ?? t}, used ${n} times on this page`} title={`${toHex(t) ?? t} · used ${n} times`} onClick={() => onSet(p, t)} className="h-4 w-4 rounded-sm border border-ink-300" style={{ background: t }} />)}</div>}
+      <span className="text-2xs text-subtle-foreground" id={`c-${p}`}>{label}</span>
+      <span className="flex items-center gap-1"><input type="color" aria-labelledby={`c-${p}`} value={hex} onChange={(e) => onSet(p, e.target.value)} className="h-7 w-8 rounded border border-border" /><span className="truncate font-mono text-2xs text-subtle-foreground">{hex}</span></span>
+      {tok && tok.length > 0 && <div className="flex flex-wrap gap-0.5">{tok.slice(0, 6).map(([t, n]) => <button key={t} type="button" aria-label={`Use ${toHex(t) ?? t}, used ${n} times on this page`} title={`${toHex(t) ?? t} · used ${n} times`} onClick={() => onSet(p, t)} className="h-4 w-4 rounded-sm border border-border-strong" style={{ background: t }} />)}</div>}
     </div>
   );
 }
 function TextField({ value, onSet }: { value: string; onSet: (v: string) => void }) {
   const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
-  return <label className="col-span-2 flex flex-col gap-0.5 text-[11px] text-ink-600">Content<textarea rows={2} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v !== value) onSet(v.slice(0, 2000)); }} className="rounded border border-ink-200 bg-surface px-1.5 py-1 text-[12px] text-ink-900" /></label>;
+  return <label className="col-span-2 flex flex-col gap-0.5 text-2xs text-subtle-foreground">Content<textarea rows={2} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v !== value) onSet(v.slice(0, 2000)); }} className="rounded border border-border bg-card px-1.5 py-1 text-xs text-foreground" /></label>;
 }
 
 // ---------------------------------------------------------------- component analytics
 
 function Component({ m, issues, shotLabel, mobile, bodySize, captured, onFix, fontSizes }: { m: Measures; issues: Issue[]; shotLabel: string | null; mobile: boolean; bodySize: number; captured: number[]; onFix: (styles: Record<string, string>, label: string) => void; fontSizes?: [string, number][] }) {
   const checks = checksFor(m, { mobile, bodySize });
-  const mark = (p: boolean | null) => (p === true ? <span className="text-green-700">✓ Meets</span> : p === false ? <span className="text-red-700">✗ Below</span> : <span className="text-amber-700">~ Borderline</span>);
+  const mark = (p: boolean | null) => (p === true ? <span className="text-success-text">✓ Meets</span> : p === false ? <span className="text-destructive-text">✗ Below</span> : <span className="text-warning-text">~ Borderline</span>);
   return (
     <div className="space-y-3">
-      <div><p className="text-[11px] uppercase tracking-wide text-ink-500">{ROLE_LABEL[m.role]} · &lt;{m.tag}&gt;</p>{m.name && <p className="font-medium text-ink-900">“{m.name}”</p>}</div>
-      <section><h4 className="mb-1 text-[11.5px] font-semibold">Measured in the copy</h4>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12px]">
-          <dt className="text-ink-500">Size</dt><dd>{m.box.w}×{m.box.h}px at x {m.box.x}, y {m.box.y}</dd>
-          {m.role !== 'image' && <><dt className="text-ink-500">Font</dt><dd>{m.font.family}, {m.font.size}px, weight {m.font.weight}{m.font.lineHeight ? `, line height ${m.font.lineHeight}` : ''}</dd>
-          <dt className="text-ink-500">Colours</dt><dd className="flex items-center gap-1"><Swatch c={m.color} /> on <Swatch c={m.bg ?? 'transparent'} />{m.contrast !== null ? ` ${m.contrast}:1` : ''}</dd></>}
-          <dt className="text-ink-500">Padding</dt><dd className="font-mono text-[11px]">{m.padding}</dd>
-          <dt className="text-ink-500">Radius</dt><dd className="font-mono text-[11px]">{m.radius}</dd>
-          {m.lines && <><dt className="text-ink-500">Lines</dt><dd>{m.lines.lines}, ~{m.lines.perLine} characters each</dd></>}
+      <div><p className="text-2xs uppercase tracking-wide text-muted-foreground">{ROLE_LABEL[m.role]} · &lt;{m.tag}&gt;</p>{m.name && <p className="font-medium text-foreground">“{m.name}”</p>}</div>
+      <section><h4 className="mb-1 text-xs font-semibold">Measured in the copy</h4>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+          <dt className="text-muted-foreground">Size</dt><dd>{m.box.w}×{m.box.h}px at x {m.box.x}, y {m.box.y}</dd>
+          {m.role !== 'image' && <><dt className="text-muted-foreground">Font</dt><dd>{m.font.family}, {m.font.size}px, weight {m.font.weight}{m.font.lineHeight ? `, line height ${m.font.lineHeight}` : ''}</dd>
+          <dt className="text-muted-foreground">Colours</dt><dd className="flex items-center gap-1"><Swatch c={m.color} /> on <Swatch c={m.bg ?? 'transparent'} />{m.contrast !== null ? ` ${m.contrast}:1` : ''}</dd></>}
+          <dt className="text-muted-foreground">Padding</dt><dd className="font-mono text-2xs">{m.padding}</dd>
+          <dt className="text-muted-foreground">Radius</dt><dd className="font-mono text-2xs">{m.radius}</dd>
+          {m.lines && <><dt className="text-muted-foreground">Lines</dt><dd>{m.lines.lines}, ~{m.lines.perLine} characters each</dd></>}
         </dl>
       </section>
-      <section><h4 className="mb-1 text-[11.5px] font-semibold">Checks and the principles behind them</h4>
-        {checks.length ? <ul className="space-y-1.5">{checks.map((c) => <li key={c.id} className="rounded-md border border-ink-200 p-1.5"><div className="flex items-baseline justify-between gap-2"><span className="font-medium">{c.label}</span><span className="text-[11.5px]">{mark(c.pass)}</span></div><p className="text-[12px]">{c.value}</p><p className="text-[11px] text-ink-500"><span className={cx('mr-1 rounded px-1', c.kind === 'standard' ? 'bg-sky-100 text-sky-900' : 'bg-ink-100 text-ink-700')}>{c.kind === 'standard' ? 'Standard' : 'Guideline'}</span>{c.basis}</p>{c.pass === false && (() => { const f = fixFor(c, m, { fontSizes, bodySize }); return 'styles' in f ? <Btn size="xs" className="mt-1" title={f.note} onClick={() => onFix(f.styles, f.label)}>Fix: {f.label}</Btn> : <p className="mt-1 text-[11px] text-ink-600">{f.none}</p>; })()}</li>)}</ul> : <p className="text-ink-500">No measurable checks apply to this kind of element.</p>}
+      <section><h4 className="mb-1 text-xs font-semibold">Checks and the principles behind them</h4>
+        {checks.length ? <ul className="space-y-1.5">{checks.map((c) => <li key={c.id} className="rounded-md border border-border p-1.5"><div className="flex items-baseline justify-between gap-2"><span className="font-medium">{c.label}</span><span className="text-xs">{mark(c.pass)}</span></div><p className="text-xs">{c.value}</p><p className="text-2xs text-muted-foreground"><span className={cx('mr-1 rounded px-1', c.kind === 'standard' ? 'bg-info-100 text-info-text' : 'bg-muted text-subtle-foreground')}>{c.kind === 'standard' ? 'Standard' : 'Guideline'}</span>{c.basis}</p>{c.pass === false && (() => { const f = fixFor(c, m, { fontSizes, bodySize }); return 'styles' in f ? <Btn size="xs" className="mt-1" title={f.note} onClick={() => onFix(f.styles, f.label)}>Fix: {f.label}</Btn> : <p className="mt-1 text-2xs text-subtle-foreground">{f.none}</p>; })()}</li>)}</ul> : <p className="text-muted-foreground">No measurable checks apply to this kind of element.</p>}
       </section>
-      <section><h4 className="mb-1 text-[11.5px] font-semibold">Audit findings on this element</h4>
-        {!shotLabel ? <p className="text-ink-500">Findings are marked on the captured sizes ({[...new Set(captured)].join(', ')}px). Switch the canvas to one of them to see the ones on this element.</p>
-          : issues.length ? <ul className="space-y-1">{issues.map((i) => <li key={i.id} className="rounded-md bg-ink-50 p-1.5"><p className="font-medium">{i.title}</p><p className="text-[11px] text-ink-500">{CATEGORIES.find((c) => c.id === i.category)?.label} · {i.measured ? 'measured' : 'judged'} · {i.severity}</p><p className="mt-0.5 text-[12px]">{i.recommendation}</p></li>)}</ul>
-          : <p className="text-ink-500">None marked here at {shotLabel}. Findings that apply to the whole page aren’t tied to one element.</p>}
-        <p className="mt-1 text-[11px] text-ink-500">Findings come from the original capture. After edits, use “Measure on the live page” to audit again.</p>
+      <section><h4 className="mb-1 text-xs font-semibold">Audit findings on this element</h4>
+        {!shotLabel ? <p className="text-muted-foreground">Findings are marked on the captured sizes ({[...new Set(captured)].join(', ')}px). Switch the canvas to one of them to see the ones on this element.</p>
+          : issues.length ? <ul className="space-y-1">{issues.map((i) => <li key={i.id} className="rounded-md bg-card-2 p-1.5"><p className="font-medium">{i.title}</p><p className="text-2xs text-muted-foreground">{CATEGORIES.find((c) => c.id === i.category)?.label} · {i.measured ? 'measured' : 'judged'} · {i.severity}</p><p className="mt-0.5 text-xs">{i.recommendation}</p></li>)}</ul>
+          : <p className="text-muted-foreground">None marked here at {shotLabel}. Findings that apply to the whole page aren’t tied to one element.</p>}
+        <p className="mt-1 text-2xs text-muted-foreground">Findings come from the original capture. After edits, use “Measure on the live page” to audit again.</p>
       </section>
     </div>
   );
 }
-const Swatch = ({ c }: { c: string }) => <span className="inline-block h-3.5 w-3.5 rounded-sm border border-ink-300 align-middle" style={{ background: c }} title={toHex(c) ?? c} />;
+const Swatch = ({ c }: { c: string }) => <span className="inline-block h-3.5 w-3.5 rounded-sm border border-border-strong align-middle" style={{ background: c }} title={toHex(c) ?? c} />;
 
 // ---------------------------------------------------------------- changes, re-audit, export
 
@@ -599,8 +599,8 @@ function Changes({ rows, doc, cap, source, flash, onAdded, onSel, onReset }: { r
   return (
     <div className="space-y-2.5">
       {rows.length ? (
-        <table className="w-full text-[11.5px]"><thead><tr className="text-left text-ink-500"><th className="font-medium">Element</th><th className="font-medium">Property</th><th className="font-medium">Before → after</th></tr></thead>
-          <tbody>{rows.map((r) => <tr key={`${r.el}-${r.prop}`} className="border-t border-ink-100 align-top"><td className="max-w-[90px] py-0.5"><button type="button" onClick={() => onSel(r.el)} title={r.selector} className="max-w-full truncate font-mono text-[10.5px] text-accent-700 underline">{r.selector.split(' > ').slice(-1)[0]}</button></td><td className="py-0.5 font-mono text-[10.5px]">{r.prop}</td><td className="break-all py-0.5 font-mono text-[10.5px]"><span className="text-ink-500">{r.before.slice(0, 40)}</span> → {r.after.slice(0, 40)}</td></tr>)}</tbody></table>
+        <table className="w-full text-xs"><thead><tr className="text-left text-muted-foreground"><th className="font-medium">Element</th><th className="font-medium">Property</th><th className="font-medium">Before → after</th></tr></thead>
+          <tbody>{rows.map((r) => <tr key={`${r.el}-${r.prop}`} className="border-t border-border align-top"><td className="max-w-[90px] py-0.5"><button type="button" onClick={() => onSel(r.el)} title={r.selector} className="max-w-full truncate font-mono text-2xs text-primary-text underline">{r.selector.split(' > ').slice(-1)[0]}</button></td><td className="py-0.5 font-mono text-2xs">{r.prop}</td><td className="break-all py-0.5 font-mono text-2xs"><span className="text-muted-foreground">{r.before.slice(0, 40)}</span> → {r.after.slice(0, 40)}</td></tr>)}</tbody></table>
       ) : <Empty>No changes yet. Edits you make on the canvas are listed here.</Empty>}
       {rows.length > 0 && <div className="flex flex-wrap gap-1.5">
         <Btn size="xs" onClick={() => void navigator.clipboard?.writeText(css()).then(() => flash('CSS copied'), () => download('canvas-changes.css', css(), 'text/css'))}>Copy CSS</Btn>
@@ -609,18 +609,18 @@ function Changes({ rows, doc, cap, source, flash, onAdded, onSel, onReset }: { r
         <Btn size="xs" variant="ghost" onClick={onReset}>Clear all</Btn>
       </div>}
       {source.kind === 'live' ? (
-        <section className="rounded-md border border-ink-200 p-2">
+        <section className="rounded-md border border-border p-2">
           <h4 className="font-semibold">Measure on the live page</h4>
-          <p className="text-[12px] text-ink-600">Captures the real page again at the {cap.shots.length} audited size(s) with these changes applied in your browser, then audits it. The result is measured, and saved as a new page you can compare with the original.</p>
+          <p className="text-xs text-subtle-foreground">Captures the real page again at the {cap.shots.length} audited size(s) with these changes applied in your browser, then audits it. The result is measured, and saved as a new page you can compare with the original.</p>
           {ok ? <Btn size="xs" variant="primary" className="mt-1.5" disabled={busy || !rows.length} onClick={() => void remeasure()}>{busy ? 'Measuring…' : 'Measure on the live page'}</Btn>
-            : <p className="mt-1 text-[12px] text-amber-900">Needs Reader extension 2.7. <a className="underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>.</p>}
-          {busy && <p role="status" className="mt-1 text-[12px] text-ink-600">{progress || 'Starting…'}</p>}
-          {err && <p role="alert" className="mt-1 text-[12px] text-red-700">{err}</p>}
+            : <p className="mt-1 text-xs text-warning-text">Needs Reader extension 2.7. <a className="underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>.</p>}
+          {busy && <p role="status" className="mt-1 text-xs text-subtle-foreground">{progress || 'Starting…'}</p>}
+          {err && <p role="alert" className="mt-1 text-xs text-destructive-text">{err}</p>}
         </section>
       ) : (
-        <section className="rounded-md border border-ink-200 p-2">
+        <section className="rounded-md border border-border p-2">
           <h4 className="font-semibold">Send to Figma</h4>
-          <p className="text-[12px] text-ink-600">Text colour, font size, minimum height and auto-layout spacing are applied by the plugin to a copy of the frame. Other changes are added to the copy as notes.</p>
+          <p className="text-xs text-subtle-foreground">Text colour, font size, minimum height and auto-layout spacing are applied by the plugin to a copy of the frame. Other changes are added to the copy as notes.</p>
           <Btn size="xs" variant="primary" className="mt-1.5" disabled={!rows.length} onClick={toFigma}>Export changes for the plugin</Btn>
         </section>
       )}
@@ -632,7 +632,7 @@ function AfterResult({ before, after }: { before: Capture; after: Capture }) {
   const [open, setOpen] = useState(false);
   const a = useMemo(() => auditPage(before), [before]), b = useMemo(() => auditPage(after), [after]);
   return (
-    <div role="status" className="rounded-md bg-green-50 p-2 text-[12px]">
+    <div role="status" className="rounded-md bg-success-50 p-2 text-xs border border-success-200">
       <p>Measured: overall {a.overall ?? '–'} → <strong>{b.overall ?? '–'}</strong>, {a.issues.length} → {b.issues.length} findings. {after.edited ? `${after.edited.applied} change(s) applied${after.edited.missing ? `, ${after.edited.missing} not found` : ''}.` : ''}</p>
       <Btn size="xs" className="mt-1" onClick={() => setOpen(true)}>Compare side by side</Btn>
       {open && <Modal title="Original vs canvas edits (live, measured)" size="full" onClose={() => setOpen(false)}><Compare before={before} beforeAudit={a} after={after} /></Modal>}
@@ -650,19 +650,19 @@ function Iterations({ baseline, cap, list }: { baseline: PageAudit; cap: Capture
   const max = Math.max(1, ...rows.map((r) => r.issues));
   return (
     <section aria-label="Measured iterations" className="space-y-1">
-      <h4 className="text-[12.5px] font-semibold">Measured iterations</h4>
+      <h4 className="text-sm font-semibold">Measured iterations</h4>
       {list.length ? (
-        <table className="w-full text-[11.5px]"><thead><tr className="text-left text-ink-500"><th className="font-medium">Run</th><th className="font-medium">Overall</th><th className="font-medium">Findings</th></tr></thead>
+        <table className="w-full text-xs"><thead><tr className="text-left text-muted-foreground"><th className="font-medium">Run</th><th className="font-medium">Overall</th><th className="font-medium">Findings</th></tr></thead>
           <tbody>{rows.map((r, i) => {
             const d = i && rows[0].overall !== null && r.overall !== null ? r.overall - rows[0].overall : null;
-            return (<tr key={`${r.captureId}-${i}`} className="border-t border-ink-100 align-middle">
-              <td className="py-1"><span className="font-medium">{r.label}</span><span className="block text-[10.5px] text-ink-500">{i ? new Date(r.at).toLocaleString() : 'as captured'}</span></td>
-              <td className="py-1 tabular-nums"><div className="flex items-center gap-1.5"><span className="inline-block h-1.5 rounded bg-accent-500" style={{ width: `${(r.overall ?? 0) * 0.5}px` }} aria-hidden />{r.overall ?? '–'}{d !== null && d !== 0 && <span className={d > 0 ? 'text-green-700' : 'text-red-700'}>{d > 0 ? '+' : ''}{d}</span>}</div></td>
-              <td className="py-1 tabular-nums"><div className="flex items-center gap-1.5"><span className="inline-block h-1.5 rounded bg-orange-400" style={{ width: `${(r.issues / max) * 40}px` }} aria-hidden />{r.issues}{r.critical ? <span className="text-red-700"> ({r.critical} critical)</span> : null}</div></td>
+            return (<tr key={`${r.captureId}-${i}`} className="border-t border-border align-middle">
+              <td className="py-1"><span className="font-medium">{r.label}</span><span className="block text-2xs text-muted-foreground">{i ? new Date(r.at).toLocaleString() : 'as captured'}</span></td>
+              <td className="py-1 tabular-nums"><div className="flex items-center gap-1.5"><span className="inline-block h-1.5 rounded bg-accent-500" style={{ width: `${(r.overall ?? 0) * 0.5}px` }} aria-hidden />{r.overall ?? '–'}{d !== null && d !== 0 && <span className={d > 0 ? 'text-success-text' : 'text-destructive-text'}>{d > 0 ? '+' : ''}{d}</span>}</div></td>
+              <td className="py-1 tabular-nums"><div className="flex items-center gap-1.5"><span className="inline-block h-1.5 rounded bg-orange-400" style={{ width: `${(r.issues / max) * 40}px` }} aria-hidden />{r.issues}{r.critical ? <span className="text-destructive-text"> ({r.critical} critical)</span> : null}</div></td>
             </tr>);
           })}</tbody></table>
-      ) : <p className="text-ink-500">Each “Measure on the live page” run (Changes tab) is recorded here with its overall score and findings, next to the original.</p>}
-      <p className="text-[11px] text-ink-500">Every row is a real capture and audit of the live page. Unweighted overall; open the saved page for its dimensions and weights.</p>
+      ) : <p className="text-muted-foreground">Each “Measure on the live page” run (Changes tab) is recorded here with its overall score and findings, next to the original.</p>}
+      <p className="text-2xs text-muted-foreground">Every row is a real capture and audit of the live page. Unweighted overall; open the saved page for its dimensions and weights.</p>
     </section>
   );
 }
@@ -675,13 +675,13 @@ function Versions({ doc, onSave, onRestore, onCombine, baseline, cap }: { doc: C
     <div className="space-y-2">
       <form className="flex gap-1.5" onSubmit={(e) => { e.preventDefault(); onSave(name); setName(''); }}>
         <label className="sr-only" htmlFor="version-name">Version name</label>
-        <input id="version-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={`Version ${doc.versions.length + 1}`} className="h-7 min-w-0 flex-1 rounded border border-ink-200 bg-surface px-1.5 text-[12px]" />
+        <input id="version-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={`Version ${doc.versions.length + 1}`} className="h-7 min-w-0 flex-1 rounded border border-border bg-card px-1.5 text-xs" />
         <Btn size="xs" type="submit" variant="primary">Save version</Btn>
       </form>
-      {doc.versions.length ? <ul className="space-y-1">{[...doc.versions].reverse().map((v) => <li key={v.name} className="flex items-center justify-between gap-2 rounded border border-ink-200 px-2 py-1"><span className="flex items-center gap-1.5">{doc.versions.length > 1 && <input type="checkbox" aria-label={`Select ${v.name} to combine`} checked={picked.includes(v.name)} onChange={() => toggle(v.name)} />}<span><span className="font-medium">{v.name}</span> <span className="text-[11px] text-ink-500">{v.ops.length} edit(s) · {v.at ? new Date(v.at).toLocaleString() : ''}</span></span></span><Btn size="xs" onClick={() => onRestore(v)}>Restore</Btn></li>)}</ul> : <Empty>No saved versions. A version keeps the current set of changes under a name so you can go back to it.</Empty>}
-      {doc.versions.length > 1 && <div className="flex items-center gap-2"><Btn size="xs" disabled={picked.length < 2} onClick={() => { onCombine(doc.versions.filter((v) => picked.includes(v.name))); setPicked([]); }}>Combine selected{picked.length > 1 ? ` (${picked.length})` : ''}</Btn><span className="text-[11px] text-ink-500">Older first; where two set the same property, the newer wins.</span></div>}
+      {doc.versions.length ? <ul className="space-y-1">{[...doc.versions].reverse().map((v) => <li key={v.name} className="flex items-center justify-between gap-2 rounded border border-border px-2 py-1"><span className="flex items-center gap-1.5">{doc.versions.length > 1 && <input type="checkbox" aria-label={`Select ${v.name} to combine`} checked={picked.includes(v.name)} onChange={() => toggle(v.name)} />}<span><span className="font-medium">{v.name}</span> <span className="text-2xs text-muted-foreground">{v.ops.length} edit(s) · {v.at ? new Date(v.at).toLocaleString() : ''}</span></span></span><Btn size="xs" onClick={() => onRestore(v)}>Restore</Btn></li>)}</ul> : <Empty>No saved versions. A version keeps the current set of changes under a name so you can go back to it.</Empty>}
+      {doc.versions.length > 1 && <div className="flex items-center gap-2"><Btn size="xs" disabled={picked.length < 2} onClick={() => { onCombine(doc.versions.filter((v) => picked.includes(v.name))); setPicked([]); }}>Combine selected{picked.length > 1 ? ` (${picked.length})` : ''}</Btn><span className="text-2xs text-muted-foreground">Older first; where two set the same property, the newer wins.</span></div>}
       <Iterations baseline={baseline} cap={cap} list={doc.iterations ?? []} />
-      <p className="text-[11px] text-ink-500">Changes and versions are kept in this browser, per page.</p>
+      <p className="text-2xs text-muted-foreground">Changes and versions are kept in this browser, per page.</p>
     </div>
   );
 }

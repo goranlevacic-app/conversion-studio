@@ -33,7 +33,7 @@ export function DecisionsWorkspace({ flash, slots: _slots }: { flash: (m: string
       <PageHeader title="Decisions" description={project.goal ? <>Goal: {project.goal}</> : 'Every finding in the project ranked, what you decided about it and why, and the experiments that check the result.'}>
         <PageTabs label="Decisions view" value={tab} onChange={setTab} options={TABS} />
       </PageHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto bg-canvas">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-background">
         <div className="max-w-5xl p-4 sm:p-6">
           {tab === 'backlog' && <Backlog key={project.id} projectId={project.id} flash={flash} onDecided={() => setTab('decisions')} />}
           {tab === 'decisions' && <Ledger focus={focus} flash={flash} onPlan={(id) => { setPlanFor(id); setTab('experiments'); }} onExperiment={() => setTab('experiments')} />}
@@ -64,7 +64,7 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
     const ops = opportunities(data.findings.filter((f) => sources[f.source.kind] && !(hideDecided && decided.has(f.key)) && !(hideNotes && f.severity === 'info')), datasets);
     return sort === 'priority' ? [...ops].sort((a, b) => b.priority.points - a.priority.points || a.finding.title.localeCompare(b.finding.title)) : ops;
   }, [data, sources, hideDecided, hideNotes, decided, datasets, sort]);
-  if (!data) return <p role="status" className="text-[13px] text-ink-500">Gathering findings from the project’s pages, flows and designs…</p>;
+  if (!data) return <p role="status" className="text-sm text-muted-foreground">Gathering findings from the project’s pages, flows and designs…</p>;
   const n = (k: FindingSource) => data.findings.filter((f) => f.source.kind === k).length;
   const withData = list.filter((o) => o.reach).length;
   const togglePick = (k: string) => setPicked((s) => { const x = new Set(s); if (x.has(k)) x.delete(k); else x.add(k); return x; });
@@ -76,9 +76,9 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
         <Stat label="Critical + major" value={data.findings.filter((f) => f.severity === 'critical' || f.severity === 'major').length} note="open and decided" />
         <Stat label="With traffic data" value={withData} note={datasets.length ? `from ${datasets.length} dataset${datasets.length === 1 ? '' : 's'}` : 'import a CSV in Data'} />
       </section>
-      {data.sources.missing > 0 && <p className="rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">{data.sources.missing} page capture{data.sources.missing === 1 ? ' is' : 's are'} no longer stored in this browser, so {data.sources.missing === 1 ? 'its' : 'their'} findings are missing. Capture the page again in the Audit.</p>}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-ink-200 bg-surface p-2 text-[12.5px]">
-        <span className="font-medium text-ink-600">Show</span>
+      {data.sources.missing > 0 && <p className="rounded-md bg-warning-50 p-2 text-xs text-warning-text border border-warning-200">{data.sources.missing} page capture{data.sources.missing === 1 ? ' is' : 's are'} no longer stored in this browser, so {data.sources.missing === 1 ? 'its' : 'their'} findings are missing. Capture the page again in the Audit.</p>}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-card p-2 text-sm">
+        <span className="font-medium text-subtle-foreground">Show</span>
         {(['audit', 'flow', 'paywall'] as FindingSource[]).map((k) => <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={sources[k]} onChange={(e) => setSources({ ...sources, [k]: e.target.checked })} />{SOURCE_LABEL[k]} ({n(k)})</label>)}
         <label className="flex items-center gap-1"><input type="checkbox" checked={hideDecided} onChange={(e) => setHideDecided(e.target.checked)} />Hide decided</label>
         <label className="flex items-center gap-1"><input type="checkbox" checked={hideNotes} onChange={(e) => setHideNotes(e.target.checked)} />Hide notes</label>
@@ -88,46 +88,46 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
         </span>
       </div>
       {picked.size > 0 && (
-        <div className="sticky top-0 z-10 flex items-center gap-2 rounded-lg border border-accent-300 bg-accent-50 p-2 text-[12.5px]">
+        <div className="sticky top-0 z-10 flex items-center gap-2 rounded-lg border border-accent-300 bg-primary-soft p-2 text-sm">
           <span>{picked.size} selected</span>
           <Btn size="xs" variant="primary" onClick={() => setDeciding(data.findings.filter((f) => picked.has(f.key)))}>Decide on selected…</Btn>
           <Btn size="xs" variant="ghost" onClick={() => setPicked(new Set())}>Clear</Btn>
         </div>
       )}
       {!data.findings.length ? (
-        <div className="rounded-lg border border-dashed border-ink-300 p-6 text-center text-[13px] text-ink-600">No findings in this project yet. Audit a page, map a flow or design a paywall, and its findings appear here, ranked.</div>
-      ) : !list.length ? <p className="text-[13px] text-ink-600">Nothing matches these filters.</p> : (
-        <ol className="divide-y divide-ink-200 overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+        <div className="rounded-lg border border-dashed border-border-strong p-6 text-center text-sm text-subtle-foreground">No findings in this project yet. Audit a page, map a flow or design a paywall, and its findings appear here, ranked.</div>
+      ) : !list.length ? <p className="text-sm text-subtle-foreground">Nothing matches these filters.</p> : (
+        <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs">
           {list.map((o, idx) => {
             const f = o.finding, d = decided.get(f.key), isOpen = open === f.key;
             return (
-              <li key={f.key} className={cx('bg-surface', isOpen && 'bg-accent-50/40 shadow-[inset_3px_0_0_rgb(var(--accent-600))]')}>
+              <li key={f.key} className={cx('bg-card', isOpen && 'bg-primary-soft/40 shadow-[inset_3px_0_0_rgb(var(--accent-600))]')}>
                 <div className="flex items-start gap-2 p-2">
                   <input type="checkbox" aria-label={`Select “${f.title}”`} checked={picked.has(f.key)} onChange={() => togglePick(f.key)} className="mt-1" />
                   <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : f.key)} className="min-w-0 flex-1 text-left">
                     <span className="flex items-start gap-2">
-                      <span className="w-6 flex-none pt-px text-right text-[11.5px] tabular-nums text-ink-400">{idx + 1}</span>
+                      <span className="w-6 flex-none pt-px text-right text-xs tabular-nums text-muted-foreground">{idx + 1}</span>
                       <span aria-hidden className={cx('mt-1.5 h-2.5 w-2.5 flex-none rounded-full', SEV_DOT[f.severity])} />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[13px] font-medium text-ink-900"><span className="sr-only">{SEVERITY_LABEL[f.severity]}: </span>{f.title} <CommentCount kind="finding" id={f.key} /></span>
-                        <span className="block truncate text-[11.5px] text-ink-500">{SOURCE_LABEL[f.source.kind]} · {f.source.label}{f.where ? ` · ${f.where}` : ''}</span>
+                        <span className="block text-sm font-medium text-foreground"><span className="sr-only">{SEVERITY_LABEL[f.severity]}: </span>{f.title} <CommentCount kind="finding" id={f.key} /></span>
+                        <span className="block truncate text-xs text-muted-foreground">{SOURCE_LABEL[f.source.kind]} · {f.source.label}{f.where ? ` · ${f.where}` : ''}</span>
                       </span>
-                      <span className="flex-none text-right text-[11.5px] tabular-nums">
-                        {o.score !== null ? <span className="block"><span className="font-semibold text-ink-900">{o.score}</span> <span className="text-ink-500">opportunity</span></span> : <span className="block text-ink-400">no traffic data</span>}
-                        <span className="block text-ink-500">priority {o.priority.points}</span>
+                      <span className="flex-none text-right text-xs tabular-nums">
+                        {o.score !== null ? <span className="block"><span className="font-semibold text-foreground">{o.score}</span> <span className="text-muted-foreground">opportunity</span></span> : <span className="block text-muted-foreground">no traffic data</span>}
+                        <span className="block text-muted-foreground">priority {o.priority.points}</span>
                       </span>
                     </span>
                   </button>
                 </div>
-                {d && <p className="-mt-1 px-2 pb-2 pl-[68px] text-[11.5px]"><span className={cx('rounded px-1.5 py-px font-medium', STATUS[d.status].tone)}>{STATUS[d.status].label}</span> {d.title}</p>}
+                {d && <p className="-mt-1 px-2 pb-2 pl-[68px] text-xs"><span className={cx('rounded px-1.5 py-px font-medium', STATUS[d.status].tone)}>{STATUS[d.status].label}</span> {d.title}</p>}
                 {isOpen && (
-                  <div className="space-y-2 border-t border-ink-100 p-3 pl-[68px] text-[12.5px]">
-                    <p className="text-ink-700">{f.problem}</p>
+                  <div className="space-y-2 border-t border-border p-3 pl-[68px] text-sm">
+                    <p className="text-subtle-foreground">{f.problem}</p>
                     <p><strong>Do:</strong> {f.recommendation}</p>
-                    <p className="text-[11.5px] text-ink-600"><span className="rounded bg-ink-100 px-1.5 py-px font-medium">{CONFIDENCE[f.evidence].label}</span> {CONFIDENCE[f.evidence].meaning}{f.reference ? ` Source: ${f.reference}.` : ''}</p>
-                    <dl className="grid gap-1 rounded-md bg-ink-50 p-2 text-[11.5px] sm:grid-cols-[120px_1fr]">
-                      <dt className="font-medium text-ink-600">Priority</dt><dd>{o.priority.formula}</dd>
-                      <dt className="font-medium text-ink-600">Opportunity</dt><dd>{o.formula}{o.reach?.rate !== undefined ? ` Conversion rate on that page: ${(o.reach.rate * 100).toFixed(2)}%.` : ''}</dd>
+                    <p className="text-xs text-subtle-foreground"><span className="rounded bg-muted px-1.5 py-px font-medium">{CONFIDENCE[f.evidence].label}</span> {CONFIDENCE[f.evidence].meaning}{f.reference ? ` Source: ${f.reference}.` : ''}</p>
+                    <dl className="grid gap-1 rounded-md bg-card-2 p-2 text-xs sm:grid-cols-[120px_1fr]">
+                      <dt className="font-medium text-subtle-foreground">Priority</dt><dd>{o.priority.formula}</dd>
+                      <dt className="font-medium text-subtle-foreground">Opportunity</dt><dd>{o.formula}{o.reach?.rate !== undefined ? ` Conversion rate on that page: ${(o.reach.rate * 100).toFixed(2)}%.` : ''}</dd>
                     </dl>
                     <div className="flex flex-wrap gap-2">
                       {!d && <Btn size="xs" variant="primary" onClick={() => setDeciding([f])}>Make a decision…</Btn>}
@@ -141,8 +141,8 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
           })}
         </ol>
       )}
-      <details className="rounded-lg border border-ink-200 bg-surface p-3 text-[12px] text-ink-700">
-        <summary className="cursor-pointer font-medium text-ink-900">How the backlog is ordered</summary>
+      <details className="rounded-lg border border-border bg-card p-3 text-xs text-subtle-foreground">
+        <summary className="cursor-pointer font-medium text-foreground">How the backlog is ordered</summary>
         <div className="mt-2 space-y-1.5">
           <p><strong>Priority</strong> = severity points × confidence. Severity points are the same deductions the Audit uses for category scores: critical 30, major 15, minor 6, note 0.</p>
           <p><strong>Confidence</strong> depends on the evidence behind a finding: {Object.values(CONFIDENCE).map((c) => `${c.label.toLowerCase()} ${c.factor}`).join(', ')}. These are our fixed weights, not measured probabilities.</p>
@@ -155,5 +155,5 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
 }
 
 const Stat = ({ label, value, note }: { label: string; value: number; note: string }) => (
-  <div className="rounded-lg border border-ink-200 bg-surface p-2.5"><p className="text-[11.5px] font-medium text-ink-500">{label}</p><p className="text-[20px] font-semibold tabular-nums text-ink-950">{value}</p><p className="truncate text-[11px] text-ink-500">{note}</p></div>
+  <div className="rounded-lg border border-border bg-card p-2.5"><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="text-xl font-semibold tabular-nums text-foreground">{value}</p><p className="truncate text-2xs text-muted-foreground">{note}</p></div>
 );

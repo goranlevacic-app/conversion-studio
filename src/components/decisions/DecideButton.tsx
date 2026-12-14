@@ -16,9 +16,9 @@ export function DecideButton({ finding, flash }: { finding: Finding; flash?: (m:
   const existing = decidedKeys().get(finding.key);
   const [open, setOpen] = useState(false);
   if (existing) return (
-    <p className="flex flex-wrap items-center gap-1.5 text-[12px]">
-      <span className={`rounded px-1.5 py-px text-[11px] font-medium ${STATUS[existing.status].tone}`}>{STATUS[existing.status].label}</span>
-      <button type="button" onClick={() => openDecision(existing.id)} className="font-medium text-accent-700 underline">Decision: {existing.title}</button>
+    <p className="flex flex-wrap items-center gap-1.5 text-xs">
+      <span className={`rounded px-1.5 py-px text-2xs font-medium ${STATUS[existing.status].tone}`}>{STATUS[existing.status].label}</span>
+      <button type="button" onClick={() => openDecision(existing.id)} className="font-medium text-primary-text underline">Decision: {existing.title}</button>
     </p>
   );
   return (
@@ -37,11 +37,11 @@ export function DecisionForm({ findings, onClose, onSaved }: { findings: Finding
   return (
     <Modal title="Record a decision" onClose={onClose} footer={<><Btn onClick={onClose}>Cancel</Btn><Btn variant="primary" onClick={save} disabled={!title.trim()}>Save decision</Btn></>}>
       <div className="space-y-3">
-        <p className="text-[12px] text-ink-600">Based on {findings.length === 1 ? <>“{findings[0].title}”</> : `${findings.length} findings`}. The finding{findings.length === 1 ? ' is' : 's are'} saved with the decision, so the record stays readable after pages are re-audited.</p>
+        <p className="text-xs text-subtle-foreground">Based on {findings.length === 1 ? <>“{findings[0].title}”</> : `${findings.length} findings`}. The finding{findings.length === 1 ? ' is' : 's are'} saved with the decision, so the record stays readable after pages are re-audited.</p>
         <Text label="What will you do?" value={title} onChange={setTitle} placeholder="e.g. Raise the contrast of the main button" autoFocus />
         <Text label="Why (optional)" value={why} onChange={setWhy} multiline placeholder="Reasoning, constraints, who agreed" />
         <Segmented label="Status" value={status} onChange={setStatus} options={[{ value: 'proposed', label: 'Proposed' }, { value: 'accepted', label: 'Accepted' }]} />
-        <p className="text-[11.5px] text-ink-500">A decision becomes “validated” or “refuted” only from an A/B test result recorded in Decisions → Experiments.</p>
+        <p className="text-xs text-muted-foreground">A decision becomes “validated” or “refuted” only from an A/B test result recorded in Decisions → Experiments.</p>
       </div>
     </Modal>
   );

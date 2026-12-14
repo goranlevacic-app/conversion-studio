@@ -14,9 +14,9 @@ const total = (rows: DataRow[]) => rows.reduce((n, r) => n + r.sessions, 0);
 
 export function Connectors({ flash }: { flash: (m: string) => void }) {
   return (
-    <section aria-labelledby="connect-h" className="space-y-3 rounded-lg border border-ink-200 bg-surface p-3">
-      <h2 id="connect-h" className="text-[14px] font-semibold">Connect analytics</h2>
-      <p className="text-[12.5px] text-ink-600">Import sessions (and converted sessions) per page directly. Each import is a snapshot for the period you choose; import again to refresh it.</p>
+    <section aria-labelledby="connect-h" className="space-y-3 rounded-lg border border-border bg-card p-3">
+      <h2 id="connect-h" className="text-base font-semibold">Connect analytics</h2>
+      <p className="text-sm text-subtle-foreground">Import sessions (and converted sessions) per page directly. Each import is a snapshot for the period you choose; import again to refresh it.</p>
       <div className="grid gap-3 lg:grid-cols-2"><PostHog flash={flash} /><Ga4 flash={flash} /></div>
     </section>
   );
@@ -30,24 +30,24 @@ function PostHog({ flash }: { flash: (m: string) => void }) {
   useEffect(() => { if (ok) void phStatus().then(setSt, (e) => setErr((e as Error).message)); }, [ok]);
   const act = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); } };
   return (
-    <div className="space-y-2 rounded-md border border-ink-200 p-3 text-[12.5px]">
-      <h3 className="text-[13px] font-semibold">PostHog</h3>
+    <div className="space-y-2 rounded-md border border-border p-3 text-sm">
+      <h3 className="text-sm font-semibold">PostHog</h3>
       {!ok ? (
-        <p className="text-ink-600">Needs the Reader extension {PH_MIN_VERSION} or newer{extensionVersion() ? ` (this browser has ${extensionVersion()})` : ''}: it keeps your PostHog key out of this page and runs the queries. <a className="font-medium text-accent-700 underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the extension</a></p>
-      ) : !st ? <p role="status" className="text-ink-500">Checking…</p> : !st.connected ? (
+        <p className="text-subtle-foreground">Needs the Reader extension {PH_MIN_VERSION} or newer{extensionVersion() ? ` (this browser has ${extensionVersion()})` : ''}: it keeps your PostHog key out of this page and runs the queries. <a className="font-medium text-primary-text underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the extension</a></p>
+      ) : !st ? <p role="status" className="text-muted-foreground">Checking…</p> : !st.connected ? (
         <>
-          <p className="text-ink-600">Create a <a className="text-accent-700 underline" href="https://us.posthog.com/settings/user-api-keys" target="_blank" rel="noreferrer">personal API key</a> with read access to queries for one project. The key is stored in the extension, sent only to PostHog, and never shown to this page again.</p>
+          <p className="text-subtle-foreground">Create a <a className="text-primary-text underline" href="https://us.posthog.com/settings/user-api-keys" target="_blank" rel="noreferrer">personal API key</a> with read access to queries for one project. The key is stored in the extension, sent only to PostHog, and never shown to this page again.</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <Select label="PostHog cloud" value={region} onChange={setRegion} options={[{ value: 'https://us.posthog.com', label: 'US (us.posthog.com)' }, { value: 'https://eu.posthog.com', label: 'EU (eu.posthog.com)' }, { value: 'custom', label: 'Self-hosted…' }]} />
             {region === 'custom' ? <Text label="Address" value={custom} onChange={setCustom} placeholder="https://posthog.example.com" /> : <Text label="Project ID" value={pid} onChange={setPid} placeholder="12345" />}
             {region === 'custom' && <Text label="Project ID" value={pid} onChange={setPid} placeholder="12345" />}
           </div>
-          <label className="block text-[11.5px] font-medium text-ink-600">Personal API key<input type="password" autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} placeholder="phx_…" className="mt-1 h-8 w-full rounded-md border border-ink-200 bg-surface px-2 text-[12px]" /></label>
+          <label className="block text-xs font-medium text-subtle-foreground">Personal API key<input type="password" autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} placeholder="phx_…" className="mt-1 h-8 w-full rounded-md border border-border bg-card px-2 text-xs" /></label>
           <Btn variant="primary" disabled={busy || !pid || !key} onClick={() => void act(async () => { setSt(await phConnect(region === 'custom' ? custom : region, pid, key)); setKey(''); flash('PostHog connected'); })}>Connect PostHog</Btn>
         </>
       ) : (
         <>
-          <p className="text-ink-600">Connected to project {st.projectId} on {st.host?.replace(/^https?:\/\//, '')} (key {st.hint}). <button type="button" className="text-accent-700 underline" onClick={() => void act(async () => { setSt(await phDisconnect()); flash('PostHog disconnected; the key was removed from the extension'); })}>Disconnect</button></p>
+          <p className="text-subtle-foreground">Connected to project {st.projectId} on {st.host?.replace(/^https?:\/\//, '')} (key {st.hint}). <button type="button" className="text-primary-text underline" onClick={() => void act(async () => { setSt(await phDisconnect()); flash('PostHog disconnected; the key was removed from the extension'); })}>Disconnect</button></p>
           <div className="grid gap-2 sm:grid-cols-2">
             <Select label="Period" value={days} onChange={setDays} options={PERIODS} />
             <Text label="Conversion event (optional)" value={conv} onChange={setConv} placeholder="e.g. signed_up" hint="Counts sessions that had it" />
@@ -60,7 +60,7 @@ function PostHog({ flash }: { flash: (m: string) => void }) {
           })}>{busy ? 'Importing…' : 'Import page traffic'}</Btn>
         </>
       )}
-      {err && <p role="alert" className="text-red-700">{err}</p>}
+      {err && <p role="alert" className="text-destructive-text">{err}</p>}
     </div>
   );
 }
@@ -71,17 +71,17 @@ function Ga4({ flash }: { flash: (m: string) => void }) {
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const act = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); } };
   return (
-    <div className="space-y-2 rounded-md border border-ink-200 p-3 text-[12.5px]">
-      <h3 className="text-[13px] font-semibold">Google Analytics 4</h3>
+    <div className="space-y-2 rounded-md border border-border p-3 text-sm">
+      <h3 className="text-sm font-semibold">Google Analytics 4</h3>
       {!client ? (
         <>
-          <p className="text-ink-600">Signing in with Google needs an OAuth client ID for this site. The owner of this copy can add one at build time (<code>VITE_GOOGLE_CLIENT_ID</code>), or paste one here: Google Cloud console → APIs &amp; Services → Credentials → OAuth client ID (Web application), with <code>{location.origin}</code> as an authorised JavaScript origin, and the Google Analytics Data and Admin APIs enabled.</p>
+          <p className="text-subtle-foreground">Signing in with Google needs an OAuth client ID for this site. The owner of this copy can add one at build time (<code>VITE_GOOGLE_CLIENT_ID</code>), or paste one here: Google Cloud console → APIs &amp; Services → Credentials → OAuth client ID (Web application), with <code>{location.origin}</code> as an authorised JavaScript origin, and the Google Analytics Data and Admin APIs enabled.</p>
           <Text label="OAuth client ID" value={cid} onChange={setCid} placeholder="1234-abc.apps.googleusercontent.com" />
           <Btn onClick={() => { try { setGaClientId(cid); setClient(gaClientId()); } catch (e) { setErr((e as Error).message); } }}>Save client ID</Btn>
         </>
       ) : !props ? (
         <>
-          <p className="text-ink-600">Sign in with a Google account that can read your Analytics property. Access is read-only, lasts an hour and stays in this tab.</p>
+          <p className="text-subtle-foreground">Sign in with a Google account that can read your Analytics property. Access is read-only, lasts an hour and stays in this tab.</p>
           <Btn variant="primary" disabled={busy} onClick={() => void act(async () => { const p = await gaProperties(); setProps(p); setProp(p[0]?.id ?? ''); if (!p.length) throw new Error('This Google account has no Google Analytics 4 properties.'); })}>{busy ? 'Waiting for Google…' : 'Sign in with Google'}</Btn>
         </>
       ) : (
@@ -102,7 +102,7 @@ function Ga4({ flash }: { flash: (m: string) => void }) {
           </div>
         </>
       )}
-      {err && <p role="alert" className="text-red-700">{err}</p>}
+      {err && <p role="alert" className="text-destructive-text">{err}</p>}
     </div>
   );
 }

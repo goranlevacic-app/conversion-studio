@@ -5,7 +5,7 @@
 // Browser: Playwright's Chromium (npx playwright-core install chromium), or CHROME_PATH. Screenshots of failures go to e2e/out/.
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import fs, { readFileSync } from 'node:fs';
 import { open, servers, APP, SITE_URL, OUT, posthogCalls, aiCalls } from './lib.mjs';
 
 export // The sidebar's workspace links.
@@ -13,8 +13,49 @@ const nav = (page, name) => page.getByRole('navigation', { name: 'Main' }).getBy
 
 const scenarios = {
   // Design Analysis entry → capture at three sizes → measured findings from the planted problems → link to a finding.
+  // Every screen, with an audited page in place, in light and dark: for design review (e2e/out/tour/<name>-<theme>.png)
+  // and to catch screens that fail to render.
+  async tour({ page }) {
+    await scenarios.audit({ page });
+    if (process.env.TOUR_W) await page.setViewportSize({ width: +process.env.TOUR_W, height: +(process.env.TOUR_H || 844) });
+    const audited = page.url();
+    const dir = path.join(OUT, process.env.TOUR_DIR || 'tour'); fs.mkdirSync(dir, { recursive: true });
+    const axe = {};
+    const screens = [['home', '#/home'], ['audit', audited], ['intel', '#/intel'], ['flows', '#/flows'], ['decisions', '#/decisions'], ['system', '#/system'], ['reports', '#/reports'], ['design', '#/design'], ['strategy', '#/strategy'], ['compare', '#/compare'], ['test', '#/test'], ['buttons', '#/buttons'], ['learn', '#/learn']];
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((t) => localStorage.setItem('conversion-studio/theme/v1', t), theme);
+      for (const [name, where] of screens) {
+        await page.goto(where.startsWith('#') ? APP + where : where); await page.reload();
+        await page.locator('main').first().waitFor({ timeout: 20000 });
+        await page.waitForTimeout(name === 'intel' || name === 'audit' ? 2500 : 900);
+        await page.screenshot({ path: path.join(dir, `${name}-${theme}.png`) });
+        // WCAG 2.2 A/AA on the app's own interface (page copies in frames are the audited sites, not ours).
+        await page.addScriptTag({ path: path.join(process.cwd(), 'node_modules/axe-core/axe.min.js') });
+        const r = await page.evaluate(async () => { const res = await window.axe.run({ exclude: [['iframe']] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] }); return res.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, help: v.help, targets: v.nodes.slice(0, 4).map((n) => n.target.join(' ')), why: v.nodes.slice(0, 2).map((n) => n.failureSummary?.slice(0, 300)) })); });
+        axe[`${name}-${theme}`] = r;
+      }
+    }
+    // Dialogs: settings and the design canvas, in the default theme.
+    const axeRun = async (key, include) => { await page.addScriptTag({ path: path.join(process.cwd(), 'node_modules/axe-core/axe.min.js') }); axe[key] = await page.evaluate(async (inc) => (await window.axe.run({ include: [[inc]], exclude: [['iframe']] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] })).violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, help: v.help, targets: v.nodes.slice(0, 4).map((n) => n.target.join(' ')) })), include); };
+    if (!process.env.TOUR_W || +process.env.TOUR_W >= 1024) {
+    await page.evaluate(() => localStorage.setItem('conversion-studio/theme/v1', 'light'));
+    await page.goto(audited); await page.reload();
+    await page.getByRole('button', { name: 'Edit on canvas' }).click();
+    await page.frameLocator('iframe[title^="Editable copy"]').locator('body').waitFor({ timeout: 20000 }); await page.waitForTimeout(2500);
+    await page.screenshot({ path: path.join(dir, 'canvas-light.png') }); await axeRun('canvas-light', '[role=dialog]');
+    await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' }).catch(() => {});
+    await page.goto(APP + '#/home'); await page.reload(); await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('dialog').waitFor(); await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(dir, 'settings-light.png') }); await axeRun('settings-light', '[role=dialog]');
+    }
+    fs.writeFileSync(path.join(dir, 'axe.json'), JSON.stringify(axe, null, 1));
+    const total = Object.values(axe).flat().reduce((a, v) => a + v.nodes, 0);
+    console.log(`  axe (WCAG 2.2 AA): ${total} failing nodes across ${Object.keys(axe).length} screens`);
+    assert.equal(total, 0, `no WCAG 2.2 AA violations on any screen: ${JSON.stringify(Object.fromEntries(Object.entries(axe).filter(([, v]) => v.length)))}`);
+    await page.evaluate(() => localStorage.setItem('conversion-studio/theme/v1', 'system'));
+  },
   async audit({ page }) {
-    await page.getByRole('button', { name: /^Analyze live website/ }).click();
+    await page.getByRole('button', { name: /^Analyze a page \(live website\)/ }).click();
     await page.getByRole('button', { name: /^Quick set/ }).click();
     await page.getByLabel('Page address').fill(`${SITE_URL}index.html`);
     await page.getByRole('button', { name: 'Capture and audit' }).click();
@@ -81,7 +122,7 @@ const scenarios = {
   },
   // Continuous audit: monitor a page, re-run it after the page got worse, see the regressions.
   async monitor({ page }) {
-    await page.getByRole('button', { name: /^Analyze live website/ }).click();
+    await page.getByRole('button', { name: /^Analyze a page \(live website\)/ }).click();
     await page.getByRole('button', { name: /^Quick set/ }).click();
     await page.getByLabel('Page address').fill(`${SITE_URL}changing.html`);
     await page.getByRole('button', { name: 'Capture and audit' }).click();
@@ -152,7 +193,7 @@ const scenarios = {
   // The page crashes mid-capture: the extension reconnects, retries that size and finishes all sizes.
   async recover({ page, ctx }) {
     const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent('serviceworker');
-    await page.getByRole('button', { name: /^Analyze live website/ }).click();
+    await page.getByRole('button', { name: /^Analyze a page \(live website\)/ }).click();
     await page.getByRole('button', { name: /^Quick set/ }).click();
     await page.getByLabel('Page address').fill(`${SITE_URL}index.html`);
     await page.getByRole('button', { name: 'Capture and audit' }).click();

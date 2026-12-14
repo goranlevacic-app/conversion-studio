@@ -15,14 +15,14 @@ export function tok(name: string) {
 
 const KIND: Record<DataKind, { label: string; cls: string; title: string }> = {
   measured: { label: 'Measured', cls: 'bg-emerald-50 text-emerald-800 ring-emerald-200', title: 'Recorded from real participant sessions' },
-  reported: { label: 'Participant-reported', cls: 'bg-sky-50 text-sky-800 ring-sky-200', title: 'Answers participants gave after the task' },
+  reported: { label: 'Participant-reported', cls: 'bg-info-50 text-info-text ring-info-200', title: 'Answers participants gave after the task' },
   calculated: { label: 'Research-based calculation', cls: 'bg-violet-50 text-violet-800 ring-violet-200', title: 'A published formula applied to known inputs' },
-  heuristic: { label: 'Heuristic', cls: 'bg-amber-50 text-amber-800 ring-amber-200', title: 'Rule-based design assessment, not validated' },
-  simulated: { label: 'Simulated', cls: 'bg-ink-100 text-ink-700 ring-ink-200', title: 'Hypothetical values from the what-if model' },
+  heuristic: { label: 'Heuristic', cls: 'bg-warning-50 text-warning-text ring-warning-200', title: 'Rule-based design assessment, not validated' },
+  simulated: { label: 'Simulated', cls: 'bg-muted text-subtle-foreground ring-border', title: 'Hypothetical values from the what-if model' },
 };
 export function KindBadge({ k }: { k: DataKind }) {
   const m = KIND[k];
-  return <span title={m.title} className={cx('inline-flex items-center whitespace-nowrap rounded px-1.5 py-px text-[11px] font-medium ring-1 ring-inset', m.cls)}>{m.label}</span>;
+  return <span title={m.title} className={cx('inline-flex items-center whitespace-nowrap rounded px-1.5 py-px text-2xs font-medium ring-1 ring-inset', m.cls)}>{m.label}</span>;
 }
 
 export function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] {
@@ -74,13 +74,13 @@ export function RateBars({ rows }: { rows: { name: string; ci: CI; color?: strin
   return (
     <ul className="space-y-1.5">
       {rows.map((r, i) => (
-        <li key={r.name} className="grid grid-cols-[96px_1fr_92px] items-center gap-2 text-[11px]">
-          <span className="truncate text-ink-600" title={r.name}>{r.name}</span>
-          <div className="relative h-3 rounded bg-ink-100" role="img" aria-label={`${r.name}: ${fmtPct(r.ci.est)}, 95% CI ${fmtPct(r.ci.lo)} to ${fmtPct(r.ci.hi)}`}>
+        <li key={r.name} className="grid grid-cols-[96px_1fr_92px] items-center gap-2 text-2xs">
+          <span className="truncate text-subtle-foreground" title={r.name}>{r.name}</span>
+          <div className="relative h-3 rounded bg-muted" role="img" aria-label={`${r.name}: ${fmtPct(r.ci.est)}, 95% CI ${fmtPct(r.ci.lo)} to ${fmtPct(r.ci.hi)}`}>
             {isFinite(r.ci.est) && <div className="absolute inset-y-0 left-0 rounded" style={{ width: `${r.ci.est * 100}%`, background: r.color ?? colorOf(i), opacity: 0.8 }} />}
             {isFinite(r.ci.lo) && <div className="absolute top-1/2 h-px bg-ink-900" style={{ left: `${r.ci.lo * 100}%`, width: `${(r.ci.hi - r.ci.lo) * 100}%` }} />}
           </div>
-          <span className="text-right tabular-nums text-ink-800">{fmtPct(r.ci.est)} <span className="text-ink-400">n={r.ci.n}</span></span>
+          <span className="text-right tabular-nums text-foreground">{fmtPct(r.ci.est)} <span className="text-muted-foreground">n={r.ci.n}</span></span>
         </li>
       ))}
     </ul>
@@ -92,9 +92,9 @@ export function Funnel({ steps }: { steps: { label: string; value: number }[] })
   return (
     <ol className="space-y-1">
       {steps.map((s) => (
-        <li key={s.label} className="grid grid-cols-[110px_1fr_36px] items-center gap-2 text-[11px]">
-          <span className="text-ink-600">{s.label}</span>
-          <div className="h-4 rounded bg-ink-100"><div className="h-full rounded bg-accent-600" style={{ width: `${(s.value / max) * 100}%` }} /></div>
+        <li key={s.label} className="grid grid-cols-[110px_1fr_36px] items-center gap-2 text-2xs">
+          <span className="text-subtle-foreground">{s.label}</span>
+          <div className="h-4 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${(s.value / max) * 100}%` }} /></div>
           <span className="text-right tabular-nums">{s.value}</span>
         </li>
       ))}
@@ -105,9 +105,9 @@ export function Funnel({ steps }: { steps: { label: string; value: number }[] })
 export function FrictionBar({ label, value, compare, title }: { label: string; value: number; compare?: number; title?: string }) {
   const col = value < 25 ? '#22c55e' : value < 45 ? '#65a30d' : value < 65 ? '#facc15' : '#f87171';
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_120px_32px] items-center gap-2 text-[11px]" title={title}>
-      <span className="truncate text-ink-700">{label}</span>
-      <div className="relative h-2 rounded-full bg-ink-100">
+    <div className="grid grid-cols-[minmax(0,1fr)_120px_32px] items-center gap-2 text-2xs" title={title}>
+      <span className="truncate text-subtle-foreground">{label}</span>
+      <div className="relative h-2 rounded-full bg-muted">
         <div className="h-full rounded-full" style={{ width: `${value}%`, background: col }} />
         {compare !== undefined && <div className="absolute -top-0.5 h-3 w-0.5 bg-ink-900" style={{ left: `${compare}%` }} title={`Before: ${compare}`} />}
       </div>
@@ -191,14 +191,14 @@ export function ReplayView({ s, t }: { s: Session; t: number }) {
   const last = pts[pts.length - 1];
   return (
     <div ref={ref} className="w-full">
-      <svg width={s.stage.w * scale} height={vh * scale} viewBox={`0 ${scrollY} ${s.stage.w} ${vh}`} className="rounded border border-ink-200 bg-ink-50" role="img" aria-label="Replay of pointer movement and clicks (behavioural proxy)">
+      <svg width={s.stage.w * scale} height={vh * scale} viewBox={`0 ${scrollY} ${s.stage.w} ${vh}`} className="rounded border border-border bg-card-2" role="img" aria-label="Replay of pointer movement and clicks (behavioural proxy)">
         {r && <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={6} fill={visible ? '#8e80ff' : 'none'} fillOpacity={0.18} stroke="#8e80ff" strokeDasharray={visible ? undefined : '4 3'} />}
         {r && <text x={r.x + 4} y={r.y - 4} fontSize="11" fill="#8e80ff">CTA{visible ? '' : ' (not in view)'}</text>}
         {pts.length > 1 && <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#e879f9" strokeWidth={1.5} opacity={0.55} />}
         {clicks.map((c, i) => <circle key={i} cx={c.x} cy={c.y} r={7} fill={c.type === 'cta-down' ? '#22c55e' : '#f87171'} opacity={0.7}><title>{c.type}</title></circle>)}
         {last && <circle cx={last.x} cy={last.y} r={5} fill="#e879f9" />}
       </svg>
-      {!pts.length && s.flags.includes('pointer-sampling-off') && <p className="mt-1 text-[11px] text-ink-500">Pointer sampling was off for this study.</p>}
+      {!pts.length && s.flags.includes('pointer-sampling-off') && <p className="mt-1 text-2xs text-muted-foreground">Pointer sampling was off for this study.</p>}
     </div>
   );
 }

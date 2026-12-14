@@ -613,6 +613,16 @@ The Decision Friction Index is a transparent heuristic, not a validated psycholo
 
 Evidence levels: **standard** (WCAG), **research** (NN/g, Baymard, FTC, academic), **convention** (Apple HIG, Material, common practice), **hypothesis** (needs testing). No conversion statistics are used or invented.
 
+## Design system
+
+The interface follows shadcn/ui principles (semantic tokens, a variant/size API, one radius base) without adding its dependencies; components live in `src/components/ui.tsx`.
+
+- **Tokens:** `design/tokens.mjs` is the single source. `npm run tokens` writes `src/theme.css` (CSS variables for light and dark); `tailwind.config.js` reads the same file. Roles: `background`, `foreground`, `card`, `muted`, `subtle-foreground`, `border`, `border-strong`, `input`, `ring`, `primary`, `hover`, `selected`, and the status roles `destructive`, `serious`, `warning`, `success`, `info` (each with `-foreground` for text on the fill and `-text` for text on surfaces).
+- **Scales:** type 11/12/13/14/16/20/24/28/36 px (Geist, Geist Mono); radius from one base (10px); shadows `xs`/`sm`/`md`/`lg`/`frame` per theme; motion 120/160/240 ms, switched off under `prefers-reduced-motion`; z-index layers for sticky, dropdown, overlay, modal, popover and toast.
+- **Components:** `Btn`/`buttonCls` (primary, default, outline, secondary, ghost, destructive, link × xs/sm/md/lg/icon), `Field`, `Text`, `Select`, `Toggle`, `Segmented`, `Tabs`, `PageTabs`, `Badge`, `Alert`, `Modal` (focus trap, Escape, focus restore), `Menu` (arrow, Home/End keys), `Toaster`, `Spinner`, `Skeleton`, `EmptyState`, `Card`, `Stat`, `Kbd`, `Separator`. Pages use these rather than their own styling.
+- **States:** one global `:focus-visible` ring (2px, `ring` token, ≥3:1), hover via `bg-hover`, selection via `bg-selected`/`aria-pressed`, disabled at 50% with `cursor-not-allowed`.
+- **Checks:** `tests/tokens.test.ts` measures WCAG contrast for every text/surface pair, status text on its own tint and foregrounds on fills in both themes (4.5:1 text, 3:1 borders, inputs and focus rings), and fails if `theme.css` is stale. `node e2e/run.mjs tour` screenshots every screen in light and dark and runs axe-core (WCAG 2.2 A/AA) on each; it fails on any violation. Set `TOUR_W=390` for the phone layout.
+
 ## Extending
 
 - **Add a rule:** `registerRule((c) => c.copy.label.includes('…') ? { …Finding } : null)` from `engine/rules.ts`, or add it to one of the rule arrays. It automatically appears in scores, recommendations and reports.

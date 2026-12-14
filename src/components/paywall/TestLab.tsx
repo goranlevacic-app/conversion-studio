@@ -32,7 +32,7 @@ export function TestLab({ items, active, updateById, flash, onDuplicate }: { ite
   const [tab, setTab] = useState<'people' | 'live'>('people');
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b border-ink-200 bg-surface px-3"><Tabs label="Test type" value={tab} onChange={setTab} tabs={[{ id: 'people', label: 'Test with people' }, { id: 'live', label: 'Live results' }]} /></div>
+      <div className="border-b border-border bg-card px-3"><Tabs label="Test type" value={tab} onChange={setTab} tabs={[{ id: 'people', label: 'Test with people' }, { id: 'live', label: 'Live results' }]} /></div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-5xl p-4">
           {tab === 'people' ? <PeopleTab items={items} active={active} flash={flash} onDuplicate={onDuplicate} /> : <LiveTab items={items} active={active} updateById={updateById} flash={flash} />}
@@ -67,8 +67,8 @@ function PeopleTab({ items, active, flash, onDuplicate }: { items: Paywall[]; ac
   return (
     <div className="space-y-4">
       <header>
-        <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink-950">Test with people</h2>
-        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-600">Hand this device to a participant (or share your screen). Each person sees one version of the working prototype, chosen to keep all versions balanced, and gets a realistic task. The app records what they do, how long it takes, which plan they pick, and how easy and confident it felt. Results stay in this browser.</p>
+        <h2 className="text-2xl font-semibold leading-tight tracking-[-0.02em] text-foreground">Test with people</h2>
+        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-subtle-foreground">Hand this device to a participant (or share your screen). Each person sees one version of the working prototype, chosen to keep all versions balanced, and gets a realistic task. The app records what they do, how long it takes, which plan they pick, and how easy and confident it felt. Results stay in this browser.</p>
       </header>
 
       <div className="flex flex-wrap items-end gap-2">
@@ -77,9 +77,9 @@ function PeopleTab({ items, active, flash, onDuplicate }: { items: Paywall[]; ac
       </div>
 
       {creating && (
-        <section className="space-y-3 rounded-xl border border-ink-200 bg-surface p-4">
-          <h3 className="text-[14px] font-semibold">New study</h3>
-          {items.length < 2 && <p className="rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">You have one design. Make a copy for each version below, then change one thing in each copy in Design.</p>}
+        <section className="space-y-3 rounded-xl border border-border bg-card p-4">
+          <h3 className="text-base font-semibold">New study</h3>
+          {items.length < 2 && <p className="rounded-md bg-warning-50 p-2 text-xs text-warning-text border border-warning-200">You have one design. Make a copy for each version below, then change one thing in each copy in Design.</p>}
           <Text label="Study name" value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} />
           <div className="grid gap-3 md:grid-cols-4">
             {draft.ids.map((id, i) => (
@@ -90,16 +90,16 @@ function PeopleTab({ items, active, flash, onDuplicate }: { items: Paywall[]; ac
             ))}
             {draft.ids.length < 4 && <div className="flex items-end"><Btn onClick={() => setDraft({ ...draft, ids: [...draft.ids, items.find((x) => !draft.ids.includes(x.id))?.id ?? active.id] })}><Icon d={I.plus} size={12} /> Add version</Btn></div>}
           </div>
-          {draft.ids.length > 2 && <p className="text-[11.5px] text-ink-500">Multivariate study: each version is compared with A, with a Bonferroni correction so testing several versions doesn’t inflate false positives. You need more participants: at least 5 per version.</p>}
+          {draft.ids.length > 2 && <p className="text-xs text-muted-foreground">Multivariate study: each version is compared with A, with a Bonferroni correction so testing several versions doesn’t inflate false positives. You need more participants: at least 5 per version.</p>}
           {dupes && (
-            <div role="status" className="flex flex-wrap items-center gap-2 rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">
+            <div role="status" className="flex flex-wrap items-center gap-2 rounded-md bg-warning-50 p-2 text-xs text-warning-text border border-warning-200">
               <span className="flex-1">Each version must be a different design.</span>
               {onDuplicate && <Btn size="xs" variant="primary" onClick={() => { const ids = draft.ids.map((id, i) => (i > 0 && draft.ids.indexOf(id) < i ? onDuplicate(id, ARM_LETTERS[i]) : id)); setDraft({ ...draft, ids }); }}>Make copies for the repeated versions</Btn>}
             </div>
           )}
           <Text label="Task shown to the participant" multiline value={draft.task} onChange={(v) => setDraft({ ...draft, task: v })} hint="Describe a goal, not the steps. Don’t mention button labels or which plan to pick." />
-          <fieldset className="space-y-2 rounded-lg border border-ink-200 p-3">
-            <legend className="px-1 text-[12px] font-semibold text-ink-700">Hypothesis (optional, write it before testing)</legend>
+          <fieldset className="space-y-2 rounded-lg border border-border p-3">
+            <legend className="px-1 text-xs font-semibold text-subtle-foreground">Hypothesis (optional, write it before testing)</legend>
             <div className="grid gap-2 md:grid-cols-[1fr_auto_auto_auto]">
               <Text label="If we…" value={hyp.change} onChange={(v) => setHyp({ ...hyp, change: v })} placeholder="show the annual price per month" />
               <Select label="in version" value={hyp.arm} onChange={(v) => setHyp({ ...hyp, arm: v })} options={draft.ids.slice(1).map((_, i) => ({ value: ARM_LETTERS[i + 1], label: ARM_LETTERS[i + 1] }))} />
@@ -107,7 +107,7 @@ function PeopleTab({ items, active, flash, onDuplicate }: { items: Paywall[]; ac
               <Select label="will be" value={hyp.direction} onChange={(v) => setHyp({ ...hyp, direction: v as 'higher' | 'lower' })} options={[{ value: 'higher', label: 'higher than A' }, { value: 'lower', label: 'lower than A' }]} />
             </div>
             <Text label="because…" value={hyp.reason} onChange={(v) => setHyp({ ...hyp, reason: v })} placeholder="the yearly total feels expensive at first glance" />
-            <p className="text-[11px] text-ink-500">Writing the expected result first keeps you honest: the app checks it against the sessions and says whether it was supported, contradicted or inconclusive.</p>
+            <p className="text-2xs text-muted-foreground">Writing the expected result first keeps you honest: the app checks it against the sessions and says whether it was supported, contradicted or inconclusive.</p>
           </fieldset>
           <div className="flex gap-2"><Btn variant="primary" onClick={create} disabled={dupes}>Create study</Btn>{studies.length > 0 && <Btn variant="ghost" onClick={() => setCreating(false)}>Cancel</Btn>}</div>
         </section>
@@ -143,63 +143,63 @@ function StudyView({ study, items, onRun, onExport, onReport, onDeleteSession, o
   const [view, setView] = useState<'summary' | 'journeys' | 'heatmap'>('summary');
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-surface p-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-semibold">{study.name}</div>
-          <div className="text-[12px] text-ink-500">{arms.map((a, i) => `${a}: ${name(ids[i])}`).join(' · ')} · {study.sessions.length} session{study.sessions.length === 1 ? '' : 's'}</div>
-          <div className="mt-1 text-[12px] text-ink-600">Task: “{study.task}”</div>
+          <div className="text-base font-semibold">{study.name}</div>
+          <div className="text-xs text-muted-foreground">{arms.map((a, i) => `${a}: ${name(ids[i])}`).join(' · ')} · {study.sessions.length} session{study.sessions.length === 1 ? '' : 's'}</div>
+          <div className="mt-1 text-xs text-subtle-foreground">Task: “{study.task}”</div>
         </div>
         <Btn variant="primary" onClick={onRun} disabled={missing}><Icon d="M8 5v14l11-7z" size={12} /> Run a session</Btn>
         <Btn onClick={onReport} disabled={!study.sessions.length}><Icon d={I.download} size={12} /> Report</Btn>
         <Btn onClick={onExport} disabled={!study.sessions.length}><Icon d={I.download} size={12} /> CSV</Btn>
         <Btn variant="ghost" onClick={onDeleteStudy} aria-label="Delete study"><Icon d={I.trash} size={13} /></Btn>
       </div>
-      {missing && <p className="rounded-md bg-amber-50 p-2 text-[12px] text-amber-900">One of this study’s designs was deleted, so no new sessions can be run.</p>}
+      {missing && <p className="rounded-md bg-warning-50 p-2 text-xs text-warning-text border border-warning-200">One of this study’s designs was deleted, so no new sessions can be run.</p>}
       {study.hypothesis?.change && (
-        <div className="rounded-xl border border-ink-200 bg-surface p-3 text-[12.5px]">
-          <div className="flex flex-wrap items-center gap-2"><h3 className="text-[13px] font-semibold">Hypothesis</h3>{h && <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', h.status === 'supported' ? 'bg-emerald-100 text-emerald-900' : h.status === 'contradicted' ? 'bg-red-100 text-red-900' : 'bg-ink-100 text-ink-700')}>{h.status === 'not-enough' ? 'Not enough data' : h.status[0].toUpperCase() + h.status.slice(1)}</span>}</div>
-          <p className="mt-1 text-ink-700">If we {study.hypothesis.change} (version {study.hypothesis.arm}), then {HYP_METRIC_LABEL[study.hypothesis.metric]} will be {study.hypothesis.direction} than A{study.hypothesis.reason ? `, because ${study.hypothesis.reason}` : ''}.</p>
-          {h && <p className="mt-1 text-ink-600">{h.text}</p>}
+        <div className="rounded-xl border border-border bg-card p-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">Hypothesis</h3>{h && <span className={cx('rounded-full px-2 py-0.5 text-2xs font-semibold', h.status === 'supported' ? 'bg-emerald-100 text-emerald-900' : h.status === 'contradicted' ? 'bg-danger-100 text-destructive-text' : 'bg-muted text-subtle-foreground')}>{h.status === 'not-enough' ? 'Not enough data' : h.status[0].toUpperCase() + h.status.slice(1)}</span>}</div>
+          <p className="mt-1 text-subtle-foreground">If we {study.hypothesis.change} (version {study.hypothesis.arm}), then {HYP_METRIC_LABEL[study.hypothesis.metric]} will be {study.hypothesis.direction} than A{study.hypothesis.reason ? `, because ${study.hypothesis.reason}` : ''}.</p>
+          {h && <p className="mt-1 text-subtle-foreground">{h.text}</p>}
         </div>
       )}
 
       {!study.sessions.length ? (
-        <div className="rounded-xl border border-dashed border-ink-300 p-6 text-center text-[13px] text-ink-500">No sessions yet. Press <strong>Run a session</strong> with your first participant. 5 people per version usually reveal the biggest problems.</div>
+        <div className="rounded-xl border border-dashed border-border-strong p-6 text-center text-sm text-muted-foreground">No sessions yet. Press <strong>Run a session</strong> with your first participant. 5 people per version usually reveal the biggest problems.</div>
       ) : (
         <>
           <Tabs label="Results view" value={view} onChange={setView} tabs={[{ id: 'summary', label: 'Summary' }, { id: 'journeys', label: 'Journeys & drop-off' }, { id: 'heatmap', label: 'Click & tap map' }]} />
           {view === 'summary' && <>
           <div className={cx('grid gap-3', arms.length > 2 ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-2')}>
             {S.map((s, i) => (
-              <div key={s.arm} className="rounded-xl border border-ink-200 bg-surface p-3">
-                <div className="mb-2 flex items-baseline justify-between gap-2"><h3 className="text-[13px] font-semibold">Version {s.arm}: {name(ids[i])}</h3><span className="text-[11px] text-ink-500">n = {s.n}</span></div>
-                {s.n === 0 ? <p className="text-[12px] text-ink-500">No sessions on this version yet. The next participant will see it.</p> : <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
-                  <dt className="text-ink-500">Completed</dt><dd>{s.completed}/{s.n} · {pct(s.completion.est)} <span className="text-ink-400">({pct(s.completion.lo)}–{pct(s.completion.hi)})</span></dd>
-                  <dt className="text-ink-500">Median time</dt><dd>{fmtMs(s.time.est)}{isFinite(s.time.lo) && <span className="text-ink-400"> ({fmtMs(s.time.lo)}–{fmtMs(s.time.hi)})</span>}</dd>
-                  <dt className="text-ink-500">Errors per session</dt><dd>{isFinite(s.errorsMean) ? s.errorsMean.toFixed(1) : '—'}</dd>
-                  <dt className="text-ink-500">Declined / gave up</dt><dd>{s.declined} / {s.gaveUp}</dd>
-                  <dt className="text-ink-500">Ease (median, 1–7)</dt><dd>{isFinite(s.ease) ? s.ease : '—'}</dd>
-                  <dt className="text-ink-500">Confidence (median, 1–7)</dt><dd>{isFinite(s.confidence) ? s.confidence : '—'}</dd>
-                  <dt className="text-ink-500">Plans chosen</dt><dd>{Object.entries(s.plans).map(([k, n]) => `${k} ${n}`).join(', ') || '—'}</dd>
+              <div key={s.arm} className="rounded-xl border border-border bg-card p-3">
+                <div className="mb-2 flex items-baseline justify-between gap-2"><h3 className="text-sm font-semibold">Version {s.arm}: {name(ids[i])}</h3><span className="text-2xs text-muted-foreground">n = {s.n}</span></div>
+                {s.n === 0 ? <p className="text-xs text-muted-foreground">No sessions on this version yet. The next participant will see it.</p> : <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+                  <dt className="text-muted-foreground">Completed</dt><dd>{s.completed}/{s.n} · {pct(s.completion.est)} <span className="text-muted-foreground">({pct(s.completion.lo)}–{pct(s.completion.hi)})</span></dd>
+                  <dt className="text-muted-foreground">Median time</dt><dd>{fmtMs(s.time.est)}{isFinite(s.time.lo) && <span className="text-muted-foreground"> ({fmtMs(s.time.lo)}–{fmtMs(s.time.hi)})</span>}</dd>
+                  <dt className="text-muted-foreground">Errors per session</dt><dd>{isFinite(s.errorsMean) ? s.errorsMean.toFixed(1) : '—'}</dd>
+                  <dt className="text-muted-foreground">Declined / gave up</dt><dd>{s.declined} / {s.gaveUp}</dd>
+                  <dt className="text-muted-foreground">Ease (median, 1–7)</dt><dd>{isFinite(s.ease) ? s.ease : '—'}</dd>
+                  <dt className="text-muted-foreground">Confidence (median, 1–7)</dt><dd>{isFinite(s.confidence) ? s.confidence : '—'}</dd>
+                  <dt className="text-muted-foreground">Plans chosen</dt><dd>{Object.entries(s.plans).map(([k, n]) => `${k} ${n}`).join(', ') || '—'}</dd>
                 </dl>}
               </div>
             ))}
           </div>
-          <div className="rounded-xl border border-ink-200 bg-surface p-3">
-            <h3 className="mb-1.5 text-[13px] font-semibold">What the sessions say</h3>
-            <ul className="list-disc space-y-1 pl-5 text-[12.5px] leading-relaxed text-ink-700">{v.lines.map((l) => <li key={l}>{l}</li>)}</ul>
-            <h3 className="mb-1.5 mt-3 text-[13px] font-semibold">What to do next</h3>
-            <ul className="list-disc space-y-1 pl-5 text-[12.5px] leading-relaxed text-ink-700">{studyRecommendations(study).map((l) => <li key={l}>{l}</li>)}</ul>
-            <p className="mt-2 text-[11px] text-ink-500">Ranges are 95% intervals (Wilson for rates, bootstrap for medians). Tests: Fisher exact for completion, Mann–Whitney for time and ease{arms.length > 2 ? ', each version against A with a Bonferroni correction' : ''}. Measured with real participants in this browser.</p>
+          <div className="rounded-xl border border-border bg-card p-3">
+            <h3 className="mb-1.5 text-sm font-semibold">What the sessions say</h3>
+            <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-subtle-foreground">{v.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+            <h3 className="mb-1.5 mt-3 text-sm font-semibold">What to do next</h3>
+            <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-subtle-foreground">{studyRecommendations(study).map((l) => <li key={l}>{l}</li>)}</ul>
+            <p className="mt-2 text-2xs text-muted-foreground">Ranges are 95% intervals (Wilson for rates, bootstrap for medians). Tests: Fisher exact for completion, Mann–Whitney for time and ease{arms.length > 2 ? ', each version against A with a Bonferroni correction' : ''}. Measured with real participants in this browser.</p>
           </div>
-          <details className="rounded-xl border border-ink-200 bg-surface p-3">
-            <summary className="cursor-pointer text-[13px] font-semibold">All sessions ({study.sessions.length})</summary>
-            <table className="mt-2 w-full text-[12px]">
-              <thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">When</th><th className="font-medium">Version</th><th className="font-medium">Outcome</th><th className="font-medium">Plan</th><th className="font-medium">Time</th><th className="font-medium">Errors</th><th className="font-medium">Ease</th><th className="font-medium">Conf.</th><th /></tr></thead>
+          <details className="rounded-xl border border-border bg-card p-3">
+            <summary className="cursor-pointer text-sm font-semibold">All sessions ({study.sessions.length})</summary>
+            <table className="mt-2 w-full text-xs">
+              <thead><tr className="text-left text-muted-foreground"><th className="py-1 font-medium">When</th><th className="font-medium">Version</th><th className="font-medium">Outcome</th><th className="font-medium">Plan</th><th className="font-medium">Time</th><th className="font-medium">Errors</th><th className="font-medium">Ease</th><th className="font-medium">Conf.</th><th /></tr></thead>
               <tbody>{study.sessions.slice().reverse().map((x) => (
-                <tr key={x.id} className="border-t border-ink-100">
+                <tr key={x.id} className="border-t border-border">
                   <td className="py-1">{new Date(x.startedAt).toLocaleString()}</td><td>{x.arm}</td><td>{x.outcome}</td><td>{x.plan ?? '—'}</td><td>{fmtMs(x.durationMs)}</td><td>{x.errors}</td><td>{x.ease ?? '—'}</td><td>{x.confidence ?? '—'}</td>
-                  <td className="text-right"><button type="button" className="text-ink-400 hover:text-red-700" aria-label="Delete session" onClick={() => onDeleteSession(x.id)}><Icon d={I.trash} size={12} /></button></td>
+                  <td className="text-right"><button type="button" className="text-muted-foreground hover:text-destructive-text" aria-label="Delete session" onClick={() => onDeleteSession(x.id)}><Icon d={I.trash} size={12} /></button></td>
                 </tr>
               ))}</tbody>
             </table>
@@ -220,32 +220,32 @@ function Journeys({ study, arms }: { study: Study; arms: Arm[] }) {
         const f = studyFunnel(study, a), w = whereStopped(study, a), paths = topPaths(study, a);
         const top = f[0]?.n || 1;
         return (
-          <section key={a} className="space-y-3 rounded-xl border border-ink-200 bg-surface p-3" aria-label={`Journeys for version ${a}`}>
-            <h3 className="text-[13px] font-semibold">Version {a}</h3>
+          <section key={a} className="space-y-3 rounded-xl border border-border bg-card p-3" aria-label={`Journeys for version ${a}`}>
+            <h3 className="text-sm font-semibold">Version {a}</h3>
             <div>
-              <div className="mb-1 text-[12px] font-semibold text-ink-700">Funnel</div>
+              <div className="mb-1 text-xs font-semibold text-subtle-foreground">Funnel</div>
               <ol className="space-y-1">{f.map((r, i) => {
                 const drop = i > 0 && f[i - 1].n ? (f[i - 1].n - r.n) / f[i - 1].n : 0;
                 return (
-                  <li key={r.label} className="text-[12px]">
-                    <div className="flex justify-between gap-2"><span>{r.label}</span><span className="tabular-nums text-ink-600">{r.n}{i > 0 && drop > 0 && <span className={cx('ml-1.5', drop >= 0.3 ? 'font-semibold text-red-700' : 'text-ink-400')}>−{Math.round(drop * 100)}%</span>}</span></div>
-                    <div className="mt-0.5 h-2 rounded bg-ink-100"><div className="h-2 rounded bg-accent-600" style={{ width: `${(r.n / top) * 100}%` }} /></div>
+                  <li key={r.label} className="text-xs">
+                    <div className="flex justify-between gap-2"><span>{r.label}</span><span className="tabular-nums text-subtle-foreground">{r.n}{i > 0 && drop > 0 && <span className={cx('ml-1.5', drop >= 0.3 ? 'font-semibold text-destructive-text' : 'text-muted-foreground')}>−{Math.round(drop * 100)}%</span>}</span></div>
+                    <div className="mt-0.5 h-2 rounded bg-muted"><div className="h-2 rounded bg-primary" style={{ width: `${(r.n / top) * 100}%` }} /></div>
                   </li>
                 );
               })}</ol>
             </div>
             <div>
-              <div className="mb-1 text-[12px] font-semibold text-ink-700">Where people stopped</div>
-              {w.length ? <ul className="space-y-0.5 text-[12px]">{w.map((r) => <li key={r.label} className="flex justify-between gap-2"><span>{r.label}</span><span className="tabular-nums">{r.n}</span></li>)}</ul> : <p className="text-[12px] text-ink-500">Everyone completed.</p>}
+              <div className="mb-1 text-xs font-semibold text-subtle-foreground">Where people stopped</div>
+              {w.length ? <ul className="space-y-0.5 text-xs">{w.map((r) => <li key={r.label} className="flex justify-between gap-2"><span>{r.label}</span><span className="tabular-nums">{r.n}</span></li>)}</ul> : <p className="text-xs text-muted-foreground">Everyone completed.</p>}
             </div>
             <div>
-              <div className="mb-1 text-[12px] font-semibold text-ink-700">Most common paths</div>
-              <ul className="space-y-1 text-[11.5px] leading-snug text-ink-700">{paths.map((p) => <li key={p.path}><span className="font-semibold tabular-nums">{p.n}×</span> {p.path}</li>)}</ul>
+              <div className="mb-1 text-xs font-semibold text-subtle-foreground">Most common paths</div>
+              <ul className="space-y-1 text-xs leading-snug text-subtle-foreground">{paths.map((p) => <li key={p.path}><span className="font-semibold tabular-nums">{p.n}×</span> {p.path}</li>)}</ul>
             </div>
           </section>
         );
       })}
-      <p className="text-[11px] text-ink-500 md:col-span-2">Built from the clicks recorded in each session. Steps appear in the order participants reached them. With small numbers, read drop-off as “where to look”, not as a rate.</p>
+      <p className="text-2xs text-muted-foreground md:col-span-2">Built from the clicks recorded in each session. Steps appear in the order participants reached them. With small numbers, read drop-off as “where to look”, not as a rate.</p>
     </div>
   );
 }
@@ -275,10 +275,10 @@ function Heatmap({ study, items }: { study: Study; items: Paywall[] }) {
         <div className="w-48"><Select label="Version" value={arm} onChange={setArm} options={arms.map((a, i) => ({ value: a, label: `${a}: ${items.find((x) => x.id === ids[i])?.name ?? 'Deleted'}` }))} /></div>
         <div className="w-36"><Select label="Device" value={device} onChange={(v) => setDevice(v as 'desktop' | 'mobile')} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'mobile', label: 'Mobile' }]} /></div>
         <div className="w-48"><Select label="Screen" value={stageKey} onChange={setStageKey} options={(stages.length ? stages : ['paywall:0']).map((k) => ({ value: k, label: label(k) }))} /></div>
-        <span className="pb-2 text-[12px] text-ink-500">{taps.length} click{taps.length === 1 ? '' : 's'} from {sessions.length} session{sessions.length === 1 ? '' : 's'}</span>
+        <span className="pb-2 text-xs text-muted-foreground">{taps.length} click{taps.length === 1 ? '' : 's'} from {sessions.length} session{sessions.length === 1 ? '' : 's'}</span>
       </div>
       <div className="grid gap-3 lg:grid-cols-[1fr_240px]">
-        <div ref={box} className="min-w-0 overflow-hidden rounded-xl border border-ink-200 bg-ink-100 p-0">
+        <div ref={box} className="min-w-0 overflow-hidden rounded-xl border border-border bg-muted p-0">
           {design ? (
             <div style={{ width: W * scale }} className="mx-auto">
               <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: W, position: 'relative' }}>
@@ -290,12 +290,12 @@ function Heatmap({ study, items }: { study: Study; items: Paywall[] }) {
                 </svg>
               </div>
             </div>
-          ) : <p className="p-6 text-[12px] text-ink-500">This version’s design was deleted.</p>}
+          ) : <p className="p-6 text-xs text-muted-foreground">This version’s design was deleted.</p>}
         </div>
-        <div className="rounded-xl border border-ink-200 bg-surface p-3">
-          <h3 className="mb-1.5 text-[13px] font-semibold">Most clicked</h3>
-          {targets.length ? <ol className="space-y-1 text-[12px]">{targets.map((t) => <li key={t.target} className="flex justify-between gap-2"><span className="min-w-0 truncate">{t.target}</span><span className="tabular-nums">{t.n}</span></li>)}</ol> : <p className="text-[12px] text-ink-500">No clicks recorded on this screen. Sessions run before this feature have no click positions.</p>}
-          <p className="mt-2 text-[11px] text-ink-500">Clicks on non-interactive areas (text, prices, images) often mean people expected them to do something.</p>
+        <div className="rounded-xl border border-border bg-card p-3">
+          <h3 className="mb-1.5 text-sm font-semibold">Most clicked</h3>
+          {targets.length ? <ol className="space-y-1 text-xs">{targets.map((t) => <li key={t.target} className="flex justify-between gap-2"><span className="min-w-0 truncate">{t.target}</span><span className="tabular-nums">{t.n}</span></li>)}</ol> : <p className="text-xs text-muted-foreground">No clicks recorded on this screen. Sessions run before this feature have no click positions.</p>}
+          <p className="mt-2 text-2xs text-muted-foreground">Clicks on non-interactive areas (text, prices, images) often mean people expected them to do something.</p>
         </div>
       </div>
     </div>
@@ -305,13 +305,13 @@ function Heatmap({ study, items }: { study: Study; items: Paywall[] }) {
 function Scale({ label, value, onChange, low, high }: { label: string; value?: number; onChange: (v: number) => void; low: string; high: string }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="text-[15px] font-semibold text-ink-900">{label}</legend>
+      <legend className="text-lg font-semibold text-foreground">{label}</legend>
       <div role="radiogroup" className="grid w-full max-w-[344px] grid-cols-7 gap-1.5">
         {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={value === n} onClick={() => onChange(n)} className={cx('aspect-square min-h-[44px] w-full rounded-lg border text-[15px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', value === n ? 'border-accent-600 bg-accent-600 text-white' : 'border-ink-300 bg-white text-ink-800 hover:bg-ink-100')}>{n}</button>
+          <button key={n} type="button" role="radio" aria-checked={value === n} onClick={() => onChange(n)} className={cx('aspect-square min-h-[44px] w-full rounded-lg border text-lg font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', value === n ? 'border-primary bg-primary text-white' : 'border-border-strong bg-white text-foreground hover:bg-hover')}>{n}</button>
         ))}
       </div>
-      <div className="flex w-full max-w-[344px] justify-between text-[12px] text-ink-500"><span>{low}</span><span>{high}</span></div>
+      <div className="flex w-full max-w-[344px] justify-between text-xs text-muted-foreground"><span>{low}</span><span>{high}</span></div>
     </fieldset>
   );
 }
@@ -368,44 +368,44 @@ function ParticipantRun({ study, items, onSave, onClose }: { study: Study; items
     const target = el ? (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.tagName.toLowerCase()).replace(/\s+/g, ' ').trim().slice(0, 48) : '';
     r.taps.push({ x: Math.round((ev.clientX - b.left) / scale), y: Math.round((ev.clientY - b.top) / scale), stage: (root.dataset.stage as Tap['stage']) ?? 'paywall', step: Number(root.dataset.step ?? 0), target, t: Math.round(performance.now() - r.start - r.hidden) });
   };
-  const card = 'mx-3 mt-[8vh] max-w-lg rounded-2xl bg-white p-5 text-ink-900 shadow-2xl sm:mx-auto sm:p-7';
-  const stopBtn = <button type="button" onClick={onClose} aria-label="Stop session (facilitator)" title="Stop session (facilitator)" className="grid h-11 w-11 flex-none place-items-center rounded-md text-ink-400 hover:bg-ink-100 hover:text-ink-900"><Icon d="M6 6l12 12M18 6L6 18" size={16} /></button>;
+  const card = 'mx-3 mt-[8vh] max-w-lg rounded-2xl bg-white p-5 text-foreground shadow-lg sm:mx-auto sm:p-7';
+  const stopBtn = <button type="button" onClick={onClose} aria-label="Stop session (facilitator)" title="Stop session (facilitator)" className="grid h-11 w-11 flex-none place-items-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground"><Icon d="M6 6l12 12M18 6L6 18" size={16} /></button>;
   return createPortal(
     <div className="theme-light fixed inset-0 z-[80] overflow-y-auto overscroll-contain bg-[#eceef3] pb-[env(safe-area-inset-bottom)] font-sans" role="dialog" aria-modal="true" aria-label="Participant session">
       {phase !== 'run' && <div className="fixed right-2 top-[max(8px,env(safe-area-inset-top))] z-10">{stopBtn}</div>}
       {phase === 'consent' && (
         <div className={card}>
-          <h2 className="text-[22px] font-semibold">Thanks for helping</h2>
-          <p className="mt-2 text-[14px] leading-relaxed text-ink-700">We’re testing a design, not you. You’ll get a short task on a prototype, then two quick questions. It takes about two minutes.</p>
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-ink-700">
+          <h2 className="text-2xl font-semibold">Thanks for helping</h2>
+          <p className="mt-2 text-base leading-relaxed text-subtle-foreground">We’re testing a design, not you. You’ll get a short task on a prototype, then two quick questions. It takes about two minutes.</p>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-subtle-foreground">
             <li>We record where you click inside the prototype, timings and your answers.</li>
             <li>We don’t record your name, your screen outside the prototype, audio or video.</li>
             <li>The prototype takes no real payment. Any details you type are not stored.</li>
             <li>You can stop at any time.</li>
           </ul>
-          <div className="mt-5 flex gap-2"><button type="button" autoFocus className="h-10 rounded-lg bg-accent-600 px-4 text-[14px] font-semibold text-white" onClick={() => setPhase('task')}>I agree, continue</button><button type="button" className="h-10 rounded-lg border border-ink-300 px-4 text-[14px]" onClick={onClose}>No thanks</button></div>
+          <div className="mt-5 flex gap-2"><button type="button" autoFocus className="h-10 rounded-lg bg-primary px-4 text-base font-semibold text-white" onClick={() => setPhase('task')}>I agree, continue</button><button type="button" className="h-10 rounded-lg border border-border-strong px-4 text-base" onClick={onClose}>No thanks</button></div>
         </div>
       )}
       {phase === 'task' && (
         <div className={card}>
-          <div className="text-[12px] font-semibold uppercase tracking-wide text-accent-600">Your task</div>
-          <p className="mt-2 text-[18px] leading-relaxed">{study.task}</p>
-          <p className="mt-3 text-[13px] text-ink-500">Do what you would normally do. If you wouldn’t buy, that’s fine too. There’s a button to stop at the top.</p>
-          <button type="button" autoFocus className="mt-5 h-10 rounded-lg bg-accent-600 px-4 text-[14px] font-semibold text-white" onClick={() => { rec.current.start = performance.now(); setPhase('run'); }}>Start</button>
+          <div className="text-xs font-semibold uppercase tracking-wide text-primary-text">Your task</div>
+          <p className="mt-2 text-xl leading-relaxed">{study.task}</p>
+          <p className="mt-3 text-sm text-muted-foreground">Do what you would normally do. If you wouldn’t buy, that’s fine too. There’s a button to stop at the top.</p>
+          <button type="button" autoFocus className="mt-5 h-10 rounded-lg bg-primary px-4 text-base font-semibold text-white" onClick={() => { rec.current.start = performance.now(); setPhase('run'); }}>Start</button>
         </div>
       )}
       {phase === 'run' && design && (
         <div className="pb-10">
-          <div className="sticky top-0 z-[5] flex items-center gap-2 border-b border-ink-200 bg-white/95 px-3 pb-1.5 pt-[max(6px,env(safe-area-inset-top))] text-[13px] text-ink-700 backdrop-blur sm:gap-3 sm:px-4">
+          <div className="sticky top-0 z-[5] flex items-center gap-2 border-b border-border bg-white/95 px-3 pb-1.5 pt-[max(6px,env(safe-area-inset-top))] text-sm text-subtle-foreground backdrop-blur sm:gap-3 sm:px-4">
             <details className="min-w-0 flex-1">
               <summary className="line-clamp-2 cursor-pointer list-none"><strong>Task:</strong> {study.task}</summary>
-              <p className="mt-1 text-[13px]">{study.task}</p>
+              <p className="mt-1 text-sm">{study.task}</p>
             </details>
-            <button type="button" className="h-11 flex-none rounded-lg border border-ink-300 bg-white px-3 text-[13px] font-medium" onClick={() => finish('gave-up')}>I’d stop here</button>
+            <button type="button" className="h-11 flex-none rounded-lg border border-border-strong bg-white px-3 text-sm font-medium" onClick={() => finish('gave-up')}>I’d stop here</button>
             {stopBtn}
           </div>
           <div className={cx('flex justify-center', device === 'mobile' ? 'mt-0' : 'mt-4')}>
-            <div style={{ width: DEVICE_WIDTH[device] * scale }}><div onPointerDownCapture={onTap} style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: DEVICE_WIDTH[device] }} className={device === 'mobile' ? '' : 'shadow-xl'}><PaywallPreview paywall={design} device={device} annotate={false} onEvent={onEvent} /></div></div>
+            <div style={{ width: DEVICE_WIDTH[device] * scale }}><div onPointerDownCapture={onTap} style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: DEVICE_WIDTH[device] }} className={device === 'mobile' ? '' : 'shadow-md'}><PaywallPreview paywall={design} device={device} annotate={false} onEvent={onEvent} /></div></div>
           </div>
         </div>
       )}
@@ -415,14 +415,14 @@ function ParticipantRun({ study, items, onSave, onClose }: { study: Study; items
             <Scale label="Overall, how easy or difficult was this task?" value={ease} onChange={setEase} low="Very difficult" high="Very easy" />
             <Scale label="How confident are you that you picked the right option for you?" value={conf} onChange={setConf} low="Not at all" high="Completely" />
           </div>
-          <button type="button" disabled={!ease || !conf} className="mt-6 h-10 rounded-lg bg-accent-600 px-4 text-[14px] font-semibold text-white disabled:opacity-40" onClick={saveAndThank}>Finish</button>
+          <button type="button" disabled={!ease || !conf} className="mt-6 h-10 rounded-lg bg-primary px-4 text-base font-semibold text-white disabled:opacity-40" onClick={saveAndThank}>Finish</button>
         </div>
       )}
       {phase === 'done' && (
         <div className={card}>
-          <h2 className="text-[22px] font-semibold">Thank you!</h2>
-          <p className="mt-2 text-[14px] text-ink-700">Your answers have been saved. Please hand the device back.</p>
-          <div className="mt-5 flex gap-2"><button type="button" className="h-10 rounded-lg bg-accent-600 px-4 text-[14px] font-semibold text-white" onClick={again}>Next participant</button><button type="button" className="h-10 rounded-lg border border-ink-300 px-4 text-[14px]" onClick={onClose}>Back to results</button></div>
+          <h2 className="text-2xl font-semibold">Thank you!</h2>
+          <p className="mt-2 text-base text-subtle-foreground">Your answers have been saved. Please hand the device back.</p>
+          <div className="mt-5 flex gap-2"><button type="button" className="h-10 rounded-lg bg-primary px-4 text-base font-semibold text-white" onClick={again}>Next participant</button><button type="button" className="h-10 rounded-lg border border-border-strong px-4 text-base" onClick={onClose}>Back to results</button></div>
         </div>
       )}
     </div>,
@@ -448,24 +448,24 @@ function LiveTab({ items, active, updateById, flash }: { items: Paywall[]; activ
   return (
     <div className="space-y-4">
       <header>
-        <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink-950">Live results</h2>
-        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-600">Add what actually happened with real visitors, typed in or imported from a CSV (GA4, Stripe, RevenueCat or any export). Then see each design’s real conversion next to the tool’s estimate, and whether the estimates rank your designs the same way reality does.</p>
+        <h2 className="text-2xl font-semibold leading-tight tracking-[-0.02em] text-foreground">Live results</h2>
+        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-subtle-foreground">Add what actually happened with real visitors, typed in or imported from a CSV (GA4, Stripe, RevenueCat or any export). Then see each design’s real conversion next to the tool’s estimate, and whether the estimates rank your designs the same way reality does.</p>
       </header>
 
-      <section className="overflow-x-auto rounded-xl border border-ink-200 bg-surface">
-        <div className="flex items-center gap-2 border-b border-ink-200 p-3"><h3 className="flex-1 text-[13px] font-semibold">Designs</h3><Btn variant="primary" onClick={() => setImporting(true)}><Icon d={I.upload} size={12} /> Import CSV</Btn></div>
-        <table className="w-full text-[12px]">
-          <thead><tr className="text-left text-ink-500"><th scope="col" className="px-3 py-2 font-medium">Design</th><th scope="col" className="font-medium">Design score</th><th scope="col" className="font-medium">Visitors</th><th scope="col" className="font-medium">Conversions</th><th scope="col" className="font-medium">Real rate (95% range)</th><th scope="col" className="font-medium">Source</th><th /></tr></thead>
+      <section className="overflow-x-auto rounded-xl border border-border bg-card">
+        <div className="flex items-center gap-2 border-b border-border p-3"><h3 className="flex-1 text-sm font-semibold">Designs</h3><Btn variant="primary" onClick={() => setImporting(true)}><Icon d={I.upload} size={12} /> Import CSV</Btn></div>
+        <table className="w-full text-xs">
+          <thead><tr className="text-left text-muted-foreground"><th scope="col" className="px-3 py-2 font-medium">Design</th><th scope="col" className="font-medium">Design score</th><th scope="col" className="font-medium">Visitors</th><th scope="col" className="font-medium">Conversions</th><th scope="col" className="font-medium">Real rate (95% range)</th><th scope="col" className="font-medium">Source</th><th /></tr></thead>
           <tbody>{items.map((p) => {
             const m = p.measured; const w = m && m.visitors > 0 ? wilson(m.conversions, m.visitors) : null;
             return (
-              <tr key={p.id} className="border-t border-ink-100">
+              <tr key={p.id} className="border-t border-border">
                 <th scope="row" className="px-3 py-2 text-left font-medium">{p.name}</th>
-                <td><span className="tabular-nums">{est[p.id]}</span> <span className="text-[11px] text-ink-400">/100</span></td>
+                <td><span className="tabular-nums">{est[p.id]}</span> <span className="text-2xs text-muted-foreground">/100</span></td>
                 <td className="tabular-nums">{m ? m.visitors.toLocaleString() : '—'}</td>
                 <td className="tabular-nums">{m ? `${m.conversions.toLocaleString()} ${m.metric.toLowerCase()}` : '—'}</td>
-                <td className="tabular-nums">{w ? <>{pct(w.est, 2)} <span className="text-ink-400">({pct(w.lo, 2)}–{pct(w.hi, 2)})</span></> : '—'}</td>
-                <td className="text-ink-500">{m ? `${m.source}${m.period ? `, ${m.period}` : ''}` : 'No data yet'}</td>
+                <td className="tabular-nums">{w ? <>{pct(w.est, 2)} <span className="text-muted-foreground">({pct(w.lo, 2)}–{pct(w.hi, 2)})</span></> : '—'}</td>
+                <td className="text-muted-foreground">{m ? `${m.source}${m.period ? `, ${m.period}` : ''}` : 'No data yet'}</td>
                 <td className="pr-3 text-right"><Btn size="xs" onClick={() => setEditing(p)}>{m ? 'Edit' : 'Add results'}</Btn></td>
               </tr>
             );
@@ -474,31 +474,31 @@ function LiveTab({ items, active, updateById, flash }: { items: Paywall[]; activ
       </section>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-xl border border-ink-200 bg-surface p-3">
-          <h3 className="mb-1 text-[13px] font-semibold">Do the design scores match reality?</h3>
+        <section className="rounded-xl border border-border bg-card p-3">
+          <h3 className="mb-1 text-sm font-semibold">Do the design scores match reality?</h3>
           {withData.length < 3 ? (
-            <p className="text-[12px] leading-relaxed text-ink-600">Add real results for at least 3 designs ({withData.length} so far). The app then checks whether a higher design score goes with a higher real conversion rate.</p>
+            <p className="text-xs leading-relaxed text-subtle-foreground">Add real results for at least 3 designs ({withData.length} so far). The app then checks whether a higher design score goes with a higher real conversion rate.</p>
           ) : (
             <>
-              <div className="text-[24px] font-semibold tabular-nums">ρ = {rho.toFixed(2)}</div>
-              <p className="mt-1 text-[12px] leading-relaxed text-ink-700">{rho >= 0.6 ? 'The design scores rank your designs in roughly the same order as your real results.' : rho >= 0.2 ? 'Weak agreement. The design scores only partly match how your designs actually performed.' : 'The design scores don’t match your real results. Trust the real data and treat the scores as a checklist, not a forecast.'}</p>
-              <p className="mt-1 text-[11px] text-ink-500">Spearman rank correlation over {withData.length} designs. With so few designs this is a rough signal, and results measured at different times or on different traffic aren’t strictly comparable.</p>
+              <div className="text-2xl font-semibold tabular-nums">ρ = {rho.toFixed(2)}</div>
+              <p className="mt-1 text-xs leading-relaxed text-subtle-foreground">{rho >= 0.6 ? 'The design scores rank your designs in roughly the same order as your real results.' : rho >= 0.2 ? 'Weak agreement. The design scores only partly match how your designs actually performed.' : 'The design scores don’t match your real results. Trust the real data and treat the scores as a checklist, not a forecast.'}</p>
+              <p className="mt-1 text-2xs text-muted-foreground">Spearman rank correlation over {withData.length} designs. With so few designs this is a rough signal, and results measured at different times or on different traffic aren’t strictly comparable.</p>
             </>
           )}
         </section>
-        <section className="rounded-xl border border-ink-200 bg-surface p-3">
-          <h3 className="mb-2 text-[13px] font-semibold">Compare two designs’ real results</h3>
-          {withData.length < 2 ? <p className="text-[12px] text-ink-600">Add results for two designs that ran as an A/B test at the same time.</p> : (
+        <section className="rounded-xl border border-border bg-card p-3">
+          <h3 className="mb-2 text-sm font-semibold">Compare two designs’ real results</h3>
+          {withData.length < 2 ? <p className="text-xs text-subtle-foreground">Add results for two designs that ran as an A/B test at the same time.</p> : (
             <>
               <div className="grid grid-cols-2 gap-2">
                 <Select label="Control" value={cmp.a} onChange={(v) => setCmp({ ...cmp, a: v })} options={withData.map((p) => ({ value: p.id, label: p.name }))} />
                 <Select label="Variant" value={cmp.b} onChange={(v) => setCmp({ ...cmp, b: v })} options={withData.map((p) => ({ value: p.id, label: p.name }))} />
               </div>
               {c && (
-                <div className="mt-2 text-[12px] leading-relaxed text-ink-700">
+                <div className="mt-2 text-xs leading-relaxed text-subtle-foreground">
                   <p><strong>{pct(c.rateB, 2)}</strong> vs <strong>{pct(c.rateA, 2)}</strong>: a difference of {(c.diff * 100).toFixed(2)} points (95% range {(c.ciLow * 100).toFixed(2)} to {(c.ciHigh * 100).toFixed(2)}), {(c.lift * 100).toFixed(1)}% relative, p = {c.p.toFixed(4)}.</p>
                   <p className="mt-1">{c.significant ? (c.diff > 0 ? 'The variant converts better, and the difference is unlikely to be chance.' : 'The variant converts worse, and the difference is unlikely to be chance.') : 'No clear difference. Keep running the test to the planned sample size, or treat the two as equivalent on this metric.'}</p>
-                  <p className="mt-1 text-[11px] text-ink-500">Two-proportion z-test. Only valid if both ran at the same time on randomly split traffic. Also check refunds and cancellations before deciding.</p>
+                  <p className="mt-1 text-2xs text-muted-foreground">Two-proportion z-test. Only valid if both ran at the same time on randomly split traffic. Also check refunds and cancellations before deciding.</p>
                 </div>
               )}
             </>
@@ -506,15 +506,15 @@ function LiveTab({ items, active, updateById, flash }: { items: Paywall[]; activ
         </section>
       </div>
 
-      <section className="rounded-xl border border-ink-200 bg-surface p-3">
-        <h3 className="mb-2 text-[13px] font-semibold">Plan a live A/B test</h3>
+      <section className="rounded-xl border border-border bg-card p-3">
+        <h3 className="mb-2 text-sm font-semibold">Plan a live A/B test</h3>
         <div className="grid gap-3 sm:grid-cols-3">
           <NumField label="Current conversion rate (%)" value={plan.baseline} step={0.1} onChange={(v) => setPlan({ ...plan, baseline: v })} />
           <NumField label="Smallest lift worth detecting (% relative)" value={plan.mde} step={1} onChange={(v) => setPlan({ ...plan, mde: v })} />
           <NumField label="Visitors per day" value={plan.daily} step={50} onChange={(v) => setPlan({ ...plan, daily: v })} />
         </div>
-        <p className="mt-2 text-[13px] text-ink-800">{isFinite(ss.perVariant) ? <>You need about <strong>{ss.perVariant.toLocaleString()}</strong> visitors per version (<strong>{ss.total.toLocaleString()}</strong> in total), roughly <strong>{ss.days.toLocaleString()} day{ss.days === 1 ? '' : 's'}</strong> at this traffic.</> : 'Enter a rate between 0 and 100% and a non-zero lift.'}</p>
-        <p className="mt-1 text-[11px] text-ink-500">Two-sided test, 95% confidence, 80% power. Run whole weeks to cover weekday patterns, and don’t stop early when the numbers look good.</p>
+        <p className="mt-2 text-sm text-foreground">{isFinite(ss.perVariant) ? <>You need about <strong>{ss.perVariant.toLocaleString()}</strong> visitors per version (<strong>{ss.total.toLocaleString()}</strong> in total), roughly <strong>{ss.days.toLocaleString()} day{ss.days === 1 ? '' : 's'}</strong> at this traffic.</> : 'Enter a rate between 0 and 100% and a non-zero lift.'}</p>
+        <p className="mt-1 text-2xs text-muted-foreground">Two-sided test, 95% confidence, 80% power. Run whole weeks to cover weekday patterns, and don’t stop early when the numbers look good.</p>
       </section>
 
       {editing && <ResultsModal p={editing} onClose={() => setEditing(null)} onSave={(m) => { updateById(editing.id, (x) => ({ ...x, measured: m ?? undefined })); setEditing(null); flash(m ? 'Results saved' : 'Results cleared'); }} />}
@@ -525,8 +525,8 @@ function LiveTab({ items, active, updateById, flash }: { items: Paywall[]; activ
 
 function NumField({ label, value, onChange, step = 1 }: { label: string; value: number; onChange: (v: number) => void; step?: number }) {
   return (
-    <label className="block text-[11px] font-medium text-ink-500">{label}
-      <input type="number" inputMode="decimal" min={0} step={step} value={value} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))} className="mt-1 w-full rounded-md border border-ink-200 bg-surface px-2 py-1.5 text-[12px] tabular-nums text-ink-900" />
+    <label className="block text-2xs font-medium text-muted-foreground">{label}
+      <input type="number" inputMode="decimal" min={0} step={step} value={value} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))} className="mt-1 w-full rounded-md border border-border bg-card px-2 py-1.5 text-xs tabular-nums text-foreground" />
     </label>
   );
 }
@@ -543,7 +543,7 @@ function ResultsModal({ p, onClose, onSave }: { p: Paywall; onClose: () => void;
         <Text label="Source" value={m.source} onChange={(v) => setM({ ...m, source: v })} placeholder="GA4, Stripe, RevenueCat…" />
         <Text label="Period" value={m.period} onChange={(v) => setM({ ...m, period: v })} placeholder="1–30 Nov 2026" />
       </div>
-      {bad && <p className="mt-2 text-[12px] text-red-700" role="alert">Conversions can’t be higher than visitors.</p>}
+      {bad && <p className="mt-2 text-xs text-destructive-text" role="alert">Conversions can’t be higher than visitors.</p>}
     </Modal>
   );
 }
@@ -570,10 +570,10 @@ function ImportModal({ items, onClose, onApply }: { items: Paywall[]; onClose: (
   const valid = result.length > 0 && result.every((r) => r.m.visitors > 0 && r.m.conversions <= r.m.visitors);
   return (
     <Modal title="Import results from CSV" onClose={onClose} footer={<><Btn onClick={onClose}>Cancel</Btn><Btn variant="primary" disabled={!valid} onClick={() => onApply(result)}>Save results</Btn></>}>
-      <div className="space-y-3 text-[12px]">
-        <p className="text-ink-600">Works with GA4 explorations, Stripe payments or subscriptions exports, RevenueCat charts or any CSV with a header row. Data is read in your browser and never uploaded.</p>
+      <div className="space-y-3 text-xs">
+        <p className="text-subtle-foreground">Works with GA4 explorations, Stripe payments or subscriptions exports, RevenueCat charts or any CSV with a header row. Data is read in your browser and never uploaded.</p>
         <input type="file" accept=".csv,text/csv,text/plain" aria-label="CSV file" onChange={(e) => { const f = e.target.files?.[0]; if (f) f.text().then(load); }} />
-        {err && <p className="text-red-700" role="alert">{err}</p>}
+        {err && <p className="text-destructive-text" role="alert">{err}</p>}
         {rows && (
           <>
             <div className="grid gap-2 sm:grid-cols-3">
@@ -582,23 +582,23 @@ function ImportModal({ items, onClose, onApply }: { items: Paywall[]; onClose: (
               <Select label="Conversions" value={String(map.conversions)} onChange={(v) => setMap({ ...map, conversions: v === 'count' ? 'count' : Number(v) })} options={[{ value: 'count', label: 'Count rows (one row = one sale)' }, ...colOpts]} />
             </div>
             <table className="w-full">
-              <thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">In file</th><th className="font-medium">Visitors</th><th className="font-medium">Conversions</th><th className="font-medium">Save to design</th></tr></thead>
+              <thead><tr className="text-left text-muted-foreground"><th className="py-1 font-medium">In file</th><th className="font-medium">Visitors</th><th className="font-medium">Conversions</th><th className="font-medium">Save to design</th></tr></thead>
               <tbody>{agg.slice(0, 20).map((a) => (
-                <tr key={a.key} className="border-t border-ink-100">
+                <tr key={a.key} className="border-t border-border">
                   <td className="py-1 pr-2">{a.key}</td>
-                  <td>{a.visitors === null ? <input type="number" min={0} aria-label={`Visitors for ${a.key}`} className="w-24 rounded border border-ink-200 bg-surface px-1.5 py-1" value={manual[a.key] ?? ''} onChange={(e) => setManual({ ...manual, [a.key]: Math.max(0, Math.round(Number(e.target.value) || 0)) })} /> : a.visitors.toLocaleString()}</td>
+                  <td>{a.visitors === null ? <input type="number" min={0} aria-label={`Visitors for ${a.key}`} className="w-24 rounded border border-border bg-card px-1.5 py-1" value={manual[a.key] ?? ''} onChange={(e) => setManual({ ...manual, [a.key]: Math.max(0, Math.round(Number(e.target.value) || 0)) })} /> : a.visitors.toLocaleString()}</td>
                   <td>{a.conversions.toLocaleString()}</td>
-                  <td><select aria-label={`Design for ${a.key}`} className="w-full rounded border border-ink-200 bg-surface px-1.5 py-1" value={assign[a.key] ?? ''} onChange={(e) => setAssign({ ...assign, [a.key]: e.target.value })}><option value="">Skip</option>{items.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></td>
+                  <td><select aria-label={`Design for ${a.key}`} className="w-full rounded border border-border bg-card px-1.5 py-1" value={assign[a.key] ?? ''} onChange={(e) => setAssign({ ...assign, [a.key]: e.target.value })}><option value="">Skip</option>{items.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></td>
                 </tr>
               ))}</tbody>
             </table>
-            {agg.length > 20 && <p className="text-ink-500">Showing 20 of {agg.length} groups. Choose a different “Split by” column if this isn’t the variant column.</p>}
+            {agg.length > 20 && <p className="text-muted-foreground">Showing 20 of {agg.length} groups. Choose a different “Split by” column if this isn’t the variant column.</p>}
             <div className="grid gap-2 sm:grid-cols-3">
               <Select label="Conversion means" value={meta.metric} onChange={(v) => setMeta({ ...meta, metric: v })} options={['Purchases', 'Trial starts', 'Subscriptions', 'Upgrades', 'Checkouts completed'].map((x) => ({ value: x, label: x }))} />
               <Text label="Source" value={meta.source} onChange={(v) => setMeta({ ...meta, source: v })} />
               <Text label="Period" value={meta.period} onChange={(v) => setMeta({ ...meta, period: v })} placeholder="1–30 Nov 2026" />
             </div>
-            {!valid && result.length > 0 && <p className="text-amber-800">Every saved row needs visitors above zero and no more conversions than visitors.</p>}
+            {!valid && result.length > 0 && <p className="text-warning-text">Every saved row needs visitors above zero and no more conversions than visitors.</p>}
           </>
         )}
       </div>

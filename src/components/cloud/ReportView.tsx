@@ -16,5 +16,5 @@ export function ReportView({ token }: { token: string }) {
     return <iframe title={state.title} srcDoc={state.html} sandbox="allow-popups allow-popups-to-escape-sandbox" className="fixed inset-0 h-full w-full border-0 bg-white" />;
   }
   const msg = state === 'loading' ? 'Opening the report…' : state === 'missing' ? 'This report link doesn’t work any more. It may have been withdrawn; ask the person who shared it.' : state === 'off' ? 'This copy of Conversion Studio isn’t connected to the cloud that holds this report.' : `The report couldn’t be loaded: ${state.error}`;
-  return <main className="grid min-h-screen place-items-center bg-canvas p-6 text-center text-[14px] text-ink-700"><p role={state === 'loading' ? 'status' : 'alert'}>{msg}</p></main>;
+  return <main className="grid min-h-screen place-items-center bg-background p-6 text-center text-base text-subtle-foreground"><p role={state === 'loading' ? 'status' : 'alert'}>{msg}</p></main>;
 }

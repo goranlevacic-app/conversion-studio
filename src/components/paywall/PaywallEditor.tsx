@@ -29,12 +29,12 @@ function Num({ label, value, onChange, min = 0, max, step = 1, prefix, hint }: {
   const id = useId();
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-[11px] font-medium text-ink-500">{label}</label>
-      <div className="flex items-center rounded-md border border-ink-200 bg-surface focus-within:border-accent-500 focus-within:ring-2 focus-within:ring-accent-500/30">
-        {prefix && <span className="pl-2 text-[12px] text-ink-400">{prefix}</span>}
-        <input id={id} type="number" inputMode="decimal" className="w-full bg-transparent px-2 py-1.5 text-[12px] tabular-nums text-ink-900 focus:outline-none" value={Number.isFinite(value) ? value : 0} min={min} max={max} step={step} onChange={(e) => onChange(Math.max(min, Number(e.target.value) || 0))} />
+      <label htmlFor={id} className="block text-2xs font-medium text-muted-foreground">{label}</label>
+      <div className="flex items-center rounded-md border border-border bg-card focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/30">
+        {prefix && <span className="pl-2 text-xs text-muted-foreground">{prefix}</span>}
+        <input id={id} type="number" inputMode="decimal" className="w-full bg-transparent px-2 py-1.5 text-xs tabular-nums text-foreground focus:outline-none" value={Number.isFinite(value) ? value : 0} min={min} max={max} step={step} onChange={(e) => onChange(Math.max(min, Number(e.target.value) || 0))} />
       </div>
-      {hint && <p className="text-[11px] text-ink-400">{hint}</p>}
+      {hint && <p className="text-2xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -42,21 +42,21 @@ const Lines = ({ label, value, onChange, hint, rows = 4 }: { label: string; valu
   const id = useId();
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-[11px] font-medium text-ink-500">{label}</label>
-      <textarea id={id} rows={rows} className="w-full rounded-md border border-ink-200 bg-surface px-2 py-1.5 text-[12px] text-ink-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30" value={value.join('\n')} onChange={(e) => onChange(e.target.value.split('\n'))} onBlur={(e) => onChange(e.target.value.split('\n').map((x) => x.trim()).filter(Boolean))} />
-      <p className="text-[11px] text-ink-400">{hint ?? 'One per line.'}</p>
+      <label htmlFor={id} className="block text-2xs font-medium text-muted-foreground">{label}</label>
+      <textarea id={id} rows={rows} className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30" value={value.join('\n')} onChange={(e) => onChange(e.target.value.split('\n'))} onBlur={(e) => onChange(e.target.value.split('\n').map((x) => x.trim()).filter(Boolean))} />
+      <p className="text-2xs text-muted-foreground">{hint ?? 'One per line.'}</p>
     </div>
   );
 };
 const Group = ({ title, children, note }: { title: string; children: ReactNode; note?: ReactNode }) => (
-  <fieldset className="space-y-3 rounded-lg border border-ink-200 p-3">
-    <legend className="px-1 text-[12px] font-semibold text-ink-700">{title}</legend>
-    {note && <div className="text-[11px] leading-relaxed text-ink-500">{note}</div>}
+  <fieldset className="space-y-3 rounded-lg border border-border p-3">
+    <legend className="px-1 text-xs font-semibold text-subtle-foreground">{title}</legend>
+    {note && <div className="text-2xs leading-relaxed text-muted-foreground">{note}</div>}
     {children}
   </fieldset>
 );
 const Note = ({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warn' }) => (
-  <p className={cx('rounded-md px-2.5 py-2 text-[11px] leading-relaxed', tone === 'warn' ? 'bg-amber-50 text-amber-900' : 'bg-ink-100 text-ink-600')}>{children}</p>
+  <p className={cx('rounded-md px-2.5 py-2 text-2xs leading-relaxed', tone === 'warn' ? 'bg-warning-50 text-warning-text' : 'bg-muted text-subtle-foreground')}>{children}</p>
 );
 
 const KIND: { value: ExperienceKind; label: string }[] = [
@@ -109,18 +109,18 @@ function Plans({ p, up }: { p: Paywall; up: Up }) {
     <div className="space-y-2">
       <Select label="Pre-selected plan" value={p.pricing.defaultPlanId || p.plans[0]?.id || ''} onChange={(v) => up((x) => ({ ...x, pricing: { ...x.pricing, defaultPlanId: v } }))} options={p.plans.map((x) => ({ value: x.id, label: x.name }))} />
       {p.plans.map((pl, i) => (
-        <div key={pl.id} className={cx('rounded-lg border', open === pl.id ? 'border-accent-400' : 'border-ink-200')}>
+        <div key={pl.id} className={cx('rounded-lg border', open === pl.id ? 'border-accent-400' : 'border-border')}>
           <div className="flex items-center gap-1 px-2 py-1.5">
-            <button type="button" aria-expanded={open === pl.id} onClick={() => setOpen(open === pl.id ? null : pl.id)} className="flex min-h-[28px] flex-1 items-center gap-2 rounded text-left text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+            <button type="button" aria-expanded={open === pl.id} onClick={() => setOpen(open === pl.id ? null : pl.id)} className="flex min-h-[28px] flex-1 items-center gap-2 rounded text-left text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span>{pl.name || 'Untitled'}</span>
-              {pl.highlight && <span className="rounded bg-accent-100 px-1.5 text-[11px] font-semibold text-accent-700">Recommended</span>}
-              <span className="ml-auto font-normal tabular-nums text-ink-500">{lifetime ? `${p.pricing.currency}${pl.lifetime}` : pl.monthly || pl.annual ? `${p.pricing.currency}${pl.monthly || (pl.annual / 12).toFixed(2)}/mo` : 'Free'}</span>
+              {pl.highlight && <span className="rounded bg-accent-100 px-1.5 text-2xs font-semibold text-primary-text">Recommended</span>}
+              <span className="ml-auto font-normal tabular-nums text-muted-foreground">{lifetime ? `${p.pricing.currency}${pl.lifetime}` : pl.monthly || pl.annual ? `${p.pricing.currency}${pl.monthly || (pl.annual / 12).toFixed(2)}/mo` : 'Free'}</span>
             </button>
             <Btn size="xs" variant="ghost" aria-label={`Move ${pl.name} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</Btn>
             <Btn size="xs" variant="ghost" aria-label={`Move ${pl.name} down`} disabled={i === p.plans.length - 1} onClick={() => move(i, 1)}>↓</Btn>
           </div>
           {open === pl.id && (
-            <div className="space-y-3 border-t border-ink-100 p-3">
+            <div className="space-y-3 border-t border-border p-3">
               <div className="grid grid-cols-2 gap-2">
                 <Text label="Name" value={pl.name} onChange={(v) => setPlan(pl.id, { name: v }, `pn${pl.id}`)} />
                 <Text label="Badge" value={pl.badge} placeholder="e.g. Most popular" onChange={(v) => setPlan(pl.id, { badge: v }, `pb${pl.id}`)} />
@@ -138,13 +138,13 @@ function Plans({ p, up }: { p: Paywall; up: Up }) {
               </div>
               <Toggle label="Recommend this plan" hint="Highlighted with your accent colour" checked={pl.highlight} onChange={(v) => up((x) => ({ ...x, plans: x.plans.map((y) => ({ ...y, highlight: y.id === pl.id ? v : v ? false : y.highlight })) }))} />
               <Lines label="What’s included" value={pl.features} onChange={(v) => setPlan(pl.id, { features: v }, `pf${pl.id}`)} />
-              <details className="rounded-md bg-ink-50 p-2">
-                <summary className="cursor-pointer text-[11px] font-medium text-ink-600">Reference (“was”) price</summary>
+              <details className="rounded-md bg-card-2 p-2">
+                <summary className="cursor-pointer text-2xs font-medium text-subtle-foreground">Reference (“was”) price</summary>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <Num label="Was price" prefix={p.pricing.currency} value={pl.compareAt} step={0.01} onChange={(v) => setPlan(pl.id, { compareAt: v }, `pw${pl.id}`)} hint="0 = none" />
                   <Num label="Lowest price, last 30 days" prefix={p.pricing.currency} value={pl.priorLowest30d} step={0.01} onChange={(v) => setPlan(pl.id, { priorLowest30d: v }, `pp${pl.id}`)} />
                 </div>
-                <p className="mt-2 text-[11px] text-ink-500">For goods sold in the EU, an announced price reduction must use the lowest price of the prior 30 days as the reference (Directive 2019/2161, Art. 6a). Entering it lets the checker verify your claim.</p>
+                <p className="mt-2 text-2xs text-muted-foreground">For goods sold in the EU, an announced price reduction must use the lowest price of the prior 30 days as the reference (Directive 2019/2161, Art. 6a). Entering it lets the checker verify your claim.</p>
               </details>
               <Btn size="xs" variant="danger" disabled={p.plans.length <= 1} onClick={() => up((x) => ({ ...x, plans: x.plans.filter((y) => y.id !== pl.id), pricing: { ...x.pricing, defaultPlanId: x.pricing.defaultPlanId === pl.id ? x.plans.find((y) => y.id !== pl.id)!.id : x.pricing.defaultPlanId } }))}><Icon d={I.trash} size={12} /> Remove plan</Btn>
             </div>
@@ -185,8 +185,8 @@ function Pricing({ p, up }: { p: Paywall; up: Up }) {
             <Text label="Label" value={d.label} onChange={(v) => setD({ label: v }, 'dl')} />
           </div>
           <div className="space-y-1">
-            <label htmlFor="pw-deadline" className="block text-[11px] font-medium text-ink-500">Ends on</label>
-            <input id="pw-deadline" type="date" className="w-full rounded-md border border-ink-200 bg-surface px-2 py-1.5 text-[12px] text-ink-900" value={d.deadline} onChange={(e) => setD({ deadline: e.target.value })} />
+            <label htmlFor="pw-deadline" className="block text-2xs font-medium text-muted-foreground">Ends on</label>
+            <input id="pw-deadline" type="date" className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-xs text-foreground" value={d.deadline} onChange={(e) => setD({ deadline: e.target.value })} />
           </div>
           <Toggle label="The deadline is real and enforced" hint="The offer really ends then" checked={d.deadlineIsReal} onChange={(v) => setD({ deadlineIsReal: v })} />
           <Toggle label="Show a countdown" checked={d.countdown} onChange={(v) => setD({ countdown: v })} />
@@ -212,7 +212,7 @@ function CopyPanel({ p, up }: { p: Paywall; up: Up }) {
         <Text label="Fallback label" value={p.cta.copy.label} onChange={(v) => up((x) => ({ ...x, cta: mergeCTA(x.cta, { copy: { label: v } }) }), 'ctal')} hint="Plan buttons use each plan’s own label" />
         <Text label="Text under the button" value={p.cta.copy.supporting} onChange={(v) => up((x) => ({ ...x, cta: mergeCTA(x.cta, { copy: { supporting: v } }) }), 'ctas')} />
         <Btn size="sm" onClick={() => setFull(true)}><Icon d={I.wand} size={12} /> Edit button in detail</Btn>
-        <p className="text-[11px] text-ink-400">Size, shape, states, loading and success feedback, accessibility and copy checks: the full CTA studio editor.</p>
+        <p className="text-2xs text-muted-foreground">Size, shape, states, loading and success feedback, accessibility and copy checks: the full CTA studio editor.</p>
       </Group>
       {full && <Suspense fallback={null}><ButtonEditor p={p} up={up} onClose={() => setFull(false)} /></Suspense>}
     </div>
@@ -229,7 +229,7 @@ function Features({ p, up }: { p: Paywall; up: Up }) {
       {f.enabled && <>
         <Note>Type <strong>yes</strong> or <strong>no</strong> for a tick or dash, or any text (e.g. “Unlimited”). List only features that differ between plans.</Note>
         {f.rows.map((r) => (
-          <div key={r.id} className="space-y-2 rounded-lg border border-ink-200 p-2">
+          <div key={r.id} className="space-y-2 rounded-lg border border-border p-2">
             <div className="flex items-end gap-1">
               <div className="flex-1"><Text label="Feature" value={r.label} onChange={(v) => setRows(f.rows.map((y) => (y.id === r.id ? { ...y, label: v } : y)), `fr${r.id}`)} /></div>
               <Btn size="xs" variant="ghost" aria-label={`Remove ${r.label}`} onClick={() => setRows(f.rows.filter((y) => y.id !== r.id))}><Icon d={I.trash} size={12} /></Btn>
@@ -238,8 +238,8 @@ function Features({ p, up }: { p: Paywall; up: Up }) {
               {p.plans.map((pl) => {
                 const v = r.values[pl.id];
                 return (
-                  <label key={pl.id} className="text-[11px] text-ink-500">{pl.name}
-                    <input className="mt-0.5 w-full rounded border border-ink-200 bg-surface px-1.5 py-1 text-[12px] text-ink-900" defaultValue={v === true ? 'yes' : v === false || v === undefined ? 'no' : v}
+                  <label key={pl.id} className="text-2xs text-muted-foreground">{pl.name}
+                    <input className="mt-0.5 w-full rounded border border-border bg-card px-1.5 py-1 text-xs text-foreground" defaultValue={v === true ? 'yes' : v === false || v === undefined ? 'no' : v}
                       onBlur={(e) => setRows(f.rows.map((y) => (y.id === r.id ? { ...y, values: { ...y.values, [pl.id]: parse(e.target.value) } } : y)))} />
                   </label>
                 );
@@ -273,7 +273,7 @@ function TrustPanel({ p, up }: { p: Paywall; up: Up }) {
       </Group>
       <Group title="Testimonials" note="Use quotes from real customers who agreed to be featured. Placeholders are flagged until you mark them verified.">
         {t.testimonials.map((q) => (
-          <div key={q.id} className="space-y-2 rounded-lg border border-ink-200 p-2">
+          <div key={q.id} className="space-y-2 rounded-lg border border-border p-2">
             <Text label="Quote" multiline value={q.quote} onChange={(v) => set({ testimonials: t.testimonials.map((y) => (y.id === q.id ? { ...y, quote: v } : y)) }, `tq${q.id}`)} />
             <div className="grid grid-cols-2 gap-2">
               <Text label="Name" value={q.author} onChange={(v) => set({ testimonials: t.testimonials.map((y) => (y.id === q.id ? { ...y, author: v } : y)) }, `ta${q.id}`)} />
@@ -320,7 +320,7 @@ function CheckoutPanel({ p, up }: { p: Paywall; up: Up }) {
       </Group>
       <Group title="Optional extras">
         {c.addOns.map((a) => (
-          <div key={a.id} className="space-y-2 rounded-lg border border-ink-200 p-2">
+          <div key={a.id} className="space-y-2 rounded-lg border border-border p-2">
             <div className="grid grid-cols-[1fr_90px] gap-2">
               <Text label="Extra" value={a.label} onChange={(v) => set({ addOns: c.addOns.map((y) => (y.id === a.id ? { ...y, label: v } : y)) }, `al${a.id}`)} />
               <Num label="Price" prefix={p.pricing.currency} step={0.01} value={a.price} onChange={(v) => set({ addOns: c.addOns.map((y) => (y.id === a.id ? { ...y, price: v } : y)) }, `ap${a.id}`)} />
@@ -359,7 +359,7 @@ function StylePanel({ p, up }: { p: Paywall; up: Up }) {
         <Color label="Background" value={s.bg} onChange={(v) => set({ bg: v }, 'bg')} />
         <Color label="Cards" value={s.surface} onChange={(v) => set({ surface: v }, 'sf')} />
       </div>
-      <p className="text-[11px] text-ink-500">Text contrast: <strong className={contrast(s.text, s.surface) >= 4.5 ? 'text-green-700' : 'text-red-700'}>{contrast(s.text, s.surface).toFixed(1)}:1</strong> on cards · accent vs cards {contrast(s.accent, s.surface).toFixed(1)}:1</p>
+      <p className="text-2xs text-muted-foreground">Text contrast: <strong className={contrast(s.text, s.surface) >= 4.5 ? 'text-success-text' : 'text-destructive-text'}>{contrast(s.text, s.surface).toFixed(1)}:1</strong> on cards · accent vs cards {contrast(s.accent, s.surface).toFixed(1)}:1</p>
       <Select label="Font" value={s.font} onChange={(v) => up((x) => ({ ...x, style: { ...x.style, font: v }, cta: mergeCTA(x.cta, { visual: { fontFamily: v } }) }))} options={FONTS} />
       <Range label="Headline size" value={s.headlineSize} min={22} max={56} unit="px" onChange={(v) => set({ headlineSize: v }, 'hs')} />
       <Range label="Corner radius" value={s.radius} min={0} max={28} unit="px" onChange={(v) => up((x) => ({ ...x, style: { ...x.style, radius: v }, cta: mergeCTA(x.cta, { visual: { radius: Math.min(v, 14) } }) }), 'rad')} />
@@ -413,13 +413,13 @@ function Regions({ p, up }: { p: Paywall; up: Up }) {
   return (
     <Group title="Countries & currencies" note={<>Base prices are in {p.pricing.currency}. Add a price book per region; preview it with the Region switch above the canvas. Exchange rates are never fetched: type today’s rate, convert, then adjust.</>}>
       {regions.map((r) => (
-        <div key={r.id} className={cx('rounded-lg border', open === r.id ? 'border-accent-400' : 'border-ink-200')}>
-          <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-[12px] font-semibold">
+        <div key={r.id} className={cx('rounded-lg border', open === r.id ? 'border-accent-400' : 'border-border')}>
+          <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-xs font-semibold">
             <span className="flex-1">{r.name} · {r.code}</span>
-            <span className="font-normal text-ink-500">{r.taxIncluded ? 'incl. tax' : 'excl. tax'}</span>
+            <span className="font-normal text-muted-foreground">{r.taxIncluded ? 'incl. tax' : 'excl. tax'}</span>
           </button>
           {open === r.id && (
-            <div className="space-y-3 border-t border-ink-100 p-2.5">
+            <div className="space-y-3 border-t border-border p-2.5">
               <div className="grid grid-cols-2 gap-2">
                 <Text label="Region name" value={r.name} onChange={(v) => setR(r.id, { name: v }, `rn${r.id}`)} />
                 <Text label="Currency symbol" value={r.symbol} onChange={(v) => setR(r.id, { symbol: v }, `rs${r.id}`)} />
@@ -436,7 +436,7 @@ function Regions({ p, up }: { p: Paywall; up: Up }) {
                 const setP = (patch: Partial<typeof v>, k: string) => setR(r.id, { prices: { ...r.prices, [pl.id]: { ...v, ...patch } } }, `${k}${r.id}${pl.id}`);
                 return (
                   <div key={pl.id} className="grid grid-cols-[70px_1fr_1fr] items-end gap-2">
-                    <span className="pb-2 text-[11px] font-medium text-ink-600">{pl.name}</span>
+                    <span className="pb-2 text-2xs font-medium text-subtle-foreground">{pl.name}</span>
                     {lifetime ? <Num label="One-off" prefix={r.symbol} value={v.lifetime} step={r.decimals ? 0.01 : 1} onChange={(x) => setP({ lifetime: x }, 'rl')} /> : <>
                       <Num label="Monthly" prefix={r.symbol} value={v.monthly} step={r.decimals ? 0.01 : 1} onChange={(x) => setP({ monthly: x }, 'rm')} />
                       <Num label="Annual" prefix={r.symbol} value={v.annual} step={r.decimals ? 0.01 : 1} onChange={(x) => setP({ annual: x }, 'ra')} />
@@ -464,12 +464,12 @@ function TokenImport({ up }: { up: Up }) {
   let matches: ReturnType<typeof matchTokens> = [], err = '';
   if (txt.trim()) { try { matches = matchTokens(flattenTokens(JSON.parse(txt))); if (!matches.length) err = 'No colour, radius or font tokens recognised.'; } catch { err = 'That isn’t valid JSON.'; } }
   return (
-    <details open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} className="rounded-lg border border-ink-200 p-2">
-      <summary className="cursor-pointer text-[12px] font-medium">Import tokens (from Figma or a design system)</summary>
-      <p className="mt-2 text-[11px] leading-relaxed text-ink-500">Paste W3C design tokens (JSON), e.g. from the Conversion Studio Figma plugin’s Tokens tab or Tokens Studio. Accent, background, surface, text, radius and font are matched by name.</p>
-      <textarea aria-label="Tokens JSON" rows={5} value={txt} onChange={(e) => setTxt(e.target.value)} className="mt-1 w-full rounded-md border border-ink-200 bg-surface px-2 py-1.5 font-mono text-[11px] text-ink-900" placeholder='{ "color": { "primary": { "$type": "color", "$value": "#0a7cff" } } }' />
-      {err && <p className="text-[11px] text-amber-700">{err}</p>}
-      {matches.length > 0 && <ul className="mt-1 space-y-0.5 text-[11px] text-ink-600">{matches.map((m) => <li key={m.field}><strong>{m.field}</strong> ← {m.path} = {m.value}</li>)}</ul>}
+    <details open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} className="rounded-lg border border-border p-2">
+      <summary className="cursor-pointer text-xs font-medium">Import tokens (from Figma or a design system)</summary>
+      <p className="mt-2 text-2xs leading-relaxed text-muted-foreground">Paste W3C design tokens (JSON), e.g. from the Conversion Studio Figma plugin’s Tokens tab or Tokens Studio. Accent, background, surface, text, radius and font are matched by name.</p>
+      <textarea aria-label="Tokens JSON" rows={5} value={txt} onChange={(e) => setTxt(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-card px-2 py-1.5 font-mono text-2xs text-foreground" placeholder='{ "color": { "primary": { "$type": "color", "$value": "#0a7cff" } } }' />
+      {err && <p className="text-2xs text-warning-text">{err}</p>}
+      {matches.length > 0 && <ul className="mt-1 space-y-0.5 text-2xs text-subtle-foreground">{matches.map((m) => <li key={m.field}><strong>{m.field}</strong> ← {m.path} = {m.value}</li>)}</ul>}
       <Btn size="sm" className="mt-2" disabled={!matches.length} onClick={() => { up((x) => syncButtonToAccent(applyTokens(x, matches))); setTxt(''); setOpen(false); }}>Apply {matches.length || ''} token{matches.length === 1 ? '' : 's'}</Btn>
     </details>
   );

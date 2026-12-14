@@ -19,12 +19,12 @@ const now = () => new Date().toISOString();
 
 export type DecisionStatus = 'proposed' | 'accepted' | 'shipped' | 'validated' | 'refuted' | 'dropped';
 export const STATUS: Record<DecisionStatus, { label: string; help: string; tone: string }> = {
-  proposed: { label: 'Proposed', help: 'Suggested, not agreed yet.', tone: 'bg-ink-100 text-ink-800' },
-  accepted: { label: 'Accepted', help: 'Agreed; waiting to be built or tested.', tone: 'bg-sky-100 text-sky-900' },
+  proposed: { label: 'Proposed', help: 'Suggested, not agreed yet.', tone: 'bg-muted text-foreground' },
+  accepted: { label: 'Accepted', help: 'Agreed; waiting to be built or tested.', tone: 'bg-info-100 text-info-text' },
   shipped: { label: 'Shipped', help: 'Live. Its effect is not known until an experiment or data shows it.', tone: 'bg-violet-100 text-violet-900' },
-  validated: { label: 'Validated', help: 'An A/B test showed a significant improvement at the planned sample size.', tone: 'bg-green-100 text-green-900' },
-  refuted: { label: 'Refuted', help: 'An A/B test showed it performed significantly worse.', tone: 'bg-red-100 text-red-900' },
-  dropped: { label: 'Dropped', help: 'Decided against, with a reason.', tone: 'bg-ink-100 text-ink-600' },
+  validated: { label: 'Validated', help: 'An A/B test showed a significant improvement at the planned sample size.', tone: 'bg-success-100 text-success-text' },
+  refuted: { label: 'Refuted', help: 'An A/B test showed it performed significantly worse.', tone: 'bg-danger-100 text-destructive-text' },
+  dropped: { label: 'Dropped', help: 'Decided against, with a reason.', tone: 'bg-muted text-subtle-foreground' },
 };
 /** Moves a person can make by hand. Validated and refuted come only from an experiment's result. */
 export const MANUAL_NEXT: Record<DecisionStatus, DecisionStatus[]> = {

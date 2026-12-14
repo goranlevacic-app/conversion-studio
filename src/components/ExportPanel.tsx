@@ -49,23 +49,23 @@ export function ExportPanel({ config, variants, weights, plan, projectId }: { co
     <div className="grid gap-3 lg:grid-cols-[240px_1fr]">
       <nav aria-label="Export formats" className="space-y-3">
         {(['Code', 'Design', 'Reports'] as const).map((g) => (
-          <div key={g}><p className="mb-1 text-[12px] font-semibold text-ink-700">{g}</p>
-            <ul className="space-y-0.5">{formats.filter((x) => x.group === g).map((x) => <li key={x.id}><button type="button" aria-current={sel === x.id} onClick={() => setSel(x.id)} className={cx('w-full rounded px-2 py-1 text-left text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', sel === x.id ? 'bg-accent-50 font-medium text-accent-700' : 'text-ink-700 hover:bg-ink-100')}>{x.label}</button></li>)}
-              {g === 'Design' && <li><button type="button" onClick={async () => { try { flash(await download(fileName(config, 'png'), await svgToPng(svgPreview(config)), 'image/png')); } catch (e) { flash(String(e)); } }} className="w-full rounded px-2 py-1 text-left text-[12px] text-ink-700 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">PNG preview (2×) ↓</button></li>}
+          <div key={g}><p className="mb-1 text-xs font-semibold text-subtle-foreground">{g}</p>
+            <ul className="space-y-0.5">{formats.filter((x) => x.group === g).map((x) => <li key={x.id}><button type="button" aria-current={sel === x.id} onClick={() => setSel(x.id)} className={cx('w-full rounded px-2 py-1 text-left text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', sel === x.id ? 'bg-primary-soft font-medium text-primary-text' : 'text-subtle-foreground hover:bg-hover')}>{x.label}</button></li>)}
+              {g === 'Design' && <li><button type="button" onClick={async () => { try { flash(await download(fileName(config, 'png'), await svgToPng(svgPreview(config)), 'image/png')); } catch (e) { flash(String(e)); } }} className="w-full rounded px-2 py-1 text-left text-xs text-subtle-foreground hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">PNG preview (2×) ↓</button></li>}
             </ul></div>
         ))}
       </nav>
-      <div className="min-w-0 rounded-lg border border-ink-200 bg-surface">
-        <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 px-3 py-2">
-          <span className="text-[12px] font-semibold">{f.label}</span><span className="font-mono text-[11px] text-ink-400">{fileName(config, f.ext)}</span>
+      <div className="min-w-0 rounded-lg border border-border bg-card">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+          <span className="text-xs font-semibold">{f.label}</span><span className="font-mono text-2xs text-muted-foreground">{fileName(config, f.ext)}</span>
           <div className="ml-auto flex items-center gap-1.5">
-            <span role="status" aria-live="polite" className="text-[11px] text-green-700">{msg}</span>
+            <span role="status" aria-live="polite" className="text-2xs text-success-text">{msg}</span>
             <Btn size="xs" onClick={async () => { try { await navigator.clipboard.writeText(content); flash('Copied'); } catch { flash('Copy blocked by browser. Use Download.'); } }}><Icon d={I.copy} size={12} />Copy</Btn>
             <Btn size="xs" variant="primary" onClick={async () => flash(await download(fileName(config, f.ext), content, f.mime))}><Icon d={I.download} size={12} />Download</Btn>
           </div>
         </div>
-        {f.id === 'svg' && <div className="border-b border-ink-100 p-4" dangerouslySetInnerHTML={{ __html: content }} />}
-        <pre className="max-h-[62vh] overflow-auto p-3 font-mono text-[11px] leading-relaxed text-ink-800"><code>{content}</code></pre>
+        {f.id === 'svg' && <div className="border-b border-border p-4" dangerouslySetInnerHTML={{ __html: content }} />}
+        <pre className="max-h-[62vh] overflow-auto p-3 font-mono text-2xs leading-relaxed text-foreground"><code>{content}</code></pre>
       </div>
     </div>
   );

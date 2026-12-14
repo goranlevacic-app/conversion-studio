@@ -44,14 +44,14 @@ export function IntelWorkspace({ flash: _flash, slots: _slots }: { flash: (m: st
   const devices = cap ? devicesOf(cap) : [];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader eyebrow="Design Intelligence" title="Design analysis" description="Predicted visual hierarchy; measured composition, typography, colour and components, drawn on the page; the extracted design system; each significant element judged in the page’s context; and design quality scores with their evidence. Predictions come from measured visual properties, not eye tracking."
+      <PageHeader eyebrow="Design Intelligence" title="Design analysis" description="Hierarchy, composition, type, colour and components, measured and drawn on the page, and each element judged in its context. Predictions come from measured properties, not eye tracking."
         actions={<>
-          <label className="flex items-center gap-1.5 text-[12.5px] text-ink-600">Page <select aria-label="Page" value={pageId} onChange={(e) => setPageId(e.target.value)} className="h-8 max-w-[260px] rounded-md border border-ink-200 bg-surface px-2 text-[13px] text-ink-900">{pages.map((p) => <option key={p.captureId} value={p.captureId}>{p.title || p.url}</option>)}</select></label>
-          {devices.length > 1 && <label className="flex items-center gap-1.5 text-[12.5px] text-ink-600">{cap?.mode === 'figma' ? 'Frame' : 'Width'} <select aria-label={cap?.mode === 'figma' ? 'Frame' : 'Width'} value={device} onChange={(e) => setDevice(e.target.value)} className="h-8 rounded-md border border-ink-200 bg-surface px-2 text-[13px] text-ink-900">{devices.map((d) => <option key={d.id} value={d.id}>{d.label}{d.own ? '' : ' (widest copy)'}</option>)}</select></label>}
+          <label className="flex items-center gap-1.5 text-sm text-subtle-foreground">Page <select aria-label="Page" value={pageId} onChange={(e) => setPageId(e.target.value)} className="h-8 max-w-[260px] rounded-md border border-border bg-card px-2 text-sm text-foreground">{pages.map((p) => <option key={p.captureId} value={p.captureId}>{p.title || p.url}</option>)}</select></label>
+          {devices.length > 1 && <label className="flex items-center gap-1.5 text-sm text-subtle-foreground">{cap?.mode === 'figma' ? 'Frame' : 'Width'} <select aria-label={cap?.mode === 'figma' ? 'Frame' : 'Width'} value={device} onChange={(e) => setDevice(e.target.value)} className="h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground">{devices.map((d) => <option key={d.id} value={d.id}>{d.label}{d.own ? '' : ' (widest copy)'}</option>)}</select></label>}
         </>}>
         <Segmented label="Analysis" value={tab} onChange={setTab} options={[{ value: 'hierarchy', label: 'Visual hierarchy' }, { value: 'composition', label: 'Composition' }, { value: 'typography', label: 'Typography' }, { value: 'colour', label: 'Colour' }, { value: 'components', label: 'Components' }, { value: 'decisions', label: 'Decisions' }, { value: 'quality', label: 'Design quality' }]} />
       </PageHeader>
-      {!cap ? <p role="status" className="p-6 text-[13px] text-ink-500">Loading the page…</p>
+      {!cap ? <p role="status" className="p-6 text-sm text-muted-foreground">Loading the page…</p>
         : tab === 'hierarchy' ? <HierarchyView key={`${cap.id}:${device}`} cap={cap} device={device} />
         : tab === 'composition' ? <CompositionView key={`${cap.id}:${device}`} cap={cap} device={device} />
         : tab === 'typography' ? <TypographyView key={`${cap.id}:${device}`} cap={cap} device={device} />
@@ -126,46 +126,46 @@ function HierarchyView({ cap, device }: { cap: Capture; device: string }) {
   const byTier = (t: 1 | 2 | 3) => h?.elements.filter((e) => e.tier === t) ?? [];
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[260px_minmax(0,1fr)_320px]">
-      <aside aria-label="Hierarchy" className="min-h-0 space-y-4 overflow-y-auto border-r border-ink-200 bg-surface p-3 text-[12.5px] max-lg:border-b">
+      <aside aria-label="Hierarchy" className="min-h-0 space-y-4 overflow-y-auto border-r border-border bg-card p-3 text-sm max-lg:border-b">
         <section>
           <h3 className="mb-1 font-semibold">Show on the page</h3>
-          {([['tiers', 'Tiers (primary, secondary)'], ['order', 'Predicted order of attention'], ['heat', 'Predicted attention heat map'], ['flags', 'Problems (dashed)']] as [keyof Show, string][]).map(([k, l]) => <label key={k} className="flex items-center gap-2 py-0.5"><input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} className="accent-accent-600" />{l}</label>)}
-          <p className="mt-1 text-[11.5px] text-ink-500">The dashed blue line is the end of the first screen.</p>
+          {([['tiers', 'Tiers (primary, secondary)'], ['order', 'Predicted order of attention'], ['heat', 'Predicted attention heat map'], ['flags', 'Problems (dashed)']] as [keyof Show, string][]).map(([k, l]) => <label key={k} className="flex min-h-7 items-center gap-2"><input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} className="accent-primary" />{l}</label>)}
+          <p className="mt-1 text-xs text-muted-foreground">The dashed blue line is the end of the first screen.</p>
         </section>
         {h && ([1, 2, 3] as const).map((t) => (
           <section key={t}>
-            <h3 className="mb-1 flex items-center gap-1.5 font-semibold"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: TIER[t].colour }} />{TIER[t].name} <span className="font-normal text-ink-500">{byTier(t).length}</span></h3>
-            <ul className="space-y-px">{byTier(t).slice(0, t === 3 ? 12 : 20).map((e) => <li key={e.el}><button type="button" onClick={() => setSel(e.el)} className={cx('flex w-full items-baseline gap-1.5 rounded px-1 py-0.5 text-left hover:bg-ink-50', sel === e.el && 'bg-accent-50')}><span className="w-7 flex-none tabular-nums text-ink-500">{e.prominence}</span><span className="truncate">{e.label}</span><span className="ml-auto flex-none text-[11px] text-ink-500">{KIND[e.kind]}</span></button></li>)}</ul>
-            {t === 3 && byTier(3).length > 12 && <p className="px-1 text-[11px] text-ink-500">{byTier(3).length - 12} more</p>}
+            <h3 className="mb-1 flex items-center gap-1.5 font-semibold"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: TIER[t].colour }} />{TIER[t].name} <span className="font-normal text-muted-foreground">{byTier(t).length}</span></h3>
+            <ul className="space-y-px">{byTier(t).slice(0, t === 3 ? 12 : 20).map((e) => <li key={e.el}><button type="button" onClick={() => setSel(e.el)} className={cx('flex w-full items-baseline gap-1.5 rounded px-1 py-0.5 text-left hover:bg-hover', sel === e.el && 'bg-primary-soft')}><span className="w-7 flex-none tabular-nums text-muted-foreground">{e.prominence}</span><span className="truncate">{e.label}</span><span className="ml-auto flex-none text-2xs text-muted-foreground">{KIND[e.kind]}</span></button></li>)}</ul>
+            {t === 3 && byTier(3).length > 12 && <p className="px-1 text-2xs text-muted-foreground">{byTier(3).length - 12} more</p>}
           </section>
         ))}
       </aside>
-      <div ref={box} className="relative min-h-[420px] overflow-auto bg-ink-100 p-3">
+      <div ref={box} className="relative min-h-[420px] overflow-auto bg-muted p-3">
         <div style={{ width: src.width * fit, height: src.height * fit }} className="mx-auto">
           <iframe ref={frame} title={`Page copy for analysis, ${src.label}`} srcDoc={src.html} sandbox="allow-same-origin" onLoad={onLoad}
-            className="origin-top-left bg-white shadow-[0_10px_40px_-20px_rgba(0,0,0,.6)]" style={{ width: src.width, height: src.height, border: 0, transform: `scale(${fit})` }} />
+            className="origin-top-left bg-white shadow-frame" style={{ width: src.width, height: src.height, border: 0, transform: `scale(${fit})` }} />
         </div>
-        {!h && !err && <p role="status" className="absolute left-4 top-4 rounded bg-surface px-2 py-1 text-[12px] shadow">Measuring the page…</p>}
-        {err && <p role="alert" className="absolute left-4 top-4 rounded bg-red-50 px-2 py-1 text-[12px] text-red-800">The analysis failed on this page: {err}</p>}
+        {!h && !err && <p role="status" className="absolute left-4 top-4 rounded bg-card px-2 py-1 text-xs shadow">Measuring the page…</p>}
+        {err && <p role="alert" className="absolute left-4 top-4 rounded bg-danger-50 px-2 py-1 text-xs text-destructive-text border border-danger-200">The analysis failed on this page: {err}</p>}
       </div>
-      <aside aria-label="Design intelligence" className="min-h-0 space-y-4 overflow-y-auto border-l border-ink-200 bg-surface p-3 text-[12.5px]">
-        <p className="rounded-md bg-amber-50 p-2 text-[11.5px] text-amber-900"><strong>Predicted, not observed.</strong> Prominence combines measured size, type weight, contrast, colour, space around and position (model v{MODEL.version}). Confirm with people: a five-second test or a first-click test.</p>
-        {selEl ? <ElementPanel e={selEl} onClose={() => setSel(null)} /> : <p className="text-ink-500">Click an element on the page, or in the lists, to see why it ranks where it does.</p>}
+      <aside aria-label="Design intelligence" className="min-h-0 space-y-4 overflow-y-auto border-l border-border bg-card p-3 text-sm">
+        <p className="rounded-md bg-warning-50 p-2 text-xs text-warning-text border border-warning-200"><strong>Predicted, not observed.</strong> Prominence combines measured size, type weight, contrast, colour, space around and position (model v{MODEL.version}). Confirm with people: a five-second test or a first-click test.</p>
+        {selEl ? <ElementPanel e={selEl} onClose={() => setSel(null)} /> : <p className="text-muted-foreground">Click an element on the page, or in the lists, to see why it ranks where it does.</p>}
         {h && (
           <section>
-            <h3 className="mb-1 font-semibold">Where the hierarchy works against the page <span className="font-normal text-ink-500">{h.flags.length}</span></h3>
-            {!h.flags.length ? <p className="text-green-800">No problems found by the {h.passed.length} hierarchy checks.</p> : (
+            <h3 className="mb-1 font-semibold">Where the hierarchy works against the page <span className="font-normal text-muted-foreground">{h.flags.length}</span></h3>
+            {!h.flags.length ? <p className="text-success-text">No problems found by the {h.passed.length} hierarchy checks.</p> : (
               <ul className="space-y-2">{h.flags.map((f) => (
-                <li key={f.id} className="rounded-md border border-ink-200 p-2">
+                <li key={f.id} className="rounded-md border border-border p-2">
                   <p className="font-medium"><Badge tone={f.severity === 'major' ? 'bad' : 'warn'}>{f.severity === 'major' ? 'Major' : 'Minor'}</Badge> {f.title}</p>
-                  <dl className="mt-1 space-y-1 text-[12px]">
+                  <dl className="mt-1 space-y-1 text-xs">
                     <div><dt className="inline font-medium">Evidence (measured inputs): </dt><dd className="inline">{f.evidence}</dd></div>
                     <div><dt className="inline font-medium">Why it matters: </dt><dd className="inline">{f.why}</dd></div>
                     <div><dt className="inline font-medium">Suggested change: </dt><dd className="inline">{f.fix}</dd></div>
                     <div><dt className="inline font-medium">Alternatives: </dt><dd className="inline">{f.alternatives.join('; ')}.</dd></div>
                     <div><dt className="inline font-medium">Validate with: </dt><dd className="inline">a first-click or five-second test with 5–8 people.</dd></div>
                   </dl>
-                  <button type="button" className="mt-1 text-[12px] font-medium text-accent-700 underline" onClick={() => setSel(f.els[0])}>Show on the page</button>
+                  <button type="button" className="mt-1 text-xs font-medium text-primary-text underline" onClick={() => setSel(f.els[0])}>Show on the page</button>
                 </li>))}</ul>
             )}
           </section>
@@ -173,17 +173,17 @@ function HierarchyView({ cap, device }: { cap: Capture; device: string }) {
         {h && (
           <section>
             <h3 className="mb-1 font-semibold">Your intended order</h3>
-            <p className="mb-1.5 text-ink-600">Click the elements on the page in the order people should notice them; the prediction is compared with it.</p>
+            <p className="mb-1.5 text-subtle-foreground">Click the elements on the page in the order people should notice them; the prediction is compared with it.</p>
             <div className="flex flex-wrap gap-1.5">
               <Btn size="xs" variant={marking ? 'primary' : 'default'} onClick={() => setMarking(!marking)}>{marking ? 'Done marking' : intended.length ? 'Add more' : 'Mark the intended order'}</Btn>
               {intended.length > 0 && <Btn size="xs" variant="ghost" onClick={() => setIntended([])}>Clear</Btn>}
             </div>
-            {marking && <p role="status" className="mt-1 text-accent-700">Marking: click elements on the page, most important first.</p>}
+            {marking && <p role="status" className="mt-1 text-primary-text">Marking: click elements on the page, most important first.</p>}
             {cmp && cmp.rows.length > 0 && (
               <>
-                <table className="mt-2 w-full text-[12px]"><thead><tr className="text-left text-ink-500"><th className="font-medium">Element</th><th className="font-medium">Intended</th><th className="font-medium">Predicted</th></tr></thead>
-                  <tbody>{cmp.rows.map((r) => <tr key={r.el} className="border-t border-ink-100"><td className="max-w-[150px] truncate py-0.5"><button type="button" onClick={() => setSel(r.el)} className="hover:underline">{r.label}</button></td><td className="tabular-nums">{r.intended}</td><td className={cx('tabular-nums', Math.abs(r.diff) >= 2 && 'font-semibold text-red-700')}>{r.predicted}{r.diff ? ` (${r.diff > 0 ? '+' : ''}${r.diff})` : ''}</td></tr>)}</tbody></table>
-                <p className="mt-1 text-ink-700">{cmp.rho === null ? 'Mark at least three elements for an agreement score.' : <>Agreement (Spearman’s ρ): <strong>{cmp.rho}</strong> {cmp.rho >= 0.8 ? '— the design leads people the way you intend, as predicted.' : cmp.rho >= 0.4 ? '— partly; the rows in red are predicted out of place.' : '— the prediction differs from your intention; start with the rows in red.'}</>}</p>
+                <table className="mt-2 w-full text-xs"><thead><tr className="text-left text-muted-foreground"><th className="font-medium">Element</th><th className="font-medium">Intended</th><th className="font-medium">Predicted</th></tr></thead>
+                  <tbody>{cmp.rows.map((r) => <tr key={r.el} className="border-t border-border"><td className="max-w-[150px] truncate py-0.5"><button type="button" onClick={() => setSel(r.el)} className="hover:underline">{r.label}</button></td><td className="tabular-nums">{r.intended}</td><td className={cx('tabular-nums', Math.abs(r.diff) >= 2 && 'font-semibold text-destructive-text')}>{r.predicted}{r.diff ? ` (${r.diff > 0 ? '+' : ''}${r.diff})` : ''}</td></tr>)}</tbody></table>
+                <p className="mt-1 text-subtle-foreground">{cmp.rho === null ? 'Mark at least three elements for an agreement score.' : <>Agreement (Spearman’s ρ): <strong>{cmp.rho}</strong> {cmp.rho >= 0.8 ? '— the design leads people the way you intend, as predicted.' : cmp.rho >= 0.4 ? '— partly; the rows in red are predicted out of place.' : '— the prediction differs from your intention; start with the rows in red.'}</>}</p>
               </>
             )}
           </section>
@@ -197,11 +197,11 @@ function ElementPanel({ e, onClose }: { e: HElement; onClose: () => void }) {
   const W = MODEL.weights;
   return (
     <section aria-label="Selected element">
-      <div className="flex items-start justify-between gap-2"><h3 className="font-semibold">{e.label}</h3><button type="button" aria-label="Close" onClick={onClose} className="text-ink-500 hover:text-ink-900">×</button></div>
-      <p className="text-ink-600">{KIND[e.kind]} · <span style={{ color: TIER[e.tier].colour }} className="font-medium">{TIER[e.tier].name}</span> · prominence {e.prominence}{e.order ? ` · ${e.order}${['st', 'nd', 'rd'][e.order - 1] ?? 'th'} in the predicted order` : ''}{e.aboveFold ? '' : ' · below the first screen'}</p>
-      <table className="mt-2 w-full text-[12px]"><thead><tr className="text-left text-ink-500"><th className="font-medium">Factor</th><th className="font-medium">Weight</th><th className="w-[40%] font-medium">Value</th></tr></thead>
-        <tbody>{(Object.keys(W) as (keyof Factors)[]).map((k) => <tr key={k} className="border-t border-ink-100"><td className="py-0.5">{FACTOR_LABEL[k]}</td><td className="tabular-nums text-ink-500">{Math.round(W[k] * 100)}%</td><td><span className="flex items-center gap-1.5"><span className="h-1.5 rounded bg-accent-500" style={{ width: `${Math.max(2, e.factors[k] * 70)}px` }} aria-hidden /><span className="tabular-nums">{e.factors[k].toFixed(2)}</span></span></td></tr>)}</tbody></table>
-      <p className="mt-1 text-[11.5px] text-ink-500">Measured: {[e.measured.fontSize ? `${Math.round(e.measured.fontSize)}px` : null, e.measured.fontWeight ? `weight ${e.measured.fontWeight}` : null, e.measured.contrast ? `contrast ${e.measured.contrast}:1${e.kind === 'cta' ? (e.measured.filled ? ' (fill)' : ' (label)') : ''}` : null, `${Math.round(e.box.w)}×${Math.round(e.box.h)}px`, `${e.measured.gap}px to the nearest element`].filter(Boolean).join(' · ')}.</p>
+      <div className="flex items-start justify-between gap-2"><h3 className="font-semibold">{e.label}</h3><button type="button" aria-label="Close" onClick={onClose} className="text-muted-foreground hover:text-foreground">×</button></div>
+      <p className="text-subtle-foreground">{KIND[e.kind]} · <span style={{ color: TIER[e.tier].colour }} className="font-medium">{TIER[e.tier].name}</span> · prominence {e.prominence}{e.order ? ` · ${e.order}${['st', 'nd', 'rd'][e.order - 1] ?? 'th'} in the predicted order` : ''}{e.aboveFold ? '' : ' · below the first screen'}</p>
+      <table className="mt-2 w-full text-xs"><thead><tr className="text-left text-muted-foreground"><th className="font-medium">Factor</th><th className="font-medium">Weight</th><th className="w-[40%] font-medium">Value</th></tr></thead>
+        <tbody>{(Object.keys(W) as (keyof Factors)[]).map((k) => <tr key={k} className="border-t border-border"><td className="py-0.5">{FACTOR_LABEL[k]}</td><td className="tabular-nums text-muted-foreground">{Math.round(W[k] * 100)}%</td><td><span className="flex items-center gap-1.5"><span className="h-1.5 rounded bg-accent-500" style={{ width: `${Math.max(2, e.factors[k] * 70)}px` }} aria-hidden /><span className="tabular-nums">{e.factors[k].toFixed(2)}</span></span></td></tr>)}</tbody></table>
+      <p className="mt-1 text-xs text-muted-foreground">Measured: {[e.measured.fontSize ? `${Math.round(e.measured.fontSize)}px` : null, e.measured.fontWeight ? `weight ${e.measured.fontWeight}` : null, e.measured.contrast ? `contrast ${e.measured.contrast}:1${e.kind === 'cta' ? (e.measured.filled ? ' (fill)' : ' (label)') : ''}` : null, `${Math.round(e.box.w)}×${Math.round(e.box.h)}px`, `${e.measured.gap}px to the nearest element`].filter(Boolean).join(' · ')}.</p>
     </section>
   );
 }
@@ -233,29 +233,29 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-      <div className="mx-auto max-w-[980px] space-y-4 text-[13px]">
-        <p className="text-ink-700"><strong className="text-[22px] tabular-nums text-ink-950">{q.overall ?? '–'}</strong> <span className="text-ink-500">/ 100 design quality, the mean of the {q.evaluated} categories with enough checks (at least two). {h === undefined ? 'Measuring the visual hierarchy, composition, typography, colour and components…' : h ? `Includes the predicted visual hierarchy${[comp && 'composition', typ && 'typography', col && 'colour', cmp && 'component'].filter(Boolean).length ? ` and the ${[comp && 'composition', typ && 'typography', col && 'colour', cmp && 'component'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')} analys${[comp, typ, col, cmp].filter(Boolean).length > 1 ? 'es' : 'is'}` : ''}.` : 'The design analyses couldn’t be measured (no copy of the page).'}</span></p>
-        <table className="w-full text-[13px]">
-          <thead><tr className="border-b border-ink-200 text-left text-[12px] text-ink-500"><th className="py-1 font-medium">Category</th><th className="font-medium">Score</th><th className="font-medium">Confidence</th><th className="font-medium">Checks</th>{after && <th className="font-medium">After edits</th>}</tr></thead>
+      <div className="mx-auto max-w-[980px] space-y-4 text-sm">
+        <p className="text-subtle-foreground"><strong className="text-2xl tabular-nums text-foreground">{q.overall ?? '–'}</strong> <span className="text-muted-foreground">/ 100 design quality, the mean of the {q.evaluated} categories with enough checks (at least two). {h === undefined ? 'Measuring the visual hierarchy, composition, typography, colour and components…' : h ? `Includes the predicted visual hierarchy${[comp && 'composition', typ && 'typography', col && 'colour', cmp && 'component'].filter(Boolean).length ? ` and the ${[comp && 'composition', typ && 'typography', col && 'colour', cmp && 'component'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')} analys${[comp, typ, col, cmp].filter(Boolean).length > 1 ? 'es' : 'is'}` : ''}.` : 'The design analyses couldn’t be measured (no copy of the page).'}</span></p>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-border text-left text-xs text-muted-foreground"><th className="py-1 font-medium">Category</th><th className="font-medium">Score</th><th className="font-medium">Confidence</th><th className="font-medium">Checks</th>{after && <th className="font-medium">After edits</th>}</tr></thead>
           <tbody>{q.scores.map((s) => {
             const def = QUALITY.find((d) => d.id === s.id)!; const a = after?.q.scores.find((x) => x.id === s.id); const b0 = base?.scores.find((x) => x.id === s.id);
             const delta = a?.score !== null && a?.score !== undefined && b0?.score !== null && b0?.score !== undefined ? a.score - b0.score : null;
             return (
-              <tr key={s.id} className="border-b border-ink-100 align-top">
+              <tr key={s.id} className="border-b border-border align-top">
                 <td className="py-1.5 pr-2"><button type="button" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className="text-left font-medium hover:underline">{s.label}</button>
-                  {open === s.id && <div className="mt-1 space-y-1 text-[12px] font-normal text-ink-700"><p><strong>Criteria:</strong> {def.criteria}</p><p><strong>Not covered:</strong> {def.notCovered}</p>
-                    {s.contributions.length ? <ul className="list-disc pl-5">{s.contributions.slice(0, 12).map((c, i) => <li key={`${c.rule}${i}`}>{c.status === 'found' ? <span className="text-red-800">Found</span> : <span className="text-green-800">Passed</span>}: {c.title}{c.rule.startsWith('hi-') ? ' (predicted hierarchy)' : /^(co|tp|cl|cp)-/.test(c.rule) ? ` (${c.rule.startsWith('co-') ? 'composition' : c.rule.startsWith('tp-') ? 'typography' : c.rule.startsWith('cp-') ? 'components' : 'colour'}, ${c.measured ? 'measured' : 'judged'})` : c.measured ? ' (measured)' : ' (judged)'}{c.penalty ? ` · −${c.penalty}` : ''}</li>)}</ul> : null}</div>}
+                  {open === s.id && <div className="mt-1 space-y-1 text-xs font-normal text-subtle-foreground"><p><strong>Criteria:</strong> {def.criteria}</p><p><strong>Not covered:</strong> {def.notCovered}</p>
+                    {s.contributions.length ? <ul className="list-disc pl-5">{s.contributions.slice(0, 12).map((c, i) => <li key={`${c.rule}${i}`}>{c.status === 'found' ? <span className="text-destructive-text">Found</span> : <span className="text-success-text">Passed</span>}: {c.title}{c.rule.startsWith('hi-') ? ' (predicted hierarchy)' : /^(co|tp|cl|cp)-/.test(c.rule) ? ` (${c.rule.startsWith('co-') ? 'composition' : c.rule.startsWith('tp-') ? 'typography' : c.rule.startsWith('cp-') ? 'components' : 'colour'}, ${c.measured ? 'measured' : 'judged'})` : c.measured ? ' (measured)' : ' (judged)'}{c.penalty ? ` · −${c.penalty}` : ''}</li>)}</ul> : null}</div>}
                 </td>
-                <td className="tabular-nums">{s.score === null ? <span className="text-ink-500" title={s.reason}>Not evaluated</span> : <span className="flex items-center gap-2"><span aria-hidden className="h-1.5 rounded" style={{ width: `${s.score * 0.8}px`, background: s.score >= 80 ? '#16a34a' : s.score >= 60 ? '#d97706' : '#dc2626' }} />{s.score}</span>}</td>
-                <td className="text-ink-600">{s.confidence ?? '–'}</td>
-                <td className="tabular-nums text-ink-600">{s.found} found · {s.passed} passed</td>
-                {after && <td className="tabular-nums">{a?.score ?? '–'}{delta ? <span className={delta > 0 ? 'text-green-700' : 'text-red-700'}> ({delta > 0 ? '+' : ''}{delta})</span> : null}</td>}
+                <td className="tabular-nums">{s.score === null ? <span className="text-muted-foreground" title={s.reason}>Not evaluated</span> : <span className="flex items-center gap-2"><span aria-hidden className="h-1.5 rounded" style={{ width: `${s.score * 0.8}px`, background: s.score >= 80 ? '#16a34a' : s.score >= 60 ? '#d97706' : '#dc2626' }} />{s.score}</span>}</td>
+                <td className="text-subtle-foreground">{s.confidence ?? '–'}</td>
+                <td className="tabular-nums text-subtle-foreground">{s.found} found · {s.passed} passed</td>
+                {after && <td className="tabular-nums">{a?.score ?? '–'}{delta ? <span className={delta > 0 ? 'text-success-text' : 'text-destructive-text'}> ({delta > 0 ? '+' : ''}{delta})</span> : null}</td>}
               </tr>
             );
           })}</tbody>
         </table>
-        {after && <p className="text-[12px] text-ink-500">“After edits” is the last measured iteration from the canvas ({after.label}, {new Date(after.at).toLocaleString()}): your edits applied to the live page and audited again. Both columns there leave out the predicted hierarchy so they compare like with like.</p>}
-        <p className="text-[12px] text-ink-500">Scored like the audit’s dimensions: each finding takes points by severity (critical 30, major 15, minor 6; half in a category where it counts second). </p>
+        {after && <p className="text-xs text-muted-foreground">“After edits” is the last measured iteration from the canvas ({after.label}, {new Date(after.at).toLocaleString()}): your edits applied to the live page and audited again. Both columns there leave out the predicted hierarchy so they compare like with like.</p>}
+        <p className="text-xs text-muted-foreground">Scored like the audit’s dimensions: each finding takes points by severity (critical 30, major 15, minor 6; half in a category where it counts second). </p>
       </div>
     </div>
   );
@@ -315,57 +315,57 @@ function CompositionView({ cap, device }: { cap: Capture; device: string }) {
   const maxGap = Math.max(1, ...(c?.rhythm.values.map((v) => v.count) ?? [1]));
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[280px_minmax(0,1fr)_320px]">
-      <aside aria-label="Composition" className="min-h-0 space-y-4 overflow-y-auto border-r border-ink-200 bg-surface p-3 text-[12.5px] max-lg:border-b">
+      <aside aria-label="Composition" className="min-h-0 space-y-4 overflow-y-auto border-r border-border bg-card p-3 text-sm max-lg:border-b">
         <section>
           <h3 className="mb-1 font-semibold">Show on the page</h3>
-          {([['grid', 'Column grid'], ['align', 'Edges that almost line up'], ['sections', 'Sections and their spacing'], ['grouping', 'Headings away from their content'], ['rhythm', 'Vertical spacing (red: off the scale)'], ['balance', 'Visual weight, first screen']] as [keyof CShow, string][]).map(([k, l]) => <label key={k} className="flex items-center gap-2 py-0.5"><input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} className="accent-accent-600" />{l}</label>)}
+          {([['grid', 'Column grid'], ['align', 'Edges that almost line up'], ['sections', 'Sections and their spacing'], ['grouping', 'Headings away from their content'], ['rhythm', 'Vertical spacing (red: off the scale)'], ['balance', 'Visual weight, first screen']] as [keyof CShow, string][]).map(([k, l]) => <label key={k} className="flex min-h-7 items-center gap-2"><input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} className="accent-primary" />{l}</label>)}
         </section>
         {c && (
           <>
             <section aria-label="Grid">
-              <h3 className="mb-0.5 font-semibold">Grid <span className="font-normal text-ink-500">measured</span></h3>
-              {c.grid ? <p>{c.grid.columns} columns, {c.grid.gutter}px gutters, across {Math.round(c.grid.width)}px from x={Math.round(c.grid.left)}. It places <strong>{Math.round(c.grid.explained * 100)}%</strong> of {c.grid.checked} layout block edges.</p> : <p className="text-ink-500">Too few layout blocks to fit a grid.</p>}
-              <p className="text-ink-600">{c.lines.length} shared alignment lines; {c.nearMisses.length} near miss{c.nearMisses.length === 1 ? '' : 'es'} (1–{LIMITS.nearMax}px off).</p>
+              <h3 className="mb-0.5 font-semibold">Grid <span className="font-normal text-muted-foreground">measured</span></h3>
+              {c.grid ? <p>{c.grid.columns} columns, {c.grid.gutter}px gutters, across {Math.round(c.grid.width)}px from x={Math.round(c.grid.left)}. It places <strong>{Math.round(c.grid.explained * 100)}%</strong> of {c.grid.checked} layout block edges.</p> : <p className="text-muted-foreground">Too few layout blocks to fit a grid.</p>}
+              <p className="text-subtle-foreground">{c.lines.length} shared alignment lines; {c.nearMisses.length} near miss{c.nearMisses.length === 1 ? '' : 'es'} (1–{LIMITS.nearMax}px off).</p>
             </section>
             <section aria-label="Spacing rhythm">
-              <h3 className="mb-0.5 font-semibold">Vertical rhythm <span className="font-normal text-ink-500">measured</span></h3>
+              <h3 className="mb-0.5 font-semibold">Vertical rhythm <span className="font-normal text-muted-foreground">measured</span></h3>
               <p>{Math.round(c.rhythm.onScale * 100)}% of gaps are multiples of <strong>{c.rhythm.base}px</strong>; {c.rhythm.distinct} different values.</p>
-              <div className="mt-1 flex h-16 items-end gap-px" aria-hidden>{c.rhythm.values.slice(0, 40).map((v) => <span key={v.px} title={`${v.px}px × ${v.count}`} className={cx('w-1.5 rounded-t', v.px % c.rhythm.base <= 1 || c.rhythm.base - (v.px % c.rhythm.base) <= 1 ? 'bg-emerald-500' : 'bg-red-500')} style={{ height: `${Math.max(4, (v.count / maxGap) * 100)}%` }} />)}</div>
-              <p className="text-[11px] text-ink-500">Gap sizes, smallest first; height = how often. Green: on the {c.rhythm.base}px scale.</p>
+              <div className="mt-1 flex h-16 items-end gap-px" aria-hidden>{c.rhythm.values.slice(0, 40).map((v) => <span key={v.px} title={`${v.px}px × ${v.count}`} className={cx('w-1.5 rounded-t', v.px % c.rhythm.base <= 1 || c.rhythm.base - (v.px % c.rhythm.base) <= 1 ? 'bg-emerald-500' : 'bg-destructive')} style={{ height: `${Math.max(4, (v.count / maxGap) * 100)}%` }} />)}</div>
+              <p className="text-2xs text-muted-foreground">Gap sizes, smallest first; height = how often. Green: on the {c.rhythm.base}px scale.</p>
             </section>
             <section aria-label="Balance and density">
-              <h3 className="mb-0.5 font-semibold">Balance and density <span className="font-normal text-ink-500">measured, judged against limits</span></h3>
+              <h3 className="mb-0.5 font-semibold">Balance and density <span className="font-normal text-muted-foreground">measured, judged against limits</span></h3>
               <p>First screen: {Math.round(c.balance.leftShare * 100)}% of visual weight in the left half; centre {Math.round(Math.abs(c.balance.offsetX) * 100)}% {c.balance.offsetX < 0 ? 'left' : 'right'} of the middle. {Math.round(c.balance.aboveFoldShare * 100)}% of the page’s visual weight is in the first screen. Content covers {Math.round(c.density.firstScreen * 100)}% of it.</p>
             </section>
             <section aria-label="Sections">
-              <h3 className="mb-0.5 font-semibold">Sections <span className="font-normal text-ink-500">{c.sections.length}</span></h3>
-              {c.sections.length ? <table className="w-full text-[12px]"><thead><tr className="text-left text-ink-500"><th className="font-medium">Section</th><th className="font-medium">Space top/bottom</th><th className="font-medium">Filled</th></tr></thead><tbody>{c.sections.map((x) => <tr key={x.el} className="border-t border-ink-100"><td className="max-w-[120px] truncate py-0.5"><button type="button" className="hover:underline" onClick={() => setFocus([x.el])}>{x.label}</button></td><td className="tabular-nums">{x.padTop ?? '–'} / {x.padBottom ?? '–'}px</td><td className="tabular-nums">{Math.round(x.coverage * 100)}%</td></tr>)}</tbody></table> : <p className="text-ink-500">No full-width sections found.</p>}
+              <h3 className="mb-0.5 font-semibold">Sections <span className="font-normal text-muted-foreground">{c.sections.length}</span></h3>
+              {c.sections.length ? <table className="w-full text-xs"><thead><tr className="text-left text-muted-foreground"><th className="font-medium">Section</th><th className="font-medium">Space top/bottom</th><th className="font-medium">Filled</th></tr></thead><tbody>{c.sections.map((x) => <tr key={x.el} className="border-t border-border"><td className="max-w-[120px] truncate py-0.5"><button type="button" className="hover:underline" onClick={() => setFocus([x.el])}>{x.label}</button></td><td className="tabular-nums">{x.padTop ?? '–'} / {x.padBottom ?? '–'}px</td><td className="tabular-nums">{Math.round(x.coverage * 100)}%</td></tr>)}</tbody></table> : <p className="text-muted-foreground">No full-width sections found.</p>}
             </section>
           </>
         )}
       </aside>
-      <div ref={box} className="relative min-h-[420px] overflow-auto bg-ink-100 p-3">
+      <div ref={box} className="relative min-h-[420px] overflow-auto bg-muted p-3">
         <div style={{ width: src.width * fit, height: src.height * fit }} className="mx-auto">
           <iframe ref={frame} title={`Page copy for composition, ${src.label}`} srcDoc={src.html} sandbox="allow-same-origin" onLoad={onLoad}
-            className="origin-top-left bg-white shadow-[0_10px_40px_-20px_rgba(0,0,0,.6)]" style={{ width: src.width, height: src.height, border: 0, transform: `scale(${fit})` }} />
+            className="origin-top-left bg-white shadow-frame" style={{ width: src.width, height: src.height, border: 0, transform: `scale(${fit})` }} />
         </div>
-        {!c && !err && <p role="status" className="absolute left-4 top-4 rounded bg-surface px-2 py-1 text-[12px] shadow">Measuring the layout…</p>}
-        {err && <p role="alert" className="absolute left-4 top-4 rounded bg-red-50 px-2 py-1 text-[12px] text-red-800">The analysis failed on this page: {err}</p>}
+        {!c && !err && <p role="status" className="absolute left-4 top-4 rounded bg-card px-2 py-1 text-xs shadow">Measuring the layout…</p>}
+        {err && <p role="alert" className="absolute left-4 top-4 rounded bg-danger-50 px-2 py-1 text-xs text-destructive-text border border-danger-200">The analysis failed on this page: {err}</p>}
       </div>
-      <aside aria-label="Composition findings" className="min-h-0 space-y-3 overflow-y-auto border-l border-ink-200 bg-surface p-3 text-[12.5px]">
-        <p className="rounded-md bg-ink-50 p-2 text-[11.5px] text-ink-700">Positions, gaps, alignment and coverage are <strong>measured</strong> on the page. Whether a lopsided or crowded screen is a problem is <strong>judged</strong> against stated limits; each finding says which.</p>
-        {c && (!c.flags.length ? <p className="text-green-800">No composition problems found by the {c.passed.length} checks.</p> : (
+      <aside aria-label="Composition findings" className="min-h-0 space-y-3 overflow-y-auto border-l border-border bg-card p-3 text-sm">
+        <p className="rounded-md bg-card-2 p-2 text-xs text-subtle-foreground">Positions, gaps, alignment and coverage are <strong>measured</strong> on the page. Whether a lopsided or crowded screen is a problem is <strong>judged</strong> against stated limits; each finding says which.</p>
+        {c && (!c.flags.length ? <p className="text-success-text">No composition problems found by the {c.passed.length} checks.</p> : (
           <ul className="space-y-2">{c.flags.map((f) => (
-            <li key={f.id} className="rounded-md border border-ink-200 p-2">
+            <li key={f.id} className="rounded-md border border-border p-2">
               <p className="font-medium"><Badge tone={f.severity === 'major' ? 'bad' : 'warn'}>{f.severity === 'major' ? 'Major' : 'Minor'}</Badge> <Badge tone="neutral">{f.measured ? 'Measured' : 'Judged'}</Badge> {f.title}</p>
-              <dl className="mt-1 space-y-1 text-[12px]">
+              <dl className="mt-1 space-y-1 text-xs">
                 <div><dt className="inline font-medium">Evidence: </dt><dd className="inline">{f.evidence}</dd></div>
                 <div><dt className="inline font-medium">Why it matters: </dt><dd className="inline">{f.why}</dd></div>
                 <div><dt className="inline font-medium">Suggested change: </dt><dd className="inline">{f.fix}</dd></div>
                 <div><dt className="inline font-medium">Alternatives: </dt><dd className="inline">{f.alternatives.join('; ')}.</dd></div>
                 <div><dt className="inline font-medium">Validate with: </dt><dd className="inline">{f.validate}</dd></div>
               </dl>
-              {f.els.length > 0 && <button type="button" className="mt-1 text-[12px] font-medium text-accent-700 underline" onClick={() => setFocus(f.els.slice(0, 12))}>Show on the page</button>}
+              {f.els.length > 0 && <button type="button" className="mt-1 text-xs font-medium text-primary-text underline" onClick={() => setFocus(f.els.slice(0, 12))}>Show on the page</button>}
             </li>))}</ul>
         ))}
       </aside>

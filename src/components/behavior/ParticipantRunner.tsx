@@ -32,7 +32,7 @@ export function ParticipantRunner({ study, variants, sessions, onSave, onExit }:
     if (idx + 1 < queue.length) { setIdx(idx + 1); setPhase('task'); } else setPhase('thanks');
   };
   const card = (children: ReactNode) => (
-    <div className="grid min-h-full place-items-center bg-ink-100 p-4"><div className="w-full max-w-lg rounded-2xl bg-surface p-6 shadow-xl">{children}</div></div>
+    <div className="grid min-h-full place-items-center bg-muted p-4"><div className="w-full max-w-lg rounded-2xl bg-card p-6 shadow-md">{children}</div></div>
   );
   useEffect(() => {
     // Hide the design tool from assistive tech and keyboard while the participant view is open.
@@ -41,35 +41,35 @@ export function ParticipantRunner({ study, variants, sessions, onSave, onExit }:
     root?.setAttribute('inert', '');
     return () => { root?.removeAttribute('aria-hidden'); root?.removeAttribute('inert'); };
   }, []);
-  const big = 'inline-flex min-h-[44px] items-center justify-center rounded-lg px-5 text-[15px] font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/40';
+  const big = 'inline-flex min-h-[44px] items-center justify-center rounded-lg px-5 text-lg font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-ring/40';
 
   return createPortal(
-    <div className="theme-light fixed inset-0 z-[60] overflow-auto bg-surface font-sans text-ink-900" role="main" aria-label="Participant test">
+    <div className="theme-light fixed inset-0 z-[60] overflow-auto bg-card font-sans text-foreground" role="main" aria-label="Participant test">
       {phase === 'consent' && card(<>
-        <h1 ref={titleRef} tabIndex={-1} className="mb-3 text-[20px] font-bold outline-none">Before you start</h1>
-        <div className="whitespace-pre-line text-[14px] leading-relaxed text-ink-700">{study.consent}</div>
-        <p className="mt-3 text-[12px] text-ink-500">Anonymous participant code: <span className="font-mono">{participant}</span> · Data kept for {study.retentionDays} days</p>
+        <h1 ref={titleRef} tabIndex={-1} className="mb-3 text-xl font-bold outline-none">Before you start</h1>
+        <div className="whitespace-pre-line text-base leading-relaxed text-subtle-foreground">{study.consent}</div>
+        <p className="mt-3 text-xs text-muted-foreground">Anonymous participant code: <span className="font-mono">{participant}</span> · Data kept for {study.retentionDays} days</p>
         <div className="mt-5 flex flex-wrap gap-2">
           <button type="button" className={`${big} bg-ink-900 text-ink-50`} onClick={() => setPhase('task')}>I agree, start</button>
-          <button type="button" className={`${big} border border-ink-300`} onClick={() => setPhase('declined')}>No thanks</button>
+          <button type="button" className={`${big} border border-border-strong`} onClick={() => setPhase('declined')}>No thanks</button>
         </div>
       </>)}
       {phase === 'declined' && card(<>
-        <h1 ref={titleRef} tabIndex={-1} className="mb-2 text-[20px] font-bold outline-none">No problem</h1>
-        <p className="text-[14px] text-ink-700">Nothing was recorded.</p>
-        <button type="button" className={`${big} mt-4 border border-ink-300`} onClick={onExit}>Close</button>
+        <h1 ref={titleRef} tabIndex={-1} className="mb-2 text-xl font-bold outline-none">No problem</h1>
+        <p className="text-base text-subtle-foreground">Nothing was recorded.</p>
+        <button type="button" className={`${big} mt-4 border border-border-strong`} onClick={onExit}>Close</button>
       </>)}
       {phase === 'task' && card(<>
-        <p className="text-[12px] font-medium uppercase tracking-wide text-ink-500">Task {queue.length > 1 ? `${idx + 1} of ${queue.length}` : ''}</p>
-        <h1 ref={titleRef} tabIndex={-1} className="mb-3 mt-1 text-[20px] font-bold outline-none">{study.task}</h1>
-        <p className="text-[13px] text-ink-600">There are no right or wrong answers. Behave as you normally would. If you would leave the page, use “I’d leave this page” at the top.</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Task {queue.length > 1 ? `${idx + 1} of ${queue.length}` : ''}</p>
+        <h1 ref={titleRef} tabIndex={-1} className="mb-3 mt-1 text-xl font-bold outline-none">{study.task}</h1>
+        <p className="text-sm text-subtle-foreground">There are no right or wrong answers. Behave as you normally would. If you would leave the page, use “I’d leave this page” at the top.</p>
         <button type="button" className={`${big} mt-5 bg-ink-900 text-ink-50`} onClick={() => setPhase('stage')}>Start task</button>
       </>)}
       {phase === 'stage' && queue[idx] && <Stage key={idx} study={study} config={queue[idx]} order={idx} participant={participant} onDone={finishTask} />}
       {phase === 'survey' && pending && <Survey titleRef={titleRef} onSubmit={(a) => { onSave({ ...pending, survey: a }); setPending(null); next(); }} />}
       {phase === 'thanks' && card(<>
-        <h1 ref={titleRef} tabIndex={-1} className="mb-2 text-[20px] font-bold outline-none">Thank you!</h1>
-        <p className="text-[14px] text-ink-700">Your anonymous responses were saved on this device.</p>
+        <h1 ref={titleRef} tabIndex={-1} className="mb-2 text-xl font-bold outline-none">Thank you!</h1>
+        <p className="text-base text-subtle-foreground">Your anonymous responses were saved on this device.</p>
         <button type="button" className={`${big} mt-4 bg-ink-900 text-ink-50`} onClick={onExit}>Finish</button>
       </>)}
       {queue.length === 0 && phase !== 'consent' && phase !== 'declined' && card(<p>No variants are selected for this study.</p>)}
@@ -147,9 +147,9 @@ function Stage({ study, config: c, order, participant, onDone }: { study: Study;
 
   return (
     <div className="flex h-full flex-col">
-      <div data-participant-chrome className="flex flex-none items-center justify-between gap-3 border-b border-ink-200 bg-ink-50 px-4 py-2 text-[13px]">
-        <span className="min-w-0 truncate text-ink-700"><strong>Task:</strong> {study.task}</span>
-        <button type="button" onClick={() => end('abandoned')} className="min-h-[40px] flex-none rounded-lg border border-ink-300 bg-surface px-3 font-medium focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-500/40">I’d leave this page</button>
+      <div data-participant-chrome className="flex flex-none items-center justify-between gap-3 border-b border-border bg-card-2 px-4 py-2 text-sm">
+        <span className="min-w-0 truncate text-subtle-foreground"><strong>Task:</strong> {study.task}</span>
+        <button type="button" onClick={() => end('abandoned')} className="min-h-[40px] flex-none rounded-lg border border-border-strong bg-card px-3 font-medium focus:outline-none focus-visible:ring-4 focus-visible:ring-ring/40">I’d leave this page</button>
       </div>
       <div ref={outerRef} className="relative min-h-0 flex-1">
         <div ref={stageRef} className="absolute inset-0 overflow-y-auto overflow-x-hidden" style={{ background: th.page, color: th.text, fontFamily: 'Inter, system-ui, sans-serif' }}>
@@ -163,17 +163,17 @@ function Stage({ study, config: c, order, participant, onDone }: { study: Study;
         </div>
         {overlay && visible && effective === 'modal' && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40 p-4" onKeyDown={(e) => { if (e.key === 'Escape' && c.trigger.dismissible) { setDisplay((d) => dismiss(d, c.trigger, rec.now() / 1000)); } }}>
-            <div role="dialog" aria-modal="true" aria-label={c.copy.valueProp || 'Offer'} className="relative grid w-full max-w-sm gap-3 rounded-2xl bg-surface p-6 shadow-2xl">
-              {c.trigger.dismissible && <button type="button" data-dismiss aria-label="Close" className="absolute right-2 top-2 h-10 w-10 rounded-lg text-[20px] text-ink-500" onClick={() => setDisplay((d) => dismiss(d, c.trigger, rec.now() / 1000))}>×</button>}
-              <strong className="pr-8 text-[18px]">{c.copy.valueProp || scenario.defaults.headline}</strong>
+            <div role="dialog" aria-modal="true" aria-label={c.copy.valueProp || 'Offer'} className="relative grid w-full max-w-sm gap-3 rounded-2xl bg-card p-6 shadow-lg">
+              {c.trigger.dismissible && <button type="button" data-dismiss aria-label="Close" className="absolute right-2 top-2 h-10 w-10 rounded-lg text-xl text-muted-foreground" onClick={() => setDisplay((d) => dismiss(d, c.trigger, rec.now() / 1000))}>×</button>}
+              <strong className="pr-8 text-xl">{c.copy.valueProp || scenario.defaults.headline}</strong>
               {cta(true)}
-              {c.copy.dismissLabel && <button type="button" data-dismiss className="min-h-[40px] text-[14px] text-ink-500 underline" onClick={() => c.trigger.dismissible && setDisplay((d) => dismiss(d, c.trigger, rec.now() / 1000))}>{c.copy.dismissLabel}</button>}
+              {c.copy.dismissLabel && <button type="button" data-dismiss className="min-h-[40px] text-base text-muted-foreground underline" onClick={() => c.trigger.dismissible && setDisplay((d) => dismiss(d, c.trigger, rec.now() / 1000))}>{c.copy.dismissLabel}</button>}
             </div>
           </div>
         )}
         {overlay && visible && effective === 'notification' && (
-          <div role="region" aria-label="Notification" className="absolute right-3 top-3 z-10 grid w-[min(380px,calc(100%-24px))] gap-2 rounded-xl border border-ink-200 bg-surface p-4 shadow-xl">
-            <div className="flex justify-between gap-2"><strong className="text-[14px]">{c.copy.valueProp || scenario.defaults.headline}</strong>{c.trigger.dismissible && <button type="button" data-dismiss aria-label="Dismiss" className="h-8 w-8" onClick={() => setDisplay((d) => dismiss(d, c.trigger, rec.now() / 1000))}>×</button>}</div>
+          <div role="region" aria-label="Notification" className="absolute right-3 top-3 z-10 grid w-[min(380px,calc(100%-24px))] gap-2 rounded-xl border border-border bg-card p-4 shadow-md">
+            <div className="flex justify-between gap-2"><strong className="text-base">{c.copy.valueProp || scenario.defaults.headline}</strong>{c.trigger.dismissible && <button type="button" data-dismiss aria-label="Dismiss" className="h-8 w-8" onClick={() => setDisplay((d) => dismiss(d, c.trigger, rec.now() / 1000))}>×</button>}</div>
             {cta()}
           </div>
         )}
@@ -218,24 +218,24 @@ function CompletionFlow({ study, config: c, rec, onComplete, onCancel }: { study
 
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 p-4" data-flow>
-      <form ref={formRef} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} className="grid w-full max-w-md gap-3 rounded-2xl bg-surface p-6 shadow-2xl" autoComplete="off">
-        <p className="text-[12px] text-ink-500">Step {step + 1} of {steps}</p>
-        <h2 id={`${id}-t`} className="text-[18px] font-bold">{isAccount ? 'Create an account' : last ? 'Review and confirm' : c.copy.label}</h2>
-        {last && !fields.length && <p className="text-[14px] text-ink-700">Everything looks good. Confirm to finish “{c.copy.label}”.</p>}
-        <p className="text-[12px] text-amber-800">This is a test. Please use made-up details. Nothing you type is stored.</p>
+      <form ref={formRef} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} className="grid w-full max-w-md gap-3 rounded-2xl bg-card p-6 shadow-lg" autoComplete="off">
+        <p className="text-xs text-muted-foreground">Step {step + 1} of {steps}</p>
+        <h2 id={`${id}-t`} className="text-xl font-bold">{isAccount ? 'Create an account' : last ? 'Review and confirm' : c.copy.label}</h2>
+        {last && !fields.length && <p className="text-base text-subtle-foreground">Everything looks good. Confirm to finish “{c.copy.label}”.</p>}
+        <p className="text-xs text-warning-text">This is a test. Please use made-up details. Nothing you type is stored.</p>
         {fields.map((f, i) => (
-          <label key={f + i} className="grid gap-1 text-[13px] font-medium">{f}
-            <input data-field={f} type={/password/i.test(f) ? 'password' : 'text'} autoComplete="off" className="h-11 rounded-lg border border-ink-300 px-3 text-[15px] font-normal"
+          <label key={f + i} className="grid gap-1 text-sm font-medium">{f}
+            <input data-field={f} type={/password/i.test(f) ? 'password' : 'text'} autoComplete="off" className="h-11 rounded-lg border border-border-strong px-3 text-lg font-normal"
               onFocus={() => rec.push('field-focus', { d: i, note: f })} onInput={() => { if (!touched.current.has(f)) { touched.current.add(f); rec.push('field-input', { d: i }); } }} />
           </label>
         ))}
-        <div role="alert" aria-live="assertive" className="text-[13px] text-red-700">{errors.length > 0 && <ul className="list-disc pl-5">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}</div>
+        <div role="alert" aria-live="assertive" className="text-sm text-destructive-text">{errors.length > 0 && <ul className="list-disc pl-5">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}</div>
         <div className="flex flex-wrap justify-between gap-2 pt-1">
           <div className="flex gap-2">
-            <button type="button" className="min-h-[44px] rounded-lg border border-ink-300 px-4 text-[14px]" onClick={() => { rec.push('flow-cancel'); onCancel(); }}>Cancel</button>
-            {step > 0 && <button type="button" className="min-h-[44px] rounded-lg border border-ink-300 px-4 text-[14px]" onClick={() => { rec.push('flow-back', { d: step }); setStep(step - 1); }}>Back</button>}
+            <button type="button" className="min-h-[44px] rounded-lg border border-border-strong px-4 text-base" onClick={() => { rec.push('flow-cancel'); onCancel(); }}>Cancel</button>
+            {step > 0 && <button type="button" className="min-h-[44px] rounded-lg border border-border-strong px-4 text-base" onClick={() => { rec.push('flow-back', { d: step }); setStep(step - 1); }}>Back</button>}
           </div>
-          <button type="submit" className="min-h-[44px] rounded-lg bg-ink-900 px-5 text-[14px] font-semibold text-ink-50">{last ? 'Confirm' : 'Continue'}</button>
+          <button type="submit" className="min-h-[44px] rounded-lg bg-ink-900 px-5 text-base font-semibold text-ink-50">{last ? 'Confirm' : 'Continue'}</button>
         </div>
       </form>
     </div>
@@ -253,31 +253,31 @@ const QUESTIONS: { k: keyof SurveyAnswers; q: string; lo: string; hi: string }[]
 function Survey({ onSubmit, titleRef }: { onSubmit: (a: SurveyAnswers) => void; titleRef: React.RefObject<HTMLHeadingElement> }) {
   const [a, setA] = useState<SurveyAnswers>({});
   return (
-    <div className="grid min-h-full place-items-center bg-ink-100 p-4">
-      <form className="w-full max-w-xl rounded-2xl bg-surface p-6 shadow-xl" onSubmit={(e) => { e.preventDefault(); onSubmit(a); }}>
-        <h1 ref={titleRef} tabIndex={-1} className="text-[20px] font-bold outline-none">A few quick questions</h1>
-        <p className="mb-4 text-[13px] text-ink-600">All optional. Skip any you prefer not to answer.</p>
+    <div className="grid min-h-full place-items-center bg-muted p-4">
+      <form className="w-full max-w-xl rounded-2xl bg-card p-6 shadow-md" onSubmit={(e) => { e.preventDefault(); onSubmit(a); }}>
+        <h1 ref={titleRef} tabIndex={-1} className="text-xl font-bold outline-none">A few quick questions</h1>
+        <p className="mb-4 text-sm text-subtle-foreground">All optional. Skip any you prefer not to answer.</p>
         {QUESTIONS.map((q) => (
           <fieldset key={q.k} className="mb-4">
-            <legend className="mb-1.5 text-[14px] font-medium">{q.q}</legend>
+            <legend className="mb-1.5 text-base font-medium">{q.q}</legend>
             <div className="flex items-center gap-1">
-              <span className="w-20 text-right text-[11px] text-ink-500">{q.lo}</span>
+              <span className="w-20 text-right text-2xs text-muted-foreground">{q.lo}</span>
               {[1, 2, 3, 4, 5, 6, 7].map((v) => (
                 <label key={v} className="grid cursor-pointer place-items-center">
                   <input type="radio" name={q.k} value={v} checked={a[q.k] === v} onChange={() => setA({ ...a, [q.k]: v })} className="peer sr-only" />
-                  <span className="grid h-10 w-10 place-items-center rounded-lg border border-ink-300 text-[14px] peer-checked:border-ink-900 peer-checked:bg-ink-900 peer-checked:text-ink-50 peer-focus-visible:ring-4 peer-focus-visible:ring-accent-500/40">{v}</span>
+                  <span className="grid h-10 w-10 place-items-center rounded-lg border border-border-strong text-base peer-checked:border-ink-900 peer-checked:bg-ink-900 peer-checked:text-ink-50 peer-focus-visible:ring-4 peer-focus-visible:ring-ring/40">{v}</span>
                 </label>
               ))}
-              <span className="w-20 text-[11px] text-ink-500">{q.hi}</span>
+              <span className="w-20 text-2xs text-muted-foreground">{q.hi}</span>
             </div>
           </fieldset>
         ))}
-        <label className="block text-[14px] font-medium">Did anything make you hesitate? <span className="font-normal text-ink-500">(optional, please don’t include personal information)</span>
-          <textarea maxLength={500} rows={3} className="mt-1 w-full rounded-lg border border-ink-300 p-2 text-[14px] font-normal" value={a.hesitation ?? ''} onChange={(e) => setA({ ...a, hesitation: e.target.value })} />
+        <label className="block text-base font-medium">Did anything make you hesitate? <span className="font-normal text-muted-foreground">(optional, please don’t include personal information)</span>
+          <textarea maxLength={500} rows={3} className="mt-1 w-full rounded-lg border border-border-strong p-2 text-base font-normal" value={a.hesitation ?? ''} onChange={(e) => setA({ ...a, hesitation: e.target.value })} />
         </label>
         <div className="mt-4 flex gap-2">
-          <button type="submit" className="min-h-[44px] rounded-lg bg-ink-900 px-5 text-[15px] font-semibold text-ink-50">Submit</button>
-          <button type="button" className="min-h-[44px] rounded-lg border border-ink-300 px-5 text-[15px]" onClick={() => onSubmit({})}>Skip</button>
+          <button type="submit" className="min-h-[44px] rounded-lg bg-ink-900 px-5 text-lg font-semibold text-ink-50">Submit</button>
+          <button type="button" className="min-h-[44px] rounded-lg border border-border-strong px-5 text-lg" onClick={() => onSubmit({})}>Skip</button>
         </div>
       </form>
     </div>

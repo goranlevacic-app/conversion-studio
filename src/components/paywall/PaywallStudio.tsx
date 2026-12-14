@@ -144,60 +144,60 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, incomi
         </>}
         right={<>
           {/* Name is built from the visible text (plus hidden words), so speech-input users can say what they see. */}
-          <button type="button" onClick={() => { setInsight('score'); setPane('insights'); }} className="flex min-h-[32px] items-center gap-2 rounded-md px-1.5 py-0.5 hover:bg-ink-100">
-            <span className="sr-only">Score {e.overall},</span>{' '}<ScoreRing value={e.overall} size={30} decorative /><span className="text-[12px] font-medium text-ink-700 max-xl:sr-only">{b.label}</span><span className="sr-only">. Open insights</span>
+          <button type="button" onClick={() => { setInsight('score'); setPane('insights'); }} className="flex min-h-[32px] items-center gap-2 rounded-md px-1.5 py-0.5 hover:bg-hover">
+            <span className="sr-only">Score {e.overall},</span>{' '}<ScoreRing value={e.overall} size={30} decorative /><span className="text-xs font-medium text-subtle-foreground max-xl:sr-only">{b.label}</span><span className="sr-only">. Open insights</span>
           </button>
           <span className="max-sm:hidden"><Btn onClick={() => setModal('share')}>Share</Btn></span>
           <span data-tour="export"><Btn variant="primary" onClick={() => setModal('export')}><Icon d={I.download} size={13} /><span className="max-sm:sr-only">Export</span></Btn></span>
         </>} />
-      {mode === 'edit' && <div className="flex-none border-b border-ink-200 bg-surface px-3 py-1.5 lg:hidden"><Segmented label="Pane" size="xs" value={pane} onChange={setPane} options={[{ value: 'edit', label: 'Edit' }, { value: 'canvas', label: 'Preview' }, { value: 'insights', label: 'Insights' }]} /></div>}
+      {mode === 'edit' && <div className="flex-none border-b border-border bg-card px-3 py-1.5 lg:hidden"><Segmented label="Pane" size="xs" value={pane} onChange={setPane} options={[{ value: 'edit', label: 'Edit' }, { value: 'canvas', label: 'Preview' }, { value: 'insights', label: 'Insights' }]} /></div>}
       {mode === 'compare' && <CompareView items={st.items} initialA={p.id} onClose={() => setMode('edit')} onDuplicate={dupAsB} onEdit={(id) => { st.open(id); setMode('edit'); flash('Editing version B'); }} />}
-      {mode === 'strategy' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><StrategyView items={st.items} active={p} updateById={st.updateById} flash={flash} onAudit={() => { setLiveFacts(null); setModal('live'); }} /></Suspense>}
-      {mode === 'test' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-[13px] text-ink-500">Loading…</div>}><TestLab items={st.items} active={p} updateById={st.updateById} flash={flash} onDuplicate={dupAsB} /></Suspense>}
+      {mode === 'strategy' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-sm text-muted-foreground">Loading…</div>}><StrategyView items={st.items} active={p} updateById={st.updateById} flash={flash} onAudit={() => { setLiveFacts(null); setModal('live'); }} /></Suspense>}
+      {mode === 'test' && <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-sm text-muted-foreground">Loading…</div>}><TestLab items={st.items} active={p} updateById={st.updateById} flash={flash} onDuplicate={dupAsB} /></Suspense>}
       {mode === 'edit' && <div className="grid min-h-0 flex-1 lg:grid-cols-[320px_minmax(0,1fr)_360px]">
         {/* Left: sections + properties */}
-        <aside aria-label="Edit design" className={cx('min-h-0 flex-col border-r border-ink-200 bg-surface', pane === 'edit' ? 'flex' : 'hidden lg:flex')}>
-          <nav aria-label="Sections" data-tour="sections" className="grid grid-cols-3 gap-1 border-b border-ink-200 p-2">
+        <aside aria-label="Edit design" className={cx('min-h-0 flex-col border-r border-border bg-card', pane === 'edit' ? 'flex' : 'hidden lg:flex')}>
+          <nav aria-label="Sections" data-tour="sections" className="grid grid-cols-3 gap-1 border-b border-border p-2">
             {SECTIONS.map((s) => {
               const issues = e.decisions.filter((d) => d.polarity === 'negative' && sectionOf(d.area) === s.id).length;
               return (
                 <button key={s.id} type="button" aria-current={section === s.id ? 'true' : undefined} onClick={() => setSection(s.id)} title={s.hint}
-                  className={cx('relative flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', section === s.id ? 'bg-accent-100 text-accent-700' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900')}>
+                  className={cx('relative flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-2xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', section === s.id ? 'bg-accent-100 text-primary-text' : 'text-subtle-foreground hover:bg-hover hover:text-foreground')}>
                   <Icon d={s.icon} size={16} />{s.label.replace('Headline & copy', 'Copy').replace('Comparison table', 'Table')}
-                  {issues > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-amber-500 px-1 text-[11px] font-bold text-black" aria-label={`${issues} issues`}>{issues}</span>}
+                  {issues > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-warning px-1 text-2xs font-bold text-black" aria-label={`${issues} issues`}>{issues}</span>}
                 </button>
               );
             })}
           </nav>
           <div className="min-h-0 flex-1 overflow-y-auto p-3" data-tour="properties">
-            <h2 className="mb-0.5 text-[14px] font-semibold">{SECTIONS.find((s) => s.id === section)!.label}</h2>
-            <p className="mb-3 text-[11px] text-ink-500">{SECTIONS.find((s) => s.id === section)!.hint}</p>
+            <h2 className="mb-0.5 text-base font-semibold">{SECTIONS.find((s) => s.id === section)!.label}</h2>
+            <p className="mb-3 text-2xs text-muted-foreground">{SECTIONS.find((s) => s.id === section)!.hint}</p>
             <SectionPanel id={section} p={p} up={st.update} />
           </div>
         </aside>
 
         {/* Canvas */}
         <section ref={canvasRef} id="preview" tabIndex={-1} data-tour="canvas" aria-label="Preview" className={cx('studio-canvas relative min-h-0 min-w-0 overflow-auto', pane === 'canvas' ? 'block' : 'hidden lg:block')}>
-          <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-canvas/85 px-4 py-2 text-[11px] text-ink-500 backdrop-blur">
+          <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-background/85 px-4 py-2 text-2xs text-muted-foreground backdrop-blur">
             
             {<div data-tour="device"><Segmented label="Device" value={device} onChange={setDevice} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'tablet', label: 'Tablet' }, { value: 'mobile', label: 'Mobile' }]} /></div>}
             {(p.regions?.length ?? 0) > 0 && (
-          <label className="flex items-center gap-1.5 text-[12px] text-ink-600"><span aria-hidden>Region</span>
-            <select aria-label="Preview region" value={p.regions!.some((r) => r.id === region) ? region : 'base'} onChange={(ev) => setRegion(ev.target.value)} className="rounded-md border border-ink-200 bg-surface px-1.5 py-1 text-[12px] text-ink-900">
+          <label className="flex items-center gap-1.5 text-xs text-subtle-foreground"><span aria-hidden>Region</span>
+            <select aria-label="Preview region" value={p.regions!.some((r) => r.id === region) ? region : 'base'} onChange={(ev) => setRegion(ev.target.value)} className="rounded-md border border-border bg-card px-1.5 py-1 text-xs text-foreground">
               <option value="base">Base ({p.pricing.currency})</option>
               {p.regions!.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.symbol.trim()})</option>)}
             </select>
           </label>
         )}
-            {<label className="flex min-h-[28px] cursor-pointer items-center gap-2 rounded-md px-1.5 text-[12px] text-ink-600 max-md:hidden hover:bg-ink-100"><input type="checkbox" checked={annotate} onChange={(ev) => setAnnotate(ev.target.checked)} className="h-[18px] w-[18px] accent-accent-600" />Show issue flags</label>}
+            {<label className="flex min-h-[28px] cursor-pointer items-center gap-2 rounded-md px-1.5 text-xs text-subtle-foreground max-md:hidden hover:bg-hover"><input type="checkbox" checked={annotate} onChange={(ev) => setAnnotate(ev.target.checked)} className="h-[18px] w-[18px] accent-primary" />Show issue flags</label>}
            
-            <span className="rounded-full bg-surface/80 px-2 py-0.5 backdrop-blur">Interactive prototype · {device} {DEVICE_WIDTH[device]}px{scale < 1 ? ` · ${Math.round(scale * 100)}%` : ''}</span>
-            {p.activeSegment !== 'base' && <span className="rounded-full bg-accent-100 px-2 py-0.5 text-accent-700">Variation: {p.segments.find((s) => s.id === p.activeSegment)?.name}</span>}
-            {log.length > 0 && <span className="ml-auto hidden truncate rounded-full bg-surface/80 px-2 py-0.5 md:inline" title="Your clicks in the prototype">Last action: {log[0]}</span>}
+            <span className="rounded-full bg-card/80 px-2 py-0.5 backdrop-blur">Interactive prototype · {device} {DEVICE_WIDTH[device]}px{scale < 1 ? ` · ${Math.round(scale * 100)}%` : ''}</span>
+            {p.activeSegment !== 'base' && <span className="rounded-full bg-accent-100 px-2 py-0.5 text-primary-text">Variation: {p.segments.find((s) => s.id === p.activeSegment)?.name}</span>}
+            {log.length > 0 && <span className="ml-auto hidden truncate rounded-full bg-card/80 px-2 py-0.5 md:inline" title="Your clicks in the prototype">Last action: {log[0]}</span>}
           </div>
           <div className="flex justify-center px-6 pb-10 pt-2">
             <div style={{ width: DEVICE_WIDTH[device] * scale, height: innerH ? innerH * scale : undefined }}>
-              <div ref={innerRef} style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: DEVICE_WIDTH[device] }} className={cx('shadow-[0_30px_80px_-30px_rgba(0,0,0,.7)]', device === 'mobile' && 'rounded-[34px] border-[6px] border-ink-300')}>
+              <div ref={innerRef} style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: DEVICE_WIDTH[device] }} className={cx('shadow-[0_30px_80px_-30px_rgba(0,0,0,.7)]', device === 'mobile' && 'rounded-[34px] border-[6px] border-border-strong')}>
                 <PaywallPreview key={p.id} paywall={applyRegion(p, region)} device={device} annotate={annotate} onEvent={(ev) => setLog((l) => [ev, ...l].slice(0, 20))} />
               </div>
             </div>
@@ -205,7 +205,7 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, incomi
         </section>
 
         {/* Insights */}
-        <aside aria-label="Insights" data-tour="insights" className={cx('min-h-0 border-l border-ink-200 bg-surface', pane === 'insights' ? 'block' : 'hidden lg:block')}>
+        <aside aria-label="Insights" data-tour="insights" className={cx('min-h-0 border-l border-border bg-card', pane === 'insights' ? 'block' : 'hidden lg:block')}>
           <PaywallInsights p={p} e={e} up={st.update} flash={flash} tab={insight} setTab={setInsight} onA11y={() => setModal('a11y')} />
         </aside>
       </div>}
@@ -214,13 +214,13 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, incomi
         <Modal title="Export" onClose={() => setModal(null)}>
           <ul className="space-y-2">
             {exports.map((x) => (
-              <li key={x.id} className="flex items-start gap-3 rounded-lg border border-ink-200 p-2.5">
-                <div className="flex-1"><div className="text-[13px] font-medium text-ink-900">{x.title}</div><p className="text-[11.5px] leading-relaxed text-ink-500">{x.desc}</p><code className="text-[11px] text-ink-400">{x.file}</code></div>
+              <li key={x.id} className="flex items-start gap-3 rounded-lg border border-border p-2.5">
+                <div className="flex-1"><div className="text-sm font-medium text-foreground">{x.title}</div><p className="text-xs leading-relaxed text-muted-foreground">{x.desc}</p><code className="text-2xs text-muted-foreground">{x.file}</code></div>
                 <Btn size="sm" onClick={x.run}><Icon d={I.download} size={12} /> Save</Btn>
               </li>
             ))}
           </ul>
-          {e.ethics.length > 0 && <p className="mt-3 rounded-md bg-red-50 p-2 text-[12px] text-red-900">This design still has {e.ethics.length} deceptive pattern{e.ethics.length > 1 ? 's' : ''}. Fix them in the Ethics tab before shipping.</p>}
+          {e.ethics.length > 0 && <p className="mt-3 rounded-md bg-danger-50 p-2 text-xs text-destructive-text border border-danger-200">This design still has {e.ethics.length} deceptive pattern{e.ethics.length > 1 ? 's' : ''}. Fix them in the Ethics tab before shipping.</p>}
         </Modal>
       )}
       {modal === 'share' && <ShareDialog title={`Share “${p.name}”`} what="this paywall design" onClose={() => setModal(null)} makeLink={() => { const { measured: _m, ...rest } = p; return makeShareLink('paywall', rest); }} />}
@@ -231,18 +231,18 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, incomi
         <Modal title="Start a new design" onClose={() => setModal(null)}>
           <ul className="space-y-2">
             {PAYWALL_TEMPLATES.map((t) => (
-              <li key={t.id}><button type="button" onClick={() => { st.create(t.id); setModal(null); setSection('plans'); flash(`Created “${t.name}”`); }} className="w-full rounded-lg border border-ink-200 p-2.5 text-left hover:border-accent-400 hover:bg-accent-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
-                <div className="text-[13px] font-medium text-ink-900">{t.name}</div><div className="text-[12px] text-ink-500">{t.description}</div>
+              <li key={t.id}><button type="button" onClick={() => { st.create(t.id); setModal(null); setSection('plans'); flash(`Created “${t.name}”`); }} className="w-full rounded-lg border border-border p-2.5 text-left hover:border-accent-400 hover:bg-primary-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <div className="text-sm font-medium text-foreground">{t.name}</div><div className="text-xs text-muted-foreground">{t.description}</div>
               </button></li>
             ))}
           </ul>
-          <button type="button" onClick={() => { setLiveFacts(null); setModal('live'); }} className="mt-2 w-full rounded-lg border border-dashed border-ink-300 p-2.5 text-left hover:border-accent-400"><div className="text-[13px] font-medium text-ink-900">Import a live design</div><div className="text-[12px] text-ink-500">Rebuild an existing page (link), Figma frame or HTML here as an editable design. For a full audit, use Design Analysis in the sidebar.</div></button>
-          <p className="mt-3 text-[11px] text-ink-500">Templates include placeholder testimonials and numbers. They’re flagged until you replace them with real ones.</p>
+          <button type="button" onClick={() => { setLiveFacts(null); setModal('live'); }} className="mt-2 w-full rounded-lg border border-dashed border-border-strong p-2.5 text-left hover:border-accent-400"><div className="text-sm font-medium text-foreground">Import a live design</div><div className="text-xs text-muted-foreground">Rebuild an existing page (link), Figma frame or HTML here as an editable design. For a full audit, use Design Analysis in the sidebar.</div></button>
+          <p className="mt-3 text-2xs text-muted-foreground">Templates include placeholder testimonials and numbers. They’re flagged until you replace them with real ones.</p>
         </Modal>
       )}
       {modal === 'rename' && (
         <Modal title="Rename design" onClose={() => setModal(null)} footer={<Btn variant="primary" onClick={() => setModal(null)}>Done</Btn>}>
-          <label className="block text-[12px]">Name<input autoFocus className="mt-1 w-full rounded border border-ink-200 bg-surface px-2 py-1.5" defaultValue={p.name} onBlur={(ev) => ev.target.value.trim() && st.update((x) => ({ ...x, name: ev.target.value.trim() }))} /></label>
+          <label className="block text-xs">Name<input autoFocus className="mt-1 w-full rounded border border-border bg-card px-2 py-1.5" defaultValue={p.name} onBlur={(ev) => ev.target.value.trim() && st.update((x) => ({ ...x, name: ev.target.value.trim() }))} /></label>
         </Modal>
       )}
       {(modal === 'history' || modal === 'save-version') && (
@@ -257,8 +257,8 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, incomi
       )}
       {modal === 'import' && (
         <Modal title="Open design file" onClose={() => setModal(null)}>
-          <input type="file" accept=".json,application/json" className="block text-[12px]" onChange={(ev) => { const f = ev.target.files?.[0]; if (!f) return; f.text().then((txt) => { try { const d = JSON.parse(txt); if (validatePaywall(d)) { st.importOne(d); setModal(null); flash('Design opened'); } else setImportErr('This isn’t a paywall design file.'); } catch { setImportErr('Invalid JSON.'); } }); }} />
-          {importErr && <p className="mt-2 text-[12px] text-red-700" role="alert">{importErr}</p>}
+          <input type="file" accept=".json,application/json" className="block text-xs" onChange={(ev) => { const f = ev.target.files?.[0]; if (!f) return; f.text().then((txt) => { try { const d = JSON.parse(txt); if (validatePaywall(d)) { st.importOne(d); setModal(null); flash('Design opened'); } else setImportErr('This isn’t a paywall design file.'); } catch { setImportErr('Invalid JSON.'); } }); }} />
+          {importErr && <p className="mt-2 text-xs text-destructive-text" role="alert">{importErr}</p>}
         </Modal>
       )}
     </div>

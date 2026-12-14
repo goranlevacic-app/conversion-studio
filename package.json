@@ -15,7 +15,8 @@
     "test:db": "vitest run --config supabase/test/vitest.config.ts",
     "eval:ai": "vitest run tests/ai-eval.test.ts",
     "bench": "node bench/run.mjs",
-    "bench:canvas": "node bench/canvas.mjs"
+    "bench:canvas": "node bench/canvas.mjs",
+    "tokens": "node scripts/tokens.mjs"
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.89",

@@ -20,9 +20,9 @@ import { AuditWizard } from './AuditWizard';
 import { Btn, Modal, Segmented, Text, Icon, I, cx } from '../ui';
 
 type Src = 'web' | 'figma' | 'html';
-const field = 'mt-1 h-8 w-full rounded-md border border-ink-200 bg-surface px-2 text-[12px] text-ink-900';
-const ROLE_TONE: Record<ScreenRole, string> = { plans: 'border-accent-400', details: 'border-amber-400', payment: 'border-green-500', confirmation: 'border-sky-400', other: 'border-ink-200' };
-const STATUS: Record<Evidence['status'], { label: string; cls: string }> = { found: { label: 'Found', cls: 'bg-green-100 text-green-900' }, guess: { label: 'Guess', cls: 'bg-amber-100 text-amber-900' }, 'not-found': { label: 'Check yourself', cls: 'bg-red-100 text-red-900' } };
+const field = 'mt-1 h-8 w-full rounded-md border border-border bg-card px-2 text-xs text-foreground';
+const ROLE_TONE: Record<ScreenRole, string> = { plans: 'border-accent-400', details: 'border-warning-400', payment: 'border-success-500', confirmation: 'border-info-400', other: 'border-border' };
+const STATUS: Record<Evidence['status'], { label: string; cls: string }> = { found: { label: 'Found', cls: 'bg-success-100 text-success-text' }, guess: { label: 'Guess', cls: 'bg-warning-100 text-warning-text' }, 'not-found': { label: 'Check yourself', cls: 'bg-danger-100 text-destructive-text' } };
 
 
 export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts, initialTab }: { onClose: () => void; onCreate: (p: Paywall) => void; onManual: () => void; initialFacts?: PageFacts | null; initialTab?: number | null }) {
@@ -153,38 +153,38 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts, initia
         <Btn variant="primary" onClick={() => onCreate({ ...enrichFromFacts(answersToPaywall(answers), merged), live: report })}>Create design and score it</Btn>
       </>}>
         <div className="max-h-[66vh] overflow-y-auto pr-1">
-          <p className="mb-2 text-[12px] text-ink-600">{flow.prototype ? `In prototype order from “${nameOf(flow.start) ?? flow.screens[0].name}”.` : 'No prototype connections, so screens are in reading order (left to right, top to bottom).'} Each screen’s role is a guess from its content: correct it if it’s wrong, and the checks update.</p>
+          <p className="mb-2 text-xs text-subtle-foreground">{flow.prototype ? `In prototype order from “${nameOf(flow.start) ?? flow.screens[0].name}”.` : 'No prototype connections, so screens are in reading order (left to right, top to bottom).'} Each screen’s role is a guess from its content: correct it if it’s wrong, and the checks update.</p>
           <ol aria-label="Screens in the flow" className="mb-4 flex gap-2 overflow-x-auto pb-2">
             {flow.screens.map((x, i) => (
               <li key={x.id} className="flex flex-none items-center gap-2">
-                <div className={cx('w-[170px] rounded-lg border-2 bg-surface p-2', ROLE_TONE[x.role])}>
-                  <div className="truncate text-[12px] font-semibold text-ink-900" title={x.name}><span className="text-ink-500">{i + 1}.</span> {x.name}</div>
-                  <label className="mt-1 block text-[11px] text-ink-500"><span className="sr-only">Role of “{x.name}”</span>
-                    <select value={x.role} onChange={(e) => setRole(x.id, e.target.value as ScreenRole)} className="h-7 w-full rounded border border-ink-200 bg-surface px-1 text-[11.5px] text-ink-900">
+                <div className={cx('w-[170px] rounded-lg border-2 bg-card p-2', ROLE_TONE[x.role])}>
+                  <div className="truncate text-xs font-semibold text-foreground" title={x.name}><span className="text-muted-foreground">{i + 1}.</span> {x.name}</div>
+                  <label className="mt-1 block text-2xs text-muted-foreground"><span className="sr-only">Role of “{x.name}”</span>
+                    <select value={x.role} onChange={(e) => setRole(x.id, e.target.value as ScreenRole)} className="h-7 w-full rounded border border-border bg-card px-1 text-xs text-foreground">
                       {(Object.keys(ROLE_LABEL) as ScreenRole[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                     </select>
                   </label>
-                  <div className="mt-1 text-[11px] text-ink-500">{x.facts.texts.length} texts · {x.facts.buttons.length} buttons{x.facts.cards.length ? ` · ${x.facts.cards.length} plans` : ''}</div>
-                  {flow.prototype && <div className="mt-0.5 truncate text-[11px] text-ink-600" title={x.links.map((l) => `“${l.label}” → ${l.to ? nameOf(l.to) : l.kind}`).join('\n')}>{x.links.length ? x.links.slice(0, 2).map((l) => `“${l.label.slice(0, 20)}” → ${l.to ? nameOf(l.to) : l.kind === 'url' && l.url === 'outside' ? 'not copied' : l.kind}`).join(', ') : 'No connections'}</div>}
+                  <div className="mt-1 text-2xs text-muted-foreground">{x.facts.texts.length} texts · {x.facts.buttons.length} buttons{x.facts.cards.length ? ` · ${x.facts.cards.length} plans` : ''}</div>
+                  {flow.prototype && <div className="mt-0.5 truncate text-2xs text-subtle-foreground" title={x.links.map((l) => `“${l.label}” → ${l.to ? nameOf(l.to) : l.kind}`).join('\n')}>{x.links.length ? x.links.slice(0, 2).map((l) => `“${l.label.slice(0, 20)}” → ${l.to ? nameOf(l.to) : l.kind === 'url' && l.url === 'outside' ? 'not copied' : l.kind}`).join(', ') : 'No connections'}</div>}
                 </div>
-                {i < flow.screens.length - 1 && <span aria-hidden className="text-ink-400">→</span>}
+                {i < flow.screens.length - 1 && <span aria-hidden className="text-muted-foreground">→</span>}
               </li>
             ))}
           </ol>
           <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
             <section aria-label="Checks on the flow and its screens">
-              <p className="mb-3 text-[12px] text-ink-600">Read: {report.read}.</p>
-              <h3 className="mb-2 text-[13px] font-semibold">The flow and its screens</h3>
+              <p className="mb-3 text-xs text-subtle-foreground">Read: {report.read}.</p>
+              <h3 className="mb-2 text-sm font-semibold">The flow and its screens</h3>
               <LiveChecksList checks={report.checks} />
             </section>
             <section aria-label="Answers read from the screens">
-              <h3 className="text-[13px] font-semibold">Answers read from the screens</h3>
-              <p className="mb-2 mt-0.5 text-[12px] text-ink-600">{counts.found} found, {counts.guess} guessed, {counts.nf} to check yourself. The design is rebuilt from the main plans screen; the other screens set the checkout answers.</p>
+              <h3 className="text-sm font-semibold">Answers read from the screens</h3>
+              <p className="mb-2 mt-0.5 text-xs text-subtle-foreground">{counts.found} found, {counts.guess} guessed, {counts.nf} to check yourself. The design is rebuilt from the main plans screen; the other screens set the checkout answers.</p>
               <ul className="space-y-1">
                 {report.evidence.map((e) => (
-                  <li key={e.field} className="grid grid-cols-[110px_1fr] gap-2 border-t border-ink-100 pt-1 text-[12px]">
-                    <span className="font-medium text-ink-700">{e.label}</span>
-                    <span className="min-w-0"><span className={cx('mr-1.5 rounded px-1.5 py-px text-[11px] font-medium', STATUS[e.status].cls)}>{STATUS[e.status].label}</span><span className="text-ink-600">{e.note}</span></span>
+                  <li key={e.field} className="grid grid-cols-[110px_1fr] gap-2 border-t border-border pt-1 text-xs">
+                    <span className="font-medium text-subtle-foreground">{e.label}</span>
+                    <span className="min-w-0"><span className={cx('mr-1.5 rounded px-1.5 py-px text-2xs font-medium', STATUS[e.status].cls)}>{STATUS[e.status].label}</span><span className="text-subtle-foreground">{e.note}</span></span>
                   </li>
                 ))}
               </ul>
@@ -209,19 +209,19 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts, initia
       </>}>
         <div className="grid max-h-[64vh] gap-4 overflow-y-auto pr-1 lg:grid-cols-[1.1fr_1fr]">
           <section aria-label="Measured on the page">
-            <p className="mb-2 text-[12px] text-ink-500">{facts.source.kind === 'figma' ? 'Figma frame' : facts.source.kind === 'web' ? 'Live page' : 'Pasted HTML'}{facts.source.url && <> · <a className="text-accent-700 underline" href={facts.source.url} target="_blank" rel="noreferrer noopener">{facts.source.url.replace(/^https?:\/\//, '').slice(0, 50)}</a></>} · read {new Date(facts.capturedAt).toLocaleString()}{facts.viewport && ` · ${facts.viewport.w}px wide`}</p>
-            <p className="mb-3 text-[12px] text-ink-600">Read: {report.read}.</p>
-            <h3 className="mb-2 text-[13px] font-semibold">Measured on the page</h3>
-            {report.checks.length ? <LiveChecksList checks={report.checks} /> : <p className="text-[12px] text-ink-500">Nothing to measure.</p>}
+            <p className="mb-2 text-xs text-muted-foreground">{facts.source.kind === 'figma' ? 'Figma frame' : facts.source.kind === 'web' ? 'Live page' : 'Pasted HTML'}{facts.source.url && <> · <a className="text-primary-text underline" href={facts.source.url} target="_blank" rel="noreferrer noopener">{facts.source.url.replace(/^https?:\/\//, '').slice(0, 50)}</a></>} · read {new Date(facts.capturedAt).toLocaleString()}{facts.viewport && ` · ${facts.viewport.w}px wide`}</p>
+            <p className="mb-3 text-xs text-subtle-foreground">Read: {report.read}.</p>
+            <h3 className="mb-2 text-sm font-semibold">Measured on the page</h3>
+            {report.checks.length ? <LiveChecksList checks={report.checks} /> : <p className="text-xs text-muted-foreground">Nothing to measure.</p>}
           </section>
           <section aria-label="Answers read from the page">
-            <h3 className="text-[13px] font-semibold">Answers read from the page</h3>
-            <p className="mb-2 mt-0.5 text-[12px] text-ink-600">{counts.found} found, {counts.guess} guessed, {counts.nf} to check yourself. The score uses these answers, so correct anything that’s wrong with <strong>Check and edit answers</strong>.</p>
+            <h3 className="text-sm font-semibold">Answers read from the page</h3>
+            <p className="mb-2 mt-0.5 text-xs text-subtle-foreground">{counts.found} found, {counts.guess} guessed, {counts.nf} to check yourself. The score uses these answers, so correct anything that’s wrong with <strong>Check and edit answers</strong>.</p>
             <ul className="space-y-1">
               {report.evidence.map((e) => (
-                <li key={e.field} className="grid grid-cols-[110px_1fr] gap-2 border-t border-ink-100 pt-1 text-[12px]">
-                  <span className="font-medium text-ink-700">{e.label}</span>
-                  <span className="min-w-0"><span className={cx('mr-1.5 rounded px-1.5 py-px text-[11px] font-medium', STATUS[e.status].cls)}>{STATUS[e.status].label}</span><span className="text-ink-600">{e.note}</span></span>
+                <li key={e.field} className="grid grid-cols-[110px_1fr] gap-2 border-t border-border pt-1 text-xs">
+                  <span className="font-medium text-subtle-foreground">{e.label}</span>
+                  <span className="min-w-0"><span className={cx('mr-1.5 rounded px-1.5 py-px text-2xs font-medium', STATUS[e.status].cls)}>{STATUS[e.status].label}</span><span className="text-subtle-foreground">{e.note}</span></span>
                 </li>
               ))}
             </ul>
@@ -234,15 +234,15 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts, initia
   // ---------------------------------------------------------------- source
   return (
     <Modal size="xl" title="Import a live design" onClose={onClose} footer={<><Btn variant="ghost" onClick={onManual}>Answer questions instead</Btn><Btn onClick={onClose}>Cancel</Btn></>}>
-      <p className="mb-3 text-[12.5px] leading-relaxed text-ink-600">Read an existing paywall or checkout (yours or a competitor’s): its text, prices, buttons, form fields and colours. You get measured checks (contrast, text and button sizes, pre-ticked boxes, timers) and a rebuilt design scored on every decision. Reading happens in your browser; nothing is sent to us.</p>
+      <p className="mb-3 text-sm leading-relaxed text-subtle-foreground">Read an existing paywall or checkout (yours or a competitor’s): its text, prices, buttons, form fields and colours. You get measured checks (contrast, text and button sizes, pre-ticked boxes, timers) and a rebuilt design scored on every decision. Reading happens in your browser; nothing is sent to us.</p>
       <Segmented label="Source" value={src} onChange={(v: Src) => { setSrc(v); setErr(''); }} options={[{ value: 'web', label: 'Web page link' }, { value: 'figma', label: 'Figma' }, { value: 'html', label: 'Paste HTML' }]} />
       <div className="mt-3 max-h-[56vh] overflow-y-auto pr-1">
         {src === 'web' && (
-          <div className="space-y-3 text-[12.5px]">
+          <div className="space-y-3 text-sm">
             {pending && (
-              <div className="rounded-md border-2 border-accent-400 bg-accent-50/40 p-3">
-                <h3 className="text-[13px] font-semibold text-ink-900">Analyze “{pending.title || pending.url}”?</h3>
-                <p className="mt-0.5 text-ink-600">Sent from the Reader extension. The tab is captured as it is now (logged in, paywall open), at the sizes ticked below, without reloading. <span className="text-ink-500">{pending.url.replace(/^https?:\/\//, '').slice(0, 70)}</span></p>
+              <div className="rounded-md border-2 border-accent-400 bg-primary-soft/40 p-3">
+                <h3 className="text-sm font-semibold text-foreground">Analyze “{pending.title || pending.url}”?</h3>
+                <p className="mt-0.5 text-subtle-foreground">Sent from the Reader extension. The tab is captured as it is now (logged in, paywall open), at the sizes ticked below, without reloading. <span className="text-muted-foreground">{pending.url.replace(/^https?:\/\//, '').slice(0, 70)}</span></p>
                 <div className="mt-2 flex gap-2"><Btn variant="primary" disabled={busy || !sizes.size} onClick={() => { const id = pending.id; setPending(null); captureTab(id); }}>{busy ? 'Capturing…' : 'Capture this tab'}</Btn><Btn variant="ghost" onClick={() => setPending(null)}>Cancel</Btn></div>
               </div>
             )}
@@ -251,91 +251,91 @@ export function LiveAnalysis({ onClose, onCreate, onManual, initialFacts, initia
               <Btn type="submit" variant="primary" disabled={busy || !url.trim() || !ext}>{busy ? 'Capturing…' : 'Analyze page'}</Btn>
             </form>
             {(!ext || extensionMajor() >= 2) && (
-              <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]"><legend className="sr-only">Device sizes</legend>
-                <span className="font-medium text-ink-600">Capture at</span>
+              <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"><legend className="sr-only">Device sizes</legend>
+                <span className="font-medium text-subtle-foreground">Capture at</span>
                 <SizePicker value={sizes} onChange={setSizes} />
-                {ext && <button type="button" disabled={busy} onClick={() => void run(async () => setOpenTabs(await listOpenTabs()))} className="ml-auto text-accent-700 underline">Capture a tab that’s already open…</button>}
+                {ext && <button type="button" disabled={busy} onClick={() => void run(async () => setOpenTabs(await listOpenTabs()))} className="ml-auto text-primary-text underline">Capture a tab that’s already open…</button>}
               </fieldset>
             )}
             {openTabs && (
-              <div className="rounded-md border border-ink-200 p-2">
-                <p className="mb-1 text-[12px] text-ink-600">For pages behind a login, a cookie choice, or a paywall that appears after you do something: open it in another tab, get it to the state you want, then pick it here. It’s captured as it is, without reloading.</p>
-                {openTabs.length ? <ul className="max-h-48 space-y-1 overflow-y-auto">{openTabs.map((t) => <li key={t.id}><button type="button" disabled={busy} onClick={() => captureTab(t.id)} className="w-full truncate rounded border border-ink-200 px-2 py-1 text-left text-[12px] hover:border-accent-400"><span className="font-medium">{t.title || t.url}</span> <span className="text-ink-500">{t.url.replace(/^https?:\/\//, '').slice(0, 60)}</span></button></li>)}</ul> : <p className="text-[12px] text-ink-500">No other web pages are open.</p>}
+              <div className="rounded-md border border-border p-2">
+                <p className="mb-1 text-xs text-subtle-foreground">For pages behind a login, a cookie choice, or a paywall that appears after you do something: open it in another tab, get it to the state you want, then pick it here. It’s captured as it is, without reloading.</p>
+                {openTabs.length ? <ul className="max-h-48 space-y-1 overflow-y-auto">{openTabs.map((t) => <li key={t.id}><button type="button" disabled={busy} onClick={() => captureTab(t.id)} className="w-full truncate rounded border border-border px-2 py-1 text-left text-xs hover:border-accent-400"><span className="font-medium">{t.title || t.url}</span> <span className="text-muted-foreground">{t.url.replace(/^https?:\/\//, '').slice(0, 60)}</span></button></li>)}</ul> : <p className="text-xs text-muted-foreground">No other web pages are open.</p>}
               </div>
             )}
-            {busy && <p role="status" className="text-[12px] text-ink-600">{progress || 'Starting…'} A window opens with the page at each size and closes when done; Chrome shows a “started debugging this browser” bar meanwhile.</p>}
+            {busy && <p role="status" className="text-xs text-subtle-foreground">{progress || 'Starting…'} A window opens with the page at each size and closes when done; Chrome shows a “started debugging this browser” bar meanwhile.</p>}
             {ext ? (
               extensionMajor() >= 2
-                ? <p className="flex items-center gap-1.5 text-[12px] text-green-800"><span aria-hidden className="h-2 w-2 rounded-full bg-green-500" />Reader extension {ext} is installed. The page is loaded fresh at each size in a window of this browser, screenshotted and measured; nothing is sent anywhere.</p>
-                : <p className="rounded-md bg-amber-50 px-2.5 py-1.5 text-[12px] text-amber-900">Reader extension {ext} is installed, but screenshots at phone, tablet and desktop sizes need version 2. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the new version</a>, unzip it over the old folder, and press the reload icon on the extension in <code>chrome://extensions</code>. Until then, Analyze page reads the page without screenshots.</p>
+                ? <p className="flex items-center gap-1.5 text-xs text-success-text"><span aria-hidden className="h-2 w-2 rounded-full bg-success" />Reader extension {ext} is installed. The page is loaded fresh at each size in a window of this browser, screenshotted and measured; nothing is sent anywhere.</p>
+                : <p className="rounded-md bg-warning-50 px-2.5 py-1.5 text-xs text-warning-text border border-warning-200">Reader extension {ext} is installed, but screenshots at phone, tablet and desktop sizes need version 2. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the new version</a>, unzip it over the old folder, and press the reload icon on the extension in <code>chrome://extensions</code>. Until then, Analyze page reads the page without screenshots.</p>
             ) : (
-              <div className="rounded-md border border-accent-300 bg-accent-50/40 p-3">
-                <h3 className="text-[13px] font-semibold text-ink-900">Install the Reader extension once (Chrome, Edge, Brave, Arc)</h3>
-                <p className="mt-0.5 text-ink-600">Browsers don’t let one website read another, so a small extension does the reading in your own browser. It only acts when you press <strong>Analyze page</strong> here.</p>
-                <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-800">
-                  <li><a className="font-medium text-accent-700 underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the extension</a> and unzip it.</li>
-                  <li>Open <code className="rounded bg-ink-100 px-1">chrome://extensions</code> (Edge: <code className="rounded bg-ink-100 px-1">edge://extensions</code>) and turn on <strong>Developer mode</strong>.</li>
+              <div className="rounded-md border border-accent-300 bg-primary-soft/40 p-3">
+                <h3 className="text-sm font-semibold text-foreground">Install the Reader extension once (Chrome, Edge, Brave, Arc)</h3>
+                <p className="mt-0.5 text-subtle-foreground">Browsers don’t let one website read another, so a small extension does the reading in your own browser. It only acts when you press <strong>Analyze page</strong> here.</p>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-foreground">
+                  <li><a className="font-medium text-primary-text underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the extension</a> and unzip it.</li>
+                  <li>Open <code className="rounded bg-muted px-1">chrome://extensions</code> (Edge: <code className="rounded bg-muted px-1">edge://extensions</code>) and turn on <strong>Developer mode</strong>.</li>
                   <li>Click <strong>Load unpacked</strong> and choose the unzipped <strong>conversion-studio-reader</strong> folder.</li>
                   <li>Reload this page. The button above turns on.</li>
                 </ol>
-                <p className="mt-1.5 text-[11.5px] text-ink-500">It works with the app at goranlevacic-app.github.io. It can open and read pages only when this app asks, and sends nothing anywhere. Source: the <code>extension/</code> folder in the project.</p>
+                <p className="mt-1.5 text-xs text-muted-foreground">It works with the app at goranlevacic-app.github.io. It can open and read pages only when this app asks, and sends nothing anywhere. Source: the <code>extension/</code> folder in the project.</p>
               </div>
             )}
-            <details className="rounded-md border border-ink-200 p-2.5">
-              <summary className="cursor-pointer text-[12px] font-medium text-ink-800">No extension? Use the bookmark instead</summary>
-              <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-ink-800">
+            <details className="rounded-md border border-border p-2.5">
+              <summary className="cursor-pointer text-xs font-medium text-foreground">No extension? Use the bookmark instead</summary>
+              <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-foreground">
                 <li>Drag this button to your browser’s bookmarks bar (once):
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    <a ref={bm} draggable onClick={(e) => { e.preventDefault(); if (url.trim() && ext) analyzeUrl(); else setErr('Drag this button to your bookmarks bar, open the page you want to analyze and click the bookmark there. To analyze straight from the address, install the Reader extension.'); }} className="inline-flex h-8 cursor-grab items-center gap-1.5 rounded-md bg-accent-600 px-3 text-[12px] font-semibold text-white shadow hover:bg-accent-500"><Icon d={I.wand} size={12} /> Analyze in Conversion Studio</a>
+                    <a ref={bm} draggable onClick={(e) => { e.preventDefault(); if (url.trim() && ext) analyzeUrl(); else setErr('Drag this button to your bookmarks bar, open the page you want to analyze and click the bookmark there. To analyze straight from the address, install the Reader extension.'); }} className="inline-flex h-8 cursor-grab items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-white shadow hover:bg-primary/90"><Icon d={I.wand} size={12} /> Analyze in Conversion Studio</a>
                     <Btn size="xs" onClick={() => { void navigator.clipboard?.writeText(href).then(() => setErr(''), () => setErr('Couldn’t copy. Drag the button instead.')); }}>Copy as code</Btn>
                   </div>
-                  <span className="mt-1 block text-[11.5px] text-ink-500">On a phone or tablet: copy it, add any bookmark, then edit it and paste the code as its address.</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">On a phone or tablet: copy it, add any bookmark, then edit it and paste the code as its address.</span>
                 </li>
-                <li>{url.trim() ? <a className="font-medium text-accent-700 underline" href={/^https?:\/\//.test(url.trim()) ? url.trim() : `https://${url.trim()}`} target="_blank" rel="noreferrer noopener">Open the page</a> : 'Open the page'}, wait until it has fully loaded, and click the bookmark. The analysis opens here in a new tab.</li>
+                <li>{url.trim() ? <a className="font-medium text-primary-text underline" href={/^https?:\/\//.test(url.trim()) ? url.trim() : `https://${url.trim()}`} target="_blank" rel="noreferrer noopener">Open the page</a> : 'Open the page'}, wait until it has fully loaded, and click the bookmark. The analysis opens here in a new tab.</li>
               </ol>
             </details>
           </div>
         )}
         {src === 'figma' && (
-          <div className="space-y-3 text-[12.5px]">
+          <div className="space-y-3 text-sm">
             <div>
-              <h3 className="text-[13px] font-semibold">Paste from Figma</h3>
-              <p className="mt-0.5 text-ink-600">In Figma, select one screen, several screens, a whole section, or the screens of a prototype, and press <kbd className="rounded border border-ink-200 px-1">Ctrl/Cmd</kbd>+<kbd className="rounded border border-ink-200 px-1">C</kbd>. Then click below and press <kbd className="rounded border border-ink-200 px-1">Ctrl/Cmd</kbd>+<kbd className="rounded border border-ink-200 px-1">V</kbd>. No token needed: the layers are read in this browser.</p>
-              <textarea data-paste-zone aria-label="Paste Figma layers here" value="" readOnly onPaste={(e) => { e.preventDefault(); onPaste(e.clipboardData); }} rows={3} className="mt-2 w-full cursor-text resize-none rounded-lg border-2 border-dashed border-accent-300 bg-accent-50/40 p-3 text-center text-[12.5px] text-ink-700 placeholder:text-ink-600 focus:border-accent-500 focus:outline-none" placeholder="Click here, then paste (Ctrl/Cmd+V)" />
-              {pasteNote && <p role="status" className="mt-1 text-[12px] text-ink-700">{pasteNote}</p>}
-              <p className="mt-1 text-[11.5px] text-ink-500">Copied with prototype connections, the flow is followed screen by screen. Reading the clipboard relies on Figma’s internal format; if Figma changes it, use a link below.</p>
+              <h3 className="text-sm font-semibold">Paste from Figma</h3>
+              <p className="mt-0.5 text-subtle-foreground">In Figma, select one screen, several screens, a whole section, or the screens of a prototype, and press <kbd className="rounded border border-border px-1">Ctrl/Cmd</kbd>+<kbd className="rounded border border-border px-1">C</kbd>. Then click below and press <kbd className="rounded border border-border px-1">Ctrl/Cmd</kbd>+<kbd className="rounded border border-border px-1">V</kbd>. No token needed: the layers are read in this browser.</p>
+              <textarea data-paste-zone aria-label="Paste Figma layers here" value="" readOnly onPaste={(e) => { e.preventDefault(); onPaste(e.clipboardData); }} rows={3} className="mt-2 w-full cursor-text resize-none rounded-lg border-2 border-dashed border-accent-300 bg-primary-soft/40 p-3 text-center text-sm text-subtle-foreground placeholder:text-subtle-foreground focus:border-primary focus:outline-none" placeholder="Click here, then paste (Ctrl/Cmd+V)" />
+              {pasteNote && <p role="status" className="mt-1 text-xs text-subtle-foreground">{pasteNote}</p>}
+              <p className="mt-1 text-xs text-muted-foreground">Copied with prototype connections, the flow is followed screen by screen. Reading the clipboard relies on Figma’s internal format; if Figma changes it, use a link below.</p>
             </div>
-            <h3 className="border-t border-ink-100 pt-3 text-[13px] font-semibold">Or use a link: frame, section or prototype</h3>
+            <h3 className="border-t border-border pt-3 text-sm font-semibold">Or use a link: frame, section or prototype</h3>
             <Text label="Figma link" value={figmaUrl} onChange={(v) => { setFigmaUrl(v); setFrames(null); }} placeholder="https://www.figma.com/design/…?node-id=12-34" hint="Right-click a frame or section → Copy link to selection. For a prototype, open it and use Share → Copy link: the flow is followed from its starting point. A file link lets you pick a frame." />
-            <label className="block text-[11px] font-medium text-ink-500">Figma personal access token
+            <label className="block text-2xs font-medium text-muted-foreground">Figma personal access token
               <input type="password" autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} className={field} placeholder="figd_…" />
-              <span className="mt-0.5 block font-normal text-ink-500">Figma → Settings → Security → <a className="text-accent-700 underline" href="https://www.figma.com/settings" target="_blank" rel="noreferrer noopener">Personal access tokens</a>. Give it only <strong>File content: read</strong>. It’s sent only to Figma.</span>
+              <span className="mt-0.5 block font-normal text-muted-foreground">Figma → Settings → Security → <a className="text-primary-text underline" href="https://www.figma.com/settings" target="_blank" rel="noreferrer noopener">Personal access tokens</a>. Give it only <strong>File content: read</strong>. It’s sent only to Figma.</span>
             </label>
-            <label className="flex min-h-[28px] items-center gap-2 text-[12px] text-ink-700"><input type="checkbox" className="h-[18px] w-[18px] accent-accent-600" checked={remember} onChange={(e) => { setRemember(e.target.checked); if (!e.target.checked) rememberFigmaToken(null); }} />Remember the token in this browser (not included in backups or sync)</label>
+            <label className="flex min-h-[28px] items-center gap-2 text-xs text-subtle-foreground"><input type="checkbox" className="h-[18px] w-[18px] accent-primary" checked={remember} onChange={(e) => { setRemember(e.target.checked); if (!e.target.checked) rememberFigmaToken(null); }} />Remember the token in this browser (not included in backups or sync)</label>
             <Btn variant="primary" disabled={busy || !figmaUrl.trim() || !token.trim()} onClick={() => readFigma()}>{busy ? 'Reading Figma…' : parseFigmaUrl(figmaUrl)?.prototype ? 'Read the prototype' : 'Read from Figma'}</Btn>
             {frames && (
               <div>
-                <div className="mb-1 text-[12px] font-medium">Pick the frame to analyze in “{frames.file}”</div>
+                <div className="mb-1 text-xs font-medium">Pick the frame to analyze in “{frames.file}”</div>
                 <ul className="max-h-60 space-y-1 overflow-y-auto">{frames.list.map((fr) => (
-                  <li key={fr.id}><button type="button" disabled={busy} onClick={() => readFigma(fr.id)} className="flex w-full items-center justify-between gap-2 rounded-md border border-ink-200 px-2.5 py-1.5 text-left hover:border-accent-400"><span className="min-w-0 truncate"><span className="font-medium">{fr.name}</span> <span className="text-ink-500">· {fr.page}</span></span><span className="flex-none text-[11px] tabular-nums text-ink-500">{fr.w}×{fr.h}</span></button></li>
+                  <li key={fr.id}><button type="button" disabled={busy} onClick={() => readFigma(fr.id)} className="flex w-full items-center justify-between gap-2 rounded-md border border-border px-2.5 py-1.5 text-left hover:border-accent-400"><span className="min-w-0 truncate"><span className="font-medium">{fr.name}</span> <span className="text-muted-foreground">· {fr.page}</span></span><span className="flex-none text-2xs tabular-nums text-muted-foreground">{fr.w}×{fr.h}</span></button></li>
                 ))}</ul>
               </div>
             )}
-            <p className="text-[11.5px] text-ink-500">Layers are read by name and content: buttons named “Button”/“CTA”, checkboxes named “Checkbox” (with “checked” in a variant), fields named “Input”. Already working in Figma? The Conversion Studio plugin can score the selected frame too.</p>
+            <p className="text-xs text-muted-foreground">Layers are read by name and content: buttons named “Button”/“CTA”, checkboxes named “Checkbox” (with “checked” in a variant), fields named “Input”. Already working in Figma? The Conversion Studio plugin can score the selected frame too.</p>
           </div>
         )}
         {src === 'html' && (
-          <div className="space-y-3 text-[12.5px]">
-            <p className="text-ink-600">In the browser, open the page, right-click → <em>Save page as…</em> (or open the developer tools and copy the &lt;html&gt; element), then upload or paste it. Scripts in it are never run.</p>
-            <div className="flex flex-wrap items-center gap-2"><label className="inline-flex h-8 cursor-pointer items-center rounded-md border border-ink-200 px-3 text-[12px] font-medium hover:bg-ink-100">Upload .html file<input type="file" accept=".html,.htm,text/html" className="sr-only" onChange={(e) => void onFile(e.target.files?.[0])} /></label>{html && <span className="text-[12px] text-ink-500">{Math.round(html.length / 1024)} KB loaded</span>}</div>
-            <label className="block text-[11px] font-medium text-ink-500">…or paste the HTML
-              <textarea value={html} onChange={(e) => setHtml(e.target.value)} rows={7} spellCheck={false} className="mt-1 w-full rounded-md border border-ink-200 bg-surface p-2 font-mono text-[11.5px] text-ink-900" placeholder="<html>…" />
+          <div className="space-y-3 text-sm">
+            <p className="text-subtle-foreground">In the browser, open the page, right-click → <em>Save page as…</em> (or open the developer tools and copy the &lt;html&gt; element), then upload or paste it. Scripts in it are never run.</p>
+            <div className="flex flex-wrap items-center gap-2"><label className="inline-flex h-8 cursor-pointer items-center rounded-md border border-border px-3 text-xs font-medium hover:bg-hover">Upload .html file<input type="file" accept=".html,.htm,text/html" className="sr-only" onChange={(e) => void onFile(e.target.files?.[0])} /></label>{html && <span className="text-xs text-muted-foreground">{Math.round(html.length / 1024)} KB loaded</span>}</div>
+            <label className="block text-2xs font-medium text-muted-foreground">…or paste the HTML
+              <textarea value={html} onChange={(e) => setHtml(e.target.value)} rows={7} spellCheck={false} className="mt-1 w-full rounded-md border border-border bg-card p-2 font-mono text-xs text-foreground" placeholder="<html>…" />
             </label>
             <Btn variant="primary" disabled={!html.trim()} onClick={() => { try { setFacts(collectFromHtml(html, url.trim())); } catch (e) { setErr((e as Error).message); } }}>Analyze HTML</Btn>
-            <p className="text-[11.5px] text-ink-500">HTML has no layout, so contrast and sizes can’t be measured this way. The bookmarklet gets those.</p>
+            <p className="text-xs text-muted-foreground">HTML has no layout, so contrast and sizes can’t be measured this way. The bookmarklet gets those.</p>
           </div>
         )}
-        {err && <p role="alert" className="mt-3 text-[12px] text-red-700">{err}</p>}
+        {err && <p role="alert" className="mt-3 text-xs text-destructive-text">{err}</p>}
       </div>
     </Modal>
   );

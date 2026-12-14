@@ -17,7 +17,7 @@ import { Experiment } from './components/Experiment';
 import { Generator } from './components/Generator';
 import { ExportPanel, download } from './components/ExportPanel';
 import { BehaviorWorkspace } from './components/behavior/BehaviorWorkspace';
-import { Btn, Icon, I, Modal, Tabs, Segmented, Toggle, Menu, cx } from './components/ui';
+import { Btn, Icon, I, Modal, Tabs, Segmented, Toggle, Menu, cx, Toaster } from './components/ui';
 import { GuidedFlow } from './components/guided/GuidedFlow';
 import { bestTextOn, contrast } from './engine/color';
 import { persist } from './lib/persist';
@@ -184,20 +184,20 @@ export function CtaStudio({ flash: shellFlash, incoming, slots }: { flash?: (m: 
           setResults={(results) => commit({ ...project, results }, 'results')} onFullMode={() => setMode('full')} />
       ) : (<>
       {/* Variant bar */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-ink-200 bg-surface px-3 py-1">
-        <span className="mr-1 text-[11px] font-medium text-ink-500">Versions</span>
+      <div className="flex flex-wrap items-center gap-1 border-b border-border bg-card px-3 py-1">
+        <span className="mr-1 text-2xs font-medium text-muted-foreground">Versions</span>
         {project.variants.map((v, i) => (
           <button key={v.id} type="button" aria-pressed={v.id === active.id} onClick={() => commit({ ...project, activeId: v.id }, 'select')}
-            className={cx('flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500', v.id === active.id ? 'bg-ink-900 text-ink-50' : 'text-ink-700 hover:bg-ink-100')}>
-            {v.name}<span className={cx('rounded px-1 text-[11px] font-bold tabular-nums', v.id === active.id ? 'bg-ink-50/20' : 'bg-ink-100')}>{scoreBadge[i]}</span>
+            className={cx('flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', v.id === active.id ? 'bg-ink-900 text-ink-50' : 'text-subtle-foreground hover:bg-hover')}>
+            {v.name}<span className={cx('rounded px-1 text-2xs font-bold tabular-nums', v.id === active.id ? 'bg-card-2/20' : 'bg-muted')}>{scoreBadge[i]}</span>
           </button>
         ))}
-        <Menu label="Version" buttonClass="inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-ink-700 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" items={[
+        <Menu label="Version" buttonClass="inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium text-subtle-foreground hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" items={[
           { label: 'Duplicate as new version', onSelect: () => addVariants([{ ...clone(active), name: '' }]) },
           { label: 'Rename…', onSelect: () => { setDraftName(active.name); setModal('rename'); } },
           ...(project.variants.length > 1 ? [{ label: 'Remove this version', danger: true, onSelect: () => { const rest = project.variants.filter((v) => v.id !== active.id); commit({ ...project, variants: rest, activeId: rest[0].id }); flash('Version removed (undo available)'); } }] : []),
         ]} />
-        <Menu label="Templates" buttonClass="inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-ink-700 hover:bg-ink-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500" items={[
+        <Menu label="Templates" buttonClass="inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium text-subtle-foreground hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" items={[
           ...BUILT_IN_PRESETS.map((p) => ({ label: p.name, hint: p.description, onSelect: () => applyPreset(p) })),
           ...(userPresets.length ? ['sep' as const, ...userPresets.map((p) => ({ label: p.name, hint: 'My component', onSelect: () => applyPreset(p) }))] : []),
           'sep',
@@ -208,10 +208,10 @@ export function CtaStudio({ flash: shellFlash, incoming, slots }: { flash?: (m: 
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[300px_minmax(0,1fr)_340px]">
         {/* Left: configuration */}
-        <aside aria-label="Configuration" className={cx('min-h-0 overflow-y-auto border-r border-ink-200 bg-surface', mobilePane === 'config' ? 'block' : 'hidden lg:block')}>
+        <aside aria-label="Configuration" className={cx('min-h-0 overflow-y-auto border-r border-border bg-card', mobilePane === 'config' ? 'block' : 'hidden lg:block')}>
           <h2 className="sr-only">Configuration</h2>
-          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-ink-100 bg-surface px-3 py-2">
-            <span className="text-[12px] font-semibold">Configure <span className="font-normal text-ink-500">· {active.name}</span></span>
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card px-3 py-2">
+            <span className="text-xs font-semibold">Configure <span className="font-normal text-muted-foreground">· {active.name}</span></span>
             <Toggle label="Advanced" checked={advanced} onChange={setAdvanced} />
           </div>
           <ConfigPanel config={active} onChange={updateActive} advanced={advanced} locale={sim.locale} onLocale={(locale) => setSim({ locale })} />
@@ -219,7 +219,7 @@ export function CtaStudio({ flash: shellFlash, incoming, slots }: { flash?: (m: 
 
         {/* Center: workspace */}
         <section aria-label="Workspace" className={cx('min-h-0 min-w-0 flex-col', mobilePane === 'work' ? 'flex' : 'hidden lg:flex')}>
-          <div className="border-b border-ink-200 bg-surface px-3"><Tabs label="Workspace" value={tab} onChange={setTab} tabs={[{ id: 'preview', label: 'Scenario preview' }, { id: 'states', label: 'States' }, { id: 'compare', label: 'A/B compare' }, { id: 'experiment', label: 'Experiment' }, { id: 'behavior', label: 'Behaviour lab' }, { id: 'generate', label: 'Smart generator' }, { id: 'export', label: 'Export' }]} /></div>
+          <div className="border-b border-border bg-card px-3"><Tabs label="Workspace" value={tab} onChange={setTab} tabs={[{ id: 'preview', label: 'Scenario preview' }, { id: 'states', label: 'States' }, { id: 'compare', label: 'A/B compare' }, { id: 'experiment', label: 'Experiment' }, { id: 'behavior', label: 'Behaviour lab' }, { id: 'generate', label: 'Smart generator' }, { id: 'export', label: 'Export' }]} /></div>
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {tab === 'preview' && <div className="space-y-2"><PreviewToolbar s={sim} set={setSim} onTheme={onTheme} onUpload={setCustomImage} /><Simulator config={active} settings={sim} customImage={customImage} customPos={customPos} onCustomPos={setCustomPos} /></div>}
             {tab === 'states' && <StatesGallery config={active} locale={sim.locale} reducedMotion={sim.reducedMotion} />}
@@ -232,21 +232,21 @@ export function CtaStudio({ flash: shellFlash, incoming, slots }: { flash?: (m: 
         </section>
 
         {/* Right: analysis */}
-        <aside aria-label="Analysis" className={cx('min-h-0 border-l border-ink-200 bg-surface', mobilePane === 'analysis' ? 'block' : 'hidden lg:block')}>
+        <aside aria-label="Analysis" className={cx('min-h-0 border-l border-border bg-card', mobilePane === 'analysis' ? 'block' : 'hidden lg:block')}>
           <h2 className="sr-only">Analysis</h2>
           <AnalysisPanel config={active} weights={project.weights} onWeights={setWeights} onReplace={replaceActive} onAddVariant={(c) => addVariants([c])} />
         </aside>
       </div>
       </>)}
 
-      <div role="status" aria-live="polite" className={cx('pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink-900 px-3 py-1.5 text-[12px] text-ink-50 shadow-lg transition-opacity', toast ? 'opacity-100' : 'opacity-0')}>{toast}</div>
+      <Toaster message={toast} className="bottom-20" />
 
       {modal === 'rename' && (
         <Modal title="Rename" onClose={() => setModal(null)} footer={<Btn variant="primary" onClick={() => setModal(null)}>Done</Btn>}>
           <div className="space-y-3">
-            <label className="block text-[12px]">Project name<input className="mt-1 w-full rounded border border-ink-200 px-2 py-1.5" defaultValue={project.name} onBlur={(e) => e.target.value.trim() && commit({ ...project, name: e.target.value.trim() }, 'rename-p')} /></label>
-            <label className="block text-[12px]">Variant name ({active.name})<input className="mt-1 w-full rounded border border-ink-200 px-2 py-1.5" defaultValue={active.name} onBlur={(e) => e.target.value.trim() && commit({ ...project, variants: project.variants.map((v) => (v.id === active.id ? { ...v, name: e.target.value.trim() } : v)) }, 'rename-v')} /></label>
-            <p className="text-[11px] text-ink-500">Changes save when you leave the field.</p>
+            <label className="block text-xs">Project name<input className="mt-1 w-full rounded border border-border px-2 py-1.5" defaultValue={project.name} onBlur={(e) => e.target.value.trim() && commit({ ...project, name: e.target.value.trim() }, 'rename-p')} /></label>
+            <label className="block text-xs">Variant name ({active.name})<input className="mt-1 w-full rounded border border-border px-2 py-1.5" defaultValue={active.name} onBlur={(e) => e.target.value.trim() && commit({ ...project, variants: project.variants.map((v) => (v.id === active.id ? { ...v, name: e.target.value.trim() } : v)) }, 'rename-v')} /></label>
+            <p className="text-2xs text-muted-foreground">Changes save when you leave the field.</p>
           </div>
         </Modal>
       )}
@@ -257,25 +257,25 @@ export function CtaStudio({ flash: shellFlash, incoming, slots }: { flash?: (m: 
       )}
       {modal === 'preset' && (
         <Modal title="Save as reusable component" onClose={() => setModal(null)} footer={<><Btn onClick={() => setModal(null)}>Cancel</Btn><Btn variant="primary" onClick={saveAsPreset}>Save</Btn></>}>
-          <label className="block text-[12px]">Name<input autoFocus className="mt-1 w-full rounded border border-ink-200 px-2 py-1.5" value={draftName} onChange={(e) => setDraftName(e.target.value)} /></label>
-          {userPresets.length > 0 && <div className="mt-3"><p className="text-[11px] font-medium text-ink-500">Your components</p><ul className="mt-1 space-y-1">{userPresets.map((p) => <li key={p.id} className="flex items-center justify-between text-[12px]"><span>{p.name}</span><Btn size="xs" variant="ghost" onClick={() => { const n = userPresets.filter((x) => x.id !== p.id); setUserPresets(n); savePresets(n); }}>Remove</Btn></li>)}</ul></div>}
+          <label className="block text-xs">Name<input autoFocus className="mt-1 w-full rounded border border-border px-2 py-1.5" value={draftName} onChange={(e) => setDraftName(e.target.value)} /></label>
+          {userPresets.length > 0 && <div className="mt-3"><p className="text-2xs font-medium text-muted-foreground">Your components</p><ul className="mt-1 space-y-1">{userPresets.map((p) => <li key={p.id} className="flex items-center justify-between text-xs"><span>{p.name}</span><Btn size="xs" variant="ghost" onClick={() => { const n = userPresets.filter((x) => x.id !== p.id); setUserPresets(n); savePresets(n); }}>Remove</Btn></li>)}</ul></div>}
         </Modal>
       )}
       {modal === 'share' && <ShareDialog title={`Share “${project.name}”`} what="this CTA project (all versions)" onClose={() => setModal(null)} makeLink={() => makeShareLink('cta', { ...project, results: [] })} />}
       {modal === 'import' && (
         <Modal title="Import project or CTA configuration" onClose={() => setModal(null)}>
-          <input ref={fileRef} type="file" accept=".json,application/json" className="block text-[12px]" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; f.text().then(importProject); }} />
-          <p className="mt-2 text-[11px] text-ink-500">Accepts <code>.ctalab.json</code> project files and <code>.cta.json</code> configuration exports.</p>
-          {importErr && <p className="mt-2 text-[12px] text-red-700" role="alert">{importErr}</p>}
+          <input ref={fileRef} type="file" accept=".json,application/json" className="block text-xs" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; f.text().then(importProject); }} />
+          <p className="mt-2 text-2xs text-muted-foreground">Accepts <code>.ctalab.json</code> project files and <code>.cta.json</code> configuration exports.</p>
+          {importErr && <p className="mt-2 text-xs text-destructive-text" role="alert">{importErr}</p>}
         </Modal>
       )}
       {modal === 'about' && (
         <Modal title="How the CTA studio works" onClose={() => setModal(null)}>
-          <div className="space-y-3 text-[13px]">
+          <div className="space-y-3 text-sm">
             <p><strong>Guided mode</strong> walks you through five steps: <em>Start</em> (describe your button or pick a template), <em>Design</em> (words, look, situation), <em>Review</em> (score and one-click fixes), <em>Test</em> (compare versions or test with people) and <em>Export</em> (copy the code).</p>
             <p><strong>Full workspace</strong> shows every setting: interaction states, triggers, scenario simulator, behaviour lab, experiment planner and all export formats. Switch any time; your work carries over.</p>
-            <p className="rounded-md bg-ink-50 p-2 text-[12px]">Scores are design assessments based on WCAG 2.2, platform guidelines and usability research. They are not predictions of conversion. Only tests with real people show real impact.</p>
-            <p className="text-[12px] text-ink-500">Everything stays in this browser. Shortcuts: Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo.</p>
+            <p className="rounded-md bg-card-2 p-2 text-xs">Scores are design assessments based on WCAG 2.2, platform guidelines and usability research. They are not predictions of conversion. Only tests with real people show real impact.</p>
+            <p className="text-xs text-muted-foreground">Everything stays in this browser. Shortcuts: Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo.</p>
           </div>
         </Modal>
       )}

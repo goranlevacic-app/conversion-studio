@@ -34,20 +34,20 @@ describe('one main switch', () => {
     boot();
     const nav = screen.getAllByRole('navigation', { name: 'Main' })[0];
     expect(within(nav).getByRole('button', { name: /^Project: / })).toBeTruthy();
-    await act(async () => { fireEvent.click(within(nav).getByRole('button', { name: 'Analyze live website' })); });
+    await act(async () => { fireEvent.click(within(nav).getByRole('button', { name: 'Analyze a page (live website)' })); });
     const url = await screen.findByLabelText('Page address', {}, { timeout: 8000 });
     await act(async () => { await new Promise((r) => setTimeout(r, 120)); });
     expect(document.activeElement).toBe(url);
-    expect(within(nav).getByRole('button', { name: 'Analyze live website' }).getAttribute('aria-current')).toBe('page');
+    expect(within(nav).getByRole('button', { name: 'Analyze a page (live website)' }).getAttribute('aria-current')).toBe('page');
     expect(within(nav).getByRole('button', { name: 'Page audits' }).getAttribute('aria-current')).toBe('page');
-    await act(async () => { fireEvent.click(within(nav).getByRole('button', { name: 'Analyze Figma design' })); });
+    await act(async () => { fireEvent.click(within(nav).getByRole('button', { name: 'Figma: analyze a design' })); });
     await act(async () => { await new Promise((r) => setTimeout(r, 150)); });
     expect(document.activeElement?.textContent).toBe('Import from Figma');
     // Leaving the Audit clears the highlight; on phones the same actions are in the drawer.
     fireEvent.click(within(nav).getByRole('button', { name: 'Reports' }));
-    expect(within(nav).getByRole('button', { name: 'Analyze Figma design' }).getAttribute('aria-current')).toBeNull();
+    expect(within(nav).getByRole('button', { name: 'Figma: analyze a design' }).getAttribute('aria-current')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
-    expect(within(screen.getAllByRole('navigation', { name: 'Main' })[1]).getByRole('button', { name: 'Analyze live website' })).toBeTruthy();
+    expect(within(screen.getAllByRole('navigation', { name: 'Main' })[1]).getByRole('button', { name: 'Analyze a page (live website)' })).toBeTruthy();
   }, 20000);
   it('collapses the sidebar to icons that keep their names, and remembers it', () => {
     boot();
