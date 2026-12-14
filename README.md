@@ -201,7 +201,7 @@ Each category is scored from the audit's checks plus the hierarchy checks, with 
 |---|---|---|
 | Alignment | Left edges shared by ≥ 3 blocks are lines; an edge 1–6px off a nearby line is a near miss. Row children, inline elements and elements placed by their container are skipped. | Yes, measured (`co-align`) |
 | Vertical rhythm | Gaps between stacked blocks; the base unit (8, 4, 6 or 5px) that puts most of them on a scale. Flag below 70%. | Yes, measured (`co-rhythm`) |
-| Grouping by proximity | A heading must sit clearly closer to its own content than to what is above (below ≥ 1.2 × above + 4px; under 12px above is an eyebrow). | Yes, measured (`co-proximity`) |
+| Grouping by proximity | A heading must sit clearly closer to its own content than to what is above (below ≥ 1.5 × above + 8px; under 12px above is an eyebrow). | Yes, measured (`co-proximity`) |
 | Balance | Visual weight (prominence² × √area) in a 12×8 grid over the first screen; centre of weight, left share, share above the fold. | Judged (`co-balance`, offset > 35%) |
 | Density | Share of the first screen covered by ink (text line boxes; large images and backgrounds left out). | Judged (`co-density`, > 62%) |
 | Section transitions | Adjacent sections with the same background and no more space between them than 1.5× the page's typical gap. | Judged (`co-sections`) |
@@ -211,7 +211,7 @@ Each category is scored from the audit's checks plus the hierarchy checks, with 
 
 Composition findings feed **Design quality** (composition, layout, cognitive load and conversion readiness).
 
-**Tested on real pages.** The "Design analysis on real pages" workflow runs it over the 32 corpus pages at 1440×900 and 390×844 (screenshots with the overlay on the `hierarchy-results` branch). The first run showed two analyses that don't separate a good layout from a poor one: the grid fit placed 2–94% of block edges on 28 well-known pages, and section spacing varied 3–10× on 20 of them (heroes and footers on purpose). Both are now shown but not scored. The proximity check fired on 21 pages, mostly card titles with a badge just above and equal gaps; it now needs a clear difference.
+**Tested on real pages.** The "Design analysis on real pages" workflow runs it over the 32 corpus pages at 1440×900 and 390×844 (screenshots with the overlay on the `hierarchy-results` branch). The first run showed two analyses that don't separate a good layout from a poor one: the grid fit placed 2–94% of block edges on 28 well-known pages, and section spacing varied 3–10× on 20 of them (heroes and footers on purpose). Both are now shown but not scored. The proximity check fired on 21 pages, mostly card titles with a badge just above and equal gaps; it now needs a clear difference (still 14 of 28 at 1.2×, so the margin was raised to 1.5×).
 
 
 Paste a Figma selection (Ctrl/⌘ C in Figma, then Ctrl/⌘ V in Conversion Studio). The layers are read in full and rebuilt as editable HTML, and the import is checked against Figma's own geometry. When a Figma rendering is available, it is also compared pixel by pixel. Nothing in the design is optimised, resized or restructured on import.

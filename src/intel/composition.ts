@@ -194,7 +194,7 @@ export function analyseComposition(doc: Document, win: Window, h: Hierarchy): Co
     const above = gaps.find((g) => g.to === hd.el), below = gaps.find((g) => g.from === hd.el);
     // Under 12px above, what sits there is an eyebrow or badge that belongs with the heading; equal gaps are ambiguous.
     if (!above || !below || above.px > 200 || above.px < 12) continue;
-    if (below.px >= above.px * 1.2 + 4) proximity.push({ heading: hd.el, label: hd.label, above: above.px, below: below.px });
+    if (below.px >= above.px * 1.5 + 8) proximity.push({ heading: hd.el, label: hd.label, above: above.px, below: below.px });
   }
   if (proximity.length) flags.push({ id: 'co-proximity', severity: proximity.length >= 3 ? 'major' : 'minor', measured: true, title: `${proximity.length} heading${proximity.length === 1 ? ' sits' : 's sit'} as close to the content above as to their own`, evidence: proximity.slice(0, 5).map((p) => `${name(p)}: ${p.above}px above, ${p.below}px below`).join('; ') + '.', why: 'People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.', fix: 'Make the space above each heading clearly larger than the space below it (for example 2–3 times).', alternatives: ['Separate the groups with a divider or a background change'], validate: 'Measured: space above vs below each heading after the change.', els: proximity.map((p) => p.heading) });
   else if (sorted.some((e) => e.kind === 'heading')) passed.push('co-proximity');
