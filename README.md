@@ -180,6 +180,12 @@ Each category is scored from the audit's checks plus the hierarchy checks, with 
 - Unit tests (`tests/intel.test.ts`) cover the categories and their scoring, and the comparison with the intended order.
 - The e2e test `intel` runs the prediction on the test page, which flags its four side-by-side buttons. It also checks an element's factors, marks an intended order, and opens Design quality.
 - On real pages: `bench/hierarchy.mjs` draws the prediction on screenshots. The "Hierarchy on real pages" workflow runs it on the 32 corpus pages at desktop and phone sizes and publishes the screenshots to the `hierarchy-results` branch.
+- On the real pages it found further problems, now fixed:
+  - expandable FAQ questions and menus counted as actions;
+  - visually hidden skip links and closed phone menus were included;
+  - badges were taken for actions.
+
+  After the fixes, the first screen's leading elements read as expected on most pages. For example, on Asana: the headline, then the highlighted plan's Sign up, then Get started. These are reviewed by eye; no human labels yet.
 - Tuning against a real Figma page (a product page) fixed several problems:
   - outlined secondary buttons outranked the filled main action;
   - small isolated words outranked the page title;
