@@ -138,6 +138,54 @@ Tested in Chrome with the extension against a test site with planted problems; t
 - **End-to-end tests in CI** (`e2e/run.mjs`): real Chrome with the extension unzipped from the built zip runs the audit, the optimised version, a recorded journey and the Figma hand-off against a test site with planted problems (`e2e/site/`). Runs on every push after the unit tests; failure screenshots are uploaded.
 - **Ready to publish** (`store/`): Chrome Web Store and Figma Community listings, permission justifications, a privacy policy (`public/privacy.html`), store images generated from the real product (`node e2e/store-assets.mjs`), extension icons at 16/32/48/128, and `conversion-studio-reader-store.zip` with the manifest at its root.
 
+### Design Intelligence: visual hierarchy and design quality (brief 3, phases 1 and 2)
+
+The sidebar has a **Design Intelligence** group: Page audits, **Design analysis** (new), Design System and Reports. More analyses join it as they are built (plan: the "Brief 3" tab of the planning doc).
+
+**Visual hierarchy** (`src/intel/hierarchy.ts`). The prediction runs on the page copy the capture keeps for each width, or on a Figma frame rebuilt from its layers.
+
+1. **Elements.** It finds the elements that carry the page:
+   - headings and text;
+   - actions, including buttons drawn without button markup (a filled box of button proportions, or a Figma layer named as a button);
+   - links, fields, images, media and icons.
+2. **Measured inputs.** For each element it measures:
+   - font size and weight, and contrast (text against what is behind it, or a button's fill against its surroundings);
+   - area, and the space to the nearest element;
+   - position, and whether the element is in the first screen.
+3. **Prominence.** A documented weighting (`MODEL`, version 1) combines seven factors into prominence: size 40%, contrast 16%, type weight 10%, colour that stands out 10%, position 10%, element kind 8%, space around 6%. Space and colour scale with size.
+4. **Tiers.** Elements at 78% of the top prominence or more are primary (at most 5); at 55% or more, secondary (at most 16).
+5. **Order of attention.** The first screen in order of prominence (ties go to the top-left), then the first- and second-tier elements further down, from top to bottom.
+6. **Problems.** Six checks:
+   - actions competing for first place;
+   - a main action that is easy to miss;
+   - no single focal point;
+   - decoration that outweighs the message;
+   - a headline that doesn't stand out;
+   - too much competing in the first screen.
+
+   Each problem gives its evidence (the measured inputs), why it matters, a suggested change, alternatives, and how to validate it.
+
+Everything is labelled as a prediction: it is not eye tracking. The workspace draws the tiers, the order, a heat map and the problems on the page itself. Clicking an element shows its factors and measured inputs. You can mark the intended order by clicking elements, and it is compared with the prediction (Spearman's ρ, with the elements out of place in red).
+
+**Design quality** (`src/intel/quality.ts`). The brief's twelve categories:
+
+- visual hierarchy, composition and balance, typography, colour and contrast;
+- layout and spacing, component consistency, design system maturity, accessibility;
+- cognitive load, interaction design, responsive behaviour, conversion readiness.
+
+Each category is scored from the audit's checks plus the hierarchy checks, with the audit's own method (`scoreWith` in `src/scoring/dimensions.ts`): penalties by severity, at least two checks for a score, and confidence from the share measured. Each category shows its criteria, what it doesn't cover, and every check that counted, labelled as measured, judged or predicted. After canvas edits, the last measured iteration is shown beside the original, category by category.
+
+**Testing.**
+
+- Unit tests (`tests/intel.test.ts`) cover the categories and their scoring, and the comparison with the intended order.
+- The e2e test `intel` runs the prediction on the test page, which flags its four side-by-side buttons. It also checks an element's factors, marks an intended order, and opens Design quality.
+- On real pages: `bench/hierarchy.mjs` draws the prediction on screenshots. The "Hierarchy on real pages" workflow runs it on the 32 corpus pages at desktop and phone sizes and publishes the screenshots to the `hierarchy-results` branch.
+- Tuning against a real Figma page (a product page) fixed several problems:
+  - outlined secondary buttons outranked the filled main action;
+  - small isolated words outranked the page title;
+  - Figma-drawn buttons and fills weren't recognised;
+  - badges were taken for buttons.
+
 ### Figma copy and paste with full fidelity
 
 Paste a Figma selection (Ctrl/⌘ C in Figma, then Ctrl/⌘ V in Conversion Studio). The layers are read in full and rebuilt as editable HTML, and the import is checked against Figma's own geometry. When a Figma rendering is available, it is also compared pixel by pixel. Nothing in the design is optimised, resized or restructured on import.

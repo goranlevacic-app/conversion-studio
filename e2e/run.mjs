@@ -302,6 +302,43 @@ const scenarios = {
     assert.ok(body.frames[0].fixes.length + body.frames[0].notes.length > 1, 'the change is in the export');
   },
 
+  // Design Intelligence: predicted hierarchy on the captured copy, an element's factors, intended order, quality.
+  async intel({ page }) {
+    await scenarios.audit({ page });
+    await nav(page, 'Design analysis');
+    const f = page.frameLocator('iframe[title^="Page copy for analysis"]');
+    await f.locator('#cs-intel').waitFor({ state: 'attached', timeout: 20000 });
+    const side = page.getByRole('complementary', { name: 'Design intelligence' });
+    // The test page puts four buttons side by side in the first screen: the prediction flags them.
+    await side.getByText(/actions compete for first place/).waitFor();
+    const left = page.getByRole('complementary', { name: 'Hierarchy' });
+    assert.ok(await left.getByRole('heading', { name: /^Primary/ }).isVisible());
+    // An element's factors.
+    await left.getByRole('button', { name: /Notes that think with you/ }).click();
+    const sel = side.getByRole('region', { name: 'Selected element' });
+    await sel.getByText('Contrast', { exact: true }).waitFor();
+    assert.match(await sel.innerText(), /prominence \d+/);
+    assert.match(await sel.innerText(), /\d+px · weight \d+/, 'measured inputs are shown');
+    // Intended order: headline, then the main action, then the image.
+    await side.getByRole('button', { name: 'Mark the intended order' }).click();
+    await f.getByText('Notes that think with you').click();
+    await f.getByRole('button', { name: 'Start free' }).click().catch(async () => f.getByText('Start free').click());
+    await f.locator('img').first().click();
+    await side.getByRole('button', { name: 'Done marking' }).click();
+    await side.getByText(/Agreement \(Spearman’s ρ\)/).waitFor();
+    assert.equal(await side.locator('table').last().locator('tbody tr').count(), 3);
+    assert.equal(await f.locator('#cs-intel span').filter({ hasText: /^#\d$/ }).count(), 3, 'the intended order is drawn on the page');
+    await page.screenshot({ path: path.join(OUT, 'intel-hierarchy.png') });
+    // Design quality, including the predicted hierarchy.
+    await page.getByRole('radio', { name: 'Design quality' }).click();
+    await page.getByText('Includes the predicted visual hierarchy.').waitFor({ timeout: 20000 });
+    const table = page.locator('table').filter({ hasText: 'Conversion readiness' });
+    assert.equal(await table.locator('tbody tr').count(), 12);
+    await table.getByRole('button', { name: 'Visual hierarchy' }).click();
+    await table.getByText('(predicted hierarchy)').first().waitFor();
+    await page.screenshot({ path: path.join(OUT, 'intel-quality.png') });
+  },
+
   // Opening a .fig file: the images come with it. FIG=path checks another file (its report is printed).
   async figFile({ page }) {
     const file = process.env.FIG ?? new URL('../tests/fixtures/figma-clipboard/openpencil-demo.fig', import.meta.url).pathname;

@@ -8,6 +8,7 @@ import { PaywallStudio, type StudioHandle } from './components/paywall/PaywallSt
 const CtaStudio = lazy(() => import('./CtaStudio').then((m) => ({ default: m.CtaStudio })));
 const LearnHub = lazy(() => import('./components/LearnHub').then((m) => ({ default: m.LearnHub })));
 const FlowsWorkspace = lazy(() => import('./components/flows/FlowsWorkspace').then((m) => ({ default: m.FlowsWorkspace })));
+const IntelWorkspace = lazy(() => import('./components/intel/IntelWorkspace').then((m) => ({ default: m.IntelWorkspace })));
 const SystemWorkspace = lazy(() => import('./components/system/SystemWorkspace').then((m) => ({ default: m.SystemWorkspace })));
 const ReportsWorkspace = lazy(() => import('./components/reports/ReportsWorkspace').then((m) => ({ default: m.ReportsWorkspace })));
 const AssistantPanel = lazy(() => import('./components/ai/AssistantPanel').then((m) => ({ default: m.AssistantPanel })));
@@ -214,6 +215,7 @@ export default function App() {
           {mode === 'audit' && <AuditWorkspace flash={flash} slots={slots} intent={analysis} />}
           {mode === 'flows' && <FlowsWorkspace flash={flash} slots={slots} />}
           {mode === 'decisions' && <DecisionsWorkspace flash={flash} slots={slots} />}
+          {mode === 'intel' && <IntelWorkspace key={projectId} flash={flash} slots={slots} />}
           {mode === 'system' && <SystemWorkspace key={projectId} flash={flash} slots={slots} />}
           {mode === 'reports' && <ReportsWorkspace key={projectId} flash={flash} slots={slots} />}
           {mode === 'buttons' && <CtaStudio flash={flash} incoming={incomingCta} slots={slots} />}

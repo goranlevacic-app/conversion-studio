@@ -5,12 +5,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, cx } from '../ui';
 import { ProjectSwitcher } from './ProjectSwitcher';
 
-export type Mode = 'home' | 'audit' | 'flows' | 'design' | 'strategy' | 'compare' | 'test' | 'buttons' | 'decisions' | 'system' | 'reports' | 'learn';
+export type Mode = 'home' | 'audit' | 'intel' | 'flows' | 'design' | 'strategy' | 'compare' | 'test' | 'buttons' | 'decisions' | 'system' | 'reports' | 'learn';
 export type PaywallMode = 'edit' | 'strategy' | 'compare' | 'test';
 
 export const MODES: { id: Mode; label: string; hint: string; icon: string; group: 'home' | 'audit' | 'paywall' | 'tool' }[] = [
   { id: 'home', label: 'Overview', hint: 'The project at a glance: pages, open findings, what to fix next, decisions and recent activity', icon: 'M4 13h6V4H4zM14 20h6v-9h-6zM14 4v4h6V4zM4 20h6v-4H4z', group: 'home' },
   { id: 'audit', label: 'Page audits', hint: 'Design & UX audit of live pages and Figma frames: 12 categories, scores, annotated findings', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4M8 11l2 2 4-4', group: 'audit' },
+  { id: 'intel', label: 'Design analysis', hint: 'Design Intelligence: predicted visual hierarchy drawn on the page, your intended order against it, and design quality in twelve categories', icon: 'M3 12h4l3-8 4 16 3-8h4', group: 'audit' },
   { id: 'flows', label: 'User flows', hint: 'User flows: map journeys from a site, a recording or a Figma prototype; route, effort and optimised flow', icon: 'M5 6h4v4H5zM15 14h4v4h-4zM9 8h3a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2', group: 'audit' },
   { id: 'design', label: 'Design', hint: 'Build and score paywalls and checkouts', icon: 'M3 6h18v12H3zM3 10h18M7 15h4', group: 'paywall' },
   { id: 'strategy', label: 'Strategy', hint: 'Personas, copy, pricing economics, funnel and benchmarks', icon: 'M4 19h16M7 16V9M12 16V5M17 16v-4', group: 'paywall' },
@@ -109,9 +110,9 @@ const Tip = ({ show, children }: { show: boolean; children: ReactNode }) => (sho
 /** The navigation, grouped by what people do: look at the project, analyse, act on findings, design, learn. */
 export const NAV_GROUPS: { title: string | null; ids: Mode[] }[] = [
   { title: null, ids: ['home'] },
-  { title: 'Analyze', ids: ['audit', 'flows'] },
-  { title: 'Act', ids: ['decisions', 'reports'] },
-  { title: 'Design', ids: ['design', 'buttons', 'system'] },
+  { title: 'Design Intelligence', ids: ['audit', 'intel', 'system', 'reports'] },
+  { title: 'Journeys & decisions', ids: ['flows', 'decisions'] },
+  { title: 'Design', ids: ['design', 'buttons'] },
   { title: 'Learn', ids: ['learn'] },
 ];
 const itemOf = (id: Mode) => MAIN.find((m) => m.id === id)!;

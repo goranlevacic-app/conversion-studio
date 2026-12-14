@@ -90,7 +90,7 @@ describe('navigation', () => {
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
     const sw = screen.getAllByRole('navigation', { name: 'Main' })[0];
-    expect(within(sw).getAllByRole('group').map((g) => within(g).getAllByRole('button').map((b) => b.textContent))).toEqual([['Overview'], ['Page audits', 'User flows'], ['Decisions', 'Reports'], ['Paywall & Checkout', 'CTA Studio', 'Design System'], ['Learn']]);
+    expect(within(sw).getAllByRole('group').map((g) => within(g).getAllByRole('button').map((b) => b.textContent))).toEqual([['Overview'], ['Page audits', 'Design analysis', 'Design System', 'Reports'], ['User flows', 'Decisions'], ['Paywall & Checkout', 'CTA Studio'], ['Learn']]);
     fireEvent.click(within(sw).getByRole('button', { name: 'Paywall & Checkout' }));
     const sub = screen.getByRole('radiogroup', { name: 'Paywall & Checkout' });
     fireEvent.click(within(sub).getByRole('radio', { name: 'Strategy' }));

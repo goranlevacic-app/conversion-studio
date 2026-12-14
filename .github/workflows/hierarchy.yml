@@ -1,0 +1,40 @@
+name: Hierarchy on real pages
+
+# Runs the visual hierarchy prediction (src/intel/hierarchy.ts) on every page in bench/corpus/urls.txt at
+# desktop and phone sizes, draws it on screenshots, and publishes them to the hierarchy-results branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/intel/hierarchy.ts', 'bench/hierarchy.mjs', 'bench/corpus/urls.txt', '.github/workflows/hierarchy.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hierarchy
+  cancel-in-progress: true
+
+jobs:
+  hierarchy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - run: OUT=out/desktop W=1440 H=900 node bench/hierarchy.mjs bench/corpus/urls.txt
+      - run: OUT=out/phone W=390 H=844 node bench/hierarchy.mjs bench/corpus/urls.txt
+      - name: Publish to the hierarchy-results branch
+        run: |
+          cd out
+          git init -q -b hierarchy-results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Hierarchy predictions for ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" hierarchy-results

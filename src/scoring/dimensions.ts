@@ -81,7 +81,13 @@ export function confidenceOf(checks: number, measured: number): Confidence {
 
 /** Scores each dimension from findings (with severity) and passed checks. Only areas the capture could assess count. */
 export function scoreDimensions(found: CheckInput[], passed: CheckInput[], assessed: Set<AuditCategory>): DimensionScore[] {
-  const by = new Map<DimId, Contribution[]>(DIMENSIONS.map((d) => [d.id, []]));
+  return scoreWith(DIMENSIONS, dimsOf, found, passed, assessed) as DimensionScore[];
+}
+
+/** The same scoring over any set of categories and any mapping of checks to them (src/intel/quality.ts uses it). */
+export function scoreWith<I extends string>(defs: { id: I; label: string }[], mapOf: (rule: string, area: AuditCategory) => I[], found: CheckInput[], passed: CheckInput[], assessed: Set<AuditCategory>): (Omit<DimensionScore, 'id'> & { id: I })[] {
+  const DIMENSIONS = defs; const dimsOf = mapOf;
+  const by = new Map<I, Contribution[]>(DIMENSIONS.map((d) => [d.id, []]));
   const add = (c: CheckInput, status: 'found' | 'passed') => {
     if (!assessed.has(c.area)) return;
     dimsOf(c.rule, c.area).forEach((d, i) => {
