@@ -109,7 +109,7 @@ export function inferContext(doc: Document, url: string, h: Hierarchy, input: Co
 }
 
 const LOGIN = /already have|log ?in|sign ?in|my account/i;
-const UTILITY = /^(show|hide|toggle|choose|select|copy|switch|filter|sort)\b|theme|monthly|annual|yearly|billed|language|currency|region|dark mode|light mode/i;
+const UTILITY = /^(show|hide|toggle|choose|select|copy|switch|filter|sort|close|dismiss|more|menu|×|✕)\b|^[×✕]|actions$|theme|monthly|annual|yearly|billed|language|currency|region|dark mode|light mode/i;
 const CONVERT = /sign ?up|start|try|get started|free|trial|create|join|register|buy|add to|order|checkout|subscribe|contact|demo|book|get /i;
 /** The main action: the most prominent action (first screen first); among actions nearly as prominent, one that
  *  converts wins over log-in links. */
@@ -120,7 +120,9 @@ function mainAction(h: Hierarchy, own: (e: HElement) => boolean = () => true): H
   // Toggles and tools (billing switches, themes, copy, language) are controls, not the page's action.
   const tool = (e: HElement) => UTILITY.test(e.label) || LOGIN.test(e.label);
   const near = pool.filter((e) => e.prominence >= top.prominence * 0.6 && !tool(e));
-  return near.filter((e) => CONVERT.test(e.label)).sort((a, b) => b.prominence - a.prominence)[0] ?? near.filter((e) => e.prominence >= top.prominence * 0.85).sort((a, b) => b.prominence - a.prominence)[0] ?? pool.find((e) => !tool(e)) ?? top;
+  // Failing that, a converting action further down the page beats a control in the first screen.
+  return near.filter((e) => CONVERT.test(e.label)).sort((a, b) => b.prominence - a.prominence)[0] ?? near.filter((e) => e.prominence >= top.prominence * 0.85).sort((a, b) => b.prominence - a.prominence)[0]
+    ?? ctas.filter((e) => CONVERT.test(e.label) && !tool(e)).sort((a, b) => b.prominence - a.prominence)[0] ?? pool.find((e) => !tool(e)) ?? top;
 }
 
 // ---------------------------------------------------------------- decisions
@@ -210,7 +212,7 @@ export function analyseDecisions(doc: Document, win: Window, a: { h: Hierarchy; 
   // ---- headline
   // The headline: an h1 in the first screen if there is one, else the largest heading; prices and numbers set as
   // headings ("$45") aren't headlines.
-  const wordy = (e: HElement) => (e.label.match(/\p{L}{2,}/gu) ?? []).length >= 2;
+  const wordy = (e: HElement) => !/^[\s$€£¥]*[\d.,]+/.test(e.label) && (e.label.match(/\p{L}/gu) ?? []).length >= 2;
   const heads = h.elements.filter((e) => e.kind === 'heading' && e.aboveFold && wordy(e));
   const h1 = heads.filter((e) => doc.querySelector(`[data-cs-id="${e.el}"]`)?.closest('h1'));
   const hl = (h1.length ? h1 : heads).sort((x, y) => (y.measured.fontSize ?? 0) - (x.measured.fontSize ?? 0))[0];

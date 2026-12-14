@@ -282,6 +282,15 @@ Each recommendation has the brief's ten parts: problem, evidence, why it matters
 
 Not evaluated: whether the copy says the right thing (it needs people, or the AI opinion), and the size of any effect (only an experiment measures it).
 
+**Tested on real pages.** Three runs over the 28 reachable corpus pages (26 inferred as pricing pages, 2 as home pages) shaped the rules:
+- Pricing pages lead with plans, so the main action only needs to be among the first eight things seen. Actions in one row of plan columns, and repeats of the main action's label, count as one choice.
+- Cookie-banner buttons, skip links, floating chat launchers and plain-text menu items aren't the page's own actions.
+- Log-in links and controls (billing toggles, themes, "copy", "close") are never taken as the main action.
+- Prices set as headings aren't headlines.
+- Display sizes off the type scale only count against a page that has no scale.
+
+The main action is now the expected one on 23 of 26 desktop pages. The rest picked a control or a log-in link where the converting action isn't marked up as one.
+
 ### Figma copy and paste with full fidelity
 
 
