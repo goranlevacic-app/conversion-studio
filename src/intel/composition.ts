@@ -14,7 +14,7 @@ export interface NearMiss { el: string; label: string; edge: 'left' | 'right'; o
 export interface Gap { from: string; to: string; y: number; x: number; px: number; onScale: boolean }
 export interface Balance { cx: number; cy: number; offsetX: number; leftShare: number; cells: number[][]; cols: number; rows: number; aboveFoldShare: number }
 export interface CFlag {
-  id: 'co-align' | 'co-grid' | 'co-rhythm' | 'co-proximity' | 'co-balance' | 'co-density' | 'co-sections' | 'co-floor' | 'co-padding';
+  id: 'co-align' | 'co-rhythm' | 'co-proximity' | 'co-balance' | 'co-density' | 'co-sections' | 'co-floor';
   severity: 'major' | 'minor'; measured: boolean;
   title: string; evidence: string; why: string; fix: string; alternatives: string[]; validate: string;
   els: string[];
@@ -34,15 +34,12 @@ export const LIMITS = {
   /** Distance (px) at which two edges "almost" line up: more than this is aligned, less than `nearMax` is a near miss. */
   aligned: 1, nearMax: 6,
   /** A grid explains the layout when at least this share of block edges sit on its columns. */
-  gridExplains: 0.6,
   /** Spacing rhythm: share of vertical gaps (2px and more) that are multiples of the base unit. */
   rhythmShare: 0.7,
   /** First-screen centre of visual weight further than this from the centre (share of half the width). */
   balanceOffset: 0.35,
   /** Share of the first screen covered by content above which it is crowded. */
   crowded: 0.62,
-  /** Section padding (top or bottom) varying by more than this factor between full sections. */
-  paddingRatio: 2.5,
   /** A section boundary this close to the fold, with nothing of the next section showing, is a false floor. */
   floorBand: 48,
 } as const;
@@ -164,8 +161,8 @@ export function analyseComposition(doc: Document, win: Window, h: Hierarchy): Co
     }
     const best = Math.max(...cand.map((x) => x.explained));
     grid = cand.filter((x) => x.explained >= best - 0.03).sort((a, b) => a.columns - b.columns || a.gutter - b.gutter)[0] ?? null;
-    if (grid && grid.explained < LIMITS.gridExplains && W >= 560) flags.push({ id: 'co-grid', severity: 'minor', measured: false, title: 'No column grid explains the layout', evidence: `The best fit, ${grid.columns} columns with ${grid.gutter}px gutters across ${Math.round(W)}px, puts ${Math.round(grid.explained * 100)}% of ${grid.checked} block edges on its columns (below ${LIMITS.gridExplains * 100}%).`, why: 'A shared grid keeps widths and edges consistent between sections, so the page reads as one design.', fix: `Place blocks on a ${grid.columns}-column grid (or the grid your design system uses); widths become multiples of a column.`, alternatives: ['A simpler grid (fewer columns) for marketing pages', 'Keep free placement for illustrations, but align text and actions'], validate: 'Measured: the share of edges on the grid after the change.', els: [] });
-    else if (grid) passed.push('co-grid');
+    // The grid fit is descriptive only: on 28 well-known pages it placed 2–94% of block edges, so a low share
+    // doesn’t separate a poor layout from intended free placement. It is shown, not scored.
   }
 
   // ---- vertical rhythm: gaps between blocks stacked in the same column
@@ -195,8 +192,9 @@ export function analyseComposition(doc: Document, win: Window, h: Hierarchy): Co
   const proximity: Composition['proximity'] = [];
   for (const hd of sorted.filter((e) => e.kind === 'heading' && e.label.replace(/[^\p{L}]/gu, '').length >= 3)) {
     const above = gaps.find((g) => g.to === hd.el), below = gaps.find((g) => g.from === hd.el);
-    if (!above || !below || above.px > 200) continue;
-    if (below.px >= above.px && below.px > 0) proximity.push({ heading: hd.el, label: hd.label, above: above.px, below: below.px });
+    // Under 12px above, what sits there is an eyebrow or badge that belongs with the heading; equal gaps are ambiguous.
+    if (!above || !below || above.px > 200 || above.px < 12) continue;
+    if (below.px >= above.px * 1.2 + 4) proximity.push({ heading: hd.el, label: hd.label, above: above.px, below: below.px });
   }
   if (proximity.length) flags.push({ id: 'co-proximity', severity: proximity.length >= 3 ? 'major' : 'minor', measured: true, title: `${proximity.length} heading${proximity.length === 1 ? ' sits' : 's sit'} as close to the content above as to their own`, evidence: proximity.slice(0, 5).map((p) => `${name(p)}: ${p.above}px above, ${p.below}px below`).join('; ') + '.', why: 'People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.', fix: 'Make the space above each heading clearly larger than the space below it (for example 2–3 times).', alternatives: ['Separate the groups with a divider or a background change'], validate: 'Measured: space above vs below each heading after the change.', els: proximity.map((p) => p.heading) });
   else if (sorted.some((e) => e.kind === 'heading')) passed.push('co-proximity');
@@ -227,10 +225,8 @@ export function analyseComposition(doc: Document, win: Window, h: Hierarchy): Co
     const top = inside.length ? Math.min(...inside.map((e) => e.box.y)) - box.y : null, bottom = inside.length ? box.y + box.h - Math.max(...inside.map((e) => e.box.y + e.box.h)) : null;
     return { el: s.getAttribute('data-cs-id')!, label: s.getAttribute('data-name') || s.getAttribute('aria-label') || s.querySelector('h1,h2,h3,.cs-t')?.textContent?.trim().slice(0, 50) || s.tagName.toLowerCase(), box, background: colourKey(fillOf(win.getComputedStyle(s))), padTop: top === null ? null : Math.round(top), padBottom: bottom === null ? null : Math.round(bottom), coverage: Math.round(coverage(box, inside.flatMap((e) => inkBoxes(doc, e))) * 100) / 100, elements: inside.length };
   });
-  const full = sections.filter((s) => s.box.h >= 200 && s.padTop !== null && s.elements >= 2);
-  const pads = full.flatMap((s) => [s.padTop!, s.padBottom!]).filter((p) => p >= 8);
-  if (pads.length >= 4 && Math.max(...pads) / Math.min(...pads) > LIMITS.paddingRatio) flags.push({ id: 'co-padding', severity: 'minor', measured: false, title: 'Space at the top and bottom of sections varies widely', evidence: `Across ${full.length} sections the space between the section edge and its content ranges from ${Math.min(...pads)}px to ${Math.max(...pads)}px (${full.slice(0, 6).map((s) => `${s.label.slice(0, 24)}: ${s.padTop}/${s.padBottom}px`).join('; ')}).`, why: 'Consistent section spacing is a large part of a page’s rhythm; uneven spacing makes some sections feel cramped and others detached.', fix: 'Use one or two section spacing values (for example 64px and 96px on desktop) for every section.', alternatives: ['Vary it on purpose only to group related sections'], validate: 'Measured after the change: the range of section spacing.', els: full.map((s) => s.el) });
-  else if (full.length >= 2) passed.push('co-padding');
+  // Section spacing is descriptive only: it varied 3–10× on most well-known pages (heroes and footers on purpose),
+  // so a range alone isn’t evidence of a problem. It is shown per section, not scored.
   // Sections that run together: same background and no more space between them than inside them.
   const medianGap = (() => { const v = gaps.map((g) => g.px).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : 24; })();
   const together: string[] = [];
@@ -247,14 +243,14 @@ export function analyseComposition(doc: Document, win: Window, h: Hierarchy): Co
   if (boundary && !h.elements.some((e) => e.box.y >= boundary.box.y && e.box.y < vh - 4) && pageH > vh * 1.3) flags.push({ id: 'co-floor', severity: 'minor', measured: false, title: 'The first screen looks complete (a false floor)', evidence: `A section with a different background starts at ${Math.round(boundary.box.y)}px, within ${LIMITS.floorBand}px of the end of the first screen (${vh}px), and none of its content shows above the fold.`, why: 'When a screen ends on a clean break, people can take it for the end of the page and not scroll.', fix: 'Let the next section’s heading or first item peek above the fold, or end the first screen mid-content.', alternatives: ['Add a visible cue to scroll'], validate: 'Measured with analytics: scroll depth past the first screen.', els: [boundary.el] });
   else if (sections.length >= 2) passed.push('co-floor');
   // Density of the first screen.
-  const firstScreen = Math.round(coverage({ x: 0, y: 0, w: vw, h: vh }, h.elements.filter((e) => e.box.y < vh).flatMap((e) => inkBoxes(doc, e)).map((b) => b)) * 100) / 100;
-  if (firstScreen > LIMITS.crowded) flags.push({ id: 'co-density', severity: 'minor', measured: false, title: 'The first screen is crowded', evidence: `Content covers ${Math.round(firstScreen * 100)}% of the first screen (text measured as its inked lines; judged crowded above ${LIMITS.crowded * 100}%).`, why: 'Whitespace is what separates groups and lets the main message stand out; without it everything competes.', fix: 'Move secondary content below the first screen, or increase spacing around the headline and main action.', alternatives: ['Shorten the copy in the first screen'], validate: 'Judged: a five-second test — can people say what the page offers?', els: [] });
+  const firstScreen = Math.round(coverage({ x: 0, y: 0, w: vw, h: vh }, h.elements.filter((e) => e.box.y < vh && !(e.kind !== 'heading' && e.kind !== 'text' && e.kind !== 'link' && e.box.w * e.box.h > vw * vh * 0.2)).flatMap((e) => inkBoxes(doc, e)).map((b) => b)) * 100) / 100;
+  if (firstScreen > LIMITS.crowded) flags.push({ id: 'co-density', severity: 'minor', measured: false, title: 'The first screen is crowded', evidence: `Content covers ${Math.round(firstScreen * 100)}% of the first screen (text measured as its inked lines, large images and backgrounds left out; judged crowded above ${LIMITS.crowded * 100}%).`, why: 'Whitespace is what separates groups and lets the main message stand out; without it everything competes.', fix: 'Move secondary content below the first screen, or increase spacing around the headline and main action.', alternatives: ['Shorten the copy in the first screen'], validate: 'Judged: a five-second test — can people say what the page offers?', els: [] });
   else passed.push('co-density');
 
   return { sections, grid, lines, nearMisses, gaps, rhythm, proximity, balance, density: { firstScreen }, flags, passed, container: { left, right }, viewport: { w: vw, h: vh }, page: { w: pageW, h: pageH } };
 }
 
 export const COMPOSITION_CHECK: Record<CFlag['id'], string> = {
-  'co-align': 'Edges line up exactly', 'co-grid': 'A column grid explains the layout', 'co-rhythm': 'Vertical spacing follows a scale', 'co-proximity': 'Headings sit with their content',
-  'co-balance': 'The first screen is balanced', 'co-density': 'The first screen has room to breathe', 'co-sections': 'Section boundaries are visible', 'co-floor': 'The first screen invites scrolling', 'co-padding': 'Section spacing is consistent',
+  'co-align': 'Edges line up exactly', 'co-rhythm': 'Vertical spacing follows a scale', 'co-proximity': 'Headings sit with their content',
+  'co-balance': 'The first screen is balanced', 'co-density': 'The first screen has room to breathe', 'co-sections': 'Section boundaries are visible', 'co-floor': 'The first screen invites scrolling',
 };

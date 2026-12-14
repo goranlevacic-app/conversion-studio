@@ -329,9 +329,21 @@ const scenarios = {
     assert.equal(await side.locator('table').last().locator('tbody tr').count(), 3);
     assert.equal(await f.locator('#cs-intel span').filter({ hasText: /^#\d$/ }).count(), 3, 'the intended order is drawn on the page');
     await page.screenshot({ path: path.join(OUT, 'intel-hierarchy.png') });
-    // Design quality, including the predicted hierarchy.
+    // Composition: measured grid, rhythm, sections and balance, drawn on the page.
+    await page.getByRole('radio', { name: 'Composition' }).click();
+    const cf = page.frameLocator('iframe[title^="Page copy for composition"]');
+    await cf.locator('#cs-intel').waitFor({ state: 'attached', timeout: 20000 });
+    const comp = page.getByRole('complementary', { name: 'Composition', exact: true });
+    await comp.getByText(/% of gaps are multiples of \d+px/).waitFor();
+    await comp.getByText(/% of visual weight in the left half/).waitFor();
+    const findings = page.getByRole('complementary', { name: 'Composition findings' });
+    await findings.getByText('measured', { exact: false }).first().waitFor();
+    await comp.getByLabel('Visual weight, first screen').check();
+    assert.ok(await cf.locator('#cs-intel div').count() > 5, 'the overlay is drawn');
+    await page.screenshot({ path: path.join(OUT, 'intel-composition.png') });
+    // Design quality, including the predicted hierarchy and the composition.
     await page.getByRole('radio', { name: 'Design quality' }).click();
-    await page.getByText('Includes the predicted visual hierarchy.').waitFor({ timeout: 20000 });
+    await page.getByText('Includes the predicted visual hierarchy and the composition analysis.').waitFor({ timeout: 20000 });
     const table = page.locator('table').filter({ hasText: 'Conversion readiness' });
     assert.equal(await table.locator('tbody tr').count(), 12);
     await table.getByRole('button', { name: 'Visual hierarchy' }).click();

@@ -5,14 +5,15 @@
 import { scoreWith, type CheckInput, type Confidence, type Contribution } from '../scoring/dimensions';
 import { ruleId, type AuditCategory, type PageAudit } from '../audit/engine';
 import { CHECK_TITLE, type Hierarchy } from './hierarchy';
+import { COMPOSITION_CHECK, type Composition } from './composition';
 
 export type QualityId = 'hierarchy' | 'composition' | 'typography' | 'colour' | 'layout' | 'components' | 'system' | 'accessibility' | 'cognitive' | 'interaction' | 'responsive' | 'conversion';
 export const QUALITY: { id: QualityId; label: string; criteria: string; notCovered: string }[] = [
   { id: 'hierarchy', label: 'Visual hierarchy', criteria: 'One clear focal point; the headline and main action lead; supporting content steps down in prominence; no competing actions.', notCovered: 'Prominence is predicted from visual properties, not measured on people.' },
-  { id: 'composition', label: 'Composition and balance', criteria: 'Edges line up; whitespace is used consistently; content fits each width without crowding.', notCovered: 'Visual balance, grids and rhythm come with the composition analysis (next phase).' },
+  { id: 'composition', label: 'Composition and balance', criteria: 'Edges line up exactly; headings sit with their content; the first screen is balanced, uncrowded and invites scrolling; sections are visibly separate.', notCovered: 'Whether an asymmetry is intended is judged, not known; aesthetic quality is not scored.' },
   { id: 'typography', label: 'Typography', criteria: 'A type scale with distinct steps; readable body size, line height and line length; few families.', notCovered: 'Font pairing and brand fit are not judged.' },
   { id: 'colour', label: 'Colour and contrast', criteria: 'Text and controls meet contrast; a small palette; colour used for meaning.', notCovered: 'Colour roles and harmony come with the colour analysis.' },
-  { id: 'layout', label: 'Layout and spacing', criteria: 'Spacing from a consistent scale; nothing overflows; layouts adapt (Figma: Auto Layout).', notCovered: 'Grid structure comes with the composition analysis.' },
+  { id: 'layout', label: 'Layout and spacing', criteria: 'Vertical spacing follows a scale; nothing overflows; layouts adapt (Figma: Auto Layout).', notCovered: 'The column grid and section spacing are measured and shown in Composition but not scored: on well-known pages they vary on purpose.' },
   { id: 'components', label: 'Component consistency', criteria: 'Few button styles and corner radii; buttons and links labelled consistently.', notCovered: 'Cards, inputs, tabs and other components come with the component analysis.' },
   { id: 'system', label: 'Design system maturity', criteria: 'Colours, type and spacing from small sets; Figma: components from the library, named layers.', notCovered: 'Tokens and documentation outside the page are not seen.' },
   { id: 'accessibility', label: 'Accessibility', criteria: 'WCAG 2.2: contrast, names and labels, headings, language, keyboard focus, order and traps, target size.', notCovered: 'Screen-reader behaviour beyond names and roles is not tested.' },
@@ -26,7 +27,8 @@ export const QUALITY: { id: QualityId; label: string; criteria: string; notCover
 export const QUALITY_MAP: Record<string, QualityId[]> = {
   'h-headline': ['hierarchy'], 'h-sizes': ['hierarchy', 'typography'], 'h-late': ['hierarchy', 'conversion'], 'fold-summary': ['hierarchy', 'conversion'], 'cta-rivals': ['hierarchy', 'conversion'], 'r-headline': ['hierarchy', 'responsive'], 'p-price-weight': ['hierarchy', 'conversion'],
   'hi-competing': ['hierarchy', 'conversion'], 'hi-cta-missed': ['hierarchy', 'conversion'], 'hi-flat': ['hierarchy', 'composition'], 'hi-decor': ['hierarchy'], 'hi-headline': ['hierarchy', 'typography'], 'hi-density': ['cognitive', 'hierarchy'],
-  'l-align': ['composition', 'layout'], 'r-whitespace': ['composition', 'responsive'], 'p-cls': ['interaction', 'composition'],
+  'l-align': ['composition', 'layout'],
+  'co-align': ['composition', 'layout'], 'co-rhythm': ['layout', 'system'], 'co-proximity': ['composition', 'cognitive'], 'co-balance': ['composition'], 'co-density': ['cognitive', 'composition'], 'co-sections': ['composition', 'cognitive'], 'co-floor': ['composition', 'conversion'], 'r-whitespace': ['composition', 'responsive'], 'p-cls': ['interaction', 'composition'],
   'ty-scale': ['typography', 'system'], 't-body': ['typography', 'accessibility'], 't-leading': ['typography'], 't-measure': ['typography', 'cognitive'], 'h-fonts': ['typography', 'system'], 'f-fonts': ['typography', 'system'], 'vis-fonts': ['typography', 'system'], 'r-input-zoom': ['responsive', 'typography'],
   'col-palette': ['colour', 'system'], 'col-semantic': ['colour'], 't-contrast': ['colour', 'accessibility'], 'cta-contrast': ['colour', 'conversion'],
   'l-spacing': ['layout', 'system'], 'f-spacing': ['layout', 'system'], 'r-overflow': ['layout', 'responsive'], 'f-autolayout': ['layout', 'responsive'],
@@ -42,7 +44,7 @@ export interface QualityScore { id: QualityId; label: string; score: number | nu
 export interface Quality { scores: QualityScore[]; overall: number | null; evaluated: number; withHierarchy: boolean }
 
 /** The design quality of an audited page; with a hierarchy analysis its findings and passes count too (as predictions). */
-export function designQuality(a: PageAudit, h?: Hierarchy | null): Quality {
+export function designQuality(a: PageAudit, h?: Hierarchy | null, c?: Composition | null): Quality {
   const found: CheckInput[] = a.issues.filter((i) => !i.experimental && i.severity !== 'info').map((i) => ({ rule: ruleId(i.id), area: i.category, title: i.title, measured: i.measured, severity: i.severity }));
   const passed: CheckInput[] = a.passes.map((p) => ({ rule: ruleId(p.id), area: p.category, title: p.title, measured: p.measured }));
   const assessed = new Set<AuditCategory>([...a.issues.map((i) => i.category), ...a.passes.map((p) => p.category)]);
@@ -50,6 +52,11 @@ export function designQuality(a: PageAudit, h?: Hierarchy | null): Quality {
     assessed.add('visual');
     for (const f of h.flags) found.push({ rule: f.id, area: 'visual', title: f.title, measured: false, severity: f.severity });
     for (const id of h.passed) passed.push({ rule: id, area: 'visual', title: CHECK_TITLE[id], measured: false });
+  }
+  if (c) {
+    assessed.add('layout');
+    for (const f of c.flags) found.push({ rule: f.id, area: 'layout', title: f.title, measured: f.measured, severity: f.severity });
+    for (const id of c.passed) passed.push({ rule: id, area: 'layout', title: COMPOSITION_CHECK[id], measured: id === 'co-align' || id === 'co-rhythm' || id === 'co-proximity' });
   }
   const scores = scoreWith(QUALITY, mapOf, found, passed, assessed) as QualityScore[];
   const ev = scores.filter((s) => s.score !== null);

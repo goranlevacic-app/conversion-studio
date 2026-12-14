@@ -8,12 +8,13 @@ import { auditPage } from '../../audit/engine';
 import type { Capture } from '../../live/capture';
 import { analyseHierarchy, compareIntended, FACTOR_LABEL, MODEL, type Factors, type HElement, type Hierarchy } from '../../intel/hierarchy';
 import { designQuality, QUALITY, type Quality } from '../../intel/quality';
+import { analyseComposition, LIMITS, type Composition } from '../../intel/composition';
 import { devicesOf, renderableOf } from '../../intel/source';
 import { loadDoc } from '../../canvas/model';
 import { navigate, startAnalysis, type Slots } from '../shell/Nav';
 import { Badge, Btn, EmptyState, PageHeader, Segmented, cx } from '../ui';
 
-type Tab = 'hierarchy' | 'quality';
+type Tab = 'hierarchy' | 'composition' | 'quality';
 type Show = { tiers: boolean; order: boolean; heat: boolean; flags: boolean };
 const TIER = { 1: { name: 'Primary', colour: '#e11d48' }, 2: { name: 'Secondary', colour: '#d97706' }, 3: { name: 'Tertiary', colour: '#94a3b8' } } as const;
 const KIND: Record<HElement['kind'], string> = { heading: 'Heading', text: 'Text', cta: 'Action', link: 'Link', input: 'Field', image: 'Image', media: 'Media', icon: 'Icon' };
@@ -22,6 +23,7 @@ const readIntended = (k: string): string[] => { try { const v = JSON.parse(local
 const writeIntended = (k: string, v: string[]) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage off */ } };
 /** Hierarchy results this session, by capture and width, so Design quality can use them without rendering again. */
 const cache = new Map<string, Hierarchy>();
+const compCache = new Map<string, Composition>();
 
 export function IntelWorkspace({ flash: _flash, slots: _slots }: { flash: (m: string) => void; slots?: Slots }) {
   const project = useActiveProject();
@@ -41,15 +43,16 @@ export function IntelWorkspace({ flash: _flash, slots: _slots }: { flash: (m: st
   const devices = cap ? devicesOf(cap) : [];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader eyebrow="Design Intelligence" title="Design analysis" description="Predicted visual hierarchy, drawn on the page, and design quality scores with their evidence. Predictions come from measured visual properties, not eye tracking."
+      <PageHeader eyebrow="Design Intelligence" title="Design analysis" description="Predicted visual hierarchy and measured composition, drawn on the page, and design quality scores with their evidence. Predictions come from measured visual properties, not eye tracking."
         actions={<>
           <label className="flex items-center gap-1.5 text-[12.5px] text-ink-600">Page <select aria-label="Page" value={pageId} onChange={(e) => setPageId(e.target.value)} className="h-8 max-w-[260px] rounded-md border border-ink-200 bg-surface px-2 text-[13px] text-ink-900">{pages.map((p) => <option key={p.captureId} value={p.captureId}>{p.title || p.url}</option>)}</select></label>
           {devices.length > 1 && <label className="flex items-center gap-1.5 text-[12.5px] text-ink-600">{cap?.mode === 'figma' ? 'Frame' : 'Width'} <select aria-label={cap?.mode === 'figma' ? 'Frame' : 'Width'} value={device} onChange={(e) => setDevice(e.target.value)} className="h-8 rounded-md border border-ink-200 bg-surface px-2 text-[13px] text-ink-900">{devices.map((d) => <option key={d.id} value={d.id}>{d.label}{d.own ? '' : ' (widest copy)'}</option>)}</select></label>}
         </>}>
-        <Segmented label="Analysis" value={tab} onChange={setTab} options={[{ value: 'hierarchy', label: 'Visual hierarchy' }, { value: 'quality', label: 'Design quality' }]} />
+        <Segmented label="Analysis" value={tab} onChange={setTab} options={[{ value: 'hierarchy', label: 'Visual hierarchy' }, { value: 'composition', label: 'Composition' }, { value: 'quality', label: 'Design quality' }]} />
       </PageHeader>
       {!cap ? <p role="status" className="p-6 text-[13px] text-ink-500">Loading the page…</p>
         : tab === 'hierarchy' ? <HierarchyView key={`${cap.id}:${device}`} cap={cap} device={device} />
+        : tab === 'composition' ? <CompositionView key={`${cap.id}:${device}`} cap={cap} device={device} />
         : <QualityView key={`${cap.id}:${device}`} cap={cap} device={device} />}
     </div>
   );
@@ -76,7 +79,7 @@ function HierarchyView({ cap, device }: { cap: Capture; device: string }) {
     const d = frame.current?.contentDocument, w = frame.current?.contentWindow; if (!d || !w) return;
     // Wait for fonts and images, then analyse.
     void Promise.race([(d as Document & { fonts?: FontFaceSet }).fonts?.ready, new Promise((r) => setTimeout(r, 1500))]).then(() => {
-      try { const r = analyseHierarchy(d, w); cache.set(`${cap.id}:${device}`, r); setH(r); setErr(''); } catch (e) { setErr((e as Error).message); }
+      try { const r = analyseHierarchy(d, w); cache.set(`${cap.id}:${device}`, r); try { compCache.set(`${cap.id}:${device}`, analyseComposition(d, w, r)); } catch { /* the hierarchy stands on its own */ } setH(r); setErr(''); } catch (e) { setErr((e as Error).message); }
     });
     d.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -208,10 +211,11 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
     if (h !== undefined) return;
     const src = renderableOf(cap, device); if (!src) { setH(null); return; }
     let stop = false;
-    void import('../../figma/validate').then(({ inFrame }) => inFrame(src.html, src.width, src.height, (d, w) => analyseHierarchy(d, w))).then((r) => { if (stop) return; cache.set(`${cap.id}:${device}`, r); setH(r); }).catch(() => { if (!stop) setH(null); });
+    void import('../../figma/validate').then(({ inFrame }) => inFrame(src.html, src.width, src.height, (d, w) => { const hh = analyseHierarchy(d, w); return { hh, cc: analyseComposition(d, w, hh) }; })).then(({ hh, cc }) => { if (stop) return; cache.set(`${cap.id}:${device}`, hh); compCache.set(`${cap.id}:${device}`, cc); setH(hh); }).catch(() => { if (!stop) setH(null); });
     return () => { stop = true; };
   }, [cap, device, h]);
-  const q = useMemo(() => designQuality(audit, h ?? null), [audit, h]);
+  const comp = h ? compCache.get(`${cap.id}:${device}`) ?? null : null;
+  const q = useMemo(() => designQuality(audit, h ?? null, comp), [audit, h, comp]);
   // After canvas edits: the latest measured iteration, scored the same way (without its hierarchy, which needs that copy rendered).
   const [after, setAfter] = useState<{ label: string; at: string; q: Quality } | null>(null);
   useEffect(() => {
@@ -224,7 +228,7 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
       <div className="mx-auto max-w-[980px] space-y-4 text-[13px]">
-        <p className="text-ink-700"><strong className="text-[22px] tabular-nums text-ink-950">{q.overall ?? '–'}</strong> <span className="text-ink-500">/ 100 design quality, the mean of the {q.evaluated} categories with enough checks (at least two). {h === undefined ? 'Measuring the visual hierarchy…' : h ? 'Includes the predicted visual hierarchy.' : 'The visual hierarchy couldn’t be measured (no copy of the page).'}</span></p>
+        <p className="text-ink-700"><strong className="text-[22px] tabular-nums text-ink-950">{q.overall ?? '–'}</strong> <span className="text-ink-500">/ 100 design quality, the mean of the {q.evaluated} categories with enough checks (at least two). {h === undefined ? 'Measuring the visual hierarchy and composition…' : h ? `Includes the predicted visual hierarchy${comp ? ' and the composition analysis' : ''}.` : 'The visual hierarchy and composition couldn’t be measured (no copy of the page).'}</span></p>
         <table className="w-full text-[13px]">
           <thead><tr className="border-b border-ink-200 text-left text-[12px] text-ink-500"><th className="py-1 font-medium">Category</th><th className="font-medium">Score</th><th className="font-medium">Confidence</th><th className="font-medium">Checks</th>{after && <th className="font-medium">After edits</th>}</tr></thead>
           <tbody>{q.scores.map((s) => {
@@ -234,7 +238,7 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
               <tr key={s.id} className="border-b border-ink-100 align-top">
                 <td className="py-1.5 pr-2"><button type="button" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className="text-left font-medium hover:underline">{s.label}</button>
                   {open === s.id && <div className="mt-1 space-y-1 text-[12px] font-normal text-ink-700"><p><strong>Criteria:</strong> {def.criteria}</p><p><strong>Not covered:</strong> {def.notCovered}</p>
-                    {s.contributions.length ? <ul className="list-disc pl-5">{s.contributions.slice(0, 12).map((c, i) => <li key={`${c.rule}${i}`}>{c.status === 'found' ? <span className="text-red-800">Found</span> : <span className="text-green-800">Passed</span>}: {c.title}{c.rule.startsWith('hi-') ? ' (predicted hierarchy)' : c.measured ? ' (measured)' : ' (judged)'}{c.penalty ? ` · −${c.penalty}` : ''}</li>)}</ul> : null}</div>}
+                    {s.contributions.length ? <ul className="list-disc pl-5">{s.contributions.slice(0, 12).map((c, i) => <li key={`${c.rule}${i}`}>{c.status === 'found' ? <span className="text-red-800">Found</span> : <span className="text-green-800">Passed</span>}: {c.title}{c.rule.startsWith('hi-') ? ' (predicted hierarchy)' : c.rule.startsWith('co-') ? (c.measured ? ' (composition, measured)' : ' (composition, judged)') : c.measured ? ' (measured)' : ' (judged)'}{c.penalty ? ` · −${c.penalty}` : ''}</li>)}</ul> : null}</div>}
                 </td>
                 <td className="tabular-nums">{s.score === null ? <span className="text-ink-500" title={s.reason}>Not evaluated</span> : <span className="flex items-center gap-2"><span aria-hidden className="h-1.5 rounded" style={{ width: `${s.score * 0.8}px`, background: s.score >= 80 ? '#16a34a' : s.score >= 60 ? '#d97706' : '#dc2626' }} />{s.score}</span>}</td>
                 <td className="text-ink-600">{s.confidence ?? '–'}</td>
@@ -245,8 +249,120 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
           })}</tbody>
         </table>
         {after && <p className="text-[12px] text-ink-500">“After edits” is the last measured iteration from the canvas ({after.label}, {new Date(after.at).toLocaleString()}): your edits applied to the live page and audited again. Both columns there leave out the predicted hierarchy so they compare like with like.</p>}
-        <p className="text-[12px] text-ink-500">Scored like the audit’s dimensions: each finding takes points by severity (critical 30, major 15, minor 6; half in a category where it counts second). Composition, typography, colour and components gain more checks as those analyses are built.</p>
+        <p className="text-[12px] text-ink-500">Scored like the audit’s dimensions: each finding takes points by severity (critical 30, major 15, minor 6; half in a category where it counts second). Typography, colour and components gain more checks as those analyses are built.</p>
       </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- the composition view
+
+type CShow = { grid: boolean; align: boolean; rhythm: boolean; sections: boolean; balance: boolean; grouping: boolean };
+function CompositionView({ cap, device }: { cap: Capture; device: string }) {
+  const src = useMemo(() => renderableOf(cap, device), [cap, device]);
+  const frame = useRef<HTMLIFrameElement>(null), box = useRef<HTMLDivElement>(null);
+  const [c, setC] = useState<Composition | null>(() => compCache.get(`${cap.id}:${device}`) ?? null);
+  const [err, setErr] = useState('');
+  const [fit, setFit] = useState(1);
+  const [show, setShow] = useState<CShow>({ grid: true, align: true, rhythm: false, sections: true, balance: false, grouping: true });
+  const [focus, setFocus] = useState<string[]>([]);
+  useEffect(() => { const el = box.current; if (!el || !src) return; const m = () => setFit(Math.min(1, (el.clientWidth - 24) / src.width)); m(); const ro = new ResizeObserver(m); ro.observe(el); return () => ro.disconnect(); }, [src]);
+  const onLoad = useCallback(() => {
+    const d = frame.current?.contentDocument, w = frame.current?.contentWindow; if (!d || !w) return;
+    d.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }, true);
+    void Promise.race([(d as Document & { fonts?: FontFaceSet }).fonts?.ready, new Promise((r) => setTimeout(r, 1500))]).then(() => {
+      try { const hh = cache.get(`${cap.id}:${device}`) ?? analyseHierarchy(d, w); cache.set(`${cap.id}:${device}`, hh); const r = analyseComposition(d, w, hh); compCache.set(`${cap.id}:${device}`, r); setC(r); setErr(''); } catch (e) { setErr((e as Error).message); }
+    });
+  }, [cap.id, device]);
+  useEffect(() => {
+    const d = frame.current?.contentDocument; if (!d?.body || !c) return;
+    d.getElementById('cs-intel')?.remove();
+    const layer = d.createElement('div'); layer.id = 'cs-intel';
+    layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483647';
+    const add = (css: string, text?: string) => { const x = d.createElement('div'); x.style.cssText = 'position:absolute;box-sizing:border-box;' + css; if (text) x.textContent = text; layer.appendChild(x); return x; };
+    const boxOf = (id: string) => { const el = d.querySelector(`[data-cs-id="${id}"]`); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + d.defaultView!.scrollX, y: r.top + d.defaultView!.scrollY, w: r.width, h: r.height }; };
+    const tag = (b: { x: number; y: number }, text: string, bg: string) => add(`left:${b.x}px;top:${Math.max(0, b.y - 18)}px;background:${bg};color:#fff;font:600 11px/16px system-ui,sans-serif;padding:0 5px;border-radius:3px;white-space:nowrap`, text);
+    if (show.balance) {
+      const cw = c.viewport.w / c.balance.cols, ch = c.viewport.h / c.balance.rows;
+      c.balance.cells.forEach((row, ri) => row.forEach((v, ci) => { if (v > 0.02) add(`left:${ci * cw}px;top:${ri * ch}px;width:${cw}px;height:${ch}px;background:rgba(124,58,237,${0.45 * v})`); }));
+      add(`left:${c.container.left + (c.container.right - c.container.left) / 2}px;top:0;width:0;height:${c.viewport.h}px;border-left:1px dashed rgba(124,58,237,.6)`);
+      add(`left:${c.balance.cx - 12}px;top:${c.balance.cy - 12}px;width:24px;height:24px;border:3px solid #7c3aed;border-radius:50%;background:rgba(255,255,255,.6)`);
+    }
+    if (show.grid && c.grid) {
+      const g = c.grid, cw = (g.width - (g.columns - 1) * g.gutter) / g.columns;
+      for (let k = 0; k < g.columns; k++) add(`left:${g.left + k * (cw + g.gutter)}px;top:0;width:${cw}px;height:${c.page.h}px;background:rgba(244,63,94,.06);border-left:1px solid rgba(244,63,94,.3);border-right:1px solid rgba(244,63,94,.3)`);
+    }
+    if (show.sections) for (const sct of c.sections) {
+      add(`left:${sct.box.x + 1}px;top:${sct.box.y + 1}px;width:${sct.box.w - 2}px;height:${sct.box.h - 2}px;border:2px dashed rgba(37,99,235,.55)`);
+      if (sct.padTop !== null && sct.padTop > 0) add(`left:${sct.box.x + 8}px;top:${sct.box.y}px;width:${sct.box.w - 16}px;height:${sct.padTop}px;background:repeating-linear-gradient(45deg,rgba(37,99,235,.08) 0 6px,transparent 6px 12px)`);
+      tag({ x: sct.box.x + 6, y: sct.box.y + 20 }, `${sct.label.slice(0, 28)} · ${sct.padTop ?? '–'}/${sct.padBottom ?? '–'}px · ${Math.round(sct.coverage * 100)}% filled`, '#2563eb');
+    }
+    if (show.rhythm) for (const g of c.gaps) { if (g.px < 2) continue; add(`left:${g.x - 3}px;top:${g.y}px;width:4px;height:${g.px}px;background:${g.onScale ? 'rgba(16,185,129,.85)' : 'rgba(239,68,68,.9)'}`); if (!g.onScale) tag({ x: g.x + 3, y: g.y + g.px / 2 + 8 }, `${g.px}px`, '#dc2626'); }
+    if (show.align) for (const m of c.nearMisses) { const b = boxOf(m.el); if (!b) continue; add(`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;border:2px solid #ef4444`); add(`left:${m.line}px;top:${b.y - 16}px;width:1px;height:${b.h + 32}px;background:#ef4444`); tag(b, `${Math.abs(m.off)}px off`, '#dc2626'); }
+    if (show.grouping) for (const p of c.proximity) { const b = boxOf(p.heading); if (!b) continue; add(`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;border:2px solid #d97706`); tag(b, `${p.above}px above · ${p.below}px below`, '#b45309'); }
+    for (const id of focus) { const b = boxOf(id); if (b) add(`left:${b.x - 3}px;top:${b.y - 3}px;width:${b.w + 6}px;height:${b.h + 6}px;border:3px solid #2563eb;border-radius:4px`); }
+    add(`left:0;top:${c.viewport.h}px;width:${c.page.w}px;border-top:2px dashed rgba(37,99,235,.7)`);
+    d.body.appendChild(layer);
+    if (focus[0]) { const b = boxOf(focus[0]); if (b) d.defaultView!.scrollTo({ top: Math.max(0, b.y - 120), behavior: 'smooth' }); }
+  }, [c, show, focus]);
+  if (!src) return <EmptyState title="No copy of this page to analyse" body="Composition is measured on the page itself. Captures made with Reader extension 2.8 keep a copy at every width; open the page in Page audits and take one from the canvas, or capture it again." actions={<Btn onClick={() => navigate('audit')}>Open Page audits</Btn>} />;
+  const maxGap = Math.max(1, ...(c?.rhythm.values.map((v) => v.count) ?? [1]));
+  return (
+    <div className="grid min-h-0 flex-1 lg:grid-cols-[280px_minmax(0,1fr)_320px]">
+      <aside aria-label="Composition" className="min-h-0 space-y-4 overflow-y-auto border-r border-ink-200 bg-surface p-3 text-[12.5px] max-lg:border-b">
+        <section>
+          <h3 className="mb-1 font-semibold">Show on the page</h3>
+          {([['grid', 'Column grid'], ['align', 'Edges that almost line up'], ['sections', 'Sections and their spacing'], ['grouping', 'Headings away from their content'], ['rhythm', 'Vertical spacing (red: off the scale)'], ['balance', 'Visual weight, first screen']] as [keyof CShow, string][]).map(([k, l]) => <label key={k} className="flex items-center gap-2 py-0.5"><input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} className="accent-accent-600" />{l}</label>)}
+        </section>
+        {c && (
+          <>
+            <section aria-label="Grid">
+              <h3 className="mb-0.5 font-semibold">Grid <span className="font-normal text-ink-500">measured</span></h3>
+              {c.grid ? <p>{c.grid.columns} columns, {c.grid.gutter}px gutters, across {Math.round(c.grid.width)}px from x={Math.round(c.grid.left)}. It places <strong>{Math.round(c.grid.explained * 100)}%</strong> of {c.grid.checked} layout block edges.</p> : <p className="text-ink-500">Too few layout blocks to fit a grid.</p>}
+              <p className="text-ink-600">{c.lines.length} shared alignment lines; {c.nearMisses.length} near miss{c.nearMisses.length === 1 ? '' : 'es'} (1–{LIMITS.nearMax}px off).</p>
+            </section>
+            <section aria-label="Spacing rhythm">
+              <h3 className="mb-0.5 font-semibold">Vertical rhythm <span className="font-normal text-ink-500">measured</span></h3>
+              <p>{Math.round(c.rhythm.onScale * 100)}% of gaps are multiples of <strong>{c.rhythm.base}px</strong>; {c.rhythm.distinct} different values.</p>
+              <div className="mt-1 flex h-16 items-end gap-px" aria-hidden>{c.rhythm.values.slice(0, 40).map((v) => <span key={v.px} title={`${v.px}px × ${v.count}`} className={cx('w-1.5 rounded-t', v.px % c.rhythm.base <= 1 || c.rhythm.base - (v.px % c.rhythm.base) <= 1 ? 'bg-emerald-500' : 'bg-red-500')} style={{ height: `${Math.max(4, (v.count / maxGap) * 100)}%` }} />)}</div>
+              <p className="text-[11px] text-ink-500">Gap sizes, smallest first; height = how often. Green: on the {c.rhythm.base}px scale.</p>
+            </section>
+            <section aria-label="Balance and density">
+              <h3 className="mb-0.5 font-semibold">Balance and density <span className="font-normal text-ink-500">measured, judged against limits</span></h3>
+              <p>First screen: {Math.round(c.balance.leftShare * 100)}% of visual weight in the left half; centre {Math.round(Math.abs(c.balance.offsetX) * 100)}% {c.balance.offsetX < 0 ? 'left' : 'right'} of the middle. {Math.round(c.balance.aboveFoldShare * 100)}% of the page’s visual weight is in the first screen. Content covers {Math.round(c.density.firstScreen * 100)}% of it.</p>
+            </section>
+            <section aria-label="Sections">
+              <h3 className="mb-0.5 font-semibold">Sections <span className="font-normal text-ink-500">{c.sections.length}</span></h3>
+              {c.sections.length ? <table className="w-full text-[12px]"><thead><tr className="text-left text-ink-500"><th className="font-medium">Section</th><th className="font-medium">Space top/bottom</th><th className="font-medium">Filled</th></tr></thead><tbody>{c.sections.map((x) => <tr key={x.el} className="border-t border-ink-100"><td className="max-w-[120px] truncate py-0.5"><button type="button" className="hover:underline" onClick={() => setFocus([x.el])}>{x.label}</button></td><td className="tabular-nums">{x.padTop ?? '–'} / {x.padBottom ?? '–'}px</td><td className="tabular-nums">{Math.round(x.coverage * 100)}%</td></tr>)}</tbody></table> : <p className="text-ink-500">No full-width sections found.</p>}
+            </section>
+          </>
+        )}
+      </aside>
+      <div ref={box} className="relative min-h-[420px] overflow-auto bg-ink-100 p-3">
+        <div style={{ width: src.width * fit, height: src.height * fit }} className="mx-auto">
+          <iframe ref={frame} title={`Page copy for composition, ${src.label}`} srcDoc={src.html} sandbox="allow-same-origin" onLoad={onLoad}
+            className="origin-top-left bg-white shadow-[0_10px_40px_-20px_rgba(0,0,0,.6)]" style={{ width: src.width, height: src.height, border: 0, transform: `scale(${fit})` }} />
+        </div>
+        {!c && !err && <p role="status" className="absolute left-4 top-4 rounded bg-surface px-2 py-1 text-[12px] shadow">Measuring the layout…</p>}
+        {err && <p role="alert" className="absolute left-4 top-4 rounded bg-red-50 px-2 py-1 text-[12px] text-red-800">The analysis failed on this page: {err}</p>}
+      </div>
+      <aside aria-label="Composition findings" className="min-h-0 space-y-3 overflow-y-auto border-l border-ink-200 bg-surface p-3 text-[12.5px]">
+        <p className="rounded-md bg-ink-50 p-2 text-[11.5px] text-ink-700">Positions, gaps, alignment and coverage are <strong>measured</strong> on the page. Whether a lopsided or crowded screen is a problem is <strong>judged</strong> against stated limits; each finding says which.</p>
+        {c && (!c.flags.length ? <p className="text-green-800">No composition problems found by the {c.passed.length} checks.</p> : (
+          <ul className="space-y-2">{c.flags.map((f) => (
+            <li key={f.id} className="rounded-md border border-ink-200 p-2">
+              <p className="font-medium"><Badge tone={f.severity === 'major' ? 'bad' : 'warn'}>{f.severity === 'major' ? 'Major' : 'Minor'}</Badge> <Badge tone="neutral">{f.measured ? 'Measured' : 'Judged'}</Badge> {f.title}</p>
+              <dl className="mt-1 space-y-1 text-[12px]">
+                <div><dt className="inline font-medium">Evidence: </dt><dd className="inline">{f.evidence}</dd></div>
+                <div><dt className="inline font-medium">Why it matters: </dt><dd className="inline">{f.why}</dd></div>
+                <div><dt className="inline font-medium">Suggested change: </dt><dd className="inline">{f.fix}</dd></div>
+                <div><dt className="inline font-medium">Alternatives: </dt><dd className="inline">{f.alternatives.join('; ')}.</dd></div>
+                <div><dt className="inline font-medium">Validate with: </dt><dd className="inline">{f.validate}</dd></div>
+              </dl>
+              {f.els.length > 0 && <button type="button" className="mt-1 text-[12px] font-medium text-accent-700 underline" onClick={() => setFocus(f.els.slice(0, 12))}>Show on the page</button>}
+            </li>))}</ul>
+        ))}
+      </aside>
     </div>
   );
 }

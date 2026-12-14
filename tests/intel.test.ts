@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { designQuality, QUALITY, QUALITY_MAP } from '../src/intel/quality';
 import { compareIntended, MODEL, type Hierarchy, type HElement } from '../src/intel/hierarchy';
 import type { PageAudit } from '../src/audit/engine';
+import type { Composition } from '../src/intel/composition';
 
 const audit = (issues: { id: string; category: string; severity: string; measured?: boolean }[], passes: { id: string; category: string; measured?: boolean }[]) => ({
   issues: issues.map((i) => ({ ...i, title: i.id, measured: i.measured ?? true })), passes: passes.map((p) => ({ ...p, title: p.id, measured: p.measured ?? true, devices: [] })),
@@ -30,6 +31,15 @@ describe('design quality', () => {
     const hi = q2.scores.find((s) => s.id === 'hierarchy')!;
     expect(hi.score).toBe(94); expect(hi.measured).toBe(0); // predictions, not measurements
     expect(q2.withHierarchy).toBe(true);
+  });
+  it('adds composition findings: measured ones as measured, judged ones as judged', () => {
+    const a = audit([], [{ id: 'l-align', category: 'layout' }]);
+    const c = { flags: [{ id: 'co-proximity', severity: 'major', measured: true, title: 'Headings away from their content' }, { id: 'co-density', severity: 'minor', measured: false, title: 'Crowded' }], passed: ['co-align', 'co-rhythm', 'co-balance'] } as unknown as Composition;
+    const q = designQuality(a, null, c);
+    const comp = q.scores.find((s) => s.id === 'composition')!, cog = q.scores.find((s) => s.id === 'cognitive')!;
+    expect(comp.score).not.toBeNull(); expect(comp.score!).toBeLessThan(100);
+    expect(cog.score).not.toBeNull();
+    for (const id of ['co-align', 'co-rhythm', 'co-proximity', 'co-balance', 'co-density', 'co-sections', 'co-floor']) expect(QUALITY_MAP[id]?.length).toBeGreaterThan(0);
   });
 });
 
