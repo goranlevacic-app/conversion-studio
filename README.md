@@ -245,6 +245,29 @@ Both feed **Design quality** (typography, colour, accessibility, conversion, int
 **Tested on real pages.** The first run on the 28 reachable corpus pages showed: the minor second (×1.067) "explained" almost any set of sizes (24 of 28 pages), so it was dropped and the tolerance tied to the step size; footer and menu headings (small h2/h3 by convention) made heading levels look inverted on 11 pages, so navigation and footers are left out; hover styles couldn't be read from other sites' stylesheets, so that check now only runs when every sheet is readable and only on prominent labelled buttons; white and black buttons were "sharing" their colour with every card, so only saturated action colours are checked; cookie banners were taken for the main action. A second run found the scale check firing on 12 of 28 pages (well-known pages explain 50–100% of their sizes, fluid headings landing between steps), so it now needs 8 or more sizes and under 60%; and pale or dark tints (#ece9e2, #201515) were taken for brand colours, so neutrals are now decided by chroma rather than HSL saturation.
 
 
+### Design Intelligence: components and the extracted design system (brief 3, phase 5)
+
+**Design analysis → Components** finds the components on the rendered page (`src/intel/components.ts`): buttons, text inputs, selects, checkboxes/radios/switches, navigation, tabs, accordions, modals, tables, badges, cards, tooltips and notifications. Semantic markup and ARIA roles decide most types; badges (small, bounded, a word or two, not interactive) and cards (bounded boxes of content, repeated side by side, or with a heading and an image or action) are found by their look. Each instance's visible style is measured (fill, text colour, border including inset-shadow strokes, radius, padding, height, type, shadow) and instances with the same style form a **variant**. Near-duplicates (within ΔE 6, 3px of radius, 4px of height and padding, 1px of text) merge into the more used variant. The library draws each variant from its measured style and shows its states: hover (read from stylesheets, when they can be read), focus (measured by focusing the control and comparing its style, its first child's and its parent's before and after) and whether a disabled instance was seen. Buttons drawn as plain text (menu items, toggles) and cookie-banner controls are listed but not compared as styles.
+
+| Check | Kind |
+|---|---|
+| `cp-duplicates` near-duplicate variants | measured |
+| `cp-variants` more styles than roles (buttons > 6, inputs > 3, selects > 3, badges > 5, cards > 6, tabs > 2) | judged |
+| `cp-radius` more than 4 corner radii across buttons, inputs, badges and cards | judged |
+| `cp-padding` same type, height and text size with horizontal padding more than 4px apart | measured |
+| `cp-focus` controls that look the same focused | measured |
+| `cp-names` controls with no accessible name, or inputs named only by placeholder | measured |
+| `cp-targets` controls under 24×24px with another target within a 24px circle (WCAG 2.5.8 and its spacing exception) | measured |
+| `cp-complexity` a button, badge, input or checkbox built from more than 25 elements | judged |
+
+On a Figma frame, names, focus, targets and markup complexity belong to the built page and are not evaluated. Components that only appear after interaction (closed menus, modals, tooltips, errors) aren't on the captured page; pressed, loading and error states aren't evaluated.
+
+**Extracted design system** (`src/intel/designSystem.ts`), in the same tab: colour tokens (from Colour, with its edits), type styles from the proposed scale (body size and ratio editable), the spacing scale (base unit from the measured rhythm, editable; the multiples of it used by gaps and component padding), corner radii consolidated into none/sm/md/lg/pill (values within 2px merge first; each editable), the column grid, and the component library: one style per variant with tokens that reference the colour, spacing and radius tokens where the values match, plus its states. Exported as Design Tokens JSON (`$type`/`$value`, with references; Tokens Studio for Figma and Style Dictionary read it) or CSS custom properties and component classes. Edits are kept per page.
+
+Components feed **Design quality** (component consistency, design system maturity, interaction, accessibility, layout).
+
+**Tested on real pages.** On the first run over the 28 reachable corpus pages, plain-text `<button>`s (menu items, footer links, FAQ toggles) were treated as styled buttons: they made button styles look excessive on 15 pages and small targets on 13. They are now listed apart, cookie-banner controls are left out, and the target check applies WCAG's spacing exception (counting only visible targets). That brought the style count to 6 pages and small targets to 3. The focus test reads the parent too (focus rings drawn with `:focus-within`) and runs with transitions switched off, so a ring that animates in is read at its end state; it still fires on 12 pages, mostly one or two controls each.
+
 ### Figma copy and paste with full fidelity
 
 

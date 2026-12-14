@@ -170,7 +170,8 @@ export function analyseComponents(doc: Document, win: Window, h: Hierarchy): Com
   });
   for (const el of cards) typed.set(el, 'card');
 
-  // ---- measure each instance
+  // ---- measure each instance (transitions off, so a focus style that animates in is read at its end state)
+  const still = doc.createElement('style'); still.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; doc.head?.appendChild(still);
   const instances: Instance[] = [];
   const active = doc.activeElement as HTMLElement | null;
   for (const [el0, type] of typed) {
@@ -214,6 +215,7 @@ export function analyseComponents(doc: Document, win: Window, h: Hierarchy): Com
       small: !design && r.width >= 4 && r.height >= 4 && (type === 'button' || type === 'checkbox' || type === 'select' || type === 'input') && (r.width < COMPONENT_LIMITS.target || r.height < COMPONENT_LIMITS.target) && !el.closest('p,li') && !(type === 'checkbox' && (el.closest('label') || (el.id && doc.querySelector(`label[for="${CSS.escape(el.id)}"]`)))),
     });
   }
+  still.remove();
   if (active && typeof active.focus === 'function') active.focus({ preventScroll: true });
 
   // ---- variants: instances with the same style
@@ -276,7 +278,7 @@ export function analyseComponents(doc: Document, win: Window, h: Hierarchy): Com
   else if (controls.length && !design) passed.push('cp-names');
   const targets = Array.from(doc.body.querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=switch]')).map((el) => { const r = el.getBoundingClientRect(); return { el, x: r.left + sx, y: r.top + sy, w: r.width, h: r.height }; }).filter((b) => b.w >= 1 && b.h >= 1);
   const crowded = (i: Instance) => { const cx = i.box.x + i.box.w / 2, cy = i.box.y + i.box.h / 2, R = COMPONENT_LIMITS.target / 2; const self = doc.querySelector(`[data-cs-id="${i.el}"]`);
-    return targets.some((b) => b.el !== self && !b.el.contains(self) && !(self && self.contains(b.el)) && Math.max(b.x - cx, 0, cx - (b.x + b.w)) ** 2 + Math.max(b.y - cy, 0, cy - (b.y + b.h)) ** 2 < R * R); };
+    return targets.some((b) => b.el !== self && !b.el.contains(self) && !(self && self.contains(b.el)) && Math.max(b.x - cx, 0, cx - (b.x + b.w)) ** 2 + Math.max(b.y - cy, 0, cy - (b.y + b.h)) ** 2 < R * R && visible(b.el) && parseFloat(win.getComputedStyle(b.el).opacity) > 0.05); };
   // Undersized targets pass when nothing else is within the 24px circle (the spacing exception), and consent banners aren't the page's.
   const small = instances.filter((i) => i.small && !i.consent && crowded(i));
   if (small.length) flags.push({ id: 'cp-targets', severity: 'minor', measured: true, title: `${small.length} control${small.length === 1 ? ' is' : 's are'} smaller than ${COMPONENT_LIMITS.target}×${COMPONENT_LIMITS.target}px and close to other targets`, evidence: small.slice(0, 4).map((i) => `“${i.label.slice(0, 24) || TYPE_LABEL[i.type]}” ${Math.round(i.box.w)}×${Math.round(i.box.h)}px`).join(', ') + '.', why: 'Small targets close to other targets are hard to hit with a finger or an unsteady hand (WCAG 2.5.8 asks 24×24px, or no other target within a 24px circle).', fix: 'Make the clickable area at least 24×24px (44×44px is better on touch screens), with padding rather than a bigger icon.', alternatives: ['Keep the look, extend the target with a pseudo-element'], validate: 'Measured: control sizes after the change.', els: small.map((i) => i.el).slice(0, 30) });
