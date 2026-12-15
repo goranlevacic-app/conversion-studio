@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reloading consent</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:40px}#cb{position:fixed;inset:auto 0 0 0;background:#111827;color:#fff;padding:20px 32px;display:flex;gap:12px;align-items:center}#cb p{margin:0;flex:1}#cb button{font:inherit;padding:8px 14px}</style></head>
+<body>
+<h1>Reloads after a cookie choice</h1>
+<p>Like many consent tools, choosing an option here stores it in a cookie and reloads the page.</p>
+<button type="button">Start free trial</button>
+<script>
+  if (!/(^|; )consent=/.test(document.cookie)) {
+    document.body.insertAdjacentHTML('beforeend', '<div id="cb" role="dialog" aria-label="Cookies"><p>We use cookies for analytics and advertising. Accept all, or reject the optional ones.</p><button id="acc">Accept all</button><button id="rej">Reject all</button></div>');
+    const set = (v) => { document.cookie = 'consent=' + v + '; path=/'; setTimeout(() => location.reload(), 150); };
+    document.getElementById('acc').onclick = () => set('all');
+    document.getElementById('rej').onclick = () => set('necessary');
+  }
+</script>
+</body></html>

@@ -13,6 +13,18 @@ export // The sidebar's workspace links.
 const nav = (page, name) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click();
 
 const scenarios = {
+  // A consent tool that reloads the page after the choice: the capture waits for the reload and reads the page.
+  async consentReload({ page }) {
+    await page.getByRole('button', { name: /^Analyze a page \(live website\)/ }).click();
+    await page.getByRole('button', { name: /^Quick set/ }).click();
+    await page.getByLabel('Page address').fill(`${SITE_URL}consent-reload.html`);
+    await page.getByRole('button', { name: 'Capture and audit' }).click();
+    const results = page.getByRole('complementary', { name: 'Audit results' });
+    await Promise.race([results.waitFor({ timeout: 180000 }), page.getByRole('alert').first().waitFor({ timeout: 180000 }).then(async () => { throw new Error(await page.getByRole('alert').first().innerText()); })]);
+    await page.getByText(/What this audit can’t see/).click();
+    assert.match(await page.locator('body').innerText(), /cookie banner was closed before capturing by choosing “Reject all”/);
+    assert.doesNotMatch(await page.locator('body').innerText(), /couldn’t be captured/, 'every size was captured');
+  },
   // Capture details (Reader 2.9): the cookie banner is rejected (never accepted), the main controls'
   // hover, focus and pressed states are measured, a working menu is opened and a broken toggle found.
   async states({ page }) {

@@ -58,7 +58,18 @@ const loaded = (tabId, timeoutMs) => new Promise((resolve) => {
   chrome.tabs.get(tabId).then((tab) => { if (tab.status === 'complete' && tab.url && tab.url !== 'about:blank') finish(true); }).catch(() => finish(false));
 });
 const checkUrl = (url) => { let u; try { u = new URL(url); } catch { return null; } return /^https?:$/.test(u.protocol) ? u : null; };
-const readable = (e) => /Cannot access|chrome:\/\/|webstore|extensions gallery/i.test(String(e && e.message)) ? 'This page can’t be read by extensions (browser pages and the Chrome Web Store are protected).' : String(e && e.message || e).slice(0, 200);
+// Chrome's "Cannot access…" covers three different causes; each gets the words that let the user act on it.
+const SITE_ACCESS = 'Chrome isn’t letting the Reader extension read this site. Open chrome://extensions, choose Details under Conversion Studio Reader, and set Site access to “On all sites”. Then try again.';
+const readable = (e) => {
+  const m = String((e && e.message) || e || '');
+  if (/chrome-error:\/\//i.test(m)) return 'The page didn’t load: Chrome showed its own error page (the site may be down, blocked on this network, or refusing the connection).';
+  if (/must request permission|Cannot access contents of the page|ExtensionsSettings policy/i.test(m)) return /policy/i.test(m) ? 'Your organisation’s Chrome policy blocks extensions on this site.' : SITE_ACCESS;
+  if (/Cannot access a chrome|chrome:\/\/|webstore|extensions gallery|chrome-extension:\/\//i.test(m)) return 'This page can’t be read by extensions (browser pages and the Chrome Web Store are protected).';
+  if (/Cannot access contents of url "(about:blank|data:)/i.test(m)) return 'The page went blank while it was being read (it may have reloaded or redirected). Try again.';
+  return m.slice(0, 200);
+};
+/** Whether Chrome lets the extension read this address (Site access can be limited to “On click” or some sites). */
+const canRead = (url) => chrome.permissions.contains({ origins: [new URL(url).origin + '/*'] }).catch(() => true);
 
 const timed = (p, ms, what) => Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error(`The page stopped responding (${what}).`)), ms))]);
 async function collect(tabId) {
@@ -236,7 +247,7 @@ const EDIT_FN = String.raw`(edits) => {
 // Cookie banners. A fresh browser (always the case for hosted capture) sees the consent banner, which
 // would cover the page in every screenshot. Chooses "reject" / "necessary only" when such a button is
 // found, never "accept", and reports what it did; a banner with no reject button is left in place.
-const CONSENT_FN = `(async()=>{
+const CONSENT_LIB = `
 const COOKIE=/cookie|consent|privacy|gdpr|datenschutz|tracking|rgpd|privacidad|cookies/i;
 const REJECT=/^\\s*(reject|decline|deny|refuse|disagree|ablehnen|alle ablehnen|nur notwendige|refuser|tout refuser|continuer sans accepter|rifiuta|rechazar|weigeren|odbij|odrzuć|avvisa|afvis)( all| alle| tout| todo| tutti| optional| non-essential| additional)?( cookies)?\\s*$|^\\s*(use |accept |allow )?(only |strictly )?(necessary|essential|required)( cookies)?( only)?\\s*$|^\\s*continue without (accepting|agreeing)\\s*$/i;
 const KNOWN=[['OneTrust','#onetrust-reject-all-handler'],['Cookiebot','#CybotCookiebotDialogBodyButtonDecline'],['Didomi','#didomi-notice-disagree-button'],['TrustArc','#truste-consent-required'],['CookieYes','.cky-btn-reject'],['Complianz','.cmplz-deny'],['Cookie Consent','.cc-deny'],['Usercentrics','[data-testid="uc-deny-all-button"]'],['Amazon','#sp-cc-rejectall-link'],['Osano','.osano-cm-denyAll'],['Termly','[data-tid="banner-decline"]'],['Iubenda','.iubenda-cs-reject-btn']];
@@ -246,12 +257,16 @@ const banner=()=>{for(const root of roots)for(const e of root.querySelectorAll('
 const name=(e)=>(e.innerText||e.value||e.getAttribute('aria-label')||'').trim().replace(/\\s+/g,' ').slice(0,60);
 let hit=null;
 for(const [cmp,sel] of KNOWN){for(const root of roots){const e=root.querySelector(sel);if(e&&vis(e)){hit={e,cmp};break}}if(hit)break}
-if(!hit){for(const root of roots){for(const e of root.querySelectorAll('button,a,[role=button],input[type=button],input[type=submit]')){if(!vis(e)||!REJECT.test(name(e)))continue;let p=e,ok=false;for(let i=0;i<10&&p;i++){p=p.parentElement||(p.getRootNode()&&p.getRootNode().host);if(p&&COOKIE.test((p.innerText||'').slice(0,3000))){ok=true;break}}if(ok){hit={e,cmp:null};break}}if(hit)break}}
+if(!hit){for(const root of roots){for(const e of root.querySelectorAll('button,a,[role=button],input[type=button],input[type=submit]')){if(!vis(e)||!REJECT.test(name(e)))continue;let p=e,ok=false;for(let i=0;i<10&&p;i++){p=p.parentElement||(p.getRootNode()&&p.getRootNode().host);if(p&&COOKIE.test((p.innerText||'').slice(0,3000))){ok=true;break}}if(ok){hit={e,cmp:null};break}}if(hit)break}}`;
+// Clicks after returning, so a banner that reloads the page can't swallow the answer.
+const CONSENT_FN = `(()=>{${CONSENT_LIB}
 const before=banner();
 if(!hit)return JSON.stringify(before?{action:'left',cmp:null,label:null}:null);
-const label=name(hit.e);hit.e.click();await new Promise(r=>setTimeout(r,1200));
-return JSON.stringify({action:banner()?'clicked':'rejected',cmp:hit.cmp,label});
+const label=name(hit.e);setTimeout(()=>hit.e.click(),0);
+return JSON.stringify({action:'pending',cmp:hit.cmp,label});
 })()`;
+const CONSENT_LEFT = `(()=>{${CONSENT_LIB}
+return JSON.stringify(!!banner())})()`;
 
 // Element states, at the widest size: the main buttons, links and fields with :hover, :focus-visible
 // and :active forced through DevTools (as the Styles panel does), the style properties that change,
@@ -351,7 +366,18 @@ async function captureOne(c, tabId, d, url, origUA, patches, edits, consentMode)
   let perf = null;
   try { perf = JSON.parse((await c.send('Runtime.evaluate', { expression: READ_PERF, returnByValue: true })).result.value); } catch { perf = null; }
   let consent = null;
-  if (url && consentMode !== 'keep') { try { consent = JSON.parse((await c.send('Runtime.evaluate', { expression: CONSENT_FN, awaitPromise: true, returnByValue: true })).result.value); } catch { consent = null; } }
+  if (url && consentMode !== 'keep') {
+    // Some banners reload the page after a choice: wait for that load, then look again.
+    const reload = c.once('Page.frameNavigated', 2600);
+    try { consent = JSON.parse((await c.send('Runtime.evaluate', { expression: CONSENT_FN, returnByValue: true })).result.value); } catch { consent = null; }
+    if (consent && consent.action === 'pending') {
+      const nav = await reload;
+      if (nav && !(nav.frame && nav.frame.parentId)) { for (let t = 0; t < 30; t++) { const r = await c.send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }).catch(() => null); if (r && r.result && r.result.value === 'complete') break; await wait(500); } }
+      await wait(1200);
+      let left = false; try { left = JSON.parse((await c.send('Runtime.evaluate', { expression: CONSENT_LEFT, returnByValue: true })).result.value); } catch { left = false; }
+      consent.action = left ? 'clicked' : 'rejected';
+    }
+  }
   // Scroll through the page so lazy-loaded images and sections appear, then back to the top.
   await c.send('Runtime.evaluate', { awaitPromise: true, expression: `(async()=>{const s=(ms)=>new Promise(r=>setTimeout(r,ms));const se=document.scrollingElement||document.documentElement;let y=0;const max=Math.min(se.scrollHeight,${MAX_H});while(y<max){window.scrollTo(0,y);await s(110);y+=Math.max(300,innerHeight*0.8)}window.scrollTo(0,0);await s(700);return true})()` }).catch(() => {});
   let applied = null;
@@ -391,8 +417,10 @@ async function capture(msg, reply) {
     tabId = Number(msg.tabId);
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     if (!tab || !checkUrl(tab.url || '')) return { error: 'That tab is closed or can’t be captured.' };
+    if (!(await canRead(tab.url))) return { error: SITE_ACCESS };
   } else {
     const u = checkUrl(msg.url); if (!u) return { error: 'Only http(s) pages can be captured.' };
+    if (!(await canRead(u.href))) return { error: SITE_ACCESS };
     url = u.href;
     win = await chrome.windows.create({ url: 'about:blank', type: 'normal', focused: false, width: 520, height: 640 });
     tabId = win.tabs[0].id;
