@@ -33,7 +33,7 @@ export const CATEGORIES: { id: AuditCategory; label: string; criteria: string }[
 ];
 /** Parts of a category that a capture can't show; stated next to its score. */
 export const NOT_ASSESSED: Partial<Record<AuditCategory, string>> = {
-  components: 'Hover, pressed, disabled and error states can’t be seen in a capture.',
+  components: 'Hover, focus and pressed states are checked on the main controls at the widest size (Reader 2.9+); disabled and error states can’t be seen in a capture.',
   performance: 'Measured once in your browser on your connection, without throttling: real phones on mobile networks are slower. Interaction responsiveness (INP) needs real interactions; blocking time is shown instead.',
   ux: 'Judged from one page; task flows come with journey analysis.',
   visual: 'Aesthetic quality is partly a matter of taste; these checks cover consistency only.',
@@ -234,6 +234,18 @@ export function auditPage(cap: Capture): PageAudit {
     else if (KB.cycled) pass('kb-reach', 'accessibility', `Tab reaches ${KB.steps.length} of ${KB.focusable} focusable elements and cycles back`, true, kbShot.device);
     const hidden = KB.steps.filter((x) => !x.size);
     if (hidden.length) add({ id: 'kb-hidden', category: 'accessibility', severity: 'minor', title: `${hidden.length} invisible element${hidden.length === 1 ? '' : 's'} take focus`, problem: 'Tab stops on things that can’t be seen, which disorients keyboard users.', recommendation: 'Hide off-screen content with display:none or inert, or make it visible on focus.', measured: true, basis: 'standard', source: 'WCAG 2.2 2.4.3', where: 'Keyboard focus', evidence: hidden.slice(0, 4).map((x) => x.name || x.tag), effort: 'medium', impact: 'medium', device: kbShot.device });
+  }
+
+  // ---- element states (Reader 2.9+: :hover, :focus-visible and :active forced at the widest size)
+  const stShot = shots.find((s) => s.states?.elements.length);
+  if (stShot?.states && !stShot.mobile) {
+    const ctl = stShot.states.elements.filter((e) => (e.kind === 'button' || e.kind === 'link-button') && e.states.hover);
+    const flat = ctl.filter((e) => !e.states.hover!.changed.length);
+    if (flat.length) add({ id: 'st-hover', category: 'components', severity: 'minor', title: `${flat.length} of ${ctl.length} main buttons don’t change on hover`, problem: 'With a mouse, nothing shows that these buttons respond until they are clicked.', recommendation: 'Give buttons a hover state: a darker or lighter fill, a border, a shadow or an underline.', measured: true, basis: 'convention', source: 'Nielsen’s heuristic 1, visibility of system status', where: 'Element states', evidence: flat.slice(0, 4).map((e) => `${e.tag} “${e.name}”: no style change on hover`), effort: 'low', impact: 'low', device: stShot.device, boxes: flat.map((e) => e.box) });
+    else if (ctl.length) pass('st-hover', 'components', `All ${ctl.length} main buttons change on hover`, true, stShot.device);
+    const opens = stShot.states.open.filter((o) => !o.navigated);
+    const dead = opens.filter((o) => !o.opened && (o.box.h <= 0 || !o.image));
+    if (dead.length) add({ id: 'st-open', category: 'components', severity: 'minor', title: `${dead.length} control${dead.length === 1 ? '' : 's'} marked as collapsed didn’t open`, problem: 'They say they expand (aria-expanded="false"), but clicking them showed nothing new and the state didn’t change, so screen readers announce a menu that doesn’t open.', recommendation: 'Update aria-expanded when the content opens, or remove it if the control doesn’t expand anything.', measured: true, basis: 'standard', source: 'WAI-ARIA 1.2, aria-expanded', where: 'Element states', evidence: dead.slice(0, 4).map((o) => `${o.tag} “${o.name || '(no name)'}”`), effort: 'low', impact: 'medium', device: stShot.device, boxes: dead.map((o) => o.box) });
   }
 
   // ---- navigation
@@ -443,7 +455,11 @@ export function limitsOf(cap: Capture): string[] {
   for (const s of cap.shots) if (s.truncated) L.push(`${label(s)}: page is ${s.page.h}px long; the first ${s.imageH}px were captured.`);
   if (!cap.shots.some((s) => s.keyboard)) L.push('No keyboard pass (needs Reader extension 2.2).');
   for (const x of cap.failed) L.push(`${x.width}×${x.height} couldn’t be captured: ${x.error}`);
-  L.push('Hover, pressed, disabled and error states aren’t visible in a capture.');
+  const consent = cap.shots.map((s) => s.consent).find(Boolean);
+  if (consent?.action === 'rejected') L.push(`A cookie banner was closed before capturing by choosing “${consent.label ?? 'reject'}”${consent.cmp ? ` (${consent.cmp})` : ''}, so the page is shown as a visitor who declined optional cookies sees it.`);
+  else if (consent) L.push(consent.action === 'clicked' ? `A cookie banner stayed on screen after choosing “${consent.label ?? 'reject'}”: it covers part of the page in the screenshots and may affect some findings.` : 'A cookie banner covers part of the page in the screenshots: no “reject” or “necessary only” button was found, and the capture never accepts cookies for you.');
+  const st = cap.shots.find((s) => s.states);
+  L.push(st ? `Hover, focus and pressed states were checked on ${st.states!.elements.length} main controls at ${label(st)}; disabled and error states, and states of other elements, aren’t visible in a capture.` : 'Hover, pressed, disabled and error states aren’t visible in a capture (Reader 2.9 checks them on the main controls).');
   return L;
 }
 

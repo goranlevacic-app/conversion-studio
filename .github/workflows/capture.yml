@@ -1,0 +1,55 @@
+name: Hosted capture
+
+# Captures one page for a signed-in Conversion Studio user who doesn't have the Reader extension.
+# Started only by the capture-start Supabase function, with the job id; the page address stays in
+# Supabase and is masked in this log. See capture/hosted.mjs and supabase/README.md (Hosted capture).
+run-name: Capture ${{ inputs.job }}
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Capture job id
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: capture-${{ inputs.job }}
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: capture
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-1.63.0
+      - name: Install the browser
+        run: |
+          npm install --prefix capture --no-audit --no-fund --loglevel=error
+          npx --prefix capture playwright-core install --with-deps chromium
+          # Lets Chromium use its sandbox on Ubuntu 24.04 runners.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Claim the job
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          JOB: ${{ inputs.job }}
+        run: node capture/hosted.mjs claim
+      - name: Render the page (no secrets in this step)
+        run: node capture/hosted.mjs render
+      - name: Store the result
+        if: always()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          JOB: ${{ inputs.job }}
+        run: node capture/hosted.mjs finish

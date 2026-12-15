@@ -12,3 +12,5 @@ e2e/site/payload-rendered.json
 bench/corpus/pack/
 scratch/
 bench/out/
+capture/work/
+capture/node_modules/

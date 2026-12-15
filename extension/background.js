@@ -232,7 +232,106 @@ const EDIT_FN = String.raw`(edits) => {
   return JSON.stringify(out);
 }`;
 
-async function captureOne(c, tabId, d, url, origUA, patches, edits) {
+
+// Cookie banners. A fresh browser (always the case for hosted capture) sees the consent banner, which
+// would cover the page in every screenshot. Chooses "reject" / "necessary only" when such a button is
+// found, never "accept", and reports what it did; a banner with no reject button is left in place.
+const CONSENT_FN = `(async()=>{
+const COOKIE=/cookie|consent|privacy|gdpr|datenschutz|tracking|rgpd|privacidad|cookies/i;
+const REJECT=/^\\s*(reject|decline|deny|refuse|disagree|ablehnen|alle ablehnen|nur notwendige|refuser|tout refuser|continuer sans accepter|rifiuta|rechazar|weigeren|odbij|odrzuć|avvisa|afvis)( all| alle| tout| todo| tutti| optional| non-essential| additional)?( cookies)?\\s*$|^\\s*(use |accept |allow )?(only |strictly )?(necessary|essential|required)( cookies)?( only)?\\s*$|^\\s*continue without (accepting|agreeing)\\s*$/i;
+const KNOWN=[['OneTrust','#onetrust-reject-all-handler'],['Cookiebot','#CybotCookiebotDialogBodyButtonDecline'],['Didomi','#didomi-notice-disagree-button'],['TrustArc','#truste-consent-required'],['CookieYes','.cky-btn-reject'],['Complianz','.cmplz-deny'],['Cookie Consent','.cc-deny'],['Usercentrics','[data-testid="uc-deny-all-button"]'],['Amazon','#sp-cc-rejectall-link'],['Osano','.osano-cm-denyAll'],['Termly','[data-tid="banner-decline"]'],['Iubenda','.iubenda-cs-reject-btn']];
+const roots=[document];for(const e of document.querySelectorAll('*'))if(e.shadowRoot)roots.push(e.shadowRoot);
+const vis=(e)=>{const r=e.getBoundingClientRect();const st=getComputedStyle(e);return r.width>2&&r.height>2&&st.visibility!=='hidden'&&st.display!=='none'&&+st.opacity>0.05};
+const banner=()=>{for(const root of roots)for(const e of root.querySelectorAll('div,section,aside,dialog,form,[role=dialog],[role=alertdialog],[role=region]')){const st=getComputedStyle(e);if(st.position!=='fixed'&&st.position!=='sticky'&&e.tagName!=='DIALOG')continue;if(!vis(e))continue;const t=(e.innerText||'').slice(0,4000);if(COOKIE.test(t)&&t.length>40)return e}return null};
+const name=(e)=>(e.innerText||e.value||e.getAttribute('aria-label')||'').trim().replace(/\\s+/g,' ').slice(0,60);
+let hit=null;
+for(const [cmp,sel] of KNOWN){for(const root of roots){const e=root.querySelector(sel);if(e&&vis(e)){hit={e,cmp};break}}if(hit)break}
+if(!hit){for(const root of roots){for(const e of root.querySelectorAll('button,a,[role=button],input[type=button],input[type=submit]')){if(!vis(e)||!REJECT.test(name(e)))continue;let p=e,ok=false;for(let i=0;i<10&&p;i++){p=p.parentElement||(p.getRootNode()&&p.getRootNode().host);if(p&&COOKIE.test((p.innerText||'').slice(0,3000))){ok=true;break}}if(ok){hit={e,cmp:null};break}}if(hit)break}}
+const before=banner();
+if(!hit)return JSON.stringify(before?{action:'left',cmp:null,label:null}:null);
+const label=name(hit.e);hit.e.click();await new Promise(r=>setTimeout(r,1200));
+return JSON.stringify({action:banner()?'clicked':'rejected',cmp:hit.cmp,label});
+})()`;
+
+// Element states, at the widest size: the main buttons, links and fields with :hover, :focus-visible
+// and :active forced through DevTools (as the Styles panel does), the style properties that change,
+// and a crop of each state. Then closed menus and accordions opened, when that stays on the page.
+const STATE_PROPS = ['color', 'background-color', 'background-image', 'border-top-color', 'border-bottom-color', 'border-top-width', 'box-shadow', 'outline-style', 'outline-color', 'outline-width', 'text-decoration-line', 'transform', 'opacity', 'filter'];
+const STATE_PICK = `(()=>{
+document.querySelectorAll('[data-cs-state]').forEach(e=>e.removeAttribute('data-cs-state'));
+const vis=(e)=>{const r=e.getBoundingClientRect();const st=getComputedStyle(e);return r.width>=16&&r.height>=12&&r.bottom>0&&r.top<document.documentElement.scrollHeight&&st.visibility!=='hidden'&&st.display!=='none'&&+st.opacity>0.1};
+const name=(e)=>(e.innerText||e.value||e.getAttribute('aria-label')||e.getAttribute('placeholder')||e.getAttribute('title')||'').trim().replace(/\\s+/g,' ').slice(0,60);
+const filled=(e)=>{const st=getComputedStyle(e);return st.backgroundColor!=='rgba(0, 0, 0, 0)'&&st.backgroundColor!=='transparent'||parseFloat(st.borderTopWidth)>0&&parseFloat(st.paddingLeft)>=8};
+const area=(e)=>{const r=e.getBoundingClientRect();return r.width*r.height};
+const pick=[],seen=new Set();const add=(e,kind)=>{if(seen.has(e)||pick.length>=10)return;seen.add(e);pick.push([e,kind])};
+const buttons=[...document.querySelectorAll('button,[role=button],input[type=submit],input[type=button],a[href]')].filter(e=>vis(e)&&name(e)&&(e.tagName!=='A'||filled(e))).sort((a,b)=>area(b)-area(a));
+buttons.slice(0,5).forEach(e=>add(e,e.tagName==='A'?'link-button':'button'));
+const nav=[...document.querySelectorAll('header a[href],nav a[href]')].filter(e=>vis(e)&&name(e)&&!seen.has(e));nav.slice(0,2).forEach(e=>add(e,'nav-link'));
+const text=[...document.querySelectorAll('main a[href],article a[href],p a[href]')].filter(e=>vis(e)&&name(e)&&!filled(e));text.slice(0,1).forEach(e=>add(e,'link'));
+const field=[...document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]),select,textarea')].filter(vis);field.slice(0,2).forEach(e=>add(e,'field'));
+return JSON.stringify(pick.map(([e,kind],i)=>{e.setAttribute('data-cs-state',String(i));const r=e.getBoundingClientRect();return{i,kind,tag:e.tagName.toLowerCase(),name:name(e),box:{x:Math.round(r.left+scrollX),y:Math.round(r.top+scrollY),w:Math.round(r.width),h:Math.round(r.height)}}}));
+})()`;
+const STATE_READ = (i, props) => `(()=>{const e=document.querySelector('[data-cs-state="${i}"]');if(!e)return null;const st=getComputedStyle(e);return JSON.stringify(${JSON.stringify(props)}.map(p=>st.getPropertyValue(p)))})()`;
+const OPEN_PICK = `(()=>{
+document.querySelectorAll('[data-cs-open]').forEach(e=>e.removeAttribute('data-cs-open'));
+const vis=(e)=>{const r=e.getBoundingClientRect();const st=getComputedStyle(e);return r.width>=8&&r.height>=8&&st.visibility!=='hidden'&&st.display!=='none'};
+const out=[];
+for(const e of document.querySelectorAll('[aria-expanded="false"],details:not([open])>summary')){if(out.length>=4)break;if(!vis(e))continue;if(e.tagName==='A'&&e.getAttribute('href')&&!/^#|^javascript:/i.test(e.getAttribute('href')))continue;const r=e.getBoundingClientRect();e.setAttribute('data-cs-open',String(out.length));out.push({i:out.length,tag:e.tagName.toLowerCase(),kind:e.tagName==='SUMMARY'?'details':(e.closest('nav,header')?'menu':'disclosure'),name:(e.innerText||e.getAttribute('aria-label')||'').trim().replace(/\\s+/g,' ').slice(0,60),box:{x:Math.round(r.left+scrollX),y:Math.round(r.top+scrollY),w:Math.round(r.width),h:Math.round(r.height)}})}
+return JSON.stringify(out)})()`;
+const OPEN_DO = (i) => `(async()=>{const e=document.querySelector('[data-cs-open="${i}"]');if(!e)return null;const href=location.href;const vis=(x)=>{const r=x.getBoundingClientRect();const st=getComputedStyle(x);return r.width>4&&r.height>4&&st.visibility!=='hidden'&&st.display!=='none'&&+st.opacity>0.05};
+const hidden=new Set([...document.querySelectorAll('body *')].filter(x=>!vis(x)));
+e.scrollIntoView({block:'center'});e.click();await new Promise(r=>setTimeout(r,600));
+if(location.href!==href)return JSON.stringify({navigated:true});
+const opened=e.getAttribute('aria-expanded')==='true'||(e.parentElement&&e.parentElement.open===true);
+const ctl=e.getAttribute('aria-controls');let tgt=ctl&&document.getElementById(ctl);
+let boxes=[e.getBoundingClientRect()];
+if(tgt&&vis(tgt))boxes.push(tgt.getBoundingClientRect());else{const now=[...hidden].filter(x=>vis(x)&&(x.innerText||'').trim()).slice(0,400);for(const x of now)boxes.push(x.getBoundingClientRect())}
+const L=Math.max(0,Math.min(...boxes.map(b=>b.left))),T=Math.min(...boxes.map(b=>b.top)),R=Math.min(innerWidth,Math.max(...boxes.map(b=>b.right))),B=Math.max(...boxes.map(b=>b.bottom));
+return JSON.stringify({opened,box:{x:Math.round(L+scrollX),y:Math.round(T+scrollY),w:Math.round(R-L),h:Math.round(Math.min(B-T,1600))},vy:Math.round(T)})})()`;
+const OPEN_UNDO = (i) => `(()=>{const e=document.querySelector('[data-cs-open="${i}"]');if(e&&(e.getAttribute('aria-expanded')==='true'||(e.parentElement&&e.parentElement.open)))e.click();document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return true})()`;
+
+async function statesPass(c, openStates) {
+  const ev = async (expr) => { const r = await c.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); return r.result && r.result.value ? JSON.parse(r.result.value) : null; };
+  const crop = async (b, pad = 8) => { const x = Math.max(0, b.x - pad), y = Math.max(0, b.y - pad); const w = Math.min(b.w + pad * 2, 900), h = Math.min(b.h + pad * 2, 1600); if (w < 4 || h < 4) return null; const s = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 70, captureBeyondViewport: true, clip: { x, y, width: w, height: h, scale: 1 } }); return `data:image/jpeg;base64,${s.data}`; };
+  await c.send('Runtime.evaluate', { expression: 'window.scrollTo(0,0)' }).catch(() => {});
+  const picked = (await ev(STATE_PICK)) || [];
+  await c.send('DOM.enable'); await c.send('CSS.enable');
+  const { root } = await c.send('DOM.getDocument', { depth: 0 });
+  const elements = [];
+  for (const p of picked) {
+    const { nodeId } = await c.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-cs-state="${p.i}"]` }).catch(() => ({ nodeId: 0 }));
+    if (!nodeId) continue;
+    const base = await ev(STATE_READ(p.i, STATE_PROPS));
+    const out = { kind: p.kind, tag: p.tag, name: p.name, box: p.box, image: await crop(p.box).catch(() => null), states: {} };
+    for (const [state, forced] of [['hover', ['hover']], ['focus', ['focus', 'focus-visible']], ['active', ['hover', 'active']]]) {
+      if (p.kind === 'field' && state === 'active') continue;
+      await c.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: forced });
+      await wait(260); // let transitions settle
+      const now = await ev(STATE_READ(p.i, STATE_PROPS));
+      const changed = base && now ? STATE_PROPS.filter((_, k) => base[k] !== now[k]) : [];
+      out.states[state] = { changed, image: changed.length ? await crop(p.box).catch(() => null) : null };
+      await c.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
+    }
+    elements.push(out);
+  }
+  await c.send('Runtime.evaluate', { expression: `document.querySelectorAll('[data-cs-state]').forEach(e=>e.removeAttribute('data-cs-state'))` }).catch(() => {});
+  // Open states: menus, accordions and <details>, one at a time; anything that navigates is undone.
+  const open = [];
+  const startUrl = (await ev('JSON.stringify(location.href)'));
+  for (const o of (openStates ? (await ev(OPEN_PICK)) || [] : [])) {
+    const r = await ev(OPEN_DO(o.i)).catch(() => null);
+    if (!r) continue;
+    if (r.navigated) { open.push({ ...o, opened: false, navigated: true }); await c.send('Page.navigate', { url: startUrl }); await c.once('Page.loadEventFired', 20000); await wait(1200); break; }
+    await wait(150);
+    open.push({ ...o, opened: !!r.opened, box: r.box, image: r.opened || r.box.h > o.box.h + 20 ? await crop(r.box, 4).catch(() => null) : null });
+    await ev(OPEN_UNDO(o.i)).catch(() => null); await wait(300);
+  }
+  await c.send('Runtime.evaluate', { expression: `window.scrollTo(0,0);document.querySelectorAll('[data-cs-open]').forEach(e=>e.removeAttribute('data-cs-open'))` }).catch(() => {});
+  await c.send('CSS.disable').catch(() => {});
+  return { elements, open };
+}
+
+async function captureOne(c, tabId, d, url, origUA, patches, edits, consentMode) {
   const mobile = !!d.mobile;
   await c.send('Emulation.setDeviceMetricsOverride', { width: d.width, height: d.height, deviceScaleFactor: d.dsf || 1, mobile, screenWidth: d.width, screenHeight: d.height });
   await c.send('Emulation.setTouchEmulationEnabled', mobile ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
@@ -251,6 +350,8 @@ async function captureOne(c, tabId, d, url, origUA, patches, edits) {
   // Performance as loaded, before our scrolling adds anything.
   let perf = null;
   try { perf = JSON.parse((await c.send('Runtime.evaluate', { expression: READ_PERF, returnByValue: true })).result.value); } catch { perf = null; }
+  let consent = null;
+  if (url && consentMode !== 'keep') { try { consent = JSON.parse((await c.send('Runtime.evaluate', { expression: CONSENT_FN, awaitPromise: true, returnByValue: true })).result.value); } catch { consent = null; } }
   // Scroll through the page so lazy-loaded images and sections appear, then back to the top.
   await c.send('Runtime.evaluate', { awaitPromise: true, expression: `(async()=>{const s=(ms)=>new Promise(r=>setTimeout(r,ms));const se=document.scrollingElement||document.documentElement;let y=0;const max=Math.min(se.scrollHeight,${MAX_H});while(y<max){window.scrollTo(0,y);await s(110);y+=Math.max(300,innerHeight*0.8)}window.scrollTo(0,0);await s(700);return true})()` }).catch(() => {});
   let applied = null;
@@ -266,15 +367,21 @@ async function captureOne(c, tabId, d, url, origUA, patches, edits) {
   const shot = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 72, captureBeyondViewport: true, clip: { x: 0, y: 0, width: clipW, height: clipH, scale: 1 } });
   let keyboard = null;
   if (d.keyboard) { try { keyboard = await keyboardPass(c); } catch (e) { keyboard = { error: readable(e) }; } }
+
   // The editable copy at this size, after the scroll pass loaded lazy content.
   let snapshot = null;
   if (d.snapshot) { try { snapshot = JSON.parse((await c.send('Runtime.evaluate', { expression: SNAPSHOT_FN, returnByValue: true })).result.value); } catch (e) { snapshot = { error: readable(e) }; } }
-  return { snapshot, edited, device: d.id, width: d.width, height: d.height, dsf: d.dsf || 1, mobile, image: `data:image/jpeg;base64,${shot.data}`, imageW: clipW, imageH: clipH, page: { w: pageW, h: pageH }, truncated: pageH > clipH, loaded: loadedOk, facts, perf: url ? perf : null, keyboard, applied };
+  // Last, because opening menus changes the page: states of the main controls (open states only on pages we loaded ourselves, never in the user's own tab).
+  let states = null;
+  if (d.states) { try { states = await statesPass(c, !!url); } catch (e) { states = { error: readable(e) }; } }
+  return { snapshot, edited, device: d.id, width: d.width, height: d.height, dsf: d.dsf || 1, mobile, image: `data:image/jpeg;base64,${shot.data}`, imageW: clipW, imageH: clipH, page: { w: pageW, h: pageH }, truncated: pageH > clipH, loaded: loadedOk, facts, perf: url ? perf : null, keyboard, applied, consent, states };
 }
 
 async function capture(msg, reply) {
-  const devices = (Array.isArray(msg.devices) ? msg.devices : []).slice(0, 12).map((d) => ({ id: String(d.id || 'custom').slice(0, 20), width: Math.max(240, Math.min(2560, Math.round(+d.width || 0))), height: Math.max(320, Math.min(2000, Math.round(+d.height || 0))), dsf: Math.max(1, Math.min(2, +d.dsf || 1)), mobile: !!d.mobile, keyboard: false, snapshot: false }));
+  const devices = (Array.isArray(msg.devices) ? msg.devices : []).slice(0, 12).map((d) => ({ id: String(d.id || 'custom').slice(0, 20), width: Math.max(240, Math.min(2560, Math.round(+d.width || 0))), height: Math.max(320, Math.min(2000, Math.round(+d.height || 0))), dsf: Math.max(1, Math.min(2, +d.dsf || 1)), mobile: !!d.mobile, keyboard: false, snapshot: false, states: false }));
   if (msg.keyboard !== false) { const widest = devices.reduce((a, b) => (b.width > a.width ? b : a)); widest.keyboard = true; }
+  // Element states at the widest size (not on optimised previews or canvas re-captures, which only compare).
+  if (msg.states !== false && !(Array.isArray(msg.patches) && msg.patches.length) && !(Array.isArray(msg.edits) && msg.edits.length)) { const widest = devices.reduce((a, b) => (b.width > a.width ? b : a)); widest.states = true; }
   // An editable copy at every size: layouts that JavaScript sets per width can't be rebuilt from the desktop copy.
   if (msg.snapshot) devices.forEach((d) => { d.snapshot = true; });
   if (!devices.length) return { error: 'No device sizes requested.' };
@@ -314,7 +421,7 @@ async function capture(msg, reply) {
       if (stopped) { shots.push({ device: d.id, width: d.width, height: d.height, error: stopped }); continue; }
       progress(`Capturing ${d.id} (${d.width}×${d.height}), ${i + 1} of ${devices.length}…`);
       for (let attempt = 0; attempt < 2; attempt++) {
-        try { const sh = await captureOne(c, tabId, d, url, origUA, patches, edits); if (sh.perf) sh.perf.cold = i === 0; if (attempt) sh.retried = true; shots.push(sh); break; }
+        try { const sh = await captureOne(c, tabId, d, url, origUA, patches, edits, msg.consent === 'keep' ? 'keep' : 'reject'); if (sh.perf) sh.perf.cold = i === 0; if (attempt) sh.retried = true; shots.push(sh); break; }
         catch (e) {
           const lost = c.detached || c.crashed;
           const msgText = readable(e);

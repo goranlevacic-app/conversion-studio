@@ -1,0 +1,10 @@
+{
+  "name": "conversion-studio-hosted-capture",
+  "private": true,
+  "description": "What the hosted capture workflow installs: only the browser driver and the unzip library.",
+  "type": "module",
+  "dependencies": {
+    "fflate": "0.8.4",
+    "playwright-core": "1.63.0"
+  }
+}

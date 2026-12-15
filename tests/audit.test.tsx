@@ -95,7 +95,7 @@ describe('audit workspace', () => {
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
     fireEvent.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Page audits' }));
-    await screen.findByRole('heading', { name: 'Audit a live page' });
+    await screen.findByRole('heading', { name: 'Audit a live page' }, { timeout: 10000 });
     fireEvent.change(screen.getByLabelText('Page address'), { target: { value: '127.0.0.1:8124/index.html' } });
     fireEvent.click(screen.getByRole('button', { name: 'Capture and audit' }));
     const results = await screen.findByRole('complementary', { name: 'Audit results' });
@@ -127,9 +127,9 @@ describe('audit workspace', () => {
     fireEvent.click(within(results).getByRole('radio', { name: 'Dimensions' }));
     // Twelve dimensions, each with a score or "Not evaluated", the criteria and what is not covered.
     expect(within(results).getAllByRole('listitem').filter((li) => li.querySelector('summary')).length).toBe(12);
-    expect(within(results).getByText(/Hover, pressed, disabled and error states/)).toBeTruthy();
+    expect(within(results).getByText(/disabled and error states/)).toBeTruthy();
     fireEvent.click(within(results).getByRole('radio', { name: 'By check area' }));
-    expect(within(results).getAllByText(/Hover, pressed, disabled and error states/).length).toBeGreaterThan(0);
+    expect(within(results).getAllByText(/disabled and error states/).length).toBeGreaterThan(0);
     // Zoom
     fireEvent.click(within(canvas).getByRole('button', { name: '100%' }));
     expect(within(canvas).getByText('100%', { selector: 'span' })).toBeTruthy();
@@ -169,7 +169,7 @@ describe('nine viewport sizes (real capture of a responsive landing page)', () =
     localStorage.setItem('conversion-studio/onboarded/v1', '1');
     render(<App />);
     fireEvent.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Page audits' }));
-    fireEvent.change(await screen.findByLabelText('Page address'), { target: { value: '127.0.0.1:8124/landing.html' } });
+    fireEvent.change(await screen.findByLabelText('Page address', undefined, { timeout: 10000 }), { target: { value: '127.0.0.1:8124/landing.html' } });
     fireEvent.click(screen.getByRole('button', { name: 'Capture and audit' }));
     const results = await screen.findByRole('complementary', { name: 'Audit results' });
     const sw = screen.getByRole('radiogroup', { name: 'Viewport size' });

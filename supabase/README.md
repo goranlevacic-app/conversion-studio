@@ -5,8 +5,9 @@ accounts, shared projects, comments and report links. It runs on the **Supabase 
 
 What the cloud stores: project names and members, the project's objects as small JSON documents
 (audited pages as summaries: scores, findings and a small first-screen preview), decisions,
-experiments, imported page-traffic data, comments, and published reports. Full screenshots and
-captures never leave the browser that made them. Every table has row-level security: people only
+experiments, imported page-traffic data, comments, and published reports. Captures made with the
+Reader extension never leave the browser that made them; a hosted capture (section 4) is stored
+for the person who asked for it until their browser downloads it, at most 7 days. Every table has row-level security: people only
 see the projects they are members of; anonymous visitors can only open a report link.
 
 ## 1. Create the project (5 minutes)
@@ -50,6 +51,58 @@ deploy. The values are public by design: the anon key only allows what row-level
 **Just for yourself**: in the app, project menu → **Share with your team → Use your own Supabase
 project**, and paste the URL and key. They are stored in that browser only.
 
+## 4. Hosted capture: capturing without the extension (optional)
+
+Lets signed-in people capture a page from a phone, Safari, Firefox or any browser without the Reader
+extension. The page is opened by the published Reader extension in Chromium on a GitHub Actions
+runner, so the result is the same capture the extension makes: screenshots at each size, measurements,
+the keyboard pass, element states and the editable copy for the canvas. A capture takes 1–3 minutes
+and runs within GitHub's free Actions minutes for public repositories.
+
+How it fits together:
+
+```
+app ──(signed in)──▶ capture-start function ──▶ cs_capture_request()  checks address, sizes, limits; records the job
+                          │
+                          └──▶ GitHub: run "Hosted capture" with the job id only
+runner: claim (reads the address with the service key) → render (no secrets; sandboxed Chromium)
+        → finish (uploads to the private bucket <user>/<job>.json.gz, marks the job done)
+app ◀── polls its job, downloads the result once, then deletes it
+```
+
+Setup (about 10 minutes; all secrets are entered by you, never by the app):
+
+1. **Database.** In **SQL Editor**, run [`migrations/0002_capture_jobs.sql`](migrations/0002_capture_jobs.sql)
+   (after `0001_init.sql`). It adds the `capture_jobs` table, the private `captures` bucket and the limits.
+2. **GitHub token for starting runs.** On GitHub: **Settings → Developer settings → Personal access
+   tokens → Fine-grained tokens → Generate new token**. Repository access: *Only select repositories* →
+   `conversion-studio`. Permissions: **Actions: Read and write** (nothing else). Pick an expiry and
+   note it: hosted capture stops when the token expires.
+3. **Function settings.** In Supabase: **Edge Functions → Secrets**, add `GH_TOKEN` (the token from
+   step 2) and `GH_REPO` = `goranlevacic-app/conversion-studio`.
+4. **Deploy the function.** Either with the Supabase CLI from the repository folder:
+   `supabase functions deploy capture-start --project-ref <your project ref>`, or in the dashboard:
+   **Edge Functions → Deploy a new function → Via editor**, name it `capture-start`, and add the two
+   files [`functions/capture-start/index.ts`](functions/capture-start/index.ts) and
+   [`functions/capture-start/handler.ts`](functions/capture-start/handler.ts). Keep **Verify JWT** on.
+5. **Runner settings.** In the GitHub repository: **Settings → Secrets and variables → Actions →
+   Secrets**, add `SUPABASE_URL` (the project URL) and `SUPABASE_SERVICE_ROLE_KEY` (the `service_role`
+   key, or a secret key `sb_secret_…`). Only the workflow's *claim* and *finish* steps receive it; the
+   step that opens the page has no secrets.
+6. **Try it.** In the app, sign in, open **Page audits**, choose **Hosted browser** and capture a page.
+   The run appears under **Actions → Hosted capture** in the repository.
+
+Privacy and safety:
+
+- The page address is stored in `capture_jobs`, readable only by the person who asked. GitHub receives
+  only the job id; the address is masked in the run log (logs of public repositories are public).
+- Only public websites: addresses on private networks (localhost, 10.x, 192.168.x, 169.254.x and
+  similar) are refused by the database.
+- The page is rendered in a fresh browser with no cookies or sign-ins. Cookie banners are closed with
+  "reject" or "necessary only" when such a button exists, never "accept"; the capture says which.
+- Results are deleted by the app right after download; the workflow deletes anything older than 7 days
+  and marks jobs stuck for 30 minutes as failed.
+
 ## Limits that protect the Free plan
 
 Set in `cs_limits()` in the migration (edit and re-run to change):
@@ -63,15 +116,19 @@ Set in `cs_limits()` in the migration (edit and re-run to change):
 | Comment length | 4,000 characters |
 | Published report size | 2 MB |
 | Reports per project | 20 |
+| Hosted captures per person per day | 20 (`cs_capture_limits()`) |
+| Hosted captures in progress per person | 2 |
+| Sizes per hosted capture | 6 |
 
 Free projects pause after a week without activity; opening the app and syncing counts as activity.
-Database 0.5 GB, file storage is not used.
+Database 0.5 GB. File storage (1 GB on Free) is only used by hosted captures, briefly.
 
 ## Testing the schema
 
 `supabase/test/rls.test.ts` runs the migration on a real Postgres with a small stand-in for
 Supabase's `auth` schema (`test/auth-shim.sql`) and checks every rule: privacy between projects,
-invites, roles (owner, editor, viewer), comments, size limits, the last owner, report links.
+invites, roles (owner, editor, viewer), comments, size limits, the last owner, report links, and
+hosted capture jobs (who can read them, private addresses refused, the limits, private results).
 
 ```sh
 CS_PG=postgres://postgres:postgres@localhost/postgres npm run test:db

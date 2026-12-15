@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>States test page</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #1a1a1a; }
+  header { display: flex; gap: 24px; align-items: center; padding: 16px 32px; border-bottom: 1px solid #ddd; }
+  header a { color: #1a1a1a; text-decoration: none; }
+  header a:hover { text-decoration: underline; }
+  .menu { position: relative; }
+  .menu ul { position: absolute; top: 36px; left: 0; margin: 0; padding: 8px 0; list-style: none; background: #fff; border: 1px solid #ccc; box-shadow: 0 8px 24px rgb(0 0 0 / 0.15); width: 220px; }
+  .menu li a { display: block; padding: 8px 16px; }
+  main { max-width: 880px; margin: 0 auto; padding: 48px 32px 200px; }
+  h1 { font-size: 40px; margin: 0 0 16px; }
+  .btn { font: inherit; font-weight: 600; padding: 12px 22px; border-radius: 8px; border: 0; cursor: pointer; }
+  .good { background: #2f4bd8; color: #fff; }
+  .good:hover { background: #1f36a8; }
+  .good:active { transform: translateY(1px); }
+  .good:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  .flat { background: #e5e7eb; color: #111; }
+  a.cta { display: inline-block; background: #0f766e; color: #fff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 600; }
+  a.cta:hover { background: #115e59; }
+  input { font: inherit; padding: 10px 12px; border: 1px solid #888; border-radius: 6px; width: 280px; }
+  input:focus { border-color: #2f4bd8; box-shadow: 0 0 0 3px rgb(47 75 216 / 0.3); outline: none; }
+  .row { display: flex; gap: 12px; margin: 24px 0; align-items: center; flex-wrap: wrap; }
+  details { border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin-top: 24px; }
+  #cookies { position: fixed; left: 0; right: 0; bottom: 0; background: #111827; color: #fff; padding: 20px 32px; display: flex; gap: 16px; align-items: center; z-index: 10; }
+  #cookies p { margin: 0; flex: 1; }
+  #cookies button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid #fff; background: transparent; color: #fff; }
+  #cookies button.accept { background: #fff; color: #111827; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Statesy</strong>
+  <nav aria-label="Main">
+    <a href="#features">Features</a>
+    <a href="#pricing">Pricing</a>
+  </nav>
+  <div class="menu">
+    <button type="button" id="prod" aria-expanded="false" aria-controls="prod-menu" class="btn flat">Products</button>
+    <ul id="prod-menu" hidden><li><a href="#a">Analytics</a></li><li><a href="#b">Automation</a></li><li><a href="#c">Archive</a></li></ul>
+  </div>
+  <button type="button" aria-expanded="false" class="btn flat">More</button>
+</header>
+<main>
+  <h1>Every state, on purpose</h1>
+  <p>Some controls here react when you point at them and some don't, so the capture's state checks have something to find.</p>
+  <div class="row">
+    <button type="button" class="btn good">Start free trial</button>
+    <button type="button" class="btn flat">Book a demo</button>
+    <a class="cta" href="pricing.html">See pricing</a>
+  </div>
+  <label>Work email <input type="email" placeholder="you@company.com"></label>
+  <details><summary>Can I cancel any time?</summary><p>Yes. Cancel from your account page and you won't be charged again.</p></details>
+</main>
+<div id="cookies" role="dialog" aria-label="Cookie preferences">
+  <p>We use cookies to understand how the site is used and to show relevant offers. You can accept all cookies or reject the optional ones.</p>
+  <button type="button" class="accept" onclick="document.getElementById('cookies').remove(); document.body.dataset.consent='accepted'">Accept all</button>
+  <button type="button" onclick="document.getElementById('cookies').remove(); document.body.dataset.consent='rejected'">Reject all</button>
+</div>
+<script>
+  const b = document.getElementById('prod'), m = document.getElementById('prod-menu');
+  b.addEventListener('click', () => { const open = b.getAttribute('aria-expanded') === 'true'; b.setAttribute('aria-expanded', String(!open)); m.hidden = open; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { b.setAttribute('aria-expanded', 'false'); m.hidden = true; } });
+</script>
+</body>
+</html>

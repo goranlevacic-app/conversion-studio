@@ -22,6 +22,8 @@ describe.skipIf(!URL)('cloud schema and row-level security', () => {
     await db.query(sql('./auth-shim.sql'));
     await db.query(sql('../migrations/0001_init.sql'));
     await db.query(sql('../migrations/0001_init.sql')); // re-runnable
+    await db.query(sql('../migrations/0002_capture_jobs.sql'));
+    await db.query(sql('../migrations/0002_capture_jobs.sql'));
     for (const k of Object.keys(users) as (keyof typeof users)[]) await db.query('insert into auth.users (id, email) values ($1, $2)', [users[k], email(k).toUpperCase()]);
   });
   afterAll(async () => { await db?.end(); await admin?.query(`drop database if exists ${DB}`); await admin?.end(); });
@@ -127,5 +129,55 @@ describe.skipIf(!URL)('cloud schema and row-level security', () => {
     expect(await as('ben', 'delete from public.projects where id = $1 returning id', [project])).toEqual([{ id: project }]);
     const [{ n }] = await db.query('select (select count(*) from public.items) + (select count(*) from public.comments) + (select count(*) from public.project_members) + (select count(*) from public.reports) as n').then((r) => r.rows);
     expect(Number(n)).toBe(0);
+  });
+
+  describe('hosted capture jobs', () => {
+    const sizes = JSON.stringify([{ id: 'd1440', width: 1440, height: 900 }]);
+    const request = (who: keyof typeof users | 'anon', url: string, sz = sizes) => as(who, 'select public.cs_capture_request($1, $2::jsonb) as id', [url, sz]).then((r) => r[0].id as string);
+
+    it('records a request for the signed-in user only, who alone can read it', async () => {
+      const id = await request('ana', 'https://example.com/pricing');
+      expect(await as('ana', 'select url, status, user_id from public.capture_jobs')).toEqual([{ url: 'https://example.com/pricing', status: 'queued', user_id: users.ana }]);
+      expect(await as('ben', 'select * from public.capture_jobs')).toEqual([]);
+      await fails(request('anon', 'https://example.com'), /permission denied/);
+      await fails(as('anon', 'select * from public.capture_jobs'), /permission denied/);
+      // No direct writes: not even to one's own job.
+      await fails(as('ana', `insert into public.capture_jobs (user_id, url, sizes) values ($1, 'https://x.com', '[]')`, [users.ana]), /permission denied/);
+      await fails(as('ana', `update public.capture_jobs set status = 'done' where id = $1`, [id]), /permission denied/);
+      await as('ben', 'select public.cs_capture_fail($1, $2)', [id, 'not mine']);
+      expect((await as('ana', 'select status from public.capture_jobs where id = $1', [id]))[0].status).toBe('queued');
+      await as('ana', 'select public.cs_capture_fail($1, $2)', [id, 'GitHub refused']);
+      expect((await as('ana', 'select status, error from public.capture_jobs where id = $1', [id]))[0]).toEqual({ status: 'failed', error: 'GitHub refused' });
+    });
+
+    it('refuses private addresses, bad sizes and malformed addresses', async () => {
+      for (const url of ['http://localhost:3000/', 'http://127.0.0.1/', 'http://10.1.2.3/x', 'http://192.168.0.1', 'http://172.20.1.1', 'http://169.254.169.254/latest/meta-data', 'http://[::1]/', 'http://2130706433/', 'http://intranet/', 'http://printer.local/', 'https://user@localhost/'])
+        await fails(request('ben', url), /private network/);
+      for (const url of ['ftp://example.com', 'javascript:alert(1)', 'example.com', ''])
+        await fails(request('ben', url), /web address/);
+      await fails(request('ben', 'https://example.com', '[]'), /at least one size/);
+      await fails(request('ben', 'https://example.com', JSON.stringify([{ width: 100, height: 800 }])), /between 280 and 2560/);
+      await fails(request('ben', 'https://example.com', JSON.stringify(Array.from({ length: 7 }, () => ({ width: 390, height: 844 })))), /at most 6/);
+      expect(await as('ben', 'select * from public.capture_jobs')).toEqual([]);
+    });
+
+    it('limits captures in progress and per day', async () => {
+      await request('cid', 'https://example.com/a');
+      await request('cid', 'https://example.com/b');
+      await fails(request('cid', 'https://example.com/c'), /2 captures in progress/);
+      await db.query(`update public.capture_jobs set status = 'done' where user_id = $1`, [users.cid]);
+      await db.query(`insert into public.capture_jobs (user_id, url, sizes, status) select $1, 'https://example.com', '[]', 'done' from generate_series(1, 18)`, [users.cid]);
+      await fails(request('cid', 'https://example.com/d'), /limit of 20/);
+      await db.query(`update public.capture_jobs set created_at = now() - interval '25 hours' where user_id = $1`, [users.cid]);
+      expect(await request('cid', 'https://example.com/e')).toMatch(/^[0-9a-f-]{36}$/);
+    });
+
+    it('keeps results private to their owner', async () => {
+      await db.query(`insert into storage.objects (bucket_id, name) values ('captures', $1), ('captures', $2)`, [`${users.ana}/j1.json.gz`, `${users.ben}/j2.json.gz`]);
+      expect((await as('ana', `select name from storage.objects where bucket_id = 'captures'`)).map((r) => r.name)).toEqual([`${users.ana}/j1.json.gz`]);
+      expect(await as('ana', `delete from storage.objects where name = $1 returning name`, [`${users.ben}/j2.json.gz`])).toEqual([]);
+      expect(await as('ana', `delete from storage.objects where name = $1 returning name`, [`${users.ana}/j1.json.gz`])).toHaveLength(1);
+      expect((await db.query(`select public from storage.buckets where id = 'captures'`)).rows).toEqual([{ public: false }]);
+    });
   });
 });

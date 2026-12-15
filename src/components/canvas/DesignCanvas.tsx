@@ -19,6 +19,7 @@ import { LayerOverlay, LayerToggles, AnalysisPanel, type Scan } from './Analysis
 import { scanA11y, scanSpacing, scanHierarchy, predictAttention, type LayerId } from '../../canvas/layers';
 import { fixFor } from '../../canvas/fixes';
 import { Btn, Modal, Segmented, cx } from '../ui';
+import { captureAnywhere, captureRoute, sizesOf } from '../../live/captureAnywhere';
 import { analyseAll, diffSnapshots, type Snapshot } from '../../intel/reanalyse';
 import { buildProposals, type Proposal } from '../../intel/proposals';
 import { SectionsList, IssuesList, SystemSummary, IntelPanel, ImpactPanel, type ProposalState } from './CanvasIntel';
@@ -30,9 +31,14 @@ const PROPOSALS_KEY = (doc: string) => `conversion-studio/canvas/proposals/v1/${
 const readJson = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) ?? 'null'); return v ?? d; } catch { return d; } };
 type Source = { html: string; map: string[]; width: number; height: number; kind: 'live' | 'figma'; frame?: { id: string; name: string; root: LayerNode } };
 
-export function DesignCanvas({ cap, audit, onClose, onAdded, flash, initialDevice }: { cap: Capture; audit: PageAudit; onClose: () => void; onAdded: (c: Capture) => void; flash: (m: string) => void; initialDevice?: string }) {
+export function DesignCanvas({ cap: first, audit: firstAudit, onClose, onAdded, flash, initialDevice }: { cap: Capture; audit: PageAudit; onClose: () => void; onAdded: (c: Capture) => void; flash: (m: string) => void; initialDevice?: string }) {
+  // Following links: each linked page is captured, added to Pages and opened here; `trail` leads back.
+  const [trail, setTrail] = useState<Capture[]>([]);
+  const [cap, setCap] = useState(first);
+  const audit = useMemo(() => (cap.id === first.id ? firstAudit : auditPage(cap)), [cap]); // eslint-disable-line react-hooks/exhaustive-deps
   const figma = cap.mode === 'figma';
   const [current, setCurrent] = useState(cap);
+  useEffect(() => { setCurrent(cap); }, [cap]);
   const frames = figma ? cap.shots.filter((s) => s.layers) : [];
   const [frameDevice, setFrameDevice] = useState(frames.find((s) => s.device === initialDevice)?.device ?? frames[0]?.device);
   const source: Source | null = useMemo(() => {
@@ -41,12 +47,49 @@ export function DesignCanvas({ cap, audit, onClose, onAdded, flash, initialDevic
     return { html: sn.html, map: sn.map, width: sn.width, height: 900, kind: 'live' };
   }, [current.snapshot, frameDevice]); // eslint-disable-line react-hooks/exhaustive-deps
   const docKey = figma ? `${cap.id}:${frameDevice}` : cap.id;
-  if (!source) return <Modal title="Design canvas" size="xl" onClose={onClose}><NoSnapshot cap={current} onTaken={(c) => setCurrent(c)} /></Modal>;
+  const [following, setFollowing] = useState<{ url: string; progress: string } | null>(null), [followErr, setFollowErr] = useState('');
+  const follow = async (url: string) => {
+    setFollowErr(''); setFollowing({ url, progress: 'Starting…' });
+    try {
+      const next = await captureAnywhere(url, sizesOf(cap.shots), (t) => setFollowing({ url, progress: t }));
+      onAdded(next); setTrail((t) => [...t, cap]); setCap(next);
+      flash(`Opened ${next.title}. It is also in Pages.`);
+    } catch (e) { setFollowErr((e as Error).message); } finally { setFollowing(null); }
+  };
+  const back = () => { const prev = trail[trail.length - 1]; if (!prev) return; setTrail((t) => t.slice(0, -1)); setCap(prev); };
+  const bar = (trail.length > 0 || following || followErr) && (
+    <div className="mb-1.5 flex flex-wrap items-center gap-2 rounded-md border border-border bg-card-2 px-2 py-1 text-xs">
+      {trail.length > 0 && <Btn size="xs" variant="ghost" onClick={back}>← Back to {trail[trail.length - 1].title}</Btn>}
+      {following && <span role="status" className="text-subtle-foreground">Capturing {following.url.replace(/^https?:\/\//, '')}: {following.progress}</span>}
+      {followErr && <span role="alert" className="text-destructive-text">{followErr}</span>}
+    </div>
+  );
+  if (!source) return <Modal title="Design canvas" size="xl" onClose={onClose}>{bar}<NoSnapshot cap={current} onTaken={(c) => setCurrent(c)} /></Modal>;
   return (
     <Modal title={`Design canvas · ${cap.title}`} size="full" onClose={onClose}>
+      {bar}
       <Editor key={docKey} docKey={docKey} cap={current} audit={audit} source={source} flash={flash} onAdded={onAdded}
-        frames={figma ? frames.map((s) => ({ id: s.device, label: s.frameName ?? sizeLabel(s) })) : null} frame={frameDevice} onFrame={setFrameDevice} />
+        frames={figma ? frames.map((s) => ({ id: s.device, label: s.frameName ?? sizeLabel(s) })) : null} frame={frameDevice} onFrame={setFrameDevice}
+        onFollow={figma || following ? undefined : (url) => void follow(url)} />
     </Modal>
+  );
+}
+
+/** The selected element is (inside) a link to another page: offer to capture it and open it here. */
+function LinkOut({ el, base, onFollow }: { el: Element | null; base: string; onFollow?: (url: string) => void }) {
+  const a = el?.closest('a[href]');
+  if (!a) return null;
+  let url: URL;
+  try { url = new URL(a.getAttribute('href') ?? '', base); } catch { return null; }
+  const here = (() => { try { const b = new URL(base); return b.origin === url.origin && b.pathname === url.pathname; } catch { return false; } })();
+  if (!/^https?:$/.test(url.protocol) || here) return null;
+  const route = captureRoute();
+  return (
+    <div className="mb-2 rounded-md border border-border bg-card-2 p-2 text-xs">
+      <p className="text-subtle-foreground">Links to <span className="break-all font-medium text-foreground">{url.href.replace(/^https?:\/\//, '')}</span></p>
+      {onFollow && route ? <Btn size="xs" variant="outline" className="mt-1.5" onClick={() => onFollow(url.href)}>{route === 'hosted' ? 'Capture that page (hosted) and open it' : 'Capture that page and open it'}</Btn>
+        : !route ? <p className="mt-1 text-muted-foreground">Install the Reader extension or sign in to follow links from the canvas.</p> : null}
+    </div>
   );
 }
 
@@ -81,7 +124,7 @@ function NoSnapshot({ cap, onTaken }: { cap: Capture; onTaken: (c: Capture) => v
 
 interface Node { id: string; label: string; depth: number; kids: string[]; parent: string | null }
 
-function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onFrame }: { docKey: string; cap: Capture; audit: PageAudit; source: Source; flash: (m: string) => void; onAdded: (c: Capture) => void; frames: { id: string; label: string }[] | null; frame?: string; onFrame: (d: string) => void }) {
+function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onFrame, onFollow }: { docKey: string; cap: Capture; audit: PageAudit; source: Source; flash: (m: string) => void; onAdded: (c: Capture) => void; frames: { id: string; label: string }[] | null; frame?: string; onFrame: (d: string) => void; onFollow?: (url: string) => void }) {
   const figma = source.kind === 'figma';
   const [doc, setDocState] = useState<CanvasDoc>(() => loadDoc(docKey));
   const setDoc = useCallback((f: (d: CanvasDoc) => CanvasDoc) => setDocState((d) => { const n = f(d); saveDoc(docKey, n); return n; }), [docKey]);
@@ -425,6 +468,7 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
       <aside aria-label="Inspector" className="flex min-h-0 flex-col border-l border-border bg-card">
         <div className="flex-none border-b border-border px-2 py-1.5"><Segmented label="Inspector" value={tab} onChange={(v: Tab) => setTab(v)} options={[{ value: 'properties', label: 'Properties' }, { value: 'component', label: 'Component' }, { value: 'intel', label: 'Intelligence' }, { value: 'impact', label: diff && diff.overall.after !== diff.overall.before ? `Impact ${(diff.overall.after ?? 0) > (diff.overall.before ?? 0) ? '▲' : '▼'}` : 'Impact' }, { value: 'analysis', label: 'Analysis' }, { value: 'changes', label: `Changes (${rows.length})` }, { value: 'versions', label: 'Versions' }]} /></div>
         <div className="min-h-0 flex-1 overflow-y-auto p-2.5 text-sm">
+          {tab === 'properties' && primary && <LinkOut el={elOf(primary)} base={cap.url} onFollow={onFollow} />}
           {tab === 'properties' && (primary ? <Properties key={sel.join(',')} value={(p) => valueOf(primary, p)} leaf={(elOf(primary)?.children.length ?? 1) === 0 || !!elOf(primary)?.classList.contains('cs-t')} count={sel.length} tokens={tokens} onSet={set} tick={tick} /> : <Empty>Select an element on the canvas or in the layer list.</Empty>)}
           {tab === 'component' && (m ? <Component onFix={(styles, label) => fix(sel.map((el) => ({ el, styles })), label, false)} fontSizes={tokens?.fontSize} m={m} issues={onIt} shotLabel={shot ? sizeLabel(shot) : null} mobile={size.width < 768} bodySize={tokens?.bodySize ?? 16} captured={cap.shots.map((s) => s.width)} /> : <Empty>Select an element to see its measurements, findings and the principles that apply.</Empty>)}
           {tab === 'intel' && <IntelPanel s={current} busy={busy || !current} sel={primary ? toView(primary) : null} proposals={proposals} state={pstate} contains={contains} onApply={applyAlt} onReject={rejectAlt} onRevert={revertAlt} onCustomise={customise} />}

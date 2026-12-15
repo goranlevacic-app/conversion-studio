@@ -28,7 +28,7 @@ async function audit(url) {
   // One page at a time: the audit list starts empty, so the results shown are this capture's.
   await page.goto(APP + '#/audit'); await page.evaluate(() => localStorage.removeItem('conversion-studio/audit/pages/v1')); await page.reload();
   await page.locator('html[data-cs-reader]').waitFor({ state: 'attached', timeout: 15000 });
-  if (!(await page.getByLabel('Page address').count())) await page.getByRole('button', { name: /^Analyze live website/ }).click();
+  if (!(await page.getByLabel('Page address').count())) await page.getByRole('button', { name: /^Analyze a page \(live website\)/ }).click();
   const quick = page.getByRole('button', { name: /^Quick set/ });
   if (await quick.count()) await quick.click();
   await page.getByLabel('Page address').fill(url);

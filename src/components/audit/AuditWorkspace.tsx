@@ -6,9 +6,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
 import { auditPage, ruleId, CATEGORIES, NOT_ASSESSED, PAGE_TYPE_LABEL, type AuditCategory, type Issue, type PageAudit, type Severity, type Level, type ViewportScore } from '../../audit/engine';
 import { auditReportMarkdown, auditIssuesCsv, auditJson } from '../../audit/report';
-import { capturePage, listOpenTabs, loadCapture, saveCapture, deleteCapture, openLive, DEVICE_SIZES, sizeLabel, groupOf, GROUP_LABEL, type Capture, type Shot, type DeviceSize, type SizeGroup } from '../../live/capture';
+import { capturePage, listOpenTabs, loadCapture, saveCapture, deleteCapture, openLive, DEVICE_SIZES, QUICK_SIZES, sizeLabel, groupOf, GROUP_LABEL, type Capture, type Shot, type DeviceSize, type SizeGroup } from '../../live/capture';
 import { SizePicker } from './SizePicker';
-import { extensionVersion, extensionMajor, EXTENSION_ZIP } from '../../live/extension';
+import { extensionVersion, extensionMajor, normaliseUrl, EXTENSION_ZIP } from '../../live/extension';
 import { defaultDevice } from '../paywall/CaptureStudio';
 import type { PageElement } from '../../live/visual';
 import type { Box } from '../../live/facts';
@@ -27,6 +27,9 @@ import { DimensionsPanel, presetLabel, useWeightedOverall } from '../scoring/Dim
 import { refOverall, useWeights } from '../../scoring/weights';
 import { precisionOf } from '../../accuracy/labels';
 import { Modal } from '../ui';
+import { useCloud } from '../../cloud/session';
+import { SharePanel } from '../cloud/SharePanel';
+import { captureHosted, HOSTED_LIMITS } from '../../live/hosted';
 import type { LayerNode } from '../../live/capture';
 
 import { readRoute, writeRoute, onRouteChange, routeUrl } from '../../lib/route';
@@ -134,7 +137,7 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
         <aside aria-label="Audited pages" className={cx('min-h-0 overflow-y-auto border-r border-border bg-card', pane !== 'pages' && 'max-xl:hidden')}>
           <div className="border-b border-border p-3">
             <h2 className="mb-2 text-sm font-semibold text-foreground">Capture a page</h2>
-            <div className={cx('-m-1 rounded-lg p-1 transition-shadow duration-300', spot === 'live' && 'ring-2 ring-ring')}><AddPage onAdded={added} offerTab={intent?.tabId != null ? { id: intent.tabId, nonce: intent.nonce } : null} /></div>
+            <div className={cx('-m-1 rounded-lg p-1 transition-shadow duration-300', spot === 'live' && 'ring-2 ring-ring')}><AddPage onAdded={added} flash={flash} offerTab={intent?.tabId != null ? { id: intent.tabId, nonce: intent.nonce } : null} /></div>
             <div className={cx('-mx-1 rounded-lg px-1 pb-1 transition-shadow duration-300', spot === 'figma' && 'ring-2 ring-ring')}><FigmaImport open={spot === 'figma'} onExport={(data) => setIncoming({ data })} /></div>
           </div>
           <div className="p-3">
@@ -155,7 +158,7 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
         </aside>
         <div className={cx('min-h-0 min-w-0', pane === 'pages' && 'max-xl:hidden')}>
           {missing ? (current && snapshotOf(current) ? <PageSummary captureId={current} flash={flash} /> : <Empty title="This capture isn’t stored in this browser" body="Captures stay in the browser that made them. Capture the page again from the left." />)
-            : !cap || !audit ? <Empty title="Audit a live page" body="Enter an address on the left, or send frames from Figma. The Reader extension loads a live page at phone, tablet and desktop sizes in your browser, takes full-page screenshots and measures layout, styles, accessibility, keyboard focus and loading. Figma frames are rendered by Figma and read from their layers. Every finding says whether it was measured or is a judgement." />
+            : !cap || !audit ? <Empty title="Audit a live page" body="Enter an address on the left, or send frames from Figma. The Reader extension (or, when you’re signed in, a hosted browser) loads a live page at phone, tablet and desktop sizes, takes full-page screenshots and measures layout, styles, accessibility, keyboard focus and loading. Figma frames are rendered by Figma and read from their layers. Every finding says whether it was measured or is a judgement." />
             : <AuditView key={cap.id} cap={cap} audit={audit} pane={pane} flash={flash} onAdded={(c) => void addMany([c], false)} />}
         </div>
       </div>
@@ -164,11 +167,60 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
   );
 }
 
+const STATE_LABEL = { hover: 'Hover', focus: 'Focus', active: 'Pressed' } as const;
+const KIND_LABEL = { button: 'Button', 'link-button': 'Button link', 'nav-link': 'Navigation link', link: 'Text link', field: 'Field' } as const;
+/** Forced :hover, :focus-visible and :active on the main controls, and menus opened during the capture (Reader 2.9+). */
+function StatesPanel({ shot, onShow }: { shot: Shot; onShow: (b: Box) => void }) {
+  const st = shot.states!;
+  const Thumb = ({ src, label, note }: { src: string | null; label: string; note?: string }) => (
+    <figure className="min-w-0">
+      <div className="grid h-14 place-items-center overflow-hidden rounded border border-border bg-card-2">{src ? <img src={src} alt={`${label} state`} className="max-h-full max-w-full object-contain" /> : <span className="px-1 text-center text-2xs text-muted-foreground">{note ?? 'Same as default'}</span>}</div>
+      <figcaption className="mt-0.5 text-2xs text-subtle-foreground">{label}</figcaption>
+    </figure>
+  );
+  return (
+    <div className="space-y-3 text-xs">
+      <p className="text-subtle-foreground">Measured at {shot.width}px by forcing each state in the browser, as the browser’s developer tools do. A state is shown when at least one colour, border, shadow, outline, underline, transform or opacity changed.</p>
+      {st.elements.length > 0 && (
+        <section aria-label="Control states">
+          <h3 className="mb-1 text-sm font-semibold text-foreground">Controls ({st.elements.length})</h3>
+          <ul className="space-y-2">{st.elements.map((e, i) => (
+            <li key={i} className="rounded-md border border-border p-2">
+              <div className="flex items-baseline gap-2"><span className="truncate font-medium text-foreground">{e.name || `(${e.tag})`}</span><span className="text-2xs text-muted-foreground">{KIND_LABEL[e.kind]}</span><button type="button" className="ml-auto text-2xs font-medium text-primary-text hover:underline" onClick={() => onShow(e.box)}>Show on page</button></div>
+              <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+                <Thumb src={e.image} label="Default" />
+                {(['hover', 'focus', 'active'] as const).map((k) => { const x = e.states[k]; return x ? <Thumb key={k} src={x.image} label={STATE_LABEL[k]} note={x.changed.length ? undefined : 'No visible change'} /> : <Thumb key={k} src={null} label={STATE_LABEL[k]} note="Not checked" />; })}
+              </div>
+              {(['hover', 'focus', 'active'] as const).some((k) => e.states[k]?.changed.length) && <p className="mt-1 text-2xs text-muted-foreground">{(['hover', 'focus', 'active'] as const).filter((k) => e.states[k]?.changed.length).map((k) => `${STATE_LABEL[k]}: ${e.states[k]!.changed.join(', ')}`).join(' · ')}</p>}
+            </li>
+          ))}</ul>
+        </section>
+      )}
+      {st.open.length > 0 && (
+        <section aria-label="Opened menus and panels">
+          <h3 className="mb-1 text-sm font-semibold text-foreground">Menus and panels ({st.open.length})</h3>
+          <ul className="space-y-2">{st.open.map((o, i) => (
+            <li key={i} className="rounded-md border border-border p-2">
+              <div className="flex items-baseline gap-2"><span className="truncate font-medium text-foreground">{o.name || `(${o.tag})`}</span><span className="text-2xs text-muted-foreground">{o.kind === 'menu' ? 'Menu' : o.kind === 'details' ? 'Details' : 'Expandable'}</span></div>
+              {o.navigated ? <p className="mt-1 text-2xs text-muted-foreground">Clicking it opened another page, so it wasn’t kept open.</p>
+                : o.image ? <img src={o.image} alt={`${o.name || o.tag}, opened`} className="mt-1.5 max-h-72 max-w-full rounded border border-border object-contain" />
+                : <p className="mt-1 text-2xs text-warning-text">Marked as collapsed, but clicking it showed nothing new.</p>}
+            </li>
+          ))}</ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
 const Empty = ({ title, body }: { title: string; body: string }) => <div className="grid h-full place-items-center p-6"><div className="max-w-md text-center"><h2 className="text-lg font-semibold text-foreground">{title}</h2><p className="mt-1 text-sm text-subtle-foreground">{body}</p></div></div>;
 
-function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTab?: { id: number; nonce: number } | null }) {
+/** Shown with every hosted capture: what differs from capturing in your own browser. */
+export const HOSTED_NOTE = 'Captured on a hosted browser (Chromium on a GitHub server), not in your own browser: no cookies or sign-ins, and speed is measured from a data centre, not your visitors’ devices.';
+
+function AddPage({ onAdded, offerTab, flash }: { onAdded: (c: Capture) => void; offerTab?: { id: number; nonce: number } | null; flash?: (m: string) => void }) {
   const [url, setUrl] = useState('');
-  const [sizes, setSizes] = useState<Set<string>>(() => new Set(DEVICE_SIZES.map((d) => d.id)));
+  const [sizes, setSizes] = useState<Set<string>>(() => new Set(DEVICE_SIZES.filter((d) => d.id !== 'm320').map((d) => d.id)));
   const [custom, setCustom] = useState<DeviceSize[]>([]);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [progress, setProgress] = useState('');
   const [tabs, setTabs] = useState<{ id: number; title: string; url: string }[] | null>(null);
@@ -178,6 +230,17 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
   const ready = !!ext && extensionMajor() >= 2;
   const outdated = !!ext && (maj < 2 || (maj === 2 && min < 2));
   const oldCapture = !!ext && !outdated && maj === 2 && min < 8;
+  // Without the extension, a signed-in user can capture on a hosted browser instead.
+  const cloud = useCloud();
+  const svc = cloud.status === 'signed-in' ? cloud.remote?.hosted : undefined;
+  const [pick, setPick] = useState<'extension' | 'hosted'>('extension');
+  const where: 'extension' | 'hosted' = ready && (pick === 'extension' || cloud.status === 'off') ? 'extension' : 'hosted';
+  const [signIn, setSignIn] = useState(false);
+  const chosen = [...DEVICE_SIZES, ...custom].filter((d) => sizes.has(d.id));
+  const tooMany = where === 'hosted' && chosen.length > HOSTED_LIMITS.sizes;
+  // Hosted captures take up to six sizes: start from the quick set rather than all of them.
+  useEffect(() => { if (where === 'hosted' && sizes.size > HOSTED_LIMITS.sizes) setSizes(new Set(QUICK_SIZES)); }, [where]); // eslint-disable-line react-hooks/exhaustive-deps
+  const canRun = where === 'extension' ? ready : !!svc;
   // From the extension's toolbar button: the tab to audit, confirmed here before anything is captured.
   const [offer, setOffer] = useState<{ id: number; title: string; url: string } | null>(null);
   useEffect(() => {
@@ -188,38 +251,58 @@ function AddPage({ onAdded, offerTab }: { onAdded: (c: Capture) => void; offerTa
   }, [offerTab?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = async (target: { url: string } | { tabId: number }) => {
     setBusy(true); setErr('');
-    try { onAdded(await capturePage(target, [...DEVICE_SIZES, ...custom].filter((d) => sizes.has(d.id)), setProgress, { snapshot: true })); setUrl(''); setTabs(null); }
+    try {
+      const cap = where === 'hosted' && 'url' in target && svc
+        ? await captureHosted(svc, normaliseUrl(target.url), chosen, setProgress)
+        : await capturePage(target, chosen, setProgress, { snapshot: true });
+      onAdded(cap); setUrl(''); setTabs(null);
+    }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); setProgress(''); }
   };
   return (
     <section aria-label="Add a page">
-      <form onSubmit={(e) => { e.preventDefault(); if (url.trim() && ready && !busy && sizes.size) void run({ url }); }}>
+      {ready && cloud.status !== 'off' && (
+        <div className="mb-2"><Segmented label="Capture in" value={pick} onChange={setPick} options={[{ value: 'extension', label: 'This browser' }, { value: 'hosted', label: 'Hosted browser' }] as const} /></div>
+      )}
+      <form onSubmit={(e) => { e.preventDefault(); if (url.trim() && canRun && !busy && sizes.size && !tooMany) void run({ url }); }}>
         <label htmlFor="audit-url" className="text-xs font-medium text-subtle-foreground">Page address</label>
-        <input id="audit-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" className="mt-1 h-9 w-full rounded-md border border-border bg-card px-2.5 text-sm shadow-[inset_0_1px_2px_rgb(0_0_0/0.04)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/25" />
-        <div className="mt-1.5"><SizePicker value={sizes} onChange={setSizes} custom={custom} onCustom={setCustom} compact /></div>
-        <Btn type="submit" variant="primary" size="md" disabled={!ready || busy || !url.trim() || !sizes.size} className="mt-2 w-full">{busy ? 'Capturing…' : 'Capture and audit'}</Btn>
+        <input id="audit-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" className="mt-1 h-9 w-full rounded-md border border-input bg-card px-2.5 text-sm" />
+        <div className="mt-1.5"><SizePicker value={sizes} onChange={setSizes} custom={custom} onCustom={setCustom} compact {...(where === 'hosted' ? { duration: 'about 1–3 min' } : {})} /></div>
+        {tooMany && <p role="alert" className="mt-1 text-xs text-warning-text">A hosted capture takes up to {HOSTED_LIMITS.sizes} sizes. Untick {chosen.length - HOSTED_LIMITS.sizes}.</p>}
+        <Btn type="submit" variant="primary" size="md" disabled={!canRun || busy || !url.trim() || !sizes.size || tooMany} className="mt-2 w-full">{busy ? 'Capturing…' : where === 'hosted' ? 'Capture on a hosted browser' : 'Capture and audit'}</Btn>
       </form>
-      {ready && <button type="button" disabled={busy} onClick={() => void listOpenTabs().then(setTabs, (e) => setErr((e as Error).message))} className="mt-1.5 text-xs font-medium text-primary-text hover:underline">Audit a tab that’s already open…</button>}
-      {tabs && <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto">{tabs.length ? tabs.map((t) => <li key={t.id}><button type="button" disabled={busy} onClick={() => void run({ tabId: t.id })} className="w-full truncate rounded border border-border px-2 py-1 text-left text-xs hover:border-accent-400">{t.title || t.url}</button></li>) : <li className="text-xs text-muted-foreground">No other web pages are open.</li>}</ul>}
+      {where === 'extension' && ready && <button type="button" disabled={busy} onClick={() => void listOpenTabs().then(setTabs, (e) => setErr((e as Error).message))} className="mt-1.5 text-xs font-medium text-primary-text hover:underline">Audit a tab that’s already open…</button>}
+      {tabs && <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto">{tabs.length ? tabs.map((t) => <li key={t.id}><button type="button" disabled={busy} onClick={() => void run({ tabId: t.id })} className="w-full truncate rounded border border-border px-2 py-1 text-left text-xs hover:border-border-strong">{t.title || t.url}</button></li>) : <li className="text-xs text-muted-foreground">No other web pages are open.</li>}</ul>}
       {offer && !busy && (
-        <div role="group" aria-label="Audit the open tab" className="mt-2 rounded-md border border-accent-300 bg-primary-soft/60 p-2 text-xs">
+        <div role="group" aria-label="Audit the open tab" className="mt-2 rounded-md border border-primary/40 bg-primary-soft/60 p-2 text-xs">
           <p>Audit the tab you came from?</p>
           <p className="truncate font-medium">{offer.title || offer.url}</p>
           <p className="truncate text-muted-foreground">{offer.url}</p>
           <p className="mt-0.5 text-subtle-foreground">It is captured at the sizes ticked above, without reloading, so speed isn’t measured.</p>
-          <div className="mt-1.5 flex gap-1.5"><Btn size="xs" variant="primary" disabled={!sizes.size} onClick={() => { const t = offer; setOffer(null); void run({ tabId: t.id }); }}>Capture and audit</Btn><Btn size="xs" onClick={() => setOffer(null)}>Not now</Btn></div>
+          <div className="mt-1.5 flex gap-1.5"><Btn size="xs" variant="primary" disabled={!sizes.size} onClick={() => { const t = offer; setOffer(null); setPick('extension'); void run({ tabId: t.id }); }}>Capture and audit</Btn><Btn size="xs" onClick={() => setOffer(null)}>Not now</Btn></div>
         </div>
       )}
       {busy && <p role="status" className="mt-1.5 text-xs text-subtle-foreground">{progress || 'Starting…'}</p>}
       {err && <p role="alert" className="mt-1.5 text-xs text-destructive-text">{err}</p>}
-      {err && /Capture stopped|crashed|stopped responding|interrupted/i.test(err) && <p className="mt-1 text-xs text-subtle-foreground">If it keeps happening on this site: open the page in a normal tab yourself, then use <strong>Audit a tab that’s already open</strong>. Fewer sizes at once also helps on heavy pages.</p>}
-      {!ext ? (
-        <p className="mt-2 rounded-md bg-primary-soft/60 p-2 text-xs text-subtle-foreground">Live pages are captured by the Reader extension in your own browser. <a className="font-medium text-primary-text underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download it</a>, unzip, open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked, then reload this page.</p>
+      {err && where === 'extension' && /Capture stopped|crashed|stopped responding|interrupted/i.test(err) && <p className="mt-1 text-xs text-subtle-foreground">If it keeps happening on this site: open the page in a normal tab yourself, then use <strong>Audit a tab that’s already open</strong>. Fewer sizes at once also helps on heavy pages.</p>}
+      {where === 'hosted' ? (
+        svc ? (
+          <p className="mt-2 rounded-md border border-border bg-card-2 p-2 text-xs text-subtle-foreground">The page is opened by the Reader extension in Chromium on a GitHub server, then sent back to you only. It takes 1–3 minutes. It can’t see pages behind a sign-in, and sites that block automated browsers may refuse it. Up to {HOSTED_LIMITS.sizes} sizes, {HOSTED_LIMITS.perDay} captures a day.{!ext && <> With the <a className="font-medium text-primary-text underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Reader extension</a> in Chrome, captures run in your own browser, with no limit.</>}</p>
+        ) : cloud.status === 'off' ? (
+          <p className="mt-2 rounded-md bg-primary-soft/60 p-2 text-xs text-subtle-foreground">Live pages are captured by the Reader extension in your own browser. <a className="font-medium text-primary-text underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download it</a>, unzip, open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked, then reload this page.</p>
+        ) : (
+          <div className="mt-2 space-y-1.5 rounded-md bg-primary-soft/60 p-2 text-xs text-subtle-foreground">
+            <p>{cloud.status === 'loading' ? 'Connecting to the cloud…' : 'Sign in to capture pages on a hosted browser, without installing anything.'}</p>
+            {cloud.status !== 'loading' && <Btn size="xs" variant="primary" onClick={() => setSignIn(true)}>Sign in</Btn>}
+            <p>Or capture in your own Chrome with the <a className="font-medium text-primary-text underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Reader extension</a>: unzip it, open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked, then reload this page.</p>
+          </div>
+        )
       ) : outdated ? (
-        <p className="mt-2 rounded-md bg-warning-50 p-2 text-xs text-warning-text border border-warning-200">Reader extension {ext} is installed. Version 2.2 adds performance and keyboard measurements. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
+        <p className="mt-2 rounded-md border border-warning-200 bg-warning-50 p-2 text-xs text-warning-text">Reader extension {ext} is installed. Version 2.2 adds performance and keyboard measurements. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
       ) : oldCapture ? (
-        <p className="mt-2 rounded-md bg-warning-50 p-2 text-xs text-warning-text border border-warning-200">Reader extension {ext} is installed. Version 2.8 keeps an editable copy of each page at every captured size for the design canvas. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
+        <p className="mt-2 rounded-md border border-warning-200 bg-warning-50 p-2 text-xs text-warning-text">Reader extension {ext} is installed. Version 2.8 keeps an editable copy of each page at every captured size for the design canvas. <a className="font-medium underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the update</a>, unzip it over the old folder and press reload in <code>chrome://extensions</code>.</p>
       ) : null}
+      {signIn && <Modal title="Sign in" onClose={() => setSignIn(false)}><SharePanel flash={(m) => { flash?.(m); if (/Signed in/.test(m)) setSignIn(false); }} /></Modal>}
     </section>
   );
 }
@@ -236,7 +319,9 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
   const [device, setDevice] = useState(cap.shots.some((s) => s.device === initial.size) ? initial.size : defaultDevice(cap.shots));
   const [side, setSide] = useState(false);
   const [marks, setMarks] = useState(true), [inspect, setInspect] = useState(false);
-  const [tab, setTab] = useState<'scores' | 'issues' | 'viewports' | 'layers'>('issues');
+  const [tab, setTab] = useState<'scores' | 'issues' | 'viewports' | 'layers' | 'states'>('issues');
+  const [stateBox, setStateBox] = useState<Box | null>(null);
+  const stShot = cap.shots.find((s) => s.states && (s.states.elements.length || s.states.open.length));
   const [layer, setLayer] = useState<LayerNode | null>(null);
   const [scoreScope, setScoreScope] = useState<'page' | 'size'>('page');
   const [scoreView, setScoreView] = useState<'dims' | 'areas'>('dims');
@@ -298,18 +383,19 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
         {side ? (
           <SideBySide shots={cap.shots.filter((s) => sideSet.has(s.device))} all={cap.shots} chosen={sideSet} onChosen={setSideSet} scale={sideScale} onScale={setSideScale} viewports={audit.viewports}
             render={(s, sc) => <Canvas shot={s} issues={audit.issues} number={number} fold={audit.devices.find((d) => d.id === s.device)!.audit.fold} marks={marks} sel={sel} onSel={(id) => { setSide(false); setDevice(s.device); pick(id); }} fitOnly fixedScale={sc} />} />
-        ) : <Canvas key={shot.device} shot={shot} issues={audit.issues} number={number} fold={dAudit.fold} marks={marks} sel={sel} onSel={pick} inspect={inspect} elements={dAudit.elements} selEl={selEl} onSelEl={(id) => { setSelEl(id); setSel(null); setTab('issues'); }} hl={lb} onPoint={shot.layers && tab === 'layers' ? (x, y) => setLayer(layerAt(shot.layers!, x, y)) : undefined} />}
+        ) : <Canvas key={shot.device} shot={shot} issues={audit.issues} number={number} fold={dAudit.fold} marks={marks} sel={sel} onSel={pick} inspect={inspect} elements={dAudit.elements} selEl={selEl} onSelEl={(id) => { setSelEl(id); setSel(null); setTab('issues'); }} hl={lb ?? (tab === 'states' ? stateBox : null)} onPoint={shot.layers && tab === 'layers' ? (x, y) => setLayer(layerAt(shot.layers!, x, y)) : undefined} />}
       </section>
       <aside aria-label="Audit results" className={cx('flex min-h-0 flex-col border-l border-border bg-card', pane === 'canvas' && 'max-xl:hidden')}>
         <div className="flex-none border-b border-border px-3 py-2">
           <div className="flex items-baseline justify-between"><span className="text-xs text-subtle-foreground">Overall design quality</span>{weighted.score !== null && <span className={cx('text-2xl font-bold tabular-nums', scoreTone(weighted.score))}>{weighted.score}</span>}</div>
           <p className="text-2xs text-muted-foreground">{weighted.evaluated} of 12 dimensions evaluated · weights: {presetLabel(weighted.preset)} · {audit.counts.measured} measured and {audit.counts.heuristic} judged findings</p>
-          <div className="mt-1.5"><Segmented label="Results" value={tab} onChange={(v: typeof tab) => setTab(v)} options={[{ value: 'issues', label: `Issues (${audit.issues.length})` }, { value: 'scores', label: 'Dimensions' }, { value: 'viewports', label: `Sizes (${cap.shots.length})` }, ...(shot.layers ? [{ value: 'layers' as const, label: 'Layers' }] : [])]} /></div>
+          <div className="mt-1.5"><Segmented label="Results" value={tab} onChange={(v: typeof tab) => setTab(v)} options={[{ value: 'issues', label: `Issues (${audit.issues.length})` }, { value: 'scores', label: 'Dimensions' }, { value: 'viewports', label: `Sizes (${cap.shots.length})` }, ...(shot.layers ? [{ value: 'layers' as const, label: 'Layers' }] : []), ...(stShot ? [{ value: 'states' as const, label: 'States' }] : [])]} /></div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3 text-sm">
           {selElement ? <Inspector el={selElement} issues={audit.issues.filter((i) => (i.boxes[shot.device] ?? []).some((b) => overlaps(b, selElement.box)))} number={number} onPick={pick} onClose={() => setSelEl(null)} />
             : selIssue ? <IssueDetail i={selIssue} n={number(selIssue)} page={{ captureId: cap.id, title: cap.title, url: cap.url }} flash={flash} onClose={() => setSel(null)} onStudio={() => setStudio(true)} labelFor={(d) => labelOf(cap.shots.find((s) => s.device === d) ?? shot)} />
             : tab === 'layers' && shot.layers ? <Layers key={shot.device} root={shot.layers} cap={cap} sel={layer?.id ?? null} onSel={setLayer} />
+            : tab === 'states' && stShot ? <StatesPanel shot={stShot} onShow={(b) => { setSide(false); setDevice(stShot.device); setSelEl(null); setSel(null); setStateBox(b); }} />
             : tab === 'viewports' ? <Viewports audit={audit} current={shot.device} onPick={(d) => { setSide(false); setDevice(d); setF({ ...f, here: true }); setTab('issues'); }} />
             : tab === 'scores' ? <><Segmented label="Score view" value={scoreView} onChange={(v: 'dims' | 'areas') => setScoreView(v)} options={[{ value: 'dims', label: 'Dimensions' }, { value: 'areas', label: 'By check area' }]} /><div className="mt-2">{scoreView === 'dims' ? <DimensionsPanel dims={audit.dimensions} onRule={(r) => { const hit = audit.issues.find((i) => ruleId(i.id) === r); if (hit) pick(hit.id); }} /> : <><Segmented label="Score for" value={scoreScope} onChange={(v: 'page' | 'size') => setScoreScope(v)} options={[{ value: 'page', label: 'All sizes' }, { value: 'size', label: labelOf(shot) }]} /><div className="mt-2"><Scores audit={scoreScope === 'page' ? audit : { ...audit, scores: vp.scores }} onCat={(c) => { setF({ ...f, cat: c, here: scoreScope === 'size' }); setTab('issues'); }} /></div></>}</div></>
             : <IssueList issues={shown} all={audit.issues.length} f={f} setF={setF} number={number} onPick={pick} device={shot.device} missed={{ captureId: cap.id, url: cap.url, flash }} />}
@@ -328,10 +414,10 @@ function PageHeader({ cap, audit, onStudio, onCopyLink }: { cap: Capture; audit:
   const notes = audit.limits.filter((l) => /open tab|were captured|keyboard pass|couldn’t be captured|missing|Not imported|left out/i.test(l));
   return (
     <div className="flex-none border-b border-border bg-card-2 px-3 py-1.5 text-xs">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><strong className="text-foreground">{audit.title}</strong>{cap.mode === 'figma' ? <span className="text-muted-foreground">Figma · {cap.figma?.fileName}{cap.figma?.page ? ` / ${cap.figma.page}` : ''}{cap.figma?.fileKey && <> · <a className="text-primary-text underline" href={audit.url} target="_blank" rel="noreferrer">open in Figma</a></>}</span> : <span className="text-muted-foreground">{audit.url.replace(/^https?:\/\//, '')}</span>}<span className="rounded bg-ink-200/70 px-1.5 text-2xs">{PAGE_TYPE_LABEL[audit.pageType]}</span><span className="text-2xs text-muted-foreground">({audit.pageTypeReason}) · {cap.mode === 'figma' ? 'exported' : 'captured'} {new Date(cap.capturedAt).toLocaleString()}</span><button type="button" onClick={onCopyLink} className={buttonCls('ghost', 'xs', 'ml-auto text-primary-text')}>Copy link</button></div>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><strong className="text-foreground">{audit.title}</strong>{cap.mode === 'figma' ? <span className="text-muted-foreground">Figma · {cap.figma?.fileName}{cap.figma?.page ? ` / ${cap.figma.page}` : ''}{cap.figma?.fileKey && <> · <a className="text-primary-text underline" href={audit.url} target="_blank" rel="noreferrer">open in Figma</a></>}</span> : <span className="text-muted-foreground">{audit.url.replace(/^https?:\/\//, '')}</span>}<span className="rounded bg-ink-200/70 px-1.5 text-2xs">{PAGE_TYPE_LABEL[audit.pageType]}</span><span className="text-2xs text-muted-foreground">({audit.pageTypeReason}) · {cap.mode === 'figma' ? 'exported' : 'captured'} {new Date(cap.capturedAt).toLocaleString()}{cap.hosted ? ' on a hosted browser' : ''}</span><button type="button" onClick={onCopyLink} className={buttonCls('ghost', 'xs', 'ml-auto text-primary-text')}>Copy link</button></div>
       {audit.specialised && <p className="mt-0.5 text-subtle-foreground">{audit.specialised.kind === 'checkout' ? 'Checkout' : 'Pricing or paywall'} detected: the specialised module ran ({audit.specialised.summary}). <button type="button" onClick={onStudio} className="font-medium text-primary-text underline">Original vs optimised, or open in Paywall Studio</button></p>}
       {notes.length > 0 && <ul className="mt-0.5 text-xs text-warning-text">{notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-      <details className="mt-0.5 text-xs text-subtle-foreground"><summary className="cursor-pointer">What this audit can’t see ({audit.limits.length})</summary><ul className="list-disc pl-4">{audit.limits.map((l) => <li key={l}>{l}</li>)}</ul></details>
+      <details className="mt-0.5 text-xs text-subtle-foreground"><summary className="cursor-pointer">What this audit can’t see ({audit.limits.length + (cap.hosted ? 1 : 0)})</summary><ul className="list-disc pl-4">{[...(cap.hosted ? [HOSTED_NOTE] : []), ...audit.limits].map((l) => <li key={l}>{l}</li>)}</ul></details>
     </div>
   );
 }
@@ -355,6 +441,7 @@ function Canvas({ shot, issues, number, fold, marks, sel, onSel, inspect, elemen
   const here = issues.filter((i) => (i.boxes[shot.device] ?? []).length);
   const selIssue = issues.find((i) => i.id === sel);
   useEffect(() => { const b = selIssue?.boxes[shot.device]?.[0]; if (b && wrap.current) wrap.current.scrollTo?.({ top: Math.max(0, S(b.y) - 100), left: Math.max(0, S(b.x) - 60), behavior: 'smooth' }); }, [sel, shot.device]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (hl && wrap.current) wrap.current.scrollTo?.({ top: Math.max(0, S(hl.y) - 100), left: Math.max(0, S(hl.x) - 60), behavior: 'smooth' }); }, [hl?.x, hl?.y, shot.device]); // eslint-disable-line react-hooks/exhaustive-deps
   // Pan by dragging the background.
   const drag = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
   const page = useRef<HTMLDivElement>(null);

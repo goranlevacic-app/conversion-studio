@@ -2,6 +2,7 @@
 // to the `Remote` interface, so tests run against an in-memory fake with the same rules.
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { cloudConfig } from './config';
+import type { HostedService, HostedJob } from '../live/hosted';
 
 export type Role = 'owner' | 'editor' | 'viewer';
 export type ItemKind = 'page' | 'flow' | 'paywall' | 'cta' | 'study' | 'decision' | 'experiment' | 'dataset' | 'monitor';
@@ -37,6 +38,8 @@ export interface Remote {
   publishReport(r: { project_id: string; title: string; spec: unknown; html: string; id?: string }): Promise<ReportRow>;
   revokeReport(id: string): Promise<void>;
   openReport(token: string): Promise<{ title: string; html: string; updated_at: string } | null>;
+  /** Capture without the extension (needs the capture-start function and the 0002 migration). */
+  hosted?: HostedService;
 }
 
 // ---------------------------------------------------------------- Supabase
@@ -137,5 +140,20 @@ export function supabaseRemote(sb: SupabaseClient): Remote {
     },
     async revokeReport(id) { ok(await sb.from('reports').update({ revoked: true }).eq('id', id)); },
     async openReport(token) { const rows = ok(await sb.rpc('cs_open_report', { t: token })) as { title: string; html: string; updated_at: string }[]; return rows[0] ?? null; },
+    hosted: {
+      async start(url, sizes, options) {
+        const { data, error } = await sb.functions.invoke('capture-start', { body: { url, sizes, options } });
+        if (error) {
+          // The function answers with { error } and a status; show its words, not the client's generic message.
+          const res = (error as { context?: Response }).context;
+          const body = res && typeof res.json === 'function' ? await res.json().catch(() => null) as { error?: string } | null : null;
+          throw new Error(body?.error ?? (/Failed to send|fetch/i.test(error.message) ? 'Hosted capture isn’t available on this cloud project yet.' : error.message));
+        }
+        return String((data as { id: string }).id);
+      },
+      async job(id) { return ok(await sb.from('capture_jobs').select('id,status,progress,error,result_path,run_url,created_at,started_at,finished_at').eq('id', id).maybeSingle()) as HostedJob | null; },
+      async result(path) { const blob = ok(await sb.storage.from('captures').download(path)) as Blob; return new Uint8Array(await blob.arrayBuffer()); },
+      async discard(path) { ok(await sb.storage.from('captures').remove([path])); },
+    },
   };
 }

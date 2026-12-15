@@ -7,11 +7,78 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import fs, { readFileSync } from 'node:fs';
 import { open, servers, APP, SITE_URL, OUT, posthogCalls, aiCalls } from './lib.mjs';
+import { fakeSupabase, FAKE_SB, ANON_KEY, SESSION, jobs, objects, logs as hostedLogs } from './fake-supabase.mjs';
 
 export // The sidebar's workspace links.
 const nav = (page, name) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click();
 
 const scenarios = {
+  // Capture details (Reader 2.9): the cookie banner is rejected (never accepted), the main controls'
+  // hover, focus and pressed states are measured, a working menu is opened and a broken toggle found.
+  async states({ page }) {
+    await page.getByRole('button', { name: /^Analyze a page \(live website\)/ }).click();
+    await page.getByRole('button', { name: /^Quick set/ }).click();
+    await page.getByLabel('Page address').fill(`${SITE_URL}states.html`);
+    await page.getByRole('button', { name: 'Capture and audit' }).click();
+    const results = page.getByRole('complementary', { name: 'Audit results' });
+    await results.waitFor({ timeout: 180000 });
+    const shot = await page.locator('img[alt^="Screenshot"], img').first().count();
+    assert.ok(shot, 'a screenshot is shown');
+    await page.getByText(/What this audit can’t see/).click();
+    assert.match(await page.locator('body').innerText(), /cookie banner was closed before capturing by choosing “Reject all”/, 'the banner was rejected and that is reported');
+    assert.match(await results.innerText(), /3 of 5 main buttons don’t change on hover/, "the buttons without a hover style are found");
+    assert.match(await results.innerText(), /1 control marked as collapsed didn’t open/, 'the toggle that opens nothing is found');
+    await page.getByRole('radio', { name: 'States' }).click();
+    const panel = page.getByRole('region', { name: 'Control states' });
+    const text = await panel.innerText();
+    assert.match(text, /Start free trial[\s\S]*Hover[\s\S]*background-color/, 'the hover change is named');
+    assert.match(text, /Book a demo[\s\S]*No visible change/, 'no hover change is shown as such');
+    assert.match(text, /you@company\.com|Field/, 'the field is checked');
+    const menus = await page.getByRole('region', { name: 'Opened menus and panels' }).innerText();
+    assert.match(menus, /Products/);
+    assert.ok(await page.getByRole('img', { name: 'Products, opened' }).count(), 'the opened menu is pictured');
+    assert.ok(await page.getByRole('img', { name: /Can I cancel any time\?, opened/ }).count(), 'the opened details are pictured');
+    await page.screenshot({ path: path.join(OUT, 'states.png') });
+    // Click-through: a link selected on the canvas is captured and opened there, with a way back.
+    await page.getByRole('button', { name: 'Edit on canvas' }).click();
+    const dlg = page.getByRole('dialog', { name: /Design canvas/ });
+    const frame = page.frameLocator('iframe[title^="Editable copy"]');
+    await frame.locator('a.cta').click();
+    await dlg.getByRole('radio', { name: 'Properties' }).click();
+    assert.match(await dlg.getByRole('complementary', { name: 'Inspector' }).innerText(), /Links to 127\.0\.0\.1:8124\/pricing\.html/);
+    await dlg.getByRole('button', { name: 'Capture that page and open it' }).click();
+    await dlg.getByRole('button', { name: /^← Back to States test page/ }).waitFor({ timeout: 180000 });
+    assert.doesNotMatch(await page.getByRole('heading', { name: /Design canvas/ }).innerText(), /States test page/, 'the canvas now shows the linked page');
+    await dlg.getByRole('button', { name: /^← Back to/ }).click();
+    await page.getByRole('heading', { name: 'Design canvas · States test page' }).waitFor();
+    await page.keyboard.press('Escape');
+    assert.match(await page.getByRole('region', { name: /Pages/ }).or(page.locator('body')).first().innerText(), /States test page/);
+  },
+  // Hosted capture (no extension needed): signed in to a stand-in Supabase whose capture-start function
+  // runs the real runner (capture/hosted.mjs) with the built extension; the result comes back once,
+  // becomes a normal audit marked as hosted, and is deleted from storage.
+  async hosted({ page }) {
+    if (!fakeSupabase.listening) await new Promise((ok) => fakeSupabase.listen(8128, '127.0.0.1', ok));
+    await page.evaluate(({ url, key, session }) => { localStorage.setItem('conversion-studio/cloud/config/v1', JSON.stringify({ url, anonKey: key })); localStorage.setItem('conversion-studio/cloud/auth', JSON.stringify(session)); }, { url: FAKE_SB, key: ANON_KEY, session: SESSION });
+    await page.reload();
+    await page.getByRole('button', { name: /^Analyze a page \(live website\)/ }).click();
+    await page.getByRole('radio', { name: 'Hosted browser' }).click();
+    await page.getByLabel('Page address').fill(`${SITE_URL}index.html`);
+    await page.getByRole('button', { name: 'Capture on a hosted browser' }).click();
+    await page.getByRole('status').filter({ hasText: /hosted browser|GitHub runner|Asking/ }).first().waitFor({ timeout: 15000 });
+    const results = page.getByRole('complementary', { name: 'Audit results' });
+    await Promise.race([results.waitFor({ timeout: 240000 }), page.getByRole('alert').first().waitFor({ timeout: 240000 }).then(async () => { throw new Error(`hosted capture failed: ${await page.getByRole('alert').first().innerText()}\n${hostedLogs.join('')}`); })]);
+    assert.match(await results.innerText(), /contrast/i, 'the hosted capture is audited like any other');
+    const body = await page.locator('body').innerText();
+    assert.match(body, /captured .* on a hosted browser/, 'the capture says where it ran');
+    const [job] = [...jobs.values()];
+    assert.equal(job.status, 'done');
+    assert.equal(objects.size, 0, 'the stored result is deleted once downloaded');
+    assert.ok(!hostedLogs.join('').includes(`${SITE_URL}index.html`), 'the address is kept out of the runner log');
+    assert.match(hostedLogs.join(''), /Captured 3 of 3 size/);
+    await page.evaluate(() => { localStorage.removeItem('conversion-studio/cloud/config/v1'); localStorage.removeItem('conversion-studio/cloud/auth'); });
+    fakeSupabase.close();
+  },
   // Design Analysis entry → capture at three sizes → measured findings from the planted problems → link to a finding.
   // Every screen, with an audited page in place, in light and dark: for design review (e2e/out/tour/<name>-<theme>.png)
   // and to catch screens that fail to render.

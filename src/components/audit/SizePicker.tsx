@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { DEVICE_SIZES, QUICK_SIZES, GROUP_LABEL, customSize, type DeviceSize, type SizeGroup } from '../../live/capture';
 import { cx } from '../ui';
 
-export function SizePicker({ value, onChange, custom, onCustom, compact }: { value: Set<string>; onChange: (v: Set<string>) => void; custom?: DeviceSize[]; onCustom?: (c: DeviceSize[]) => void; compact?: boolean }) {
+export function SizePicker({ value, onChange, custom, onCustom, compact, duration }: { value: Set<string>; onChange: (v: Set<string>) => void; custom?: DeviceSize[]; onCustom?: (c: DeviceSize[]) => void; compact?: boolean; /** Replaces the time estimate (hosted captures take minutes, not seconds). */ duration?: string }) {
   const [w, setW] = useState(''), [h, setH] = useState('');
   const toggle = (id: string, on: boolean) => { const n = new Set(value); if (on) n.add(id); else n.delete(id); onChange(n); };
   const groups: SizeGroup[] = ['mobile', 'tablet', 'desktop'];
@@ -42,8 +42,8 @@ export function SizePicker({ value, onChange, custom, onCustom, compact }: { val
       )}
       <div className="mt-1 flex flex-wrap gap-x-3 text-xs">
         <button type="button" className="text-primary-text underline" onClick={() => onChange(new Set(QUICK_SIZES))}>Quick set (3)</button>
-        <button type="button" className="text-primary-text underline" onClick={() => onChange(new Set(DEVICE_SIZES.map((d) => d.id)))}>All 9 sizes</button>
-        <span className="text-muted-foreground">{count} selected · about {Math.max(1, Math.round(count * 5))} s</span>
+        <button type="button" className="text-primary-text underline" onClick={() => onChange(new Set(DEVICE_SIZES.map((d) => d.id)))}>All {DEVICE_SIZES.length} sizes</button>
+        <span className="text-muted-foreground">{count} selected · {duration ?? `about ${Math.max(1, Math.round(count * 5))} s`}</span>
       </div>
     </fieldset>
   );

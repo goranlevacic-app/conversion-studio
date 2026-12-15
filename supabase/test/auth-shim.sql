@@ -16,3 +16,13 @@ end $$;
 grant usage on schema public, auth to anon, authenticated;
 -- Supabase's default: new tables in public are granted to both roles; the migration narrows it.
 alter default privileges in schema public grant all on tables to anon, authenticated;
+-- Supabase Storage, as far as the capture results bucket needs it.
+create schema if not exists storage;
+create table if not exists storage.buckets (id text primary key, name text not null, public boolean default false, file_size_limit bigint);
+create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id), name text not null, owner uuid);
+alter table storage.objects enable row level security;
+create or replace function storage.foldername(name text) returns text[] language sql immutable as $$
+  select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
+$$;
+grant usage on schema storage to anon, authenticated;
+grant select, insert, update, delete on storage.objects to authenticated;

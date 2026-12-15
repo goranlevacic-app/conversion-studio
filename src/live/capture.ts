@@ -10,6 +10,7 @@ export interface DeviceSize { id: string; label: string; group: SizeGroup; width
 const P = (id: string, group: SizeGroup, width: number, height: number, dsf: number, mobile: boolean, note?: string): DeviceSize => ({ id, group, label: `${GROUP_LABEL[group]} ${width}`, width, height, dsf, mobile, note });
 /** Real viewport sizes; each is loaded and rendered at that width, never scaled from another. */
 export const DEVICE_SIZES: DeviceSize[] = [
+  P('m320', 'mobile', 320, 568, 2, true, 'Smallest phones, zoomed displays'),
   P('m375', 'mobile', 375, 667, 2, true, 'iPhone SE, small Android'),
   P('m390', 'mobile', 390, 844, 2, true, 'iPhone 12–16'),
   P('m430', 'mobile', 430, 932, 2, true, 'iPhone Pro Max / Plus'),
@@ -30,13 +31,20 @@ export const groupOf = (s: { device: string; width: number }): SizeGroup => pres
 
 /** Lab measurements from the browser's own performance observers, as loaded on this machine (no throttling). */
 export interface Perf { lcp: number; lcpEl: (Box & { tag: string }) | null; cls: number; shifts: { v: number; t: number; rects: Box[] }[]; tbt: number; longTasks: number; fcp: number; ttfb: number; dcl: number; load: number; requests: number; bytes: number; images: number; cold: boolean }
+/** What the capture did about a cookie banner (Reader 2.9+): rejected it, clicked reject but it stayed, or left it (no reject button). */
+export interface Consent { action: 'rejected' | 'clicked' | 'left'; cmp: string | null; label: string | null }
+/** One control with its forced states: which style properties changed, and a crop per state. */
+export interface ElementState { kind: 'button' | 'link-button' | 'nav-link' | 'link' | 'field'; tag: string; name: string; box: Box; image: string | null; states: Partial<Record<'hover' | 'focus' | 'active', { changed: string[]; image: string | null }>> }
+/** A menu, accordion or <details> opened during the capture. */
+export interface OpenState { kind: 'menu' | 'disclosure' | 'details'; tag: string; name: string; box: Box; opened: boolean; navigated?: boolean; image: string | null }
+export interface States { elements: ElementState[]; open: OpenState[] }
 /** Result of pressing Tab through the page. */
 export interface Keyboard { steps: { tag: string; name: string; box: Box; visible: boolean; size: boolean; tabindex: number }[]; cycled: boolean; trapped: boolean; focusable: number; positive: number; limit: number }
 export interface Shot {
   device: string; width: number; height: number; dsf: number; mobile: boolean;
   image: Blob; imageW: number; imageH: number; page: { w: number; h: number };
   truncated: boolean; loaded: boolean; facts: PageFacts;
-  perf?: Perf; keyboard?: Keyboard;
+  perf?: Perf; keyboard?: Keyboard; consent?: Consent; states?: States;
   /** Figma imports: the frame's layer tree (positions relative to the frame) and its node id. */
   layers?: LayerNode; frameId?: string; frameName?: string;
   /** Figma imports with the full scene: what the canvas renders, how the import was checked, and Figma's own rendering (data URL) when available. */
@@ -69,7 +77,9 @@ export interface Capture { id: string; url: string; title: string; capturedAt: s
   snapshots?: Record<string, Snapshot>;
   /** A re-capture of another capture with canvas edits applied in the browser. */
   edited?: { of: string; version: string; applied: number; missing: number };
-  snapshotError?: string; editResult?: { applied: number; missing: number } }
+  snapshotError?: string; editResult?: { applied: number; missing: number };
+  /** Captured by the hosted browser (GitHub runner), not in this browser. */
+  hosted?: import('./hosted').HostedInfo }
 /** The rendered page with scripts removed; every element carries data-cs-id, map[id] is its selector on the live page. */
 export interface Snapshot { html: string; map: string[]; width: number; at: string }
 /** A change the extension applies to the live page before measuring (canvas re-audit). */
@@ -96,7 +106,30 @@ function keyboardOf(v: unknown): Keyboard | undefined {
   return { steps: o.steps.slice(0, 60).map((x) => { const r = x as Record<string, unknown>; return { tag: String(r.tag ?? '').slice(0, 12), name: String(r.name ?? '').slice(0, 60), box: bx(r.box) ?? { x: 0, y: 0, w: 0, h: 0 }, visible: r.visible === true, size: r.size !== false, tabindex: n(r.tabindex) }; }), cycled: o.cycled === true, trapped: o.trapped === true, focusable: n(o.focusable), positive: n(o.positive), limit: n(o.limit, 60) };
 }
 
-type RawShot = { device?: string; width?: number; height?: number; dsf?: number; mobile?: boolean; image?: string; imageW?: number; imageH?: number; page?: { w: number; h: number }; truncated?: boolean; loaded?: boolean; facts?: unknown; error?: string; perf?: unknown; keyboard?: unknown; applied?: unknown; snapshot?: unknown; edited?: unknown };
+const img = (v: unknown) => (typeof v === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 600_000 ? v : null);
+const txt = (v: unknown, max: number) => String(v ?? '').slice(0, max);
+function consentOf(v: unknown): Consent | undefined {
+  const o = v as Record<string, unknown>; if (!o || typeof o !== 'object' || !['rejected', 'clicked', 'left'].includes(o.action as string)) return undefined;
+  return { action: o.action as Consent['action'], cmp: o.cmp ? txt(o.cmp, 40) : null, label: o.label ? txt(o.label, 60) : null };
+}
+const KINDS = ['button', 'link-button', 'nav-link', 'link', 'field'] as const, OPEN_KINDS = ['menu', 'disclosure', 'details'] as const;
+function statesOf(v: unknown): States | undefined {
+  const o = v as Record<string, unknown>; if (!o || typeof o !== 'object' || !Array.isArray(o.elements)) return undefined;
+  const elements = o.elements.slice(0, 12).flatMap((x): ElementState[] => {
+    const e = x as Record<string, unknown>; const box = bx(e.box); if (!box || !KINDS.includes(e.kind as typeof KINDS[number])) return [];
+    const st = (e.states ?? {}) as Record<string, Record<string, unknown>>;
+    const states: ElementState['states'] = {};
+    for (const k of ['hover', 'focus', 'active'] as const) if (st[k] && Array.isArray(st[k].changed)) states[k] = { changed: (st[k].changed as unknown[]).filter((p): p is string => typeof p === 'string' && /^[a-z-]{2,40}$/.test(p)).slice(0, 16), image: img(st[k].image) };
+    return [{ kind: e.kind as ElementState['kind'], tag: txt(e.tag, 12), name: txt(e.name, 60), box, image: img(e.image), states }];
+  });
+  const open = (Array.isArray(o.open) ? o.open : []).slice(0, 6).flatMap((x): OpenState[] => {
+    const e = x as Record<string, unknown>; const box = bx(e.box); if (!box || !OPEN_KINDS.includes(e.kind as typeof OPEN_KINDS[number])) return [];
+    return [{ kind: e.kind as OpenState['kind'], tag: txt(e.tag, 12), name: txt(e.name, 60), box, opened: e.opened === true, ...(e.navigated ? { navigated: true } : {}), image: img(e.image) }];
+  });
+  return { elements, open };
+}
+
+type RawShot = { device?: string; width?: number; height?: number; dsf?: number; mobile?: boolean; image?: string; imageW?: number; imageH?: number; page?: { w: number; h: number }; truncated?: boolean; loaded?: boolean; facts?: unknown; error?: string; perf?: unknown; keyboard?: unknown; applied?: unknown; consent?: unknown; states?: unknown; snapshot?: unknown; edited?: unknown };
 export async function toCapture(raw: { shots?: RawShot[]; title?: string; url?: string; mode?: string }, sizes: DeviceSize[]): Promise<Capture> {
   const shots: Shot[] = [], failed: ShotError[] = [];
   for (const r of raw.shots ?? []) {
@@ -104,7 +137,7 @@ export async function toCapture(raw: { shots?: RawShot[]; title?: string; url?: 
     const base = { device: String(r.device ?? 'custom'), width: n(r.width, size?.width), height: n(r.height, size?.height) };
     if (r.error || typeof r.image !== 'string' || !/^data:image\/(jpeg|png);base64,/.test(r.image)) { failed.push({ ...base, error: r.error || 'No screenshot came back.' }); continue; }
     try {
-      shots.push({ ...base, dsf: n(r.dsf, 1), mobile: !!r.mobile, image: await dataUrlToBlob(r.image), imageW: n(r.imageW, base.width), imageH: n(r.imageH), page: { w: n(r.page?.w, base.width), h: n(r.page?.h) }, truncated: !!r.truncated, loaded: r.loaded !== false, facts: sanitizeFacts(r.facts), perf: perfOf(r.perf), keyboard: keyboardOf(r.keyboard), ...(r.applied && typeof r.applied === 'object' ? { applied: Object.fromEntries(Object.entries(r.applied as Record<string, unknown>).filter(([, v]) => typeof v === 'number').slice(0, 12)) as Record<string, number> } : {}) });
+      shots.push({ ...base, dsf: n(r.dsf, 1), mobile: !!r.mobile, image: await dataUrlToBlob(r.image), imageW: n(r.imageW, base.width), imageH: n(r.imageH), page: { w: n(r.page?.w, base.width), h: n(r.page?.h) }, truncated: !!r.truncated, loaded: r.loaded !== false, facts: sanitizeFacts(r.facts), perf: perfOf(r.perf), keyboard: keyboardOf(r.keyboard), ...(consentOf(r.consent) ? { consent: consentOf(r.consent) } : {}), ...(statesOf(r.states) ? { states: statesOf(r.states) } : {}), ...(r.applied && typeof r.applied === 'object' ? { applied: Object.fromEntries(Object.entries(r.applied as Record<string, unknown>).filter(([, v]) => typeof v === 'number').slice(0, 12)) as Record<string, number> } : {}) });
     } catch (e) { failed.push({ ...base, error: (e as Error).message }); }
   }
   if (!shots.length) throw new Error(failed[0]?.error ?? 'Nothing could be captured.');
