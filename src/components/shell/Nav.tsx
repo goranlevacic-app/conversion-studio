@@ -78,7 +78,7 @@ export function TopBarSlot({ slots, left, right }: { slots?: Slots; left?: React
 
 // Cross-component navigation without prop drilling (e.g. a link inside the CTA studio to Learn).
 export const NAV_EVENT = 'cs:navigate';
-export const navigate = (mode: Mode, learnTab?: 'library' | 'exercises') => window.dispatchEvent(new CustomEvent(NAV_EVENT, { detail: { mode, learnTab } }));
+export const navigate = (mode: Mode, learnTab?: 'library' | 'exercises' | 'accuracy' | 'predictions') => window.dispatchEvent(new CustomEvent(NAV_EVENT, { detail: { mode, learnTab } }));
 
 // ---------------------------------------------------------------- sidebar (desktop)
 

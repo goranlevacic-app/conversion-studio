@@ -34,6 +34,8 @@ const CHANGING = (bad) => `<!doctype html><html lang="en"><head><title>Changing 
 const serve = (root, port) => http.createServer((q, r) => { if (q.url.startsWith('/changing-break')) { broken = true; r.writeHead(204); r.end(); return; } if (q.url.startsWith('/changing.html')) { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); r.end(CHANGING(broken)); return; } let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' }); r.end(d); }); }).listen(port);
 // A stand-in for PostHog's query API: checks the key the extension sends and answers in PostHog's shape.
 export const posthogCalls = [];
+/** What the PostHog stand-in answers to click and period queries (set by scenarios). */
+export const fakePosthog = { ship: '9999-12-31', clicks: [['Start free', null, 400, 300], ['Watch video', null, 260, 200], ['Pricing', '/pricing.html', 120, 90], ['Book a demo', null, 40, 35], ['Compare', null, 12, 10], ['Cookie settings', null, 50, 40]] };
 const posthog = http.createServer((q, r) => {
   let body = ''; q.on('data', (c) => { body += c; }); q.on('end', () => {
     posthogCalls.push({ url: q.url, auth: q.headers.authorization, body: body ? JSON.parse(body) : null, origin: q.headers.origin ?? null });
@@ -41,8 +43,14 @@ const posthog = http.createServer((q, r) => {
     if (q.headers.authorization !== 'Bearer phx_e2e_test_key_123456') { r.writeHead(401, { 'content-type': 'application/json' }); r.end('{"detail":"bad key"}'); return; }
     const { query } = JSON.parse(body);
     r.writeHead(200, { 'content-type': 'application/json' });
+    const hq = String(query.query ?? '');
+    const from = (hq.match(/toDateTime\('(\d{4}-\d{2}-\d{2})/) ?? [])[1] ?? '';
     r.end(JSON.stringify(query.kind === 'FunnelsQuery'
       ? { results: query.series.map((_, i) => ({ order: i, count: [1000, 420, 130, 90, 60][i] ?? 10, name: '$pageview' })) }
+      // Clicks per element (autocapture), page views, and before/after periods around fakePosthog.ship.
+      : /GROUP BY text, href/.test(hq) ? { columns: ['text', 'href', 'clicks', 'people'], results: fakePosthog.clicks }
+      : /AS pageviews/.test(hq) ? { columns: ['pageviews'], results: [[1800]] }
+      : /AS visitors/.test(hq) ? { columns: ['visitors', 'conversions'], results: [from < fakePosthog.ship ? [2000, 80] : [2100, 126]] }
       : { columns: ['path', 'sessions', 'conversions'], results: [['/index.html', 5200, 160], ['/pricing.html', 2100, 120], ['/signup.html', 700, 210]] }));
   });
 }).listen(8125);

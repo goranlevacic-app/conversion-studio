@@ -6,6 +6,7 @@
 import { ask, extensionVersion } from '../live/extension';
 import { normPath } from '../decisions/data';
 import type { DataRow } from '../decisions/store';
+import { clicksHogQL, pageviewsHogQL, parseClickRows, parseCount, pageWhere, hogString, type ClickDevice, type ClickRow } from '../reality/clicks';
 
 export const PH_MIN_VERSION = '2.6.0';
 const newer = (v: string, min: string) => { const a = v.split('.').map(Number), b = min.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0); } return true; };
@@ -81,4 +82,33 @@ export function parseFunnel(results: unknown, steps: number): number[] {
 export async function phFunnel(paths: string[], n: number): Promise<number[]> {
   const r = await query(funnelQuery(paths, n));
   return parseFunnel(r.results, paths.length);
+}
+
+// ---------------------------------------------------------------- real clicks and before/after measurement
+
+
+/** Clicks per element on one page, and its page views, for a period (YYYY-MM-DD, end exclusive). */
+export async function phClicks(path: string, from: string, to: string, device: ClickDevice): Promise<{ rows: ClickRow[]; pageviews: number }> {
+  const rows = parseClickRows(await query({ kind: 'HogQLQuery', query: clicksHogQL(path, from, to, device) }));
+  const pageviews = parseCount(await query({ kind: 'HogQLQuery', query: pageviewsHogQL(path, from, to, device) }), 'pageviews');
+  return { rows, pageviews };
+}
+
+/** What counts as a conversion in a before/after measurement: an event anywhere, or a click on an element of the page. */
+export type PeriodMetric = { kind: 'event'; event: string } | { kind: 'click'; text: string };
+/** Sessions that viewed the page in the period, and how many of them converted. */
+export function periodHogQL(path: string, from: string, to: string, device: ClickDevice, m: PeriodMetric): string {
+  const w = pageWhere(path, from, to, device);
+  const win = `timestamp >= toDateTime(${hogString(`${from} 00:00:00`)}) AND timestamp < toDateTime(${hogString(`${to} 00:00:00`)})`;
+  const pv = `SELECT DISTINCT properties.$session_id AS sid FROM events WHERE event = '$pageview' AND ${w} AND notEmpty(ifNull(properties.$session_id, ''))`;
+  const t = m.kind === 'click' ? m.text.trim().toLowerCase().slice(0, 200) : '';
+  if (m.kind === 'click' && !t) throw new Error('Enter the text of the element.');
+  const conv = m.kind === 'event'
+    ? `SELECT DISTINCT properties.$session_id AS sid FROM events WHERE event = ${eventName(m.event)} AND ${win}`
+    : `SELECT DISTINCT properties.$session_id AS sid FROM events WHERE event = '$autocapture' AND properties.$event_type = 'click' AND lower(trim(ifNull(properties.$el_text, ''))) = ${hogString(t)} AND ${w}`;
+  return `SELECT count() AS visitors, countIf(notEmpty(ifNull(c.sid, ''))) AS conversions FROM (${pv}) AS p LEFT JOIN (${conv}) AS c ON p.sid = c.sid`;
+}
+export async function phPeriod(path: string, from: string, to: string, device: ClickDevice, m: PeriodMetric): Promise<{ visitors: number; conversions: number }> {
+  const r = await query({ kind: 'HogQLQuery', query: periodHogQL(path, from, to, device, m) });
+  return { visitors: parseCount(r, 'visitors'), conversions: parseCount(r, 'conversions') };
 }

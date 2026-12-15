@@ -63,6 +63,8 @@ export interface ExperimentRecord {
   status: 'draft' | 'running' | 'done';
   /** Set when results are concluded. */
   outcome?: Verdict['status'];
+  /** Where the before/after numbers came from, when filled from PostHog. */
+  measured?: { source: 'posthog'; path: string; metric: string; device: 'desktop' | 'mobile' | 'all'; before: [string, string]; after: [string, string]; at: string };
   createdAt: string; startedAt?: string; endedAt?: string;
 }
 

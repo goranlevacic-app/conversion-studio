@@ -171,6 +171,12 @@ The sidebar has a **Design Intelligence** group: Page audits, **Design analysis*
 
 Everything is labelled as a prediction: it is not eye tracking. The workspace draws the tiers, the order, a heat map and the problems on the page itself. Clicking an element shows its factors and measured inputs. You can mark the intended order by clicking elements, and it is compared with the prediction (Spearman's ρ, with the elements out of place in red).
 
+**Predicted vs real** (`src/reality/`, `src/components/intel/RealClicks.tsx`, `src/components/accuracy/PredictionAccuracy.tsx`). Predictions are checked against what visitors do, in three places:
+
+- *Real clicks* (Visual hierarchy, right panel). Clicks per element for the page and the captured size's device (desktop, or phones and tablets), from PostHog autocapture (`$autocapture` clicks: `$el_text` and `elements_chain_href`, through the Reader extension; 7, 30 or 90 days, with page views) or from any tool's CSV (an element text and/or link column and a click count). Clicks are matched to the page's buttons and links by text, then link, then the start of the text; elements the data can't tell apart form one group. Agreement is Spearman's ρ over the elements that matter: every clicked one and as many of the top predicted (a long tail of unclicked links would otherwise agree trivially). It needs 4 elements and 50 matched clicks; ρ ≥ 0.6 agrees, 0.3–0.6 partly, below differs. Overestimated: among the top three predicted but under 5% of clicks; underestimated: 10% of clicks or more, predicted at least two places lower. Clicks on things the capture doesn't show are listed apart, and *Real clicks* draws each clicked element's share on the page. Clicks show what people act on, not everything they see, and the panel says so.
+- *Before/after from PostHog* (Decisions → Experiments, before/after design). *Fill from PostHog* counts sessions that viewed the page in the periods before and after the ship date (the ship day left out; 7–56 days each; all devices, desktop, or phones and tablets) and how many of them converted: an event (e.g. `signed_up`) or a click on an element of the page by its text. The page comes from the decision's findings. The usual guards apply: a result below the planned sample isn't called, and before/after never marks a decision validated.
+- *Prediction accuracy* (Learn). The attention model: each page and device with a real-clicks check that had enough data, its latest ρ and whether the predicted main action was the most clicked; averages are shown with a warning until 5 pages. Recommendations: concluded A/B tests linked to a decision, by the evidence behind its findings (measured, standard, research, convention, heuristic, hypothesis) and by category; a success rate from 5 tests in a group. Before/after results are listed apart as observations.
+
 **Design quality** (`src/intel/quality.ts`). The brief's twelve categories:
 
 - visual hierarchy, composition and balance, typography, colour and contrast;
@@ -181,7 +187,8 @@ Each category is scored from the audit's checks plus the hierarchy checks, with 
 
 **Testing.**
 
-- Unit tests (`tests/intel.test.ts`) cover the categories and their scoring, and the comparison with the intended order.
+- Unit tests (`tests/intel.test.ts`) cover the categories and their scoring, and the comparison with the intended order; `tests/reality.test.ts` the click matching and agreement (including the long-tail case), CSV reading, the PostHog queries, and calibration.
+- The e2e test `reality` loads clicks from a PostHog stand-in, checks the verdict, the over- and underestimated elements, the overlay and a CSV import, the calibration in Learn, and a before/after experiment filled from PostHog; each screen is checked with axe.
 - The e2e test `intel` runs the prediction on the test page, which flags its four side-by-side buttons. It also checks an element's factors, marks an intended order, and opens Design quality.
 - On real pages: `bench/hierarchy.mjs` draws the prediction on screenshots. The "Hierarchy on real pages" workflow runs it on the 32 corpus pages at desktop and phone sizes and publishes the screenshots to the `hierarchy-results` branch.
 - On the real pages it found further problems, now fixed:

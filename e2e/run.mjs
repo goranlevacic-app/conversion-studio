@@ -6,13 +6,99 @@
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import fs, { readFileSync } from 'node:fs';
-import { open, servers, APP, SITE_URL, OUT, posthogCalls, aiCalls } from './lib.mjs';
+import { open, servers, APP, SITE_URL, OUT, posthogCalls, aiCalls, fakePosthog } from './lib.mjs';
 import { fakeSupabase, FAKE_SB, ANON_KEY, SESSION, jobs, objects, logs as hostedLogs } from './fake-supabase.mjs';
 
 export // The sidebar's workspace links.
 const nav = (page, name) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click();
 
+const axeHere = async (page, label) => {
+  await page.addScriptTag({ path: path.join(process.cwd(), 'node_modules/axe-core/axe.min.js') });
+  const v = await page.evaluate(async () => (await window.axe.run({ exclude: [['iframe']] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] })).violations.map((x) => `${x.id} (${x.nodes.length}): ${x.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')}`));
+  assert.deepEqual(v, [], `${label}: no WCAG 2.2 AA violations`);
+};
+
 const scenarios = {
+  // Predicted vs real: clicks from PostHog against the predicted hierarchy, a CSV import, calibration in
+  // Learn, and a before/after experiment filled from PostHog around the ship date.
+  async reality({ page }) {
+    await scenarios._posthogConnect({ page });
+    await scenarios.audit({ page });
+    await nav(page, 'Design analysis');
+    const f = page.frameLocator('iframe[title^="Page copy for analysis"]');
+    await f.locator('#cs-intel').waitFor({ state: 'attached', timeout: 20000 });
+    const side = page.getByRole('complementary', { name: 'Design intelligence' });
+    const real = side.getByRole('region', { name: 'Real clicks' });
+    await real.getByRole('button', { name: 'Load from PostHog' }).click();
+    const verdict = real.getByRole('status');
+    await verdict.waitFor({ timeout: 20000 });
+    assert.match(await verdict.innerText(), /The prediction (agrees with|partly agrees with|differs from) real clicks \(Spearman’s ρ -?[\d.]+ over \d+ elements: those clicked and as many of the top predicted\)/);
+    const q = posthogCalls.filter((c) => /GROUP BY text, href/.test(c.body?.query?.query ?? '')).at(-1).body.query.query;
+    assert.match(q, /properties\.\$pathname IN \('\/index\.html', '\/index\.html\/'\)/, 'clicks are asked for this page');
+    assert.match(q, /properties\.\$device_type = 'Desktop'/, 'and for the captured size’s device');
+    const text = await real.innerText();
+    assert.match(text, /Start free/); assert.match(text, /1,800 page views/);
+    assert.match(text, /The prediction differs from real clicks/, 'Watch video and Pricing get far more clicks than predicted');
+    assert.match(text, /Underestimated Watch video: predicted \d+, yet 31% of clicks/);
+    await real.getByText(/Clicks on things not in this capture/).click();
+    assert.match(await real.innerText(), /Cookie settings/);
+    await page.getByRole('complementary', { name: 'Hierarchy' }).getByLabel('Real clicks (green)').check();
+    await f.locator('[data-cs-click="Start free"]').waitFor({ state: 'attached' });
+    await page.screenshot({ path: path.join(OUT, 'reality-clicks.png') });
+    await axeHere(page, 'Real clicks panel');
+    // A CSV replaces it for the same page and device.
+    await real.locator('input[type=file]').setInputFiles({ name: 'clicks.csv', mimeType: 'text/csv', buffer: Buffer.from('Element,Clicks\nStart free,10\nBook a demo,5') });
+    await real.getByText(/Too little to judge/).waitFor();
+    await real.getByText(/clicks\.csv/).waitFor();
+    // Calibration counted the PostHog check (enough data); the CSV one was too small to count.
+    await nav(page, 'Learn');
+    await page.getByRole('radio', { name: 'Prediction accuracy' }).click();
+    const cal = page.getByRole('region', { name: /Attention model against real clicks/ });
+    assert.match(await cal.innerText(), /1 of 5 pages checked/);
+    assert.match(await cal.innerText(), /index\.html/);
+    await page.screenshot({ path: path.join(OUT, 'reality-calibration.png') });
+    await axeHere(page, 'Prediction accuracy');
+    // A before/after experiment for a shipped decision, filled from PostHog.
+    const ship = new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10);
+    fakePosthog.ship = ship;
+    await page.evaluate(({ ship }) => {
+      const pid = JSON.parse(localStorage.getItem('conversion-studio/projects/v1') ?? '{}').activeId;
+      const now = new Date().toISOString();
+      localStorage.setItem('conversion-studio/decisions/v1', JSON.stringify([{ id: 'd1', projectId: pid, title: 'One main action', rationale: '', findings: [{ key: 'k', source: { kind: 'audit', refId: 'x', label: 'Home', url: 'http://127.0.0.1:8124/index.html' }, rule: 'hi-competing', title: '3 actions compete', category: 'Visual hierarchy', severity: 'major', evidence: 'heuristic', problem: '', recommendation: '' }], status: 'shipped', history: [], createdAt: now, updatedAt: now }]));
+      localStorage.setItem('conversion-studio/experiments/v1', JSON.stringify([{ id: 'e1', projectId: pid, name: 'Before/after: one main action', decisionId: 'd1', hypothesis: { change: 'keep one filled button', audience: '', metric: 'sign-ups', expected: '' }, design: 'before-after', plan: { baseline: 0.04, mde: 0.2, alpha: 0.05, power: 0.8, variants: 2, dailyTraffic: 150, allocation: 1 }, arms: [{ name: 'Before', visitors: 0, conversions: 0 }, { name: 'After', visitors: 0, conversions: 0 }], status: 'running', createdAt: now, startedAt: ship + 'T09:00:00Z' }]));
+    }, { ship });
+    await page.reload();
+    await nav(page, 'Decisions');
+    await page.getByRole('radio', { name: 'Experiments' }).click();
+    await page.getByRole('button', { name: 'Fill from PostHog' }).click();
+    const fs_ = page.getByRole('group', { name: 'Fill both periods from PostHog' });
+    assert.equal(await fs_.getByLabel('Page path').inputValue(), '/index.html', 'the page comes from the decision’s finding');
+    await fs_.getByLabel('Event name').fill('signed_up');
+    await fs_.getByRole('button', { name: 'Fill' }).click();
+    await page.getByText(/Both periods filled from PostHog/).waitFor({ timeout: 20000 });
+    assert.equal(await page.getByLabel('Before visitors').inputValue(), '2000');
+    assert.equal(await page.getByLabel('After conversions').inputValue(), '126');
+    const periods = posthogCalls.filter((c) => /AS visitors/.test(c.body?.query?.query ?? '')).slice(-2).map((c) => c.body.query.query);
+    const before = periods.find((x) => x.includes(`< toDateTime('${ship} 00:00:00')`));
+    assert.ok(before, 'the before period ends on the ship day (exclusive)');
+    assert.ok(periods.some((x) => !x.includes(`'${ship} 00:00:00'`) && /event = 'signed_up'/.test(x)), 'the after period starts the day after');
+    assert.match(await page.locator('main').innerText(), /From PostHog: sessions that viewed \/index\.html/);
+    assert.match(await page.locator('main').innerText(), /Not enough data yet: each period needs/, 'a before/after result below the planned sample is not called');
+    await page.getByRole('button', { name: 'Fill from PostHog' }).click();
+    await axeHere(page, 'Fill from PostHog');
+  },
+  // Connects the PostHog stand-in through the extension (used by scenarios that query PostHog).
+  async _posthogConnect({ page }) {
+    await nav(page, 'Decisions');
+    await page.getByRole('radio', { name: 'Data' }).click();
+    await page.getByLabel('PostHog cloud').selectOption('custom');
+    await page.getByLabel('Address').fill('http://127.0.0.1:8125');
+    await page.getByLabel('Project ID').fill('7');
+    await page.getByLabel('Personal API key').fill('phx_e2e_test_key_123456');
+    await page.getByRole('button', { name: 'Connect PostHog' }).click();
+    await page.getByText(/key …3456/).waitFor({ timeout: 10000 });
+    await page.goto(APP + '#/audit');
+  },
   // The full design report (phase 9): design sections, proposals with the predicted change, original and
   // proposed pictures (captured again with the proposals applied), roadmap by effort and impact, testing plan; HTML and JSON.
   async report({ page }) {
@@ -732,7 +818,7 @@ if (process.argv[1] && process.argv[1].endsWith('run.mjs')) {
 const only = process.argv.slice(2);
 let failed = 0;
 for (const [name, run] of Object.entries(scenarios)) {
-  if (only.length && !only.includes(name)) continue;
+  if (name.startsWith('_') || (only.length && !only.includes(name))) continue;
   const t0 = Date.now();
   let env;
   try {

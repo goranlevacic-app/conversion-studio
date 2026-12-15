@@ -14,12 +14,13 @@ import { cache, compCache, typeCache, colourCache, componentCache, analyseRest }
 import { TypographyView, ColourView } from './TypeColourViews';
 import { ComponentsView } from './ComponentsView';
 import { DecisionsView } from './DecisionsView';
+import { RealClicks, useClickCheck } from './RealClicks';
 import { loadDoc } from '../../canvas/model';
 import { navigate, startAnalysis, type Slots } from '../shell/Nav';
 import { Badge, Btn, EmptyState, PageHeader, Segmented, cx } from '../ui';
 
 type Tab = 'hierarchy' | 'composition' | 'typography' | 'colour' | 'components' | 'decisions' | 'quality';
-type Show = { tiers: boolean; order: boolean; heat: boolean; flags: boolean };
+type Show = { tiers: boolean; order: boolean; heat: boolean; flags: boolean; clicks: boolean };
 const TIER = { 1: { name: 'Primary', colour: '#e11d48' }, 2: { name: 'Secondary', colour: '#d97706' }, 3: { name: 'Tertiary', colour: '#94a3b8' } } as const;
 const KIND: Record<HElement['kind'], string> = { heading: 'Heading', text: 'Text', cta: 'Action', link: 'Link', input: 'Field', image: 'Image', media: 'Media', icon: 'Icon' };
 const INTENDED_KEY = (cap: string, dev: string) => `conversion-studio/intel/intended/v1/${cap}:${dev}`;
@@ -72,12 +73,13 @@ function HierarchyView({ cap, device }: { cap: Capture; device: string }) {
   const [err, setErr] = useState('');
   const [fit, setFit] = useState(1);
   const [sel, setSel] = useState<string | null>(null);
-  const [show, setShow] = useState<Show>({ tiers: true, order: true, heat: false, flags: true });
+  const [show, setShow] = useState<Show>({ tiers: true, order: true, heat: false, flags: true, clicks: false });
   const ikey = INTENDED_KEY(cap.id, device);
   const [intended, setIntendedState] = useState<string[]>(() => readIntended(ikey));
   const [marking, setMarking] = useState(false);
   const setIntended = (v: string[]) => { setIntendedState(v); writeIntended(ikey, v); };
   const marked = useRef({ marking, intended }); marked.current = { marking, intended };
+  const real = useClickCheck(cap, src?.width ?? 1440, h, () => frame.current?.contentDocument);
 
   useEffect(() => { const el = box.current; if (!el || !src) return; const m = () => setFit(Math.min(1, (el.clientWidth - 24) / src.width)); m(); const ro = new ResizeObserver(m); ro.observe(el); return () => ro.disconnect(); }, [src]);
   const onLoad = useCallback(() => {
@@ -116,9 +118,19 @@ function HierarchyView({ cap, device }: { cap: Capture; device: string }) {
       if (show.order && e.order) { const t = d.createElement('span'); t.textContent = String(e.order); t.style.cssText = `position:absolute;left:-11px;top:-11px;min-width:22px;height:22px;padding:0 4px;box-sizing:border-box;border-radius:11px;background:${c};color:#fff;font:700 12px/22px system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35)`; b.appendChild(t); }
       if (inIntended >= 0) { const t = d.createElement('span'); t.textContent = `#${inIntended + 1}`; t.style.cssText = 'position:absolute;right:-6px;top:-11px;height:22px;padding:0 6px;border-radius:11px;background:#2563eb;color:#fff;font:700 12px/22px system-ui,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.35)'; b.appendChild(t); }
     }
+    // Real clicks: a green disc per clicked element, sized by its share of clicks.
+    if (show.clicks && real.check) {
+      const byEl = new Map(h.elements.map((e) => [e.el, e]));
+      for (const g of real.check.groups) for (const id of g.els) {
+        const e = byEl.get(id); if (!e || !g.clicks) continue;
+        const r = 14 + Math.sqrt(g.share) * 46;
+        const x = add(`position:absolute;left:${e.box.x + e.box.w / 2 - r}px;top:${e.box.y + e.box.h / 2 - r}px;width:${r * 2}px;height:${r * 2}px;border-radius:50%;background:rgba(22,163,74,.28);border:2px solid rgba(21,128,61,.85);box-sizing:border-box;display:grid;place-items:center;font:700 12px/1 system-ui,sans-serif;color:#14532d`, `${Math.round(g.share * 100)}%`);
+        x.setAttribute('data-cs-click', g.label);
+      }
+    }
     add(`position:absolute;left:0;top:${h.viewport.h}px;width:${h.page.w}px;border-top:2px dashed rgba(37,99,235,.7)`);
     d.body.appendChild(layer);
-  }, [h, show, sel, intended]);
+  }, [h, show, sel, intended, real.check]);
 
   if (!src) return <EmptyState title="No copy of this page to analyse" body="Visual hierarchy is measured on the page itself. Captures made with Reader extension 2.8 keep a copy at every width; open the page in Page audits and take one from the canvas, or capture it again." actions={<Btn onClick={() => navigate('audit')}>Open Page audits</Btn>} />;
   const selEl = h?.elements.find((e) => e.el === sel) ?? null;
@@ -129,7 +141,7 @@ function HierarchyView({ cap, device }: { cap: Capture; device: string }) {
       <aside aria-label="Hierarchy" className="min-h-0 space-y-4 overflow-y-auto border-r border-border bg-card p-3 text-sm max-lg:border-b">
         <section>
           <h3 className="mb-1 font-semibold">Show on the page</h3>
-          {([['tiers', 'Tiers (primary, secondary)'], ['order', 'Predicted order of attention'], ['heat', 'Predicted attention heat map'], ['flags', 'Problems (dashed)']] as [keyof Show, string][]).map(([k, l]) => <label key={k} className="flex min-h-7 items-center gap-2"><input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} className="accent-primary" />{l}</label>)}
+          {([['tiers', 'Tiers (primary, secondary)'], ['order', 'Predicted order of attention'], ['heat', 'Predicted attention heat map'], ['flags', 'Problems (dashed)'], ...(real.check ? [['clicks', 'Real clicks (green)']] : [])] as [keyof Show, string][]).map(([k, l]) => <label key={k} className="flex min-h-7 items-center gap-2"><input type="checkbox" checked={show[k]} onChange={(e) => setShow({ ...show, [k]: e.target.checked })} className="accent-primary" />{l}</label>)}
           <p className="mt-1 text-xs text-muted-foreground">The dashed blue line is the end of the first screen.</p>
         </section>
         {h && ([1, 2, 3] as const).map((t) => (
@@ -170,6 +182,7 @@ function HierarchyView({ cap, device }: { cap: Capture; device: string }) {
             )}
           </section>
         )}
+        {h && <RealClicks cap={cap} path={real.path} device={real.device} data={real.data} check={real.check} onShow={setSel} />}
         {h && (
           <section>
             <h3 className="mb-1 font-semibold">Your intended order</h3>

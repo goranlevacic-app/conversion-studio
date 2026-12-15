@@ -7,6 +7,9 @@ import { reachOf } from '../../decisions/data';
 import { draftHypothesis, rewordDraft } from '../../ai/hypothesis';
 import { currentEngine } from '../../ai/engines';
 import type { ArmResult, PlanInput } from '../../engine/stats';
+import { phSupported, phStatus, phPeriod, type PeriodMetric } from '../../analytics/posthog';
+import { normPath } from '../../decisions/data';
+import { dayString, type ClickDevice } from '../../reality/clicks';
 
 const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
 const inputCls = 'w-full rounded-md border border-border bg-card px-2 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30';
@@ -27,7 +30,7 @@ export function Experiments({ flash, planFor, onPlanned }: { flash: (m: string) 
       {creating ? <Planner decisionId={planFor} onCancel={() => { setCreating(false); onPlanned(); }} onSaved={() => { setCreating(false); onPlanned(); flash('Experiment planned'); }} />
         : <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-subtle-foreground">Plan a test before running it: the hypothesis, the metric, and how many visitors and days it needs to detect the change you care about.</p><Btn variant="primary" onClick={() => setCreating(true)}>New experiment…</Btn></div>}
       {!experiments.length && !creating && <div className="rounded-lg border border-dashed border-border-strong p-6 text-center text-sm text-subtle-foreground">No experiments yet. Accept a decision and plan an experiment from it, or start one here.</div>}
-      <ul className="space-y-2">{experiments.map((e) => <ExperimentCard key={e.id} e={e} decision={decisions.find((d) => d.id === e.decisionId)?.title} decisionStatus={decisions.find((d) => d.id === e.decisionId)?.status} flash={flash} />)}</ul>
+      <ul className="space-y-2">{experiments.map((e) => <ExperimentCard key={e.id} e={e} decision={decisions.find((d) => d.id === e.decisionId)?.title} decisionStatus={decisions.find((d) => d.id === e.decisionId)?.status} pageHint={(() => { const f = decisions.find((d) => d.id === e.decisionId)?.findings ?? []; const u = f.map((x) => x.source.url ?? x.urls?.[0]).find(Boolean); return u ? normPath(u) : ''; })()} flash={flash} />)}</ul>
     </div>
   );
 }
@@ -110,7 +113,7 @@ function Planner({ decisionId, onCancel, onSaved }: { decisionId: string | null;
   );
 }
 
-function ExperimentCard({ e, decision, decisionStatus, flash }: { e: ExperimentRecord; decision?: string; decisionStatus?: string; flash: (m: string) => void }) {
+function ExperimentCard({ e, decision, decisionStatus, pageHint, flash }: { e: ExperimentRecord; decision?: string; decisionStatus?: string; pageHint?: string; flash: (m: string) => void }) {
   const a = advise(e.plan, e.design);
   const [arms, setArms] = useState<ArmResult[]>(e.arms);
   const dirty = JSON.stringify(arms) !== JSON.stringify(e.arms);
@@ -140,6 +143,8 @@ function ExperimentCard({ e, decision, decisionStatus, flash }: { e: ExperimentR
           </table>
           {v.comparisons.length > 0 && <ul className="space-y-0.5 text-xs text-subtle-foreground">{v.comparisons.map((c) => <li key={c.name}>{c.name} vs {arms[0].name}: {c.lift >= 0 ? '+' : ''}{pct(c.lift)} relative ({c.diff >= 0 ? '+' : ''}{(c.diff * 100).toFixed(2)} points; 95% interval {(c.ciLow * 100).toFixed(2)} to {(c.ciHigh * 100).toFixed(2)} points), p = {c.p < 0.0001 ? '<0.0001' : c.p.toFixed(4)}</li>)}</ul>}
           <p className={cx('rounded-md p-2 text-xs', v.verdict.status === 'winner' ? 'bg-success-50 text-success-text' : v.verdict.status === 'loser' || v.verdict.status === 'srm' || v.verdict.status === 'invalid' ? 'bg-danger-50 text-destructive-text' : 'bg-card-2 text-foreground')} role="status">{v.verdict.message}</p>
+          {e.status === 'running' && e.design === 'before-after' && <FillFromPostHog e={e} pageHint={pageHint ?? ''} onFill={(a, m) => { setArms(a); updateExperiment(e.id, (x) => ({ ...x, arms: a, measured: m })); flash('Both periods filled from PostHog'); }} />}
+          {e.measured && <p className="text-2xs text-muted-foreground">From PostHog: sessions that viewed {e.measured.path} ({e.measured.device === 'all' ? 'all devices' : e.measured.device}), converting = {e.measured.metric}; before {e.measured.before[0]} to {e.measured.before[1]}, after {e.measured.after[0]} to {e.measured.after[1]} (end dates exclusive).</p>}
           {e.status === 'running' && (
             <div className="flex flex-wrap gap-2">
               {dirty && <Btn size="xs" onClick={() => { updateExperiment(e.id, (x) => ({ ...x, arms })); flash('Results saved'); }}>Save results</Btn>}
@@ -150,5 +155,54 @@ function ExperimentCard({ e, decision, decisionStatus, flash }: { e: ExperimentR
       )}
       <div className="mt-2 border-t border-border pt-2"><Btn size="xs" variant="ghost" onClick={() => { if (window.confirm('Delete this experiment?')) { removeExperiment(e.id); flash('Experiment deleted'); } }}>Delete</Btn></div>
     </li>
+  );
+}
+
+/** Fills both periods of a before/after measurement from PostHog: sessions that viewed the page, and how many converted (an event) or clicked an element. The ship day itself is left out. */
+function FillFromPostHog({ e, pageHint, onFill }: { e: ExperimentRecord; pageHint: string; onFill: (arms: ArmResult[], m: NonNullable<ExperimentRecord['measured']>) => void }) {
+  const [ok, setOk] = useState<boolean | null>(null);
+  useEffect(() => { if (!phSupported()) { setOk(false); return; } let stop = false; phStatus().then((s) => { if (!stop) setOk(s.connected); }, () => { if (!stop) setOk(false); }); return () => { stop = true; }; }, []);
+  const [open, setOpen] = useState(false);
+  const [path, setPath] = useState(pageHint || '/');
+  const [kind, setKind] = useState<'event' | 'click'>('event');
+  const [value, setValue] = useState('');
+  const [ship, setShip] = useState((e.startedAt ?? new Date().toISOString()).slice(0, 10));
+  const [days, setDays] = useState(14);
+  const [device, setDevice] = useState<ClickDevice>('all');
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  if (ok === false) return <p className="text-2xs text-muted-foreground">Connect PostHog (Data → Connect) to fill both periods automatically.</p>;
+  if (!ok) return null;
+  const shift = (d: string, n: number) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return dayString(x); };
+  const today = dayString(new Date());
+  const after: [string, string] = [shift(ship, 1), shift(ship, 1 + days)];
+  const short = after[1] > shift(today, 1);
+  const run = async () => {
+    setBusy(true); setErr('');
+    try {
+      const m: PeriodMetric = kind === 'event' ? { kind, event: value } : { kind, text: value };
+      const before: [string, string] = [shift(ship, -days), ship];
+      const aft: [string, string] = [after[0], short ? shift(today, 1) : after[1]];
+      if (aft[0] >= aft[1]) throw new Error('The after period hasn’t started yet: it begins the day after the ship date.');
+      const [b, a] = await Promise.all([phPeriod(path, before[0], before[1], device, m), phPeriod(path, aft[0], aft[1], device, m)]);
+      onFill([{ name: e.arms[0]?.name ?? 'Before', ...b }, { name: e.arms[1]?.name ?? 'After', ...a }], { source: 'posthog', path: normPath(path), metric: kind === 'event' ? `event “${value}”` : `a click on “${value}”`, device, before, after: aft, at: new Date().toISOString() });
+      setOpen(false);
+    } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  };
+  if (!open) return <Btn size="xs" variant="outline" onClick={() => setOpen(true)}>Fill from PostHog</Btn>;
+  return (
+    <fieldset className="space-y-2 rounded-md border border-border p-2 text-xs">
+      <legend className="px-1 font-medium">Fill both periods from PostHog</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Text label="Page path" value={path} onChange={setPath} placeholder="/pricing" />
+        <Select label="Devices" value={device} onChange={(v) => setDevice(v as ClickDevice)} options={[{ value: 'all', label: 'All devices' }, { value: 'desktop', label: 'Desktop' }, { value: 'mobile', label: 'Phones and tablets' }]} />
+        <Select label="A session converts when" value={kind} onChange={(v) => setKind(v as 'event' | 'click')} options={[{ value: 'event', label: 'An event happens (e.g. signed_up)' }, { value: 'click', label: 'An element on the page is clicked' }]} />
+        <Text label={kind === 'event' ? 'Event name' : 'Element text'} value={value} onChange={setValue} placeholder={kind === 'event' ? 'signed_up' : 'Start free'} />
+        <Field label="Shipped on">{(id) => <input id={id} type="date" className={inputCls} value={ship} max={today} onChange={(x) => setShip(x.target.value)} />}</Field>
+        <Num label="Days in each period" value={days} onChange={(v) => setDays(Math.max(7, Math.min(56, Math.round(v) || 14)))} min={7} max={56} step={1} />
+      </div>
+      <p className="text-muted-foreground">Before: {shift(ship, -days)} to {shift(ship, -1)}. After: {after[0]} to {short ? `${today} (so far; ${days} days end ${shift(after[1], -1)})` : shift(after[1], -1)}. The ship day is left out. Visitors are sessions that viewed the page.</p>
+      {err && <p role="alert" className="text-destructive-text">{err}</p>}
+      <div className="flex gap-2"><Btn size="xs" variant="primary" disabled={busy || !value.trim() || !path.trim()} onClick={() => void run()}>{busy ? 'Asking PostHog…' : 'Fill'}</Btn><Btn size="xs" variant="ghost" onClick={() => setOpen(false)}>Cancel</Btn></div>
+    </fieldset>
   );
 }

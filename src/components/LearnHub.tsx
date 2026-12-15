@@ -1,5 +1,6 @@
 // Learning hub: the principle library (with ethics and limits) + hands-on self-experiments.
 import { RuleAccuracy } from './accuracy/RuleAccuracy';
+import { PredictionAccuracy } from './accuracy/PredictionAccuracy';
 import { useState } from 'react';
 import { PRINCIPLES } from '../paywall/principles';
 import { PrincipleBody } from './paywall/PaywallInsights';
@@ -7,7 +8,7 @@ import { Learn } from './behavior/Learn';
 import { useLearn } from '../lib/behaviorStore';
 import { Segmented, cx } from './ui';
 
-export type LearnTab = 'library' | 'exercises' | 'accuracy';
+export type LearnTab = 'library' | 'exercises' | 'accuracy' | 'predictions';
 export function LearnHub({ onOpenStudio, tab: tabProp, onTab }: { onOpenStudio: () => void; tab?: LearnTab; onTab?: (t: LearnTab) => void }) {
   const [localTab, setLocalTab] = useState<LearnTab>('library');
   const tab = tabProp ?? localTab;
@@ -20,8 +21,8 @@ export function LearnHub({ onOpenStudio, tab: tabProp, onTab }: { onOpenStudio: 
       <div className="mx-auto max-w-5xl px-5 py-8">
         <h2 className="text-3xl font-semibold leading-tight tracking-[-0.025em] text-foreground">How people decide to buy</h2>
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-subtle-foreground">Twelve principles from psychology and UX research, each with how to use it ethically, the misuse to avoid, and the limits of the evidence. Then try short experiments with your own measurements. This is the one place for learning: Design’s Psychology tab applies the same principles to your design.</p>
-        <div className="mt-5"><Segmented label="Learn section" value={tab} onChange={setTab} options={[{ value: 'library', label: 'Principle library' }, { value: 'exercises', label: 'Try it yourself' }, { value: 'accuracy', label: 'Rule accuracy' }]} /></div>
-        {tab === 'accuracy' ? <RuleAccuracy /> : tab === 'library' ? (
+        <div className="mt-5"><Segmented label="Learn section" value={tab} onChange={setTab} options={[{ value: 'library', label: 'Principle library' }, { value: 'exercises', label: 'Try it yourself' }, { value: 'accuracy', label: 'Rule accuracy' }, { value: 'predictions', label: 'Prediction accuracy' }]} /></div>
+        {tab === 'accuracy' ? <RuleAccuracy /> : tab === 'predictions' ? <PredictionAccuracy /> : tab === 'library' ? (
           <div className="mt-5 grid items-start gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
             <ul className="space-y-0.5" aria-label="Principles">
               {PRINCIPLES.map((x) => (
