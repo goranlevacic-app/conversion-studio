@@ -13,6 +13,31 @@ export // The sidebar's workspace links.
 const nav = (page, name) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click();
 
 const scenarios = {
+  // The full design report (phase 9): design sections, proposals with the predicted change, original and
+  // proposed pictures (captured again with the proposals applied), roadmap by effort and impact, testing plan; HTML and JSON.
+  async report({ page }) {
+    await scenarios.audit({ page });
+    await nav(page, 'Reports');
+    const sec = page.getByRole('region', { name: 'Shareable report' });
+    await sec.getByRole('checkbox', { name: /Original and proposed pictures/ }).check();
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 240000 }), sec.getByRole('button', { name: 'Download HTML report' }).click()]);
+    const html = fs.readFileSync(await dl.path(), 'utf8');
+    for (const h of ['Design quality', 'Visual hierarchy', 'Composition and layout', 'Typography', 'Colour', 'Components', 'Element decisions', 'Roadmap by effort and impact', 'Testing plan', 'Sample size for an A/B test']) assert.ok(html.includes(`<h3>${h}`) || html.includes(`<h4>${h}`), `the report has “${h}”`);
+    assert.match(html, /Quick wins/); assert.match(html, /Predicted/);
+    assert.match(html, /Original and proposed/, 'pictures are included');
+    assert.match(html, /captured again on .* with the first alternative of each proposal applied/, 'the proposed picture is a real capture, and says so');
+    assert.equal((html.match(/<img src="data:image\/jpeg/g) ?? []).length >= 4, true, 'annotated captures plus original and proposed pictures are embedded');
+    assert.doesNotMatch(html, /src="https?:/, 'no external requests');
+    const file = path.join(OUT, 'report.html'); fs.writeFileSync(file, html);
+    const [dj] = await Promise.all([page.waitForEvent('download', { timeout: 240000 }), sec.getByRole('button', { name: 'Download JSON' }).click()]);
+    const j = JSON.parse(fs.readFileSync(await dj.path(), 'utf8'));
+    assert.equal(j.format, 'conversion-studio-design-report');
+    assert.ok(j.pages[0].design?.hierarchy.order.length, 'the JSON has the design analysis');
+    assert.ok(j.pages[0].roadmap.every((r) => ['quick', 'major', 'fill', 'later'].includes(r.quadrant)));
+    assert.ok(j.pages[0].testingPlan.length, 'the JSON has the testing plan');
+    const view = await page.context().newPage(); await view.setViewportSize({ width: 1100, height: 900 });
+    await view.goto('file://' + file); await view.screenshot({ path: path.join(OUT, 'report-full.png'), fullPage: true }); await view.close();
+  },
   // A consent tool that reloads the page after the choice: the capture waits for the reload and reads the page.
   async consentReload({ page }) {
     await page.getByRole('button', { name: /^Analyze a page \(live website\)/ }).click();
