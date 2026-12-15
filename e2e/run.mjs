@@ -74,7 +74,9 @@ const scenarios = {
     const [job] = [...jobs.values()];
     assert.equal(job.status, 'done');
     assert.equal(objects.size, 0, 'the stored result is deleted once downloaded');
-    assert.ok(!hostedLogs.join('').includes(`${SITE_URL}index.html`), 'the address is kept out of the runner log');
+    // On GitHub the runner first registers the address as a secret (::add-mask::, consumed by GitHub, never shown); no other line may contain it.
+    const shown = hostedLogs.join('').split('\n').filter((l) => !l.startsWith('::add-mask::'));
+    assert.ok(!shown.some((l) => l.includes(`${SITE_URL}index.html`)), 'the address is kept out of the runner log');
     assert.match(hostedLogs.join(''), /Captured 3 of 3 size/);
     await page.evaluate(() => { localStorage.removeItem('conversion-studio/cloud/config/v1'); localStorage.removeItem('conversion-studio/cloud/auth'); });
     fakeSupabase.close();
