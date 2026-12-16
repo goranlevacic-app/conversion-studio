@@ -26,7 +26,7 @@ export function auditReportMarkdown(a: PageAudit, cap: Capture): string {
   for (const [k, v] of Object.entries(NOT_ASSESSED)) L.push(`- *${cat(k)}:* ${v}`);
   L.push('', '## Issues', '');
   a.issues.forEach((i, k) => {
-    L.push(`### ${k + 1}. ${i.title}`, '', `${cat(i.category)} · ${i.measured ? 'Measured' : 'Judgement'}${i.module ? ` · module: ${i.module}` : ''}`, '', issueCardMarkdown(issueCard(i, { sizeLabel: (d) => { const s = cap.shots.find((x) => x.device === d); return s ? `${s.width}px` : d; } })), '');
+    L.push(`### ${k + 1}. ${i.title}`, '', `${cat(i.category)} · ${i.measured ? 'Measured' : 'Judged'}${i.module ? ` · module: ${i.module}` : ''}`, '', issueCardMarkdown(issueCard(i, { sizeLabel: (d) => { const s = cap.shots.find((x) => x.device === d); return s ? `${s.width}px` : d; } })), '');
   });
   L.push('## What passed', '', ...a.passes.map((p) => `- ${p.title} (${cat(p.category)}${p.measured ? ', measured' : ''})`), '');
   const limits = [...a.limits, 'Multi-page journeys are covered by the Flows report.'];
@@ -50,6 +50,6 @@ export function auditJson(a: PageAudit, cap: Capture): string {
 const csv = (v: unknown) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 export function auditIssuesCsv(a: PageAudit): string {
   const head = ['#', 'Title', 'Severity', 'Category', 'Type', 'Impact', 'Effort', 'Priority', 'Where', 'Devices', 'Problem', 'Recommendation', 'Evidence', 'Basis', 'Source', 'Expected improvement (estimate)', 'Page', 'Confidence', 'Implementation', 'Validation', 'Dimensions'];
-  const rows = a.issues.map((i, k) => [k + 1, i.title, sev(i.severity), cat(i.category), i.measured ? 'Measured' : 'Judgement', i.impact, i.effort, priority(i), i.where, i.devices.join(' '), i.problem, i.recommendation, i.evidence.join('; '), i.basis, i.source ?? '', i.estimate, a.url, ...(() => { const c = issueCard(i); return [`${c.confidence.level}: ${c.confidence.why}`, `${c.implementation.how} (${c.implementation.who}; effort ${c.implementation.effort.toLowerCase()})`, c.validation, c.dimensions.join('; ')]; })()]);
+  const rows = a.issues.map((i, k) => [k + 1, i.title, sev(i.severity), cat(i.category), i.measured ? 'Measured' : 'Judged', i.impact, i.effort, priority(i), i.where, i.devices.join(' '), i.problem, i.recommendation, i.evidence.join('; '), i.basis, i.source ?? '', i.estimate, a.url, ...(() => { const c = issueCard(i); return [`${c.confidence.level}: ${c.confidence.why}`, `${c.implementation.how} (${c.implementation.who}; effort ${c.implementation.effort.toLowerCase()})`, c.validation, c.dimensions.join('; ')]; })()]);
   return [head, ...rows].map((r) => r.map(csv).join(',')).join('\n');
 }

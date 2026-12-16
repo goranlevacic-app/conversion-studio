@@ -1,42 +1,40 @@
-// First-run welcome: pick a role to get a sensible starting point, then optionally take the tour.
-import { useState } from 'react';
+// First run: one question, "What do you want to check first?", and the shortest path for each answer.
+// Says up front what each path needs (no account; or the extension or an account for live pages).
+import type { Path } from '../../onboarding/checklist';
 
-export type Role = 'designer' | 'marketer' | 'product' | 'developer' | 'learner';
-export const ROLES: { id: Role; label: string; text: string }[] = [
-  { id: 'designer', label: 'Designer', text: 'Design and refine paywalls and checkouts visually.' },
-  { id: 'marketer', label: 'Marketer / growth', text: 'Improve offers, pricing presentation and trust.' },
-  { id: 'product', label: 'Product manager', text: 'Assess decisions, trade-offs and what to test.' },
-  { id: 'developer', label: 'Developer', text: 'Get specs, tokens and production-ready code.' },
-  { id: 'learner', label: 'Learning', text: 'Understand the psychology behind buying decisions.' },
+export const PATHS: { id: Path; label: string; text: string; needs: string }[] = [
+  { id: 'figma', label: 'A Figma design', text: 'Copy frames in Figma and paste them here. Every layer is read and audited.', needs: 'nothing else: no account, plugin or token.' },
+  { id: 'live', label: 'A live page', text: 'Capture any address at phone, tablet and desktop sizes and audit what people really see.', needs: 'the free Reader extension in desktop Chrome, or a free account to capture on a hosted browser instead.' },
+  { id: 'sample', label: 'Nothing yet, show me an example', text: 'Open a sample project and walk through one finding, one decision and one test.', needs: 'a fictional company. Nothing from it counts in your results.' },
 ];
 
-export function Welcome({ onDone }: { onDone: (role: Role, tour: boolean) => void }) {
-  const [role, setRole] = useState<Role>('designer');
+export function Welcome({ onDone, onClose }: { onDone: (path: Path) => void; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-[55] grid place-items-center bg-black/70 p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="welcome-title" className="anim-in w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
-        <div className="relative overflow-hidden border-b border-border px-6 pb-5 pt-6">
+    <div className="fixed inset-0 z-[55] grid place-items-center overflow-y-auto bg-black/70 p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="welcome-title" aria-describedby="welcome-note" onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }} className="anim-in w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
+        <div className="relative overflow-hidden border-b border-border px-6 pb-4 pt-6">
           <div aria-hidden className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-accent-500/25 blur-3xl" />
           <div className="relative text-2xs font-semibold uppercase tracking-[0.18em] text-primary-text">Conversion Studio</div>
-          <h2 id="welcome-title" className="relative mt-1 text-3xl font-semibold leading-tight tracking-[-0.025em] text-foreground">Design decisions you can explain.</h2>
-          <p className="relative mt-2 text-sm leading-relaxed text-subtle-foreground">Build paywalls, checkouts and calls-to-action. Every choice is scored with its reasoning, the evidence behind it, its trade-offs and an ethics check.</p>
+          <h2 id="welcome-title" className="relative mt-1 text-2xl font-semibold leading-tight tracking-[-0.02em] text-foreground">What do you want to check first?</h2>
+          <p id="welcome-note" className="relative mt-1.5 text-sm leading-relaxed text-subtle-foreground">You’ll get your first findings in a few minutes. Everything stays in this browser.</p>
         </div>
-        <div className="px-6 py-5">
-          <div id="role-label" className="text-xs font-semibold text-foreground">What brings you here?</div>
-          <div role="radiogroup" aria-labelledby="role-label" className="mt-2 grid gap-1.5">
-            {ROLES.map((r) => (
-              <button key={r.id} type="button" role="radio" aria-checked={role === r.id} onClick={() => setRole(r.id)}
-                className={`flex items-start gap-3 rounded-lg border px-3 py-2 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${role === r.id ? 'border-accent-400 bg-primary-soft' : 'border-border hover:bg-hover'}`}>
-                <span aria-hidden className={`mt-0.5 grid h-4 w-4 flex-none place-items-center rounded-full border-2 ${role === r.id ? 'border-accent-400' : 'border-border-strong'}`}>{role === r.id && <span className="h-2 w-2 rounded-full bg-accent-400" />}</span>
-                <span><span className="block text-sm font-medium text-foreground">{r.label}</span><span className="block text-xs text-muted-foreground">{r.text}</span></span>
+        <ul className="grid gap-2 px-6 py-4">
+          {PATHS.map((p, i) => (
+            <li key={p.id}>
+              <button type="button" autoFocus={i === 0} onClick={() => onDone(p.id)}
+                className="group flex w-full items-start gap-3 rounded-lg border border-border px-3 py-2.5 text-left transition-colors hover:border-accent-400 hover:bg-primary-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-foreground">{p.label}</span>
+                  <span className="block text-xs leading-relaxed text-subtle-foreground">{p.text}</span>
+                  <span className="mt-1 block text-xs leading-relaxed text-subtle-foreground"><span className="font-medium text-foreground">{p.id === 'sample' ? 'Note: ' : 'Needs: '}</span>{p.needs.replace(/^./, (c) => c.toUpperCase())}</span>
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="mt-0.5 flex-none text-muted-foreground group-hover:text-primary-text"><path d="M9 6l6 6-6 6" /></svg>
               </button>
-            ))}
-          </div>
-          <p className="mt-3 text-2xs text-muted-foreground">Your answer only picks where to start. Everything stays in this browser.</p>
-        </div>
-        <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">
-          <button type="button" onClick={() => onDone(role, false)} className="h-9 rounded-md px-3 text-sm font-medium text-subtle-foreground hover:bg-hover">Skip tour</button>
-          <button type="button" autoFocus onClick={() => onDone(role, true)} className="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary/90">Start with a quick tour</button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex items-center justify-end border-t border-border px-6 py-3">
+          <button type="button" onClick={onClose} className="h-9 rounded-md px-3 text-sm font-medium text-subtle-foreground hover:bg-hover">Look around first</button>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 // Design Intelligence inside the canvas: the page's structure (sections), every finding and recommendation,
 // and the detected design system in the left panel; the selected element's decision evaluation, findings and
 // applicable alternatives in the right panel; and, after each change, which scores and metrics rose or fell.
+import { EvidenceTag } from '../onboarding/EvidenceTag';
 import { useMemo, type ReactNode } from 'react';
 import type { Snapshot, Diff } from '../../intel/reanalyse';
 import { findingsOf } from '../../intel/reanalyse';
@@ -11,8 +12,7 @@ import { Badge, Btn, cx } from '../ui';
 
 export type ProposalState = Record<string, { status: 'applied' | 'rejected'; alt?: string; altLabel?: string; title: string; ops?: number }>;
 const Small = ({ children }: { children: ReactNode }) => <p className="text-xs text-muted-foreground">{children}</p>;
-const BASIS: Record<string, [string, string]> = { measured: ['Observed', 'bg-info-100 text-info-text'], inferred: ['Inferred intent', 'bg-violet-100 text-violet-900'], predicted: ['Predicted behaviour', 'bg-warning-100 text-warning-text'] };
-const Basis = ({ b }: { b: string }) => <span className={cx('rounded px-1 text-2xs font-medium', BASIS[b]?.[1])}>{BASIS[b]?.[0] ?? b}</span>;
+const Basis = ({ b }: { b: 'measured' | 'inferred' | 'predicted' }) => <EvidenceTag kind={b === 'inferred' ? 'judged' : b} />;
 
 // ---------------------------------------------------------------- left panel
 

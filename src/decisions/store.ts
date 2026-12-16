@@ -45,6 +45,8 @@ export interface DecisionRecord {
   status: DecisionStatus;
   history: { at: string; status: DecisionStatus; note?: string }[];
   experimentId?: string;
+  /** Made by the sample project, not by a person: never counted as progress or evidence. */
+  seed?: boolean;
   createdAt: string; updatedAt: string;
 }
 
@@ -65,6 +67,8 @@ export interface ExperimentRecord {
   outcome?: Verdict['status'];
   /** Where the before/after numbers came from, when filled from PostHog. */
   measured?: { source: 'posthog' | 'posthog-sample'; path: string; metric: string; device: 'desktop' | 'mobile' | 'all'; before: [string, string]; after: [string, string]; at: string };
+  /** Made by the sample project, not by a person. */
+  seed?: boolean;
   createdAt: string; startedAt?: string; endedAt?: string;
 }
 

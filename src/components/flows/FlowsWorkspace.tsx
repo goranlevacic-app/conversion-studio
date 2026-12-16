@@ -287,7 +287,7 @@ function Issues({ a, name, onSel, flow, flash }: { a: FlowAnalysis; name: (id: s
         <h3 className="flex items-start gap-1.5 font-semibold"><span aria-hidden className={cx('mt-1 h-2.5 w-2.5 flex-none rounded-full', SEV[i.severity].dot)} /><span><span className="sr-only">{SEV[i.severity].label}: </span>{i.title}</span></h3>
         <p className="mt-0.5 text-subtle-foreground">{i.problem}</p>
         <p className="mt-0.5"><strong>Do:</strong> {i.recommendation}</p>
-        <p className="mt-0.5 text-2xs text-muted-foreground">{i.measured ? 'Measured from the flow' : 'Judgement'} · {i.basis}{i.source ? ` · ${i.source}` : ''}</p>
+        <p className="mt-0.5 text-2xs text-muted-foreground">{i.measured ? 'Measured from the flow' : 'Judged'} · {i.basis}{i.source ? ` · ${i.source}` : ''}</p>
         {i.nodes.length > 0 && <p className="mt-0.5 flex flex-wrap gap-1">{[...new Set(i.nodes)].slice(0, 6).map((id) => <button key={id} type="button" onClick={() => onSel(id)} className="rounded bg-muted px-1.5 text-xs hover:bg-accent-100">{name(id)}</button>)}</p>}
         <div className="mt-1.5"><DecideButton finding={fromFlowIssue(i, flow)} flash={flash} /></div>
       </li>

@@ -123,7 +123,7 @@ export const LOGO = (
 const ITEM = 'group relative flex w-full items-center rounded-md text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** The navigation list itself, shared by the desktop sidebar and the phone drawer. */
-export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = false, onHelp, onSettings }: { mode: Mode; onMode: (m: Mode) => void; analysis: AnalysisKind | null; onAnalyze: (k: AnalysisKind) => void; flash?: (m: string) => void; collapsed?: boolean; onHelp: () => void; onSettings: () => void }) {
+export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = false, onHelp, onSettings, extra }: { extra?: ReactNode; mode: Mode; onMode: (m: Mode) => void; analysis: AnalysisKind | null; onAnalyze: (k: AnalysisKind) => void; flash?: (m: string) => void; collapsed?: boolean; onHelp: () => void; onSettings: () => void }) {
   const go = (m: (typeof MAIN)[number]) => onMode(m.paywall && isPaywall(mode) ? mode : m.id);
   return (
     <>
@@ -167,6 +167,7 @@ export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = 
           ))}
         </div>
       </div>
+      {extra && <div className="flex-none px-3 pb-2">{extra}</div>}
       <div className={cx('flex-none space-y-px border-t border-border py-2', collapsed ? 'px-2' : 'px-3')}>
         {(() => { const m = itemOf('learn'), on = mode === 'learn'; return (
           <button type="button" aria-current={on ? 'page' : undefined} title={collapsed ? undefined : m.hint} onClick={() => go(m)} className={cx(ITEM, 'h-8 text-sm', collapsed ? 'justify-center' : 'gap-2.5 px-2', on ? 'bg-muted font-medium text-foreground' : 'text-subtle-foreground hover:bg-hover hover:text-foreground')}>
@@ -185,7 +186,7 @@ export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = 
 }
 
 /** Desktop navigation: brand, project, analysis actions, grouped workspaces, help and settings. Collapses to icons. */
-export function Sidebar(props: { mode: Mode; onMode: (m: Mode) => void; analysis: AnalysisKind | null; onAnalyze: (k: AnalysisKind) => void; flash?: (m: string) => void; onHelp: () => void; onSettings: () => void }) {
+export function Sidebar({ checklist, ...props }: { checklist?: (docked: boolean) => ReactNode; mode: Mode; onMode: (m: Mode) => void; analysis: AnalysisKind | null; onAnalyze: (k: AnalysisKind) => void; flash?: (m: string) => void; onHelp: () => void; onSettings: () => void }) {
   const [chosen, setCollapsed] = useState(readCollapsed);
   // Between 1024 and 1279px the workspaces need the room: the sidebar shows icons only.
   const narrow = useNarrow();
@@ -200,7 +201,8 @@ export function Sidebar(props: { mode: Mode; onMode: (m: Mode) => void; analysis
         </button>}
         {narrow && LOGO}
       </div>
-      <NavList {...props} collapsed={collapsed} />
+      <NavList {...props} collapsed={collapsed} extra={collapsed ? undefined : checklist?.(true)} />
+      {collapsed && checklist?.(false)}
     </nav>
   );
 }

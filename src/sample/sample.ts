@@ -48,7 +48,7 @@ async function seedDecisions(caps: Capture[]) {
   const home = caps[0]; if (!home) return;
   const { auditPage } = await import('../audit/engine');
   const { fromAuditIssue } = await import('../evidence/finding');
-  const { addDecision, addExperiment } = await import('../decisions/store');
+  const { addDecision, addExperiment, updateDecision, updateExperiment } = await import('../decisions/store');
   const issues = auditPage(home).issues.filter((i) => i.severity !== 'info');
   const page = { captureId: home.id, title: home.title, url: home.url };
   const pick = (re: RegExp) => issues.find((i) => re.test(i.title));
@@ -56,7 +56,9 @@ async function seedDecisions(caps: Capture[]) {
   const contrast = pick(/contrast/i) ?? issues.find((i) => i !== compete);
   if (compete) {
     const d = addDecision({ title: 'One main action in the first screen', rationale: 'Sample decision: keep “Start free trial” as the only filled button; make the others secondary.', findings: [fromAuditIssue(compete, page)], status: 'accepted' });
-    addExperiment({ name: 'A/B: one main action vs three', decisionId: d.id, hypothesis: { change: 'make “Book a demo” and the tour link secondary', audience: 'new visitors to the home page', metric: 'trial starts', expected: 'more trial starts without fewer demo requests' }, design: 'ab', plan: { baseline: 0.035, mde: 0.15, alpha: 0.05, power: 0.8, variants: 2, dailyTraffic: 1200, allocation: 1 }, arms: [{ name: 'Three actions (now)', visitors: 0, conversions: 0 }, { name: 'One main action', visitors: 0, conversions: 0 }] });
+    const x = addExperiment({ name: 'A/B: one main action vs three', decisionId: d.id, hypothesis: { change: 'make “Book a demo” and the tour link secondary', audience: 'new visitors to the home page', metric: 'trial starts', expected: 'more trial starts without fewer demo requests' }, design: 'ab', plan: { baseline: 0.035, mde: 0.15, alpha: 0.05, power: 0.8, variants: 2, dailyTraffic: 1200, allocation: 1 }, arms: [{ name: 'Three actions (now)', visitors: 0, conversions: 0 }, { name: 'One main action', visitors: 0, conversions: 0 }] });
+    updateDecision(d.id, (r) => ({ ...r, seed: true })); updateExperiment(x.id, (r) => ({ ...r, seed: true }));
   }
-  if (contrast) addDecision({ title: 'Raise contrast of small grey text', rationale: 'Sample decision: a standard requirement, fixed and verified by re-auditing.', findings: [fromAuditIssue(contrast, page)], status: 'proposed' });
+  if (contrast) { const c = addDecision({ title: 'Raise contrast of small grey text', rationale: 'Sample decision: a standard requirement, fixed and verified by re-auditing.', findings: [fromAuditIssue(contrast, page)], status: 'proposed' });
+    updateDecision(c.id, (r) => ({ ...r, seed: true })); }
 }

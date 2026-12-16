@@ -13,6 +13,20 @@ The sidebar follows the work:
 - **Decide**: Decisions (backlog, decisions, experiments, scenarios, data) and Reports.
 - **Learn** sits with Help and Settings: principles, exercises, rule accuracy and prediction accuracy.
 
+### First run
+
+"Open the app" asks one question, **What do you want to check first?**, and each answer goes straight to the shortest path, saying up front what it needs:
+
+- **A Figma design** → the Figma import in Page audits: copy frames in Figma, press Ctrl/⌘ V. No account, plugin or token.
+- **A live page** → the address field in Page audits. Needs the Reader extension in desktop Chrome, or a free account for hosted capture. The very first capture uses the quick set (390, 768, 1440).
+- **Nothing yet** → the sample project, with a guided walk: one finding, one decision, one planned test.
+
+A **getting-started checklist** (open a page or design, read a finding, record a decision, plan or connect a test) ticks itself from saved work only (`src/onboarding/checklist.ts`): pages in the audit index, a finding detail opened, decisions and experiments a person made, imported analytics. Work in the sample ticks as "in the sample" and never as your own; what the sample created by itself never counts. On desktop it sits in the sidebar; on phones it floats, collapsed until opened. Close it any time; Help → *Show the getting-started checklist* brings it back. People who used the app before this never see it unless they open it.
+
+Evidence uses one vocabulary everywhere: **Measured**, **Judged**, **Predicted**. For someone new, the first tag of each kind explains itself once, in place, and so does the first **Draft** score. Sample pages can't be labelled for rule accuracy.
+
+The paywall tour is in Help (*Tour of the Paywall studio*). `node scripts/onboarding-timing.mjs` times the three paths from a cleared browser.
+
 ### Sample project
 
 `#/sample` (the landing page, or the empty Overview) opens **Sample: Northwind Notes**, a fictional SaaS, as its own project: two captured pages (home and pricing at 390, 768 and 1440px, with page copies), the audits, two decisions and one planned A/B test. It's marked as a sample everywhere and opening it again switches to it rather than copying it. The data is `public/sample/northwind.json`, built from the deliberately flawed site in `sample-site/` by `node scripts/make-sample.mjs` (after `npm run build`). `node scripts/make-landing.mjs` then takes the landing page's pictures (`public/landing/`, including the 1200×630 Open Graph image) and writes the sample report (`public/sample/report.html`) from the real app.

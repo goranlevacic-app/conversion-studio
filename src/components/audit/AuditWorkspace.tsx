@@ -18,6 +18,8 @@ import { CaptureStudio } from '../paywall/CaptureStudio';
 import { CREATE_EVENT } from '../paywall/LiveChecks';
 import { Btn, Menu, Segmented, buttonCls, cx } from '../ui';
 import { exportToCaptures, takePendingFigma, FIGMA_IMPORT_EVENT, type FigmaExport } from '../../live/figmaImport';
+import { markFindingRead, readOnboarding } from '../../onboarding/checklist';
+import { EvidenceTag } from '../onboarding/EvidenceTag';
 import { FigmaImport, ConfirmFigma, Layers, layerAt } from './FigmaPanels';
 import { notesFor } from '../../live/figmaNotes';
 import { OptimiseLive, Compare } from './OptimiseLive';
@@ -220,7 +222,8 @@ export const HOSTED_NOTE = 'Captured on a hosted browser (Chromium on a GitHub s
 
 function AddPage({ onAdded, offerTab, flash }: { onAdded: (c: Capture) => void; offerTab?: { id: number; nonce: number } | null; flash?: (m: string) => void }) {
   const [url, setUrl] = useState('');
-  const [sizes, setSizes] = useState<Set<string>>(() => new Set(DEVICE_SIZES.filter((d) => d.id !== 'm320').map((d) => d.id)));
+  // Someone new, capturing for the first time, starts with the quick set (phone, tablet, desktop): the fastest way to a first finding.
+  const [sizes, setSizes] = useState<Set<string>>(() => new Set(readOnboarding().started && !readIndex().length ? QUICK_SIZES : DEVICE_SIZES.filter((d) => d.id !== 'm320').map((d) => d.id)));
   const [custom, setCustom] = useState<DeviceSize[]>([]);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [progress, setProgress] = useState('');
   const [tabs, setTabs] = useState<{ id: number; title: string; url: string }[] | null>(null);
@@ -522,11 +525,12 @@ function IssueList({ issues, all, f, setF, number, onPick, device, missed }: { i
 }
 
 function IssueDetail({ i, n, page, flash, onClose, onStudio, labelFor }: { i: Issue; n: number; page: { captureId: string; title: string; url: string }; flash: (m: string) => void; onClose: () => void; onStudio: () => void; labelFor: (d: string) => string }) {
+  useEffect(() => { markFindingRead(activeProjectId()); }, []);
   return (
     <div className="space-y-2.5">
       <button type="button" onClick={onClose} className="text-xs font-medium text-primary-text underline">← All issues</button>
       <h3 className="flex items-start gap-2 text-base font-semibold"><span className={cx('mt-0.5 flex h-5 min-w-5 flex-none items-center justify-center rounded-full text-2xs font-bold', SEV[i.severity].dot)}>{n}</span>{i.title}</h3>
-      <div className="flex flex-wrap gap-1 text-2xs"><span className={cx('rounded px-1.5 py-px font-medium', SEV[i.severity].chip)}>{SEV[i.severity].label}</span><span className="rounded bg-muted px-1.5 py-px">{CATEGORIES.find((c) => c.id === i.category)!.label}</span><span className={cx('rounded px-1.5 py-px', i.measured ? 'bg-success-100 text-success-text' : 'bg-violet-100 text-violet-900')}>{i.measured ? 'Measured' : 'Judgement'}</span></div>
+      <div className="flex flex-wrap gap-1 text-2xs"><span className={cx('rounded px-1.5 py-px font-medium', SEV[i.severity].chip)}>{SEV[i.severity].label}</span><span className="rounded bg-muted px-1.5 py-px">{CATEGORIES.find((c) => c.id === i.category)!.label}</span><EvidenceTag kind={i.measured ? 'measured' : 'judged'} className="text-2xs" /></div>
       {(() => { const c = issueCard(i, { sizeLabel: labelFor, precision: precisionOf(ruleId(i.id)) }); return <>
         <dl className="grid grid-cols-3 gap-2 rounded-lg border border-border p-2 text-xs">
           <div><dt className="text-muted-foreground">Priority</dt><dd className="font-semibold text-foreground">{c.priority}</dd></div>

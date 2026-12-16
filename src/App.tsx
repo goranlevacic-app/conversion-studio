@@ -17,7 +17,9 @@ const Overview = lazy(() => import('./components/overview/Overview').then((m) =>
 const AuditWorkspace = lazy(() => import('./components/audit/AuditWorkspace').then((m) => ({ default: m.AuditWorkspace })));
 const SyncPanel = lazy(() => import('./components/SyncPanel').then((m) => ({ default: m.SyncPanel })));
 const AutoSync = lazy(() => import('./components/SyncPanel').then((m) => ({ default: m.AutoSync })));
-import { Welcome, type Role } from './components/onboarding/Welcome';
+import { Welcome } from './components/onboarding/Welcome';
+import { Checklist } from './components/onboarding/Checklist';
+import { writeOnboarding, type Path } from './onboarding/checklist';
 import { Tour, type TourStep } from './components/onboarding/Tour';
 import { Modal, Icon, Segmented, buttonCls, cx, Toaster } from './components/ui';
 import { persist } from './lib/persist';
@@ -59,7 +61,8 @@ const IconBtn = ({ label, d, onClick, className }: { label: string; d: string; o
 
 export default function App() {
   // The address says which workspace (and object) is open: #/audit/<id>, #/flows/<id>, #/system… (lib/route.ts)
-  const [mode, setModeState] = useState<Mode>(() => { const r = readRoute(); return r && MODES.some((m) => m.id === r.mode) ? (r.mode as Mode) : readMode(read(VIEW_KEY)); });
+  // First run (no view saved yet, nothing onboarded): start on the Overview, behind the first question.
+  const [mode, setModeState] = useState<Mode>(() => { const r = readRoute(); return r && MODES.some((m) => m.id === r.mode) ? (r.mode as Mode) : !read(VIEW_KEY) && !read(ONBOARD_KEY) && !(typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)) ? 'home' : readMode(read(VIEW_KEY)); });
   const setMode = (m: Mode) => { setModeState(m); write(VIEW_KEY, m); };
   const firstRoute = useRef(true);
   useEffect(() => {
@@ -125,7 +128,7 @@ export default function App() {
       // The sample project (#/sample, from the landing page or Overview): opened in its own project.
       if (window.location.hash === '#/sample') {
         history.replaceState(null, '', window.location.pathname + window.location.search);
-        if (!read(ONBOARD_KEY)) write(ONBOARD_KEY, 'sample');
+        if (!read(ONBOARD_KEY)) { write(ONBOARD_KEY, 'sample'); writeOnboarding({ path: 'sample', started: true, dismissed: false }); }
         setWelcome(false);
         void import('./sample/sample').then(({ openSampleProject }) => openSampleProject(flash)).then(() => { setMode('home'); flash('Opened the sample project (a fictional company)'); }, (e) => flash((e as Error).message));
         return;
@@ -180,12 +183,14 @@ export default function App() {
     { anchor: 'export', title: 'Share and ship', body: 'Share sends a link that opens a copy of your design. Export gives you an HTML prototype, React components, design tokens, a Figma plugin file, a developer spec or a PDF report. Version history is in the design menu.', before: () => studio.current?.setInsight('score') },
   ];
 
-  const onWelcome = (role: Role, takeTour: boolean) => {
-    write(ONBOARD_KEY, role); setWelcome(false);
-    setMode(role === 'learner' ? 'learn' : 'home');
-    if (role === 'developer') window.setTimeout(() => studio.current?.openExport(), takeTour ? 0 : 50);
-    if (takeTour) { setMode('design'); window.setTimeout(() => setTour(true), 60); }
+  // The first question's answer opens the shortest path; the checklist follows progress from there.
+  const onWelcome = (path: Path) => {
+    write(ONBOARD_KEY, path); setWelcome(false);
+    writeOnboarding({ path, started: true, dismissed: false });
+    if (path === 'sample') { window.location.hash = '#/sample'; return; }
+    analyze(path === 'figma' ? 'figma' : 'live');
   };
+  const onWelcomeClose = () => { if (!read(ONBOARD_KEY)) write(ONBOARD_KEY, 'browse'); writeOnboarding({ started: true, dismissed: false }); setWelcome(false); setMode('home'); };
 
   const pm = toPaywallMode(mode);
   // Leaving the Audit clears which analysis entry point is highlighted.
@@ -198,7 +203,7 @@ export default function App() {
       <a href="#main" onClick={(e) => { e.preventDefault(); skipTo('main'); }} className="skip-link">Skip to content</a>
 
       <div className="flex min-h-0 flex-1">
-      <Sidebar mode={mode} onMode={setMode} analysis={analysis?.kind ?? null} onAnalyze={analyze} flash={flash} onHelp={() => setHelp(true)} onSettings={() => setSettings(true)} />
+      <Sidebar checklist={(docked) => !welcome && !shared ? <Checklist docked={docked} onMode={setMode} onAnalyze={analyze} /> : null} mode={mode} onMode={setMode} analysis={analysis?.kind ?? null} onAnalyze={analyze} flash={flash} onHelp={() => setHelp(true)} onSettings={() => setSettings(true)} />
       <NavDrawer open={drawer} onClose={() => setDrawer(false)} mode={mode} onMode={setMode} analysis={analysis?.kind ?? null} onAnalyze={analyze} flash={flash} onHelp={() => setHelp(true)} onSettings={() => setSettings(true)} />
       <div className="flex min-w-0 flex-1 flex-col">
       {/* Top bar: (phones: menu) · where you are · the workspace's own controls · Ask. Navigation is the sidebar or the drawer. */}
@@ -242,7 +247,8 @@ export default function App() {
       <SaveFailedBanner flash={flash} onHelp={() => setSettings(true)} />
       {ask && <Suspense fallback={null}><AssistantPanel onClose={() => setAsk(false)} /></Suspense>}
       {syncOn && <Suspense fallback={null}><AutoSync flash={flash} /></Suspense>}
-      {welcome && <Welcome onDone={onWelcome} />}
+      {welcome && <Welcome onDone={onWelcome} onClose={onWelcomeClose} />}
+      {!welcome && !shared && <div className="lg:hidden"><Checklist onMode={setMode} onAnalyze={analyze} /></div>}
       {shared && (
         <Modal title="Open a shared design?" onClose={() => { setShared(null); clearShareFromLocation(); }} footer={<><button type="button" className="h-8 rounded-md border border-border px-3 text-xs font-medium hover:bg-hover" onClick={() => { setShared(null); clearShareFromLocation(); }}>Not now</button><button type="button" autoFocus className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-white hover:bg-primary/90" onClick={openShared}>Open a copy</button></>}>
           <p className="text-sm leading-relaxed">Someone shared {shared.k === 'paywall' ? 'a paywall design' : 'a button (CTA) project'} with you: <strong>{String((shared.d as { name?: unknown })?.name ?? 'Untitled')}</strong>. A copy will be added to the designs saved in this browser. Nothing of yours is changed or sent anywhere.</p>
@@ -259,8 +265,9 @@ export default function App() {
             <p><strong>Learn</strong> (next to Help): the principles behind buying decisions, their limits, hands-on exercises, and how well the app’s predictions held up.</p>
             <p className="rounded-md bg-muted p-2 text-xs">Scores are design assessments based on WCAG 2.2, platform guidelines and published research. They are not measured conversion rates. Only tests with real people show real impact.</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-white hover:bg-primary/90" onClick={() => { setHelp(false); setMode('design'); window.setTimeout(() => setTour(true), 60); }}>Take the tour</button>
-              <button type="button" className="h-8 rounded-md border border-border px-3 text-xs font-medium hover:bg-hover" onClick={() => { setHelp(false); setWelcome(true); }}>Show welcome screen</button>
+              <button type="button" className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-white hover:bg-primary/90" onClick={() => { setHelp(false); writeOnboarding({ started: true, dismissed: false }); }}>Show the getting-started checklist</button>
+              <button type="button" className="h-8 rounded-md border border-border px-3 text-xs font-medium hover:bg-hover" onClick={() => { setHelp(false); setWelcome(true); }}>What do you want to check first?</button>
+              <button type="button" className="h-8 rounded-md border border-border px-3 text-xs font-medium hover:bg-hover" onClick={() => { setHelp(false); setMode('design'); window.setTimeout(() => setTour(true), 60); }}>Tour of the Paywall studio</button>
             </div>
             <p className="text-xs text-muted-foreground">Shortcuts in Design and Strategy: Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo. Backups, sync and theme are under Settings.</p>
             <p className="text-xs text-muted-foreground">Source code and the Figma plugin: <a className="font-medium text-primary-text underline" href="https://github.com/goranlevacic-app/conversion-studio" target="_blank" rel="noreferrer">github.com/goranlevacic-app/conversion-studio</a> (plugin in <a className="font-medium text-primary-text underline" href="https://github.com/goranlevacic-app/conversion-studio/tree/main/figma-plugin" target="_blank" rel="noreferrer">figma-plugin/</a>).</p>

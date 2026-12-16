@@ -357,7 +357,7 @@ export function reviewMessages(d: Decision, ctx: Context): { role: 'system' | 'u
     `Page type: ${PAGE_TYPES[ctx.pageType.value]} (${ctx.pageType.source}). Audience: ${AUDIENCES[ctx.audience.value]} (${ctx.audience.source}). Visitor goal: ${GOALS[ctx.goal.value]} (${ctx.goal.source}). Business objective: ${ctx.objective.value} (${ctx.objective.source}).`,
     `Element: ${ROLE_LABEL[d.role]}: ${d.label}`,
     `Measured facts: ${d.facts.join('; ')}`,
-    `Inferred intent: ${d.intent}`, `Predicted behaviour: ${d.predicted}`,
+    `Judged (intent): ${d.intent}`, `Predicted: ${d.predicted}`,
     ...d.answers.map((a) => `${QUESTIONS[a.q]} [${a.verdict}, ${a.basis}] ${a.text}`),
   ];
   return [

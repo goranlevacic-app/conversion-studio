@@ -1,4 +1,5 @@
 // Right-hand insights: 14-dimension score + decision cards, ethics check, psychology explorer.
+import { FirstTimeNote, DRAFT_NOTE } from '../onboarding/EvidenceTag';
 import { useMemo, useState, type ReactNode } from 'react';
 import { MARKET_LABEL, type Paywall, type Market } from '../../paywall/types';
 import { DIMS, DRAFT_CAP, band, ethicsChecklist, fixAll, type Decision, type Dim, type PaywallEvaluation } from '../../paywall/scoring';
@@ -107,6 +108,7 @@ function ScoreTab({ p, e, up, flash, onA11y }: { p: Paywall; e: PaywallEvaluatio
         <div className="flex-1">
           <div className={cx('text-sm font-semibold', toneCls[b.tone])}>{b.label}</div>
           <p className="text-2xs leading-snug text-muted-foreground">Design-quality assessment across 13 dimensions{e.ethics.length ? '. Capped at 59 while deceptive patterns remain.' : '.'}{e.draft?.length ? ` Capped at ${DRAFT_CAP} while it’s a draft: ${e.draft.length} template placeholder${e.draft.length === 1 ? '' : 's'} to fill in (${e.draft.join('; ')}).` : todo ? ` ${todo} placeholder${todo === 1 ? '' : 's'} to fill in.` : ''}</p>
+          {e.draft?.length ? <FirstTimeNote id="draft" title="Why “Draft”?">{DRAFT_NOTE}</FirstTimeNote> : null}
           {fixable > 0 && <Btn size="xs" variant="primary" className="mt-1.5" onClick={() => { const r = fixAll(p); up(() => r.paywall); flash(`Applied ${r.applied} fix${r.applied > 1 ? 'es' : ''} (undo available)`); }}><Icon d={I.wand} size={12} /> Apply {fixable} safe fix{fixable > 1 ? 'es' : ''}</Btn>}
         </div>
       </div>

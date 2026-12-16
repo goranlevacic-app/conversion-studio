@@ -1,5 +1,6 @@
 // Design analysis → Decisions: each significant element judged in the page's context, with observed facts,
 // inferred intent and predicted behaviour kept apart, recommendations in full, and an optional AI second opinion.
+import { EvidenceTag } from '../onboarding/EvidenceTag';
 import { useEffect, useRef, useState } from 'react';
 import type { Capture } from '../../live/capture';
 import { analyseHierarchy } from '../../intel/hierarchy';
@@ -17,8 +18,8 @@ export function unsupportedClaims(answer: string, evidence: string): string[] {
   const found = answer.match(/\b\d+(?:[.,]\d+)?\s?(?:%|x|×|px|percent|times)?|\b(?:double[sd]?|triple[sd]?|quadruple[sd]?|halve[sd]?|tenfold)\b/gi) ?? [];
   return [...new Set(found.map((x) => x.trim()))].filter((x) => !ev.includes(x.toLowerCase().replace(/\s/g, '')) && !ev.includes(x.toLowerCase()));
 }
-const BASIS: Record<Basis, { label: string; tone: string }> = { measured: { label: 'Observed', tone: 'bg-info-100 text-info-text' }, inferred: { label: 'Inferred intent', tone: 'bg-violet-100 text-violet-900' }, predicted: { label: 'Predicted behaviour', tone: 'bg-warning-100 text-warning-text' } };
-const BasisTag = ({ b }: { b: Basis }) => <span className={cx('rounded px-1 text-2xs font-medium', BASIS[b].tone)}>{BASIS[b].label}</span>;
+// One vocabulary across the app: measured facts, judged (inferred) intent, predicted behaviour.
+const BasisTag = ({ b }: { b: Basis }) => <EvidenceTag kind={b === 'inferred' ? 'judged' : b} />;
 const Verdict = ({ v }: { v: 'fits' | 'concern' | 'not evaluated' }) => <Badge tone={v === 'fits' ? 'good' : v === 'concern' ? 'warn' : 'neutral'}>{v === 'fits' ? 'Fits' : v === 'concern' ? 'Concern' : 'Not evaluated'}</Badge>;
 const Source = ({ i }: { i: Inferred<unknown> }) => <span className="block text-2xs text-muted-foreground">{i.source === 'entered' ? 'Entered by you.' : `Inferred (${i.confidence} confidence): ${i.evidence.join('; ')}.`}</span>;
 

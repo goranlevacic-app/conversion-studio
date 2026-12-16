@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { FirstTimeNote, DRAFT_NOTE } from './onboarding/EvidenceTag';
 import type { CTAConfig, Category, Finding, Weights } from '../engine/types';
 import { evaluate, applyAllFixes, CATEGORIES, scoreBand, CRITICAL_CAP, DRAFT_CAP } from '../engine/scoring';
 import { accessibilityChecks } from '../engine/accessibility';
@@ -37,6 +38,7 @@ export function AnalysisPanel({ config, weights, onWeights, onReplace, onAddVari
                 {ev.draft?.length ? (
                   <div className="mt-1 text-2xs text-warning-text">
                     <p>Capped at {DRAFT_CAP} while it’s a draft: the template’s claims {ev.draft.map((t) => `“${t}”`).join(' and ')} are still in it. Change them, or confirm they’re true for your product.</p>
+                    <FirstTimeNote id="draft" title="Why “Draft”?">{DRAFT_NOTE}</FirstTimeNote>
                     <label className="mt-1 flex min-h-6 items-center gap-1.5 text-foreground"><input type="checkbox" className="h-4 w-4 accent-primary" onChange={(e) => { if (e.target.checked) onReplace({ ...config, copy: { ...config.copy, claimsConfirmed: true } }, 'Confirmed the template claims'); }} />These claims are true for my product</label>
                   </div>
                 ) : null}

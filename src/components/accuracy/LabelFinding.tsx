@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Btn, Select, cx } from '../ui';
 import { label, labelOf, reviewer, ruleOf, ruleStats, addMissed, useAccuracy, MIN_LABELS, type Verdict } from '../../accuracy/labels';
 import { CATEGORIES } from '../../audit/engine';
+import { isSampleCapture } from '../../sample/isSample';
 
 const V: { v: Verdict; text: string }[] = [{ v: 'correct', text: 'Correct' }, { v: 'wrong', text: 'Wrong' }, { v: 'unsure', text: 'Unsure' }];
 
 export function LabelFinding({ rule, captureId, url, title }: { rule: string; captureId: string; url: string; title: string }) {
   useAccuracy();
+  if (isSampleCapture(captureId)) return <p className="text-2xs text-muted-foreground">Not on sample pages: labels measure how accurate each rule is, so only real pages count.</p>;
   const cur = labelOf(rule, captureId);
   const s = ruleStats().find((x) => x.rule === ruleOf(rule));
   return (
@@ -26,6 +28,7 @@ export function LabelFinding({ rule, captureId, url, title }: { rule: string; ca
 
 export function ReportMissed({ captureId, url, flash }: { captureId: string; url: string; flash: (m: string) => void }) {
   const [open, setOpen] = useState(false), [cat, setCat] = useState('accessibility'), [note, setNote] = useState('');
+  if (isSampleCapture(captureId)) return null;
   if (!open) return <button type="button" className="text-xs text-primary-text underline" onClick={() => setOpen(true)}>Something the audit missed?</button>;
   return (
     <div className="space-y-1.5 rounded-md border border-border p-2 text-xs">

@@ -18,9 +18,109 @@ const axeHere = async (page, label) => {
   assert.deepEqual(v, [], `${label}: no WCAG 2.2 AA violations`);
 };
 
+async function freshLanding(page) {
+  await page.goto(APP); await page.evaluate(() => { localStorage.clear(); indexedDB.deleteDatabase('conversion-studio-captures'); }); await page.goto(APP + '?v=' + Date.now());
+  await page.getByRole('heading', { level: 1, name: 'Design decisions you can explain.' }).waitFor({ timeout: 15000 });
+}
+
 const scenarios = {
   // The sample project: opened from #/sample into its own labelled project, with real audits, design
   // analysis on its self-contained page copy, and seeded decisions; opening it again doesn't duplicate it.
+  // First run, three paths, each from a cleared browser on the landing page to the first finding. The checklist
+  // ticks from real work only; in the sample it walks finding → decision → test and counts as practice.
+  async onboardSample({ page }) {
+    await freshLanding(page);
+    await page.getByRole('link', { name: 'Explore a sample project' }).first().click();
+    const gs = page.getByRole('region', { name: 'Getting started' });
+    await gs.waitFor({ timeout: 30000 });
+    await gs.getByText(/Done in the sample: Open a page or design/).waitFor({ timeout: 30000 });
+    assert.match(await gs.innerText(), /You’re in the sample project/);
+    assert.match(await gs.innerText(), /0 of 4 done on your own work/);
+    await axeHere(page, 'Checklist (sample)');
+    // Finding: "Show me" opens Page audits; opening a finding ticks it.
+    await gs.getByRole('button', { name: 'Show me' }).click();
+    const results = page.getByRole('complementary', { name: 'Audit results' });
+    await results.waitFor({ timeout: 20000 });
+    await results.locator('button[data-rule]').first().click();
+    await page.getByRole('note', { name: /What “(Measured|Judged)” means/ }).waitFor({ timeout: 5000 });
+    await gs.getByText(/Done in the sample: Read a finding/).waitFor({ timeout: 5000 });
+    // Decision: made on that finding, accepted.
+    await results.getByRole('button', { name: 'Make a decision…' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Record a decision' });
+    await dlg.getByRole('radio', { name: 'Accepted' }).click();
+    await dlg.getByRole('button', { name: 'Save decision' }).click();
+    await gs.getByText(/Done in the sample: Record a decision/).waitFor({ timeout: 5000 });
+    // Test: planned for that decision.
+    await gs.getByRole('button', { name: 'Show me' }).click();
+    await page.getByRole('button', { name: 'Plan an experiment…' }).first().click();
+    await page.getByRole('button', { name: 'Save plan' }).click();
+    await gs.getByText(/That’s the whole loop/).waitFor({ timeout: 5000 });
+    assert.match(await gs.innerText(), /0 of 4 done on your own work/, 'the sample never counts as your own work');
+    await page.screenshot({ path: path.join(OUT, 'onboard-sample.png') });
+    // Labels from sample pages never reach rule accuracy.
+    await page.goto(APP + '#/audit'); await results.waitFor({ timeout: 20000 });
+    await results.locator('button[data-rule]').first().click();
+    await results.getByText(/Not on sample pages/).waitFor();
+    // Try your own page: leaves the sample for a project of your own.
+    await gs.getByRole('button', { name: 'Capture a live page' }).click();
+    await page.getByLabel('Page address').waitFor();
+    assert.doesNotMatch(await page.locator('header').innerText(), /Sample:/);
+    // Closing it: Help opens it again.
+    await gs.getByRole('button', { name: 'Close the getting-started checklist' }).click();
+    assert.equal(await gs.count(), 0);
+    await page.getByRole('button', { name: 'Help' }).first().click();
+    await page.getByRole('button', { name: 'Show the getting-started checklist' }).click();
+    await gs.waitFor();
+  },
+  async onboardFigma({ page }) {
+    const { screenClipboard } = await import('./figmaClip.mjs');
+    await freshLanding(page);
+    await page.getByRole('link', { name: 'Open the app' }).first().click();
+    const q = page.getByRole('dialog', { name: 'What do you want to check first?' });
+    await q.waitFor({ timeout: 15000 });
+    await axeHere(page, 'First question');
+    assert.match(await q.innerText(), /A Figma design[\s\S]*no account, plugin or token/);
+    await q.getByRole('button', { name: /^A Figma design/ }).click();
+    await page.getByRole('heading', { name: 'Import from Figma' }).waitFor();
+    const gs = page.getByRole('region', { name: 'Getting started' });
+    assert.match(await gs.innerText(), /Import from Figma/);
+    await page.evaluate((h) => { const dt = new DataTransfer(); dt.setData('text/html', h); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); }, screenClipboard());
+    await page.getByRole('dialog', { name: 'Import frames from Figma?' }).getByRole('button', { name: 'Import and audit' }).click();
+    const results = page.getByRole('complementary', { name: 'Audit results' });
+    await results.waitFor({ timeout: 30000 });
+    await gs.getByText(/Done: Open a page or design/).first().waitFor({ timeout: 5000 });
+    assert.match(await gs.innerText(), /1 of 4 done on your own work/);
+    await results.locator('button[data-rule]').first().click();
+    await gs.getByText(/Done: Read a finding/).first().waitFor({ timeout: 5000 });
+    await axeHere(page, 'Checklist (Figma path)');
+  },
+  async onboardLive({ page }) {
+    await freshLanding(page);
+    await page.getByRole('link', { name: 'Open the app' }).first().click();
+    const q = page.getByRole('dialog', { name: 'What do you want to check first?' });
+    await q.waitFor({ timeout: 15000 });
+    assert.match(await q.innerText(), /A live page[\s\S]*Reader extension in desktop Chrome, or a free account/);
+    await q.getByRole('button', { name: /^A live page/ }).click();
+    await page.getByLabel('Page address').fill(`${SITE_URL}index.html`);
+    await page.getByRole('button', { name: 'Capture and audit' }).click();
+    const results = page.getByRole('complementary', { name: 'Audit results' });
+    await results.waitFor({ timeout: 180000 });
+    const gs = page.getByRole('region', { name: 'Getting started' });
+    await gs.getByText(/Done: Open a page or design/).first().waitFor({ timeout: 5000 });
+    // Phone width: the checklist fits and stays out of the way.
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Phones: it floats, collapsed until opened, so it never covers the work.
+    const fl = page.locator('[data-checklist="floating"]');
+    await fl.waitFor();
+    assert.equal(await fl.locator('[id^="gs-body"]').count(), 0, 'starts collapsed');
+    await fl.getByRole('button', { name: /Getting started/ }).click();
+    const box = await fl.boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 390, 'the checklist fits a phone screen');
+    await axeHere(page, 'Checklist open (phone)');
+    await fl.getByRole('button', { name: /Getting started/ }).click();
+    assert.equal(await fl.locator('[id^="gs-body"]').count(), 0, 'it collapses');
+    await axeHere(page, 'Checklist collapsed (phone)');
+  },
   // The landing page: first visits only; its links open the sample project or the app; the app's pictures and meta tags.
   async landing({ page }) {
     const fresh = async () => { await page.goto(APP); await page.evaluate(() => localStorage.clear()); await page.goto(APP + '?v=' + Date.now()); };

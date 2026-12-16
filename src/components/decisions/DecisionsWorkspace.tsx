@@ -1,5 +1,6 @@
 // Decisions: the project's findings ranked (Backlog), what was decided about them (Decisions),
 // experiments that test those decisions (Experiments) and analytics data that weighs them (Data).
+import { markFindingRead } from '../../onboarding/checklist';
 import { useEffect, useMemo, useState } from 'react';
 import type { Slots } from '../shell/Nav';
 import { Btn, PageHeader, PageTabs, Segmented, cx } from '../ui';
@@ -117,7 +118,7 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
               <li key={f.key} className={cx('bg-card', isOpen && 'bg-primary-soft/40 shadow-[inset_3px_0_0_rgb(var(--accent-600))]')}>
                 <div className="flex items-start gap-2 p-2">
                   <input type="checkbox" aria-label={`Select “${f.title}”`} checked={picked.has(f.key)} onChange={() => togglePick(f.key)} className="mt-1" />
-                  <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : f.key)} className="min-w-0 flex-1 text-left">
+                  <button type="button" aria-expanded={isOpen} onClick={() => { if (!isOpen) markFindingRead(projectId); setOpen(isOpen ? null : f.key); }} className="min-w-0 flex-1 text-left">
                     <span className="flex items-start gap-2">
                       <span className="w-6 flex-none pt-px text-right text-xs tabular-nums text-muted-foreground">{idx + 1}</span>
                       <span aria-hidden className={cx('mt-1.5 h-2.5 w-2.5 flex-none rounded-full', SEV_DOT[f.severity])} />
