@@ -8,6 +8,7 @@ import { draftHypothesis, rewordDraft } from '../../ai/hypothesis';
 import { currentEngine } from '../../ai/engines';
 import type { ArmResult, PlanInput } from '../../engine/stats';
 import { phSupported, phStatus, phPeriod, type PeriodMetric } from '../../analytics/posthog';
+import { isSample, sampleShipDate } from '../../analytics/posthogSample';
 import { normPath } from '../../decisions/data';
 import { dayString, type ClickDevice } from '../../reality/clicks';
 
@@ -144,7 +145,8 @@ function ExperimentCard({ e, decision, decisionStatus, pageHint, flash }: { e: E
           {v.comparisons.length > 0 && <ul className="space-y-0.5 text-xs text-subtle-foreground">{v.comparisons.map((c) => <li key={c.name}>{c.name} vs {arms[0].name}: {c.lift >= 0 ? '+' : ''}{pct(c.lift)} relative ({c.diff >= 0 ? '+' : ''}{(c.diff * 100).toFixed(2)} points; 95% interval {(c.ciLow * 100).toFixed(2)} to {(c.ciHigh * 100).toFixed(2)} points), p = {c.p < 0.0001 ? '<0.0001' : c.p.toFixed(4)}</li>)}</ul>}
           <p className={cx('rounded-md p-2 text-xs', v.verdict.status === 'winner' ? 'bg-success-50 text-success-text' : v.verdict.status === 'loser' || v.verdict.status === 'srm' || v.verdict.status === 'invalid' ? 'bg-danger-50 text-destructive-text' : 'bg-card-2 text-foreground')} role="status">{v.verdict.message}</p>
           {e.status === 'running' && e.design === 'before-after' && <FillFromPostHog e={e} pageHint={pageHint ?? ''} onFill={(a, m) => { setArms(a); updateExperiment(e.id, (x) => ({ ...x, arms: a, measured: m })); flash('Both periods filled from PostHog'); }} />}
-          {e.measured && <p className="text-2xs text-muted-foreground">From PostHog: sessions that viewed {e.measured.path} ({e.measured.device === 'all' ? 'all devices' : e.measured.device}), converting = {e.measured.metric}; before {e.measured.before[0]} to {e.measured.before[1]}, after {e.measured.after[0]} to {e.measured.after[1]} (end dates exclusive).</p>}
+          {e.measured?.source === 'posthog-sample' && <p role="note" className="rounded-md border border-warning-200 bg-warning-50 p-2 text-xs text-warning-text">Filled from PostHog <strong>sample data</strong>: the numbers are made up, for trying the measurement out. A conclusion from them isn’t counted in Prediction accuracy.</p>}
+          {e.measured && <p className="text-2xs text-muted-foreground">From PostHog{e.measured.source === 'posthog-sample' ? ' sample data' : ''}: sessions that viewed {e.measured.path} ({e.measured.device === 'all' ? 'all devices' : e.measured.device}), converting = {e.measured.metric}; before {e.measured.before[0]} to {e.measured.before[1]}, after {e.measured.after[0]} to {e.measured.after[1]} (end dates exclusive).</p>}
           {e.status === 'running' && (
             <div className="flex flex-wrap gap-2">
               {dirty && <Btn size="xs" onClick={() => { updateExperiment(e.id, (x) => ({ ...x, arms })); flash('Results saved'); }}>Save results</Btn>}
@@ -184,7 +186,7 @@ function FillFromPostHog({ e, pageHint, onFill }: { e: ExperimentRecord; pageHin
       const aft: [string, string] = [after[0], short ? shift(today, 1) : after[1]];
       if (aft[0] >= aft[1]) throw new Error('The after period hasn’t started yet: it begins the day after the ship date.');
       const [b, a] = await Promise.all([phPeriod(path, before[0], before[1], device, m), phPeriod(path, aft[0], aft[1], device, m)]);
-      onFill([{ name: e.arms[0]?.name ?? 'Before', ...b }, { name: e.arms[1]?.name ?? 'After', ...a }], { source: 'posthog', path: normPath(path), metric: kind === 'event' ? `event “${value}”` : `a click on “${value}”`, device, before, after: aft, at: new Date().toISOString() });
+      onFill([{ name: e.arms[0]?.name ?? 'Before', ...b }, { name: e.arms[1]?.name ?? 'After', ...a }], { source: isSample() ? 'posthog-sample' : 'posthog', path: normPath(path), metric: kind === 'event' ? `event “${value}”` : `a click on “${value}”`, device, before, after: aft, at: new Date().toISOString() });
       setOpen(false);
     } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   };
@@ -200,6 +202,7 @@ function FillFromPostHog({ e, pageHint, onFill }: { e: ExperimentRecord; pageHin
         <Field label="Shipped on">{(id) => <input id={id} type="date" className={inputCls} value={ship} max={today} onChange={(x) => setShip(x.target.value)} />}</Field>
         <Num label="Days in each period" value={days} onChange={(v) => setDays(Math.max(7, Math.min(56, Math.round(v) || 14)))} min={7} max={56} step={1} />
       </div>
+      {isSample() && ship !== sampleShipDate() && <p className="text-warning-text">Sample data: the made-up change shipped on {sampleShipDate()}. <button type="button" className="font-medium underline" onClick={() => setShip(sampleShipDate())}>Use that date</button> to see it; around other dates there is no change to find.</p>}
       <p className="text-muted-foreground">Before: {shift(ship, -days)} to {shift(ship, -1)}. After: {after[0]} to {short ? `${today} (so far; ${days} days end ${shift(after[1], -1)})` : shift(after[1], -1)}. The ship day is left out. Visitors are sessions that viewed the page.</p>
       {err && <p role="alert" className="text-destructive-text">{err}</p>}
       <div className="flex gap-2"><Btn size="xs" variant="primary" disabled={busy || !value.trim() || !path.trim()} onClick={() => void run()}>{busy ? 'Asking PostHog…' : 'Fill'}</Btn><Btn size="xs" variant="ghost" onClick={() => setOpen(false)}>Cancel</Btn></div>

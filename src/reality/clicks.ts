@@ -22,6 +22,8 @@ export interface ClickData {
   /** Page views in the same period and device, when known (clicks per view). */
   pageviews: number | null;
   rows: ClickRow[];
+  /** Made up by the PostHog sample data: shown, never counted in Prediction accuracy. */
+  sample?: boolean;
   at: string;
 }
 

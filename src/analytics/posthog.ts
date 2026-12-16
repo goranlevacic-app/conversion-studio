@@ -6,14 +6,16 @@
 import { ask, extensionVersion } from '../live/extension';
 import { normPath } from '../decisions/data';
 import type { DataRow } from '../decisions/store';
+import { isSample, setSample, sampleQuery, SAMPLE_STATUS } from './posthogSample';
 import { clicksHogQL, pageviewsHogQL, parseClickRows, parseCount, pageWhere, hogString, type ClickDevice, type ClickRow } from '../reality/clicks';
 
 export const PH_MIN_VERSION = '2.6.0';
 const newer = (v: string, min: string) => { const a = v.split('.').map(Number), b = min.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0); } return true; };
-export const phSupported = () => { const v = extensionVersion(); return !!v && newer(v, PH_MIN_VERSION); };
+/** True when PostHog can be used here: the Reader extension is new enough, or sample data is on. */
+export const phSupported = () => { if (isSample()) return true; const v = extensionVersion(); return !!v && newer(v, PH_MIN_VERSION); };
 
-export interface PhStatus { connected: boolean; host?: string; projectId?: string; hint?: string }
-export const phStatus = () => ask<PhStatus>('cs-reader-analytics-status', {}, 10000);
+export interface PhStatus { connected: boolean; host?: string; projectId?: string; hint?: string; sample?: boolean }
+export const phStatus = (): Promise<PhStatus> => (isSample() ? Promise.resolve({ ...SAMPLE_STATUS, sample: true }) : ask<PhStatus>('cs-reader-analytics-status', {}, 10000));
 /** Saves the key in the extension, then checks it with a tiny query; a refused key is removed again. */
 export async function phConnect(host: string, projectId: string, key: string): Promise<PhStatus> {
   const st = await ask<PhStatus>('cs-reader-analytics-set', { host: host.trim().replace(/\/+$/, '') + '/', projectId: projectId.trim(), key: key.trim() }, 15000);
@@ -21,8 +23,8 @@ export async function phConnect(host: string, projectId: string, key: string): P
   catch (e) { await phDisconnect().catch(() => {}); throw e; }
   return st;
 }
-export const phDisconnect = () => ask<PhStatus>('cs-reader-analytics-clear', {}, 10000);
-const query = (q: Record<string, unknown>) => ask<{ columns: string[] | null; results: unknown }>('cs-reader-analytics-query', { query: q }, 90000);
+export const phDisconnect = (): Promise<PhStatus> => { if (isSample()) { setSample(false); return Promise.resolve({ connected: false }); } return ask<PhStatus>('cs-reader-analytics-clear', {}, 10000); };
+const query = (q: Record<string, unknown>) => (isSample() ? sampleQuery(q) : ask<{ columns: string[] | null; results: unknown }>('cs-reader-analytics-query', { query: q }, 90000));
 
 /** Event names are interpolated into HogQL, so only plain names are accepted. */
 export function eventName(e: string): string {

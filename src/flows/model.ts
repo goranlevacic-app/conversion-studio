@@ -23,6 +23,8 @@ export interface Flow {
 
 export interface FlowFunnel {
   source: 'posthog';
+  /** Made up by the PostHog sample data. */
+  sample?: boolean;
   /** True for an ordered funnel: each count is people who did every step before it, in order. */
   strict: boolean;
   days: number;

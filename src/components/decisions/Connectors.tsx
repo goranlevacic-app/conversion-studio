@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Btn, Select, Text } from '../ui';
 import { addDataset } from '../../decisions/store';
 import { phSupported, phStatus, phConnect, phDisconnect, phPages, PH_MIN_VERSION, type PhStatus } from '../../analytics/posthog';
+import { setSample, sampleShipDate, SHIP_DAYS_AGO, LIFT } from '../../analytics/posthogSample';
 import { gaClientId, setGaClientId, gaProperties, gaPages, gaSignOut, gaSignedIn, type GaProperty } from '../../analytics/ga4';
 import { extensionVersion, EXTENSION_ZIP } from '../../live/extension';
 import type { DataRow } from '../../decisions/store';
@@ -26,14 +27,17 @@ function PostHog({ flash }: { flash: (m: string) => void }) {
   const [st, setSt] = useState<PhStatus | null>(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const [region, setRegion] = useState('https://us.posthog.com'), [custom, setCustom] = useState(''), [pid, setPid] = useState(''), [key, setKey] = useState('');
   const [days, setDays] = useState('30'), [conv, setConv] = useState('');
+  const [sampleOn, setSampleOn] = useState(0);
   const ok = phSupported();
-  useEffect(() => { if (ok) void phStatus().then(setSt, (e) => setErr((e as Error).message)); }, [ok]);
+  useEffect(() => { if (ok) void phStatus().then(setSt, (e) => setErr((e as Error).message)); }, [ok, sampleOn]);
+  const useSample = () => { setSample(true); setSampleOn((n) => n + 1); flash('PostHog sample data is on'); };
+  const sampleOffer = <p className="text-xs text-muted-foreground">No PostHog project to hand? <button type="button" className="font-medium text-primary-text underline" onClick={useSample}>Use sample data</button>: made-up numbers that answer every PostHog feature here, clearly marked, for trying the app out.</p>;
   const act = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); } };
   return (
     <div className="space-y-2 rounded-md border border-border p-3 text-sm">
       <h3 className="text-sm font-semibold">PostHog</h3>
-      {!ok ? (
-        <p className="text-subtle-foreground">Needs the Reader extension {PH_MIN_VERSION} or newer{extensionVersion() ? ` (this browser has ${extensionVersion()})` : ''}: it keeps your PostHog key out of this page and runs the queries. <a className="font-medium text-primary-text underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the extension</a></p>
+      {!ok ? (<>{sampleOffer}
+        <p className="text-subtle-foreground">Needs the Reader extension {PH_MIN_VERSION} or newer{extensionVersion() ? ` (this browser has ${extensionVersion()})` : ''}: it keeps your PostHog key out of this page and runs the queries. <a className="font-medium text-primary-text underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download the extension</a></p></>
       ) : !st ? <p role="status" className="text-muted-foreground">Checking…</p> : !st.connected ? (
         <>
           <p className="text-subtle-foreground">Create a <a className="text-primary-text underline" href="https://us.posthog.com/settings/user-api-keys" target="_blank" rel="noreferrer">personal API key</a> with read access to queries for one project. The key is stored in the extension, sent only to PostHog, and never shown to this page again.</p>
@@ -43,11 +47,13 @@ function PostHog({ flash }: { flash: (m: string) => void }) {
             {region === 'custom' && <Text label="Project ID" value={pid} onChange={setPid} placeholder="12345" />}
           </div>
           <label className="block text-xs font-medium text-subtle-foreground">Personal API key<input type="password" autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} placeholder="phx_…" className="mt-1 h-8 w-full rounded-md border border-border bg-card px-2 text-xs" /></label>
+          {sampleOffer}
           <Btn variant="primary" disabled={busy || !pid || !key} onClick={() => void act(async () => { setSt(await phConnect(region === 'custom' ? custom : region, pid, key)); setKey(''); flash('PostHog connected'); })}>Connect PostHog</Btn>
         </>
       ) : (
         <>
-          <p className="text-subtle-foreground">Connected to project {st.projectId} on {st.host?.replace(/^https?:\/\//, '')} (key {st.hint}). <button type="button" className="text-primary-text underline" onClick={() => void act(async () => { setSt(await phDisconnect()); flash('PostHog disconnected; the key was removed from the extension'); })}>Disconnect</button></p>
+          {st.sample && <p role="note" className="rounded-md border border-warning-200 bg-warning-50 p-2 text-xs text-warning-text"><strong>Sample data, not a real project.</strong> Every number from PostHog here is made up, for trying the app out, and is marked as sample data where it appears. The story it tells: a change shipped on {sampleShipDate()} ({SHIP_DAYS_AGO} days ago) lifted conversions on every page by about {Math.round((LIFT - 1) * 100)}%; on a page open in Visual hierarchy, clicks mostly follow the prediction, with one element people look for and one they pass over. <button type="button" className="font-medium underline" onClick={() => void act(async () => { setSt(await phDisconnect()); setSampleOn((n) => n + 1); flash('Sample data is off'); })}>Turn off sample data</button></p>}
+          {!st.sample && <p className="text-subtle-foreground">Connected to project {st.projectId} on {st.host?.replace(/^https?:\/\//, '')} (key {st.hint}). <button type="button" className="text-primary-text underline" onClick={() => void act(async () => { setSt(await phDisconnect()); flash('PostHog disconnected; the key was removed from the extension'); })}>Disconnect</button></p>}
           <div className="grid gap-2 sm:grid-cols-2">
             <Select label="Period" value={days} onChange={setDays} options={PERIODS} />
             <Text label="Conversion event (optional)" value={conv} onChange={setConv} placeholder="e.g. signed_up" hint="Counts sessions that had it" />
@@ -55,7 +61,7 @@ function PostHog({ flash }: { flash: (m: string) => void }) {
           <Btn variant="primary" disabled={busy} onClick={() => void act(async () => {
             const rows = await phPages(Number(days), conv || undefined);
             if (!rows.length) throw new Error('No page views in that period.');
-            addDataset({ name: `PostHog · last ${days} days`, source: 'posthog', days: Number(days), rows: rows.slice(0, 5000), skipped: 0, mapping: `sessions per path from $pageview${conv ? ` · converted: sessions with “${conv.trim()}”` : ' · no conversion event'}` });
+            addDataset({ name: `${st.sample ? 'PostHog sample data (made up)' : 'PostHog'} · last ${days} days`, source: 'posthog', days: Number(days), rows: rows.slice(0, 5000), skipped: 0, mapping: `sessions per path from $pageview${conv ? ` · converted: sessions with “${conv.trim()}”` : ' · no conversion event'}` });
             flash(`Imported ${rows.length} pages, ${total(rows).toLocaleString()} sessions`);
           })}>{busy ? 'Importing…' : 'Import page traffic'}</Btn>
         </>

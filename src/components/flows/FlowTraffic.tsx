@@ -29,8 +29,8 @@ export function FlowTraffic({ flow, a, caps, onChange, onSel, flash }: { flow: F
       const st = await phStatus();
       if (!st.connected) throw new Error('Connect PostHog first in Decisions → Data.');
       const counts = await phFunnel(t.steps.map((s) => s.path!), days);
-      onChange({ ...flow, funnel: { source: 'posthog', strict: true, days, fetchedAt: new Date().toISOString(), steps: t.steps.map((s, i) => ({ nodeId: s.nodeId, path: s.path!, count: counts[i] })) } });
-      flash('Funnel updated from PostHog');
+      onChange({ ...flow, funnel: { source: 'posthog', ...(st.sample ? { sample: true } : {}), strict: true, days, fetchedAt: new Date().toISOString(), steps: t.steps.map((s, i) => ({ nodeId: s.nodeId, path: s.path!, count: counts[i] })) } });
+      flash(st.sample ? 'Funnel filled from sample data' : 'Funnel updated from PostHog');
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   if (!a.path) return <p className="text-subtle-foreground">Choose a goal with a route from the start to see traffic along it.</p>;

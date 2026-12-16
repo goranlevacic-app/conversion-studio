@@ -65,6 +65,7 @@ export function recommendationSummary(experiments: ExperimentRecord[], decisions
   for (const e of experiments) {
     const d = e.decisionId ? byId.get(e.decisionId) : undefined;
     if (!d) continue;
+    if (e.measured?.source === 'posthog-sample') continue; // made-up numbers never count
     if (e.status !== 'done' || !e.outcome) { out.pending++; continue; }
     if (!['winner', 'loser', 'inconclusive'].includes(e.outcome)) continue;
     if (e.design === 'before-after') { add(out.observed.total, e.outcome); out.observed.items.push({ name: e.name, outcome: e.outcome, decision: d.title }); continue; }

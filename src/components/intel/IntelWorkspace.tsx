@@ -182,7 +182,7 @@ function HierarchyView({ cap, device }: { cap: Capture; device: string }) {
             )}
           </section>
         )}
-        {h && <RealClicks cap={cap} path={real.path} device={real.device} data={real.data} check={real.check} onShow={setSel} />}
+        {h && <RealClicks cap={cap} path={real.path} device={real.device} data={real.data} check={real.check} targets={real.targets} onShow={setSel} />}
         {h && (
           <section>
             <h3 className="mb-1 font-semibold">Your intended order</h3>

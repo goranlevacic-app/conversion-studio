@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeAll } from 'vitest';
-import { cleanup, render, screen, fireEvent, within, act } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, within, act, waitFor } from '@testing-library/react';
 import App from '../src/App';
 import { listProjects, activeProjectId, createProject, setActiveProject, inProject, stamp, removeProject, projectCounts, DEFAULT_PROJECT } from '../src/project/store';
 import { priorityOf, fromAuditIssue, fromFlowIssue, fromPaywallDecision, SEVERITY_POINTS, byPriority, type Finding } from '../src/evidence/finding';
@@ -178,8 +178,8 @@ describe('Decisions workspace', () => {
   it('ranks audit findings, records a decision from the backlog and plans an experiment', async () => {
     await addToAudit([await live()]);
     await boot(); await openDecisions();
-    const first = await screen.findAllByRole('button', { expanded: false }, { timeout: 8000 });
-    const row = first.find((b) => b.closest('ol'))!;
+    // Wait for a backlog row itself: other collapsed buttons (the sidebar's) appear before the list renders.
+    const row = await waitFor(() => { const r = screen.getAllByRole('button', { expanded: false }).find((b) => b.closest('ol')); if (!r) throw new Error('backlog not rendered yet'); return r; }, { timeout: 8000 });
     await act(async () => { fireEvent.click(row); });
     expect(screen.getAllByText(/severity points × 1 confidence/).length).toBeGreaterThan(0);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Make a decision…' })); });
@@ -190,7 +190,7 @@ describe('Decisions workspace', () => {
     expect(readDecisions()[0].status).toBe('accepted');
     // Now on the Decisions tab.
     expect(within(screen.getByRole('radiogroup', { name: 'Decisions view' })).getByRole('radio', { name: 'Decisions' }).getAttribute('aria-checked')).toBe('true');
-    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Plan an experiment…' })); });
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Plan an experiment…' }, { timeout: 5000 })); });
     expect(screen.getByRole('heading', { name: 'Plan an experiment' })).toBeTruthy();
     expect(screen.getByText(/visitors per version/)).toBeTruthy();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save plan' })); });

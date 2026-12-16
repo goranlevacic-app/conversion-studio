@@ -35,5 +35,5 @@ export function flowTraffic(flow: Flow, a: FlowAnalysis, sets: Dataset[], pageFi
     ? `Ordered funnel from PostHog, last ${funnel.days} days: each step counts people who viewed every step before it, in order, within a day.`
     : sets.length ? 'Sessions per page from your imported data. This is not a funnel: people can reach a step without the one before, so the ratios show reach, not drop-off.'
     : 'No traffic data yet. Import page traffic in Decisions → Data, or get an ordered funnel from PostHog.';
-  return { steps, strict: !!funnel, source: funnel ? 'PostHog' : sets.length ? sets.map((s) => s.name).join(', ') : null, biggestDrop, note };
+  return { steps, strict: !!funnel, source: funnel ? (funnel.sample ? 'PostHog sample data (made up)' : 'PostHog') : sets.length ? sets.map((s) => s.name).join(', ') : null, biggestDrop, note };
 }

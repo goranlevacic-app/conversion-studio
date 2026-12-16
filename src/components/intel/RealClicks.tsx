@@ -10,6 +10,7 @@ import { clicksFor, saveClicks, removeClicks, parseClicksCsv, deviceOfWidth, day
 import { compareClicks, MIN_CLICKS, MIN_GROUPS, type AttentionCheck, type Target } from '../../reality/compare';
 import { recordAttention } from '../../reality/calibration';
 import { phSupported, phStatus, phClicks } from '../../analytics/posthog';
+import { isSample, registerSampleTargets } from '../../analytics/posthogSample';
 import { Badge, Btn, Select, cx } from '../ui';
 
 const DEVICE_LABEL: Record<ClickDevice, string> = { desktop: 'desktop', mobile: 'phones and tablets', all: 'all devices' };
@@ -19,17 +20,17 @@ export function useClickCheck(cap: Capture, width: number, h: Hierarchy | null, 
   const path = normPath(cap.url), device = deviceOfWidth(width);
   const [data, setData] = useState<ClickData | null>(() => clicksFor(path, device));
   useEffect(() => { const f = () => setData(clicksFor(path, device)); f(); window.addEventListener(CLICKS_EVENT, f); return () => window.removeEventListener(CLICKS_EVENT, f); }, [path, device]);
-  const check = useMemo(() => {
-    if (!h || !data) return null;
+  const targets = useMemo((): Target[] => {
+    if (!h) return [];
     const d = doc();
-    const targets: Target[] = h.elements.filter((e) => e.kind === 'cta' || e.kind === 'link').map((e) => ({ el: e.el, label: e.label, prominence: e.prominence, kind: e.kind, aboveFold: e.aboveFold, href: d?.querySelector(`[data-cs-id="${e.el}"]`)?.closest('a[href]')?.getAttribute('href') ?? null }));
-    return compareClicks(targets, data.rows, cap.url);
-  }, [h, data]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (check && data) recordAttention(check, { path, device: data.device === 'all' ? device : data.device, captureId: cap.id, title: cap.title, model: MODEL.version }); }, [check]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { path, device, data, check };
+    return h.elements.filter((e) => e.kind === 'cta' || e.kind === 'link').map((e) => ({ el: e.el, label: e.label, prominence: e.prominence, kind: e.kind, aboveFold: e.aboveFold, href: d?.querySelector(`[data-cs-id="${e.el}"]`)?.closest('a[href]')?.getAttribute('href') ?? null }));
+  }, [h]); // eslint-disable-line react-hooks/exhaustive-deps
+  const check = useMemo(() => (h && data ? compareClicks(targets, data.rows, cap.url) : null), [targets, data]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (check && data && !data.sample) recordAttention(check, { path, device: data.device === 'all' ? device : data.device, captureId: cap.id, title: cap.title, model: MODEL.version }); }, [check]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { path, device, data, check, targets };
 }
 
-export function RealClicks({ cap, path, device, data, check, onShow, flash }: { cap: Capture; path: string; device: ClickDevice; data: ClickData | null; check: AttentionCheck | null; onShow: (el: string) => void; flash?: (m: string) => void }) {
+export function RealClicks({ cap, path, device, data, check, targets, onShow, flash }: { cap: Capture; path: string; device: ClickDevice; data: ClickData | null; check: AttentionCheck | null; targets: Target[]; onShow: (el: string) => void; flash?: (m: string) => void }) {
   const [ph, setPh] = useState<'unknown' | 'no' | 'yes'>('unknown');
   const [days, setDays] = useState('30');
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
@@ -38,10 +39,12 @@ export function RealClicks({ cap, path, device, data, check, onShow, flash }: { 
     setBusy(true); setErr('');
     try {
       const to = new Date(); to.setUTCDate(to.getUTCDate() + 1); const from = new Date(); from.setUTCDate(from.getUTCDate() - Number(days));
+      const sample = isSample();
+      if (sample) registerSampleTargets(path, targets);
       const r = await phClicks(path, dayString(from), dayString(to), device);
       if (!r.rows.length) throw new Error(`PostHog has no clicks on ${path} from ${DEVICE_LABEL[device]} in the last ${days} days. Autocapture has to be on in posthog-js.`);
-      saveClicks({ path, device, source: 'posthog', sourceLabel: `PostHog, last ${days} days`, from: dayString(from), to: dayString(to), pageviews: r.pageviews, rows: r.rows });
-      flash?.('Clicks loaded from PostHog');
+      saveClicks({ path, device, source: 'posthog', sourceLabel: `${sample ? 'PostHog sample data (made up)' : 'PostHog'}, last ${days} days`, ...(sample ? { sample: true } : {}), from: dayString(from), to: dayString(to), pageviews: r.pageviews, rows: r.rows });
+      flash?.(sample ? 'Sample clicks loaded' : 'Clicks loaded from PostHog');
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   const importCsv = async (f: File) => {
@@ -54,11 +57,12 @@ export function RealClicks({ cap, path, device, data, check, onShow, flash }: { 
       <h3 className="mb-1 font-semibold">Predicted vs real clicks</h3>
       <p className="mb-1.5 text-subtle-foreground">Real clicks on buttons and links of {path}, from {DEVICE_LABEL[device]}, against the predicted prominence. Clicks show what people act on, not everything they look at.</p>
       <div className="flex flex-wrap items-end gap-1.5">
-        {ph === 'yes' && <><Select label="Period" value={days} onChange={setDays} options={[{ value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }]} /><Btn size="sm" variant="outline" disabled={busy} onClick={() => void load()}>{busy ? 'Loading…' : 'Load from PostHog'}</Btn></>}
+        {ph === 'yes' && <><Select label="Period" value={days} onChange={setDays} options={[{ value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }]} /><Btn size="sm" variant="outline" disabled={busy} onClick={() => void load()}>{busy ? 'Loading…' : isSample() ? 'Load sample clicks' : 'Load from PostHog'}</Btn></>}
         <label className="inline-flex h-8 cursor-pointer items-center rounded-md border border-border px-2.5 text-xs font-medium hover:bg-hover focus-within:outline focus-within:outline-2 focus-within:outline-ring">Import CSV<input type="file" accept=".csv,text/csv,text/plain" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importCsv(f); }} /></label>
       </div>
       {ph === 'no' && !data && <p className="mt-1 text-xs text-muted-foreground">With PostHog connected (Decisions → Data → Connect), clicks load here directly. Any tool’s export works as a CSV with an element text or link column and a click count.</p>}
       {err && <p role="alert" className="mt-1 text-xs text-destructive-text">{err}</p>}
+      {data?.sample && <p role="note" className="mt-2 rounded-md border border-warning-200 bg-warning-50 p-2 text-xs text-warning-text">Sample data: these clicks are made up, so the comparison below shows how the check works, not how good the prediction is. It isn’t counted in Prediction accuracy.</p>}
       {data && check && <Result data={data} check={check} onShow={onShow} />}
       {data && <p className="mt-1 text-2xs text-muted-foreground">{data.sourceLabel}{data.pageviews ? ` · ${data.pageviews.toLocaleString('en')} page views` : ''} · {check?.totalClicks.toLocaleString('en')} clicks · loaded {new Date(data.at).toLocaleDateString()} · <button type="button" className="underline" onClick={() => removeClicks(data.id)}>Remove</button>{cap.capturedAt && data.from && new Date(cap.capturedAt) < new Date(data.from) ? ' · the capture is older than this period: if the page changed, capture it again' : ''}</p>}
     </section>

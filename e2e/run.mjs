@@ -19,6 +19,52 @@ const axeHere = async (page, label) => {
 };
 
 const scenarios = {
+  // PostHog sample data: every PostHog feature without an account, marked as made up, never counted in calibration.
+  async sample({ page }) {
+    await scenarios.audit({ page });
+    await nav(page, 'Decisions');
+    await page.getByRole('radio', { name: 'Data' }).click();
+    await page.getByRole('button', { name: 'Use sample data' }).click();
+    const note = page.getByRole('note').filter({ hasText: 'Sample data, not a real project' });
+    await note.waitFor();
+    await axeHere(page, 'PostHog sample data');
+    await page.getByLabel('Conversion event (optional)').fill('signed_up');
+    await page.getByRole('button', { name: 'Import page traffic' }).click();
+    await page.getByText(/PostHog sample data \(made up\) · last 30 days/).first().waitFor({ timeout: 15000 });
+    assert.equal(posthogCalls.length, 0, 'nothing went to a PostHog server');
+    // Clicks follow the page's own buttons and links.
+    await nav(page, 'Design analysis');
+    await page.frameLocator('iframe[title^="Page copy for analysis"]').locator('#cs-intel').waitFor({ state: 'attached', timeout: 20000 });
+    const real = page.getByRole('complementary', { name: 'Design intelligence' }).getByRole('region', { name: 'Real clicks' });
+    await real.getByRole('button', { name: 'Load sample clicks' }).click();
+    await real.getByRole('note').filter({ hasText: 'these clicks are made up' }).waitFor({ timeout: 15000 });
+    assert.match(await real.innerText(), /The prediction (agrees with|partly agrees with|differs from) real clicks/);
+    assert.match(await real.innerText(), /Underestimated/);
+    assert.match(await real.innerText(), /PostHog sample data \(made up\), last 30 days/);
+    await page.screenshot({ path: path.join(OUT, 'sample-clicks.png') });
+    await nav(page, 'Learn');
+    await page.getByRole('radio', { name: 'Prediction accuracy' }).click();
+    assert.match(await page.getByRole('region', { name: /Attention model against real clicks/ }).innerText(), /No pages checked yet/, 'sample clicks are not counted');
+    // Before/after around the sample ship date shows the made-up lift.
+    await page.evaluate(() => {
+      const pid = JSON.parse(localStorage.getItem('conversion-studio/projects/v1') ?? '{}').activeId, now = new Date().toISOString();
+      localStorage.setItem('conversion-studio/decisions/v1', JSON.stringify([{ id: 'd1', projectId: pid, title: 'One main action', rationale: '', findings: [{ key: 'k', source: { kind: 'audit', refId: 'x', label: 'Home', url: 'http://127.0.0.1:8124/index.html' }, rule: 'r', title: 't', category: 'Visual hierarchy', severity: 'major', evidence: 'heuristic', problem: '', recommendation: '' }], status: 'shipped', history: [], createdAt: now, updatedAt: now }]));
+      localStorage.setItem('conversion-studio/experiments/v1', JSON.stringify([{ id: 'e1', projectId: pid, name: 'Before/after: one main action', decisionId: 'd1', hypothesis: { change: 'x', audience: '', metric: 'sign-ups', expected: '' }, design: 'before-after', plan: { baseline: 0.04, mde: 0.2, alpha: 0.05, power: 0.8, variants: 2, dailyTraffic: 900, allocation: 1 }, arms: [{ name: 'Before', visitors: 0, conversions: 0 }, { name: 'After', visitors: 0, conversions: 0 }], status: 'running', createdAt: now, startedAt: now }]));
+    });
+    await page.reload();
+    await nav(page, 'Decisions');
+    await page.getByRole('radio', { name: 'Experiments' }).click();
+    await page.getByRole('button', { name: 'Fill from PostHog' }).click();
+    const fill = page.getByRole('group', { name: 'Fill both periods from PostHog' });
+    await fill.getByRole('button', { name: 'Use that date' }).click();
+    await fill.getByLabel('Event name').fill('signed_up');
+    await fill.getByRole('button', { name: 'Fill' }).click();
+    await page.getByRole('note').filter({ hasText: 'Filled from PostHog sample data' }).waitFor({ timeout: 15000 });
+    assert.match(await page.locator('main').innerText(), /after period converted better/i);
+    await axeHere(page, 'Experiment filled from sample data');
+    await page.screenshot({ path: path.join(OUT, 'sample-experiment.png') });
+    await page.evaluate(() => localStorage.removeItem('conversion-studio/posthog/sample/v1'));
+  },
   // Predicted vs real: clicks from PostHog against the predicted hierarchy, a CSV import, calibration in
   // Learn, and a before/after experiment filled from PostHog around the ship date.
   async reality({ page }) {
