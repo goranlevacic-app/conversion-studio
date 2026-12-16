@@ -3,6 +3,23 @@ import App from './App';
 import { ReportView, reportToken } from './components/cloud/ReportView';
 import './index.css';
 
-// A published report link (#/r/<token>) shows only that report.
-const token = reportToken(location.hash);
-createRoot(document.getElementById('root')!).render(token ? <ReportView token={token} /> : <App />);
+const start = () => {
+  // A published report link (#/r/<token>) shows only that report.
+  const token = reportToken(location.hash);
+  createRoot(document.getElementById('root')!).render(token ? <ReportView token={token} /> : <App />);
+};
+
+// First visit: index.html shows the landing page. The app starts when a link on it opens a view
+// (#/sample opens the sample project; #/start opens the app at its welcome screen).
+const html = document.documentElement;
+if (html.classList.contains('lp-on')) {
+  const go = () => {
+    window.removeEventListener('hashchange', go);
+    if (location.hash === '#/start') history.replaceState(null, '', location.pathname + location.search);
+    html.classList.remove('lp-on');
+    document.getElementById('landing')?.remove();
+    window.scrollTo(0, 0);
+    start();
+  };
+  window.addEventListener('hashchange', go);
+} else start();

@@ -8,13 +8,152 @@
       // Apply the saved theme before first paint, so light-theme users don't see a dark flash.
       try { var t = localStorage.getItem('conversion-studio/theme/v1'); if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; if (t === 'light') document.documentElement.classList.add('theme-light'); } catch (e) {}
     </script>
-    <title>Conversion Studio</title>
+    <title>Conversion Studio: design decisions you can explain</title>
+    <meta name="description" content="Audit live pages and Figma designs, build paywalls and calls to action, and decide what to change. Every finding is labelled as measured, judged or predicted. Free, and your work stays in your browser." />
+    <link rel="canonical" href="https://goranlevacic-app.github.io/conversion-studio/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Conversion Studio" />
+    <meta property="og:title" content="Conversion Studio: design decisions you can explain" />
+    <meta property="og:description" content="Audit pages and Figma designs, build paywalls and buttons, and decide what to change, with every finding labelled as measured, judged or predicted." />
+    <meta property="og:url" content="https://goranlevacic-app.github.io/conversion-studio/" />
+    <meta property="og:image" content="https://goranlevacic-app.github.io/conversion-studio/landing/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Conversion Studio showing the sample project: page audits, open findings and decisions" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27%23a78bfa%27/%3E%3Cstop offset=%271%27 stop-color=%27%237c3aed%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27url(%23g)%27/%3E%3Ctext x=%2732%27 y=%2745%27 text-anchor=%27middle%27 font-family=%27Georgia,serif%27 font-style=%27italic%27 font-size=%2740%27 fill=%27white%27%3EC%3C/text%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+    <!-- landing:start -->
+    <style>
+      #landing { display: none; }
+      .lp-on #landing { display: block; }
+      .lp-on #root { display: none; }
+      .lp { --bg: #0b0c0e; --card: #111216; --card2: #17181d; --line: #26282f; --fg: #edeef1; --sub: #c5c8d0; --mute: #9297a4; --pri: #5b5be6; --pritext: #aab4ff;
+        background: var(--bg); color: var(--fg); font: 16px/1.6 Geist, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+      .lp a { color: inherit; }
+      .lp p a { color: var(--pritext); text-decoration: underline; text-underline-offset: 2px; }
+      .lp :focus-visible { outline: 2px solid #8b91fa; outline-offset: 2px; border-radius: 6px; }
+      .lp-wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+      .lp-top { display: flex; align-items: center; gap: 12px; height: 64px; }
+      .lp-logo { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--pri); color: #fff; }
+      .lp-brand { font-weight: 600; font-size: 15px; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+      .lp-links { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 14px; }
+      .lp-links a { text-decoration: none; color: var(--sub); padding: 6px 10px; border-radius: 6px; }
+      .lp-links a:hover { color: var(--fg); background: #1b1d22; }
+      .lp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; font-weight: 600; font-size: 15px; text-decoration: none; }
+      .lp-btn.pri { background: var(--pri); color: #fff !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2); }
+      .lp-btn.pri:hover { background: #4f4fd6; }
+      .lp-btn.sec { border: 1px solid #3a3d46; color: var(--fg); }
+      .lp-btn.sec:hover { background: #1b1d22; }
+      .lp-hero { padding: 72px 0 40px; text-align: center; }
+      .lp-hero h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 600; margin: 0 auto; max-width: 14ch; }
+      .lp-hero h1 em { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; color: var(--pritext); }
+      .lp-hero p.lede { font-size: 19px; color: var(--sub); max-width: 40em; margin: 20px auto 0; }
+      .lp-ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
+      .lp-small { font-size: 14px; color: var(--mute); margin-top: 14px; }
+      .lp-shot { margin: 48px auto 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); box-shadow: 0 24px 80px -24px rgb(0 0 0 / 0.9); }
+      .lp-shot img { display: block; width: 100%; height: auto; }
+      .lp-cap { font-size: 13px; color: var(--mute); margin-top: 10px; text-align: center; }
+      .lp-sec { padding: 72px 0 0; }
+      .lp-sec h2 { font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -0.02em; line-height: 1.15; font-weight: 600; margin: 0; }
+      .lp-sec > .lp-wrap > p { color: var(--sub); max-width: 44em; margin: 12px 0 0; }
+      .lp-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 28px; }
+      .lp-card { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 20px; }
+      .lp-card h3 { margin: 0; font-size: 18px; font-weight: 600; }
+      .lp-card p { margin: 8px 0 0; color: var(--sub); font-size: 15px; }
+      .lp-card ul { margin: 10px 0 0; padding-left: 18px; color: var(--sub); font-size: 15px; }
+      .lp-card img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); margin-top: 16px; }
+      .lp-tag { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--pritext); }
+      .lp-labels .lp-card { background: var(--card2); }
+      .lp-pill { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+      .lp-pill.m { background: #19422d; color: #86efac; } .lp-pill.j { background: #242448; color: #aab4ff; } .lp-pill.p { background: #4c3819; color: #fcd34d; }
+      .lp-priv { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 28px; display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 28px; }
+      .lp-priv h3 { margin: 0; font-size: 16px; }
+      .lp-priv p { margin: 6px 0 0; color: var(--sub); font-size: 15px; }
+      .lp-end { padding: 80px 0; text-align: center; }
+      .lp-foot { border-top: 1px solid var(--line); padding: 24px 0 40px; font-size: 14px; color: var(--mute); }
+      .lp-foot .lp-wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+      .lp-foot a { color: var(--sub); }
+      @media (max-width: 640px) { .lp-links a.opt { display: none; } .lp-hero { padding-top: 40px; } }
+    </style>
+    <!-- landing:end -->
   </head>
   <body>
+    <!-- landing:start -->
+    <div id="landing" class="lp">
+      <header class="lp-wrap lp-top">
+        <a class="lp-brand" href="./"><span class="lp-logo" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 4 4 7-7" /><path d="M15 9h5v5" /></svg></span>Conversion Studio</a>
+        <nav class="lp-links" aria-label="Site">
+          <a class="opt" href="sample/report.html">Sample report</a>
+          <a class="opt" href="privacy.html">Privacy</a>
+          <a class="opt" href="https://github.com/goranlevacic-app/conversion-studio">Source</a>
+          <a href="#/start">Open the app</a>
+        </nav>
+      </header>
+      <main>
+        <section class="lp-hero lp-wrap" aria-labelledby="lp-h1">
+          <h1 id="lp-h1">Design decisions you can <em>explain.</em></h1>
+          <p class="lede">Audit live pages and Figma designs, build paywalls and buttons, and decide what to change. Every finding says whether it was measured, judged against guidelines, or predicted, so you know how far to trust it.</p>
+          <div class="lp-ctas">
+            <a class="lp-btn pri" href="#/sample">Explore a sample project</a>
+            <a class="lp-btn sec" href="#/start">Open the app</a>
+          </div>
+          <p class="lp-small">Free. No account needed. Your work stays in this browser.</p>
+          <figure class="lp-shot" style="margin-left:0;margin-right:0"><img src="landing/overview.jpg" width="1440" height="900" alt="The sample project's overview: two audited pages of a fictional company, open findings ranked by what to fix first, two decisions and one experiment" /></figure>
+          <p class="lp-cap">The sample project, a fictional company called Northwind Notes. Open it to click through everything.</p>
+        </section>
+
+        <section class="lp-sec" aria-labelledby="lp-flow">
+          <div class="lp-wrap">
+            <h2 id="lp-flow">Audit, build, decide</h2>
+            <p>One project holds the pages you looked at, the designs you made and what you decided, so the reasons stay next to the work.</p>
+            <div class="lp-grid">
+              <article class="lp-card"><span class="lp-tag">Audit</span><h3>See what is there</h3><p>Capture a live page at phone, tablet and desktop sizes, or send frames from Figma. Get findings in twelve categories, drawn on the page.</p><img src="landing/audit.jpg" width="1440" height="900" loading="lazy" alt="A page audit of the sample pricing page with findings marked on the screenshot" /></article>
+              <article class="lp-card"><span class="lp-tag">Build</span><h3>Design what is missing</h3><p>Build paywalls, checkouts and calls to action, score them as you edit, and compare versions side by side.</p><img src="landing/build.jpg" width="1440" height="900" loading="lazy" alt="The Paywall &amp; Checkout studio: a paywall design with its score and findings beside it" /></article>
+              <article class="lp-card"><span class="lp-tag">Decide</span><h3>Choose what to change</h3><p>Every finding ranked by impact and effort. Record decisions, plan A/B tests with sample sizes, and check predictions against your analytics.</p><img src="landing/decisions.jpg" width="1440" height="900" loading="lazy" alt="The Decisions list of the sample project, with an accepted decision and a planned A/B test" /></article>
+            </div>
+          </div>
+        </section>
+
+        <section class="lp-sec lp-labels" aria-labelledby="lp-honest">
+          <div class="lp-wrap">
+            <h2 id="lp-honest">It tells you how it knows</h2>
+            <p>Design advice is easy to overstate. Conversion Studio labels every number, and never presents a score as a conversion rate.</p>
+            <div class="lp-grid">
+              <div class="lp-card"><span class="lp-pill m">Measured</span><p>Read from the page itself: contrast ratios, tap target sizes, text sizes, load weight. Or from your own analytics, when you connect them.</p></div>
+              <div class="lp-card"><span class="lp-pill j">Judged</span><p>Checked against WCAG 2.2, platform guidelines and published research. Each finding links to the rule and says where it can be wrong.</p></div>
+              <div class="lp-card"><span class="lp-pill p">Predicted</span><p>Where people are likely to look and click. Only a test with real people shows real impact, and the app tracks how often its predictions held up.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lp-sec" aria-labelledby="lp-priv">
+          <div class="lp-wrap">
+            <h2 id="lp-priv">Your work stays yours</h2>
+            <div class="lp-priv">
+              <div><h3>In your browser</h3><p>Projects, captures and decisions are saved in this browser. There is no account to make and nothing is uploaded unless you choose to.</p></div>
+              <div><h3>Shared only when you say</h3><p>Sharing a project or a report with your team, and hosted capture, need a free account. Then only what you share is stored in the cloud.</p></div>
+              <div><h3>Open source</h3><p>The code is public, so you can check what it does. <a href="privacy.html">Read the privacy notice</a>.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lp-end lp-wrap" aria-labelledby="lp-end">
+          <h2 id="lp-end" style="font-size:clamp(26px,3.4vw,36px);letter-spacing:-0.02em;margin:0;font-weight:600">See it on a real project</h2>
+          <p style="color:var(--sub);margin:12px auto 0;max-width:36em">The sample project opens with two audited pages, ranked findings, a decision and a planned A/B test. Or read the <a href="sample/report.html">sample report</a> it produces.</p>
+          <div class="lp-ctas"><a class="lp-btn pri" href="#/sample">Explore a sample project</a><a class="lp-btn sec" href="#/start">Open the app</a></div>
+        </section>
+      </main>
+      <footer class="lp-foot"><div class="lp-wrap"><span>Conversion Studio</span><a href="privacy.html">Privacy</a><a href="https://github.com/goranlevacic-app/conversion-studio">Source on GitHub</a><span>Northwind Notes in the sample is a fictional company.</span></div></footer>
+    </div>
+    <script>
+      // First visit with no link to a view: show the landing page. Anyone who has used the app goes straight in.
+      (function () { var show = false; try { show = !location.hash && !localStorage.getItem('conversion-studio/onboarded/v1') && !localStorage.getItem('conversion-studio/projects/v1'); } catch (e) {}
+        if (show) document.documentElement.classList.add('lp-on'); else { var l = document.getElementById('landing'); if (l) l.remove(); } })();
+    </script>
+    <!-- landing:end -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -85,7 +85,7 @@ export function CompareView({ items, initialA, onClose, onDuplicate, onEdit }: {
             <section key={l} aria-label={`Version ${l}`} className="studio-canvas min-w-0 rounded-xl border border-border p-3">
               <div className="mb-3 flex items-center gap-3">
                 <ScoreRing value={e.overall} size={44} />
-                <div className="min-w-0"><div className="text-xs font-semibold text-subtle-foreground">Version {l}</div><div className="truncate text-base font-semibold">{p.name}</div><div className="text-2xs text-muted-foreground">{band(e.overall).label}{e.ethics.length ? ` · ${e.ethics.length} deceptive pattern${e.ethics.length > 1 ? 's' : ''}` : ''}</div></div>
+                <div className="min-w-0"><div className="text-xs font-semibold text-subtle-foreground">Version {l}</div><div className="truncate text-base font-semibold">{p.name}</div><div className="text-2xs text-muted-foreground">{band(e.overall, !!e.draft?.length).label}{e.ethics.length ? ` · ${e.ethics.length} deceptive pattern${e.ethics.length > 1 ? 's' : ''}` : ''}</div></div>
               </div>
               <Scaled p={p} device={device} />
             </section>

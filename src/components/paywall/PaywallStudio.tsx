@@ -103,7 +103,7 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, incomi
   });
 
   const save = async (name: string, content: string | Blob, mime: string) => flash(await download(name, content, mime));
-  const b = band(e.overall);
+  const b = band(e.overall, !!e.draft?.length);
   const exports = [
     { id: 'html', title: 'Interactive prototype', desc: 'One HTML file with CSS and a little JavaScript. Plan choice, billing toggle, checkout steps, validation and success all work. Open it in any browser or hand it to developers.', file: paywallFileName(p, 'html'), run: async () => save(paywallFileName(p, 'html'), (await ex()).htmlPrototype(p), 'text/html') },
     { id: 'tokens', title: 'Design tokens (DTCG)', desc: 'Colours, radii, spacing, type and motion in the W3C Design Tokens format. Import into Figma with Tokens Studio or a variables-import plugin.', file: paywallFileName(p, 'tokens.json'), run: async () => save(paywallFileName(p, 'tokens.json'), (await ex()).paywallTokens(p), 'application/json') },

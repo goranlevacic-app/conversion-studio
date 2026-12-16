@@ -96,7 +96,20 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
       )}
       {!data.findings.length ? (
         <div className="rounded-lg border border-dashed border-border-strong p-6 text-center text-sm text-subtle-foreground">No findings in this project yet. Audit a page, map a flow or design a paywall, and its findings appear here, ranked.</div>
-      ) : !list.length ? <p className="text-sm text-subtle-foreground">Nothing matches these filters.</p> : (
+      ) : !list.length ? (() => {
+        // Say what the filters hide, and offer to show it, instead of an empty list under a non-zero count.
+        const off = data.findings.filter((f) => !sources[f.source.kind]).length;
+        const dec = data.findings.filter((f) => sources[f.source.kind] && hideDecided && decided.has(f.key)).length;
+        const notes = data.findings.filter((f) => sources[f.source.kind] && !(hideDecided && decided.has(f.key)) && hideNotes && f.severity === 'info').length;
+        const parts = [dec && `${dec} already decided`, notes && `${notes} note${notes === 1 ? '' : 's'} (no action needed)`, off && `${off} from sources turned off`].filter(Boolean);
+        const total = dec + notes + off;
+        return (
+          <div role="status" className="rounded-lg border border-dashed border-border-strong p-5 text-sm text-subtle-foreground">
+            <p><strong className="text-foreground">{total} finding{total === 1 ? ' is' : 's are'} hidden by the filters above</strong>{parts.length ? `: ${parts.join(', ')}.` : '.'}{dec && dec === total ? ' Everything open has a decision.' : ''}</p>
+            <Btn size="sm" variant="outline" className="mt-2" onClick={() => { setHideDecided(false); setHideNotes(false); setSources({ audit: true, flow: true, paywall: true }); }}>Show them</Btn>
+          </div>
+        );
+      })() : (
         <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs">
           {list.map((o, idx) => {
             const f = o.finding, d = decided.get(f.key), isOpen = open === f.key;

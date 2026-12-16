@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { CTAConfig, Category, Finding, Weights } from '../engine/types';
-import { evaluate, applyAllFixes, CATEGORIES, scoreBand, CRITICAL_CAP } from '../engine/scoring';
+import { evaluate, applyAllFixes, CATEGORIES, scoreBand, CRITICAL_CAP, DRAFT_CAP } from '../engine/scoring';
 import { accessibilityChecks } from '../engine/accessibility';
 import { advise } from '../engine/advisor';
 import { SOURCES, sourceById, shortName } from '../data/sources';
@@ -19,7 +19,7 @@ export function AnalysisPanel({ config, weights, onWeights, onReplace, onAddVari
   const ev = useMemo(() => evaluate(config, weights), [config, weights]);
   const fixed = useMemo(() => applyAllFixes(config, weights), [config, weights]);
   const fixedScore = useMemo(() => evaluate(fixed.config, weights).overall, [fixed, weights]);
-  const band = scoreBand(ev.overall);
+  const band = scoreBand(ev.overall, !!ev.draft?.length);
   const a11y = useMemo(() => accessibilityChecks(config), [config]);
   const a11yFails = a11y.filter((x) => x.status === 'fail').length;
 
@@ -34,6 +34,12 @@ export function AnalysisPanel({ config, weights, onWeights, onReplace, onAddVari
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-foreground">{band.label}</p>
                 <p className="text-2xs leading-snug text-muted-foreground">Heuristic design assessment, <strong>not</strong> a conversion prediction. Validate with a real experiment.</p>
+                {ev.draft?.length ? (
+                  <div className="mt-1 text-2xs text-warning-text">
+                    <p>Capped at {DRAFT_CAP} while it’s a draft: the template’s claims {ev.draft.map((t) => `“${t}”`).join(' and ')} are still in it. Change them, or confirm they’re true for your product.</p>
+                    <label className="mt-1 flex min-h-6 items-center gap-1.5 text-foreground"><input type="checkbox" className="h-4 w-4 accent-primary" onChange={(e) => { if (e.target.checked) onReplace({ ...config, copy: { ...config.copy, claimsConfirmed: true } }, 'Confirmed the template claims'); }} />These claims are true for my product</label>
+                  </div>
+                ) : null}
                 {ev.findings.some((f) => f.severity === 'critical' && ['accessibility', 'trust'].includes(f.category)) && <p className="mt-1 text-2xs text-destructive-text">Capped at {CRITICAL_CAP} because of a critical accessibility or trust issue.</p>}
               </div>
             </div>

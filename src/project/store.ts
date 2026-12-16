@@ -10,6 +10,8 @@ export interface Project {
   name: string;
   /** What the team is trying to improve, in their own words (optional). */
   goal?: string;
+  /** The bundled sample project (a fictional company), shown with a label so it isn't mistaken for real work. */
+  sample?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -49,9 +51,9 @@ export const stamp = <T extends object>(x: T, id = activeProjectId()): T & { pro
 
 export function setActiveProject(id: string) { const s = load(); if (!s.items.some((p) => p.id === id)) return; save({ ...s, activeId: id }); }
 
-export function createProject(name: string, goal?: string): Project {
+export function createProject(name: string, goal?: string, opts: { sample?: boolean } = {}): Project {
   const s = load();
-  const p: Project = { id: uid(), name: name.trim().slice(0, 80) || `Project ${s.items.length + 1}`, goal: goal?.trim().slice(0, 300) || undefined, createdAt: now(), updatedAt: now() };
+  const p: Project = { id: uid(), name: name.trim().slice(0, 80) || `Project ${s.items.length + 1}`, goal: goal?.trim().slice(0, 300) || undefined, ...(opts.sample ? { sample: true } : {}), createdAt: now(), updatedAt: now() };
   save({ items: [...s.items, p], activeId: p.id });
   return p;
 }

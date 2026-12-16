@@ -28,9 +28,15 @@ const collector = () => ({
 //  - single file (`npm run build:single`): everything inlined into one index.html for offline use / artifacts.
 const single = process.env.SINGLE === '1';
 
+/** The single-file copy opens straight into the app: the web landing page (and its markers) are left out. */
+const noLanding = () => ({
+  name: 'cs-no-landing',
+  transformIndexHtml: (html: string) => html.replace(/\s*<!-- landing:start -->[\s\S]*?<!-- landing:end -->/g, ''),
+});
+
 export default defineConfig({
   base: './',
-  plugins: [react(), ...(single ? [viteSingleFile()] : [collector()])],
+  plugins: [react(), ...(single ? [noLanding(), viteSingleFile()] : [collector()])],
   build: single ? { outDir: 'dist-single' } : {
     rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom'] } } },
   },

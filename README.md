@@ -4,11 +4,18 @@ Design, evaluate and test **paywalls, checkouts and calls-to-action**. Every des
 
 **Live app:** https://goranlevacic-app.github.io/conversion-studio/
 
-Three workspaces (left rail):
+First-time visitors see a short landing page (value, pictures of the app, how findings are labelled, privacy) with two ways in: **Explore a sample project** (`#/sample`) and **Open the app** (`#/start`). Anyone who has used the app goes straight in. The single-file build leaves the landing page out.
 
-- **Paywall & checkout studio**: visual editor + interactive prototype + 14-dimension decision scoring, ethics check and psychology explorer.
-- **CTA studio** (formerly CTA Intelligence Lab): Guided and Full modes, scenario simulator, behaviour lab, experiments. Unchanged.
-- **Learn**: principle library with ethics and evidence limits, plus hands-on self-experiments.
+The sidebar follows the work:
+
+- **Audit**: Page audits, Design analysis, Design System, User flows.
+- **Build**: Paywall & Checkout (Design · Strategy · Compare · Test) and CTA Studio.
+- **Decide**: Decisions (backlog, decisions, experiments, scenarios, data) and Reports.
+- **Learn** sits with Help and Settings: principles, exercises, rule accuracy and prediction accuracy.
+
+### Sample project
+
+`#/sample` (the landing page, or the empty Overview) opens **Sample: Northwind Notes**, a fictional SaaS, as its own project: two captured pages (home and pricing at 390, 768 and 1440px, with page copies), the audits, two decisions and one planned A/B test. It's marked as a sample everywhere and opening it again switches to it rather than copying it. The data is `public/sample/northwind.json`, built from the deliberately flawed site in `sample-site/` by `node scripts/make-sample.mjs` (after `npm run build`). `node scripts/make-landing.mjs` then takes the landing page's pictures (`public/landing/`, including the 1200×630 Open Graph image) and writes the sample report (`public/sample/report.html`) from the real app.
 
 > Scores are **heuristic design assessments** built from WCAG 2.2, platform guidelines and published usability research.
 > They are not conversion predictions. Only controlled experiments with your users show real impact.
@@ -18,7 +25,7 @@ Three workspaces (left rail):
 ```bash
 npm install
 npm run dev        # local dev server
-npm test           # 101 unit + component tests (vitest)
+npm test           # unit + component tests (vitest)
 npm run build      # type-check + code-split web build → dist/ (what GitHub Pages serves)
 npm run build:single  # everything inlined into one file → dist-single/index.html (offline / artifact)
 ```
@@ -623,6 +630,7 @@ The Decision Friction Index is a transparent heuristic, not a validated psycholo
 2. Each category starts at 100 and subtracts its deductions (floor 0).
 3. Overall = Σ(score × weight) / Σ weight. Default weights: hierarchy, copy, context, accessibility 15% each; placement, interaction, trigger, trust 10% each.
 4. A critical accessibility or trust finding caps the overall score at 69.
+5. **Drafts are capped at 75.** A button whose supporting text or value proposition is still the template's (and not confirmed as true with "These claims are true for my product"), or a paywall with template placeholders still to fill in (testimonial, social-proof number…), is labelled **Draft** and capped at 75, with the items listed. A blank template no longer scores like a finished design.
 
 Evidence levels: **standard** (WCAG), **research** (NN/g, Baymard, FTC, academic), **convention** (Apple HIG, Material, common practice), **hypothesis** (needs testing). No conversion statistics are used or invented.
 

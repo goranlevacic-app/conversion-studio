@@ -40,6 +40,11 @@ function NotConfigured({ flash }: { flash: (m: string) => void }) {
   );
 }
 
+/** What an account is, what it costs and where data goes: shown wherever the app asks people to sign in. */
+export function SignInNote({ className }: { className?: string }) {
+  return <p className={className ?? 'text-xs text-muted-foreground'}>An account is free and needs only your email. It adds team sharing and hosted capture. Your projects stay in this browser unless you share one: then it is stored in the cloud for the people you invite. <a className="underline" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>;
+}
+
 function SignIn({ flash, error }: { flash: (m: string) => void; error: string | null }) {
   const [email, setEmail] = useState(''), [sent, setSent] = useState(false), [code, setCode] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(error ?? '');
   const send = async () => { setBusy(true); setErr(''); try { await signInWithEmail(email); setSent(true); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); } };
@@ -47,6 +52,7 @@ function SignIn({ flash, error }: { flash: (m: string) => void; error: string | 
   return (
     <div className="space-y-3 text-sm">
       <p>Sign in with your email to share projects. No password: you get a sign-in link{sent ? '' : ' and a code'}.</p>
+      <SignInNote />
       <Text label="Email" value={email} onChange={setEmail} placeholder="you@company.com" autoFocus />
       {!sent ? <Btn variant="primary" disabled={busy || !/^\S+@\S+\.\S+$/.test(email)} onClick={() => void send()}>{busy ? 'Sending…' : 'Email me a sign-in link'}</Btn> : (
         <div className="space-y-2 rounded-md bg-card-2 p-2">

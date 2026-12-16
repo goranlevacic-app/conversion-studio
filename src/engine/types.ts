@@ -117,6 +117,8 @@ export interface CopyConfig {
   urgencyText: string;
   locale: string;
   translations: Record<string, string>;
+  /** The user confirmed the template's supporting line and value proposition are true for their product. */
+  claimsConfirmed?: boolean;
 }
 
 export type TriggerType =
@@ -203,4 +205,6 @@ export interface Evaluation {
   strengths: Strength[];
   conflicts: Finding[];
   weights: Weights;
+  /** Template claims still unconfirmed: the design is a draft and the overall is capped at DRAFT_CAP. */
+  draft?: string[];
 }

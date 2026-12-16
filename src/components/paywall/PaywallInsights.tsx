@@ -1,7 +1,7 @@
 // Right-hand insights: 14-dimension score + decision cards, ethics check, psychology explorer.
 import { useMemo, useState, type ReactNode } from 'react';
 import { MARKET_LABEL, type Paywall, type Market } from '../../paywall/types';
-import { DIMS, band, ethicsChecklist, fixAll, type Decision, type Dim, type PaywallEvaluation } from '../../paywall/scoring';
+import { DIMS, DRAFT_CAP, band, ethicsChecklist, fixAll, type Decision, type Dim, type PaywallEvaluation } from '../../paywall/scoring';
 import { PRINCIPLES } from '../../paywall/principles';
 import { explore, inputsFrom, INPUT_META, FORMULAS, type ExploreInputs } from '../../paywall/explorer';
 import { sourceById, shortName } from '../../data/sources';
@@ -59,9 +59,9 @@ function DecisionCard({ d, onFix }: { d: Decision; onFix: () => void }) {
   );
 }
 
-export function ScoreRing({ value, size = 64, decorative = false }: { value: number; size?: number; decorative?: boolean }) {
+export function ScoreRing({ value, size = 64, decorative = false, draft = false }: { value: number; size?: number; decorative?: boolean; draft?: boolean }) {
   const r = size / 2 - 5, c = 2 * Math.PI * r;
-  const b = band(value);
+  const b = band(value, draft);
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': `Overall ${value} of 100, ${b.label}` })}>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(var(--ink-200))" strokeWidth="6" />
@@ -96,17 +96,17 @@ function ScoreTab({ p, e, up, flash, onA11y }: { p: Paywall; e: PaywallEvaluatio
   const list = e.decisions.filter((d) => (filter === 'issues' ? d.polarity === 'negative' : d.polarity === 'positive'));
   const fixable = e.decisions.filter((d) => d.polarity === 'negative' && d.fix).length;
   const todo = e.decisions.filter((d) => d.title.startsWith('To fill in')).length;
-  const b = band(e.overall);
+  const b = band(e.overall, !!e.draft?.length);
   const dims = DIMS.map((d) => d.id).sort((x, y) => e.scores[x] - e.scores[y]);
   const weakest = dims.slice(0, 3);
   return (
     <div className="space-y-4 p-3">
       {/* 1. Summary: the overall verdict and what to do about it */}
       <div className="flex items-center gap-3" data-tour="score">
-        <ScoreRing value={e.overall} />
+        <ScoreRing value={e.overall} draft={!!e.draft?.length} />
         <div className="flex-1">
           <div className={cx('text-sm font-semibold', toneCls[b.tone])}>{b.label}</div>
-          <p className="text-2xs leading-snug text-muted-foreground">Design-quality assessment across 13 dimensions{e.ethics.length ? '. Capped at 59 while deceptive patterns remain.' : '.'}{todo ? ` ${todo} placeholder${todo === 1 ? '' : 's'} to fill in.` : ''}</p>
+          <p className="text-2xs leading-snug text-muted-foreground">Design-quality assessment across 13 dimensions{e.ethics.length ? '. Capped at 59 while deceptive patterns remain.' : '.'}{e.draft?.length ? ` Capped at ${DRAFT_CAP} while it’s a draft: ${e.draft.length} template placeholder${e.draft.length === 1 ? '' : 's'} to fill in (${e.draft.join('; ')}).` : todo ? ` ${todo} placeholder${todo === 1 ? '' : 's'} to fill in.` : ''}</p>
           {fixable > 0 && <Btn size="xs" variant="primary" className="mt-1.5" onClick={() => { const r = fixAll(p); up(() => r.paywall); flash(`Applied ${r.applied} fix${r.applied > 1 ? 'es' : ''} (undo available)`); }}><Icon d={I.wand} size={12} /> Apply {fixable} safe fix{fixable > 1 ? 'es' : ''}</Btn>}
         </div>
       </div>

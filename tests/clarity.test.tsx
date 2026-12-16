@@ -31,7 +31,7 @@ describe('landmarks and skip links', () => {
   });
   it('the header score button’s name contains its visible text', () => {
     boot();
-    const b = screen.getByRole('button', { name: /^Score \d+, (Strong|Good, with gaps|Needs work|Significant issues)\. Open insights$/ });
+    const b = screen.getByRole('button', { name: /^Score \d+, (Strong|Good, with gaps|Draft|Needs work|Significant issues)\. Open insights$/ });
     expect(b.getAttribute('aria-label')).toBeNull();
   });
 });

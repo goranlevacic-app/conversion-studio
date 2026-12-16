@@ -28,7 +28,7 @@ import { refOverall, useWeights } from '../../scoring/weights';
 import { precisionOf } from '../../accuracy/labels';
 import { Modal } from '../ui';
 import { useCloud } from '../../cloud/session';
-import { SharePanel } from '../cloud/SharePanel';
+import { SharePanel, SignInNote } from '../cloud/SharePanel';
 import { captureHosted, HOSTED_LIMITS } from '../../live/hosted';
 import type { LayerNode } from '../../live/capture';
 
@@ -293,7 +293,7 @@ function AddPage({ onAdded, offerTab, flash }: { onAdded: (c: Capture) => void; 
         ) : (
           <div className="mt-2 space-y-1.5 rounded-md bg-primary-soft/60 p-2 text-xs text-subtle-foreground">
             <p>{cloud.status === 'loading' ? 'Connecting to the cloud…' : 'Sign in to capture pages on a hosted browser, without installing anything.'}</p>
-            {cloud.status !== 'loading' && <Btn size="xs" variant="primary" onClick={() => setSignIn(true)}>Sign in</Btn>}
+            {cloud.status !== 'loading' && <><Btn size="xs" variant="primary" onClick={() => setSignIn(true)}>Sign in</Btn><SignInNote className="text-2xs text-muted-foreground" /></>}
             <p>Or capture in your own Chrome with the <a className="font-medium text-primary-text underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Reader extension</a>: unzip it, open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked, then reload this page.</p>
           </div>
         )

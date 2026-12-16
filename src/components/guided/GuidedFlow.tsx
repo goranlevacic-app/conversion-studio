@@ -70,7 +70,7 @@ export function GuidedFlow(api: GuidedApi) {
       <div id="guided-main" className="min-h-0 flex-1 overflow-y-auto">
         <div className={cx('mx-auto px-4 py-5', step === 'design' || step === 'test' ? 'max-w-7xl' : 'max-w-5xl')}>
           {step === 'start' && <StartStep api={api} onDone={() => setStep('design')} />}
-          {step === 'design' && <DesignStep api={api} score={ev.overall} issues={ev.findings.length} onReview={() => setStep('review')} />}
+          {step === 'design' && <DesignStep api={api} score={ev.overall} draft={!!ev.draft?.length} issues={ev.findings.length} onReview={() => setStep('review')} />}
           {step === 'review' && <ReviewStep api={api} />}
           {step === 'test' && <TestStep api={api} />}
           {step === 'export' && <ExportStep api={api} />}
@@ -146,7 +146,7 @@ function Q({ label, children, hint }: { label: string; children: ReactNode; hint
 }
 const sel = 'h-10 w-full rounded-lg border border-border-strong bg-card px-3 text-base focus:border-primary focus:outline-none focus:ring-4 focus:ring-ring/20';
 
-function DesignStep({ api, score, issues, onReview }: { api: GuidedApi; score: number; issues: number; onReview: () => void }) {
+function DesignStep({ api, score, draft, issues, onReview }: { api: GuidedApi; score: number; draft: boolean; issues: number; onReview: () => void }) {
   const c = api.active;
   const [vp, setVp] = useState<Viewport>(() => (typeof window !== 'undefined' && window.innerWidth < 700 ? 'mobile' : viewportFor(c)));
   const [part, setPart] = useState<'words' | 'look' | 'situation'>('words');
@@ -157,7 +157,7 @@ function DesignStep({ api, score, issues, onReview }: { api: GuidedApi; score: n
   const size = (Object.entries(SIZES).find(([, v]) => v.height === c.visual.height)?.[0] ?? 'custom') as keyof typeof SIZES | 'custom';
   const corner = c.visual.radius >= 99 ? 'pill' : c.visual.radius <= 3 ? 'square' : 'rounded';
   const setColour = (bg: string) => api.update({ visual: c.visual.variant === 'solid' ? { bg, borderColor: bg, fg: bestTextOn(bg), focusColor: darken(bg, 0.3), gradient: { ...c.visual.gradient, enabled: false } } : { bg, borderColor: bg, fg: bg, focusColor: darken(bg, 0.3) } });
-  const band = scoreBand(score);
+  const band = scoreBand(score, draft);
 
   return (
     <div className="grid gap-5 lg:grid-cols-[400px_minmax(0,1fr)]">
@@ -223,7 +223,7 @@ function ReviewStep({ api }: { api: GuidedApi }) {
   const fails = checks.filter((x) => x.status === 'fail' || x.status === 'warn');
   const [more, setMore] = useState(false);
   const [why, setWhy] = useState(false);
-  const band = scoreBand(ev.overall);
+  const band = scoreBand(ev.overall, !!ev.draft?.length);
   const shown = more ? ev.findings : ev.findings.slice(0, 4);
   return (
     <>

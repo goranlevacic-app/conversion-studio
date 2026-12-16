@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { contrast, adjustForContrast } from '../src/engine/color';
 import { defaultCTA, mergeCTA } from '../src/engine/defaults';
-import { evaluate, applyAllFixes, CRITICAL_CAP } from '../src/engine/scoring';
+import { evaluate, applyAllFixes, CRITICAL_CAP, DRAFT_CAP } from '../src/engine/scoring';
 import { accessibilityChecks } from '../src/engine/accessibility';
 import { analyzeCopy } from '../src/engine/copy';
 import { BUILT_IN_PRESETS, fromPreset } from '../src/engine/presets';
@@ -77,7 +77,10 @@ describe('scoring', () => {
     expect(e.categories).toHaveLength(8);
   });
   it('scores the default well and the anti-pattern demo poorly', () => {
-    const good = evaluate(defaultCTA()).overall;
+    const draft = evaluate(defaultCTA());
+    expect(draft.draft?.length).toBeGreaterThan(0);
+    expect(draft.overall).toBeLessThanOrEqual(DRAFT_CAP);
+    const good = evaluate(mergeCTA(defaultCTA(), { copy: { claimsConfirmed: true } })).overall;
     const bad = evaluate(fromPreset(BUILT_IN_PRESETS.find((p) => p.id === 'dark-pattern')!)).overall;
     expect(good).toBeGreaterThan(80);
     expect(bad).toBeLessThan(40);

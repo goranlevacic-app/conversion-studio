@@ -1,5 +1,6 @@
 import type { CTAConfig, Category, CategoryScore, Evaluation, Finding, Weights } from './types';
-import { DEFAULT_WEIGHTS } from './defaults';
+import { DEFAULT_WEIGHTS, defaultCTA, mergeCTA } from './defaults';
+import { BUILT_IN_PRESETS } from './presets';
 import { accessibilityFindings } from './accessibility';
 import { copyFindings } from './copy';
 import { contextRules, hierarchyRules, interactionRules, placementRules, triggerRules, trustRules, CUSTOM_RULES, strengthsOf, type Rule } from './rules';
@@ -37,6 +38,23 @@ export function allFindings(c: CTAConfig): Finding[] {
   ];
 }
 
+/** The most a CTA can score while it still carries a template's claims unconfirmed. */
+export const DRAFT_CAP = 75;
+let templateTexts: Set<string> | null = null;
+/** Supporting lines and value propositions as the built-in templates ship them. */
+function templateClaimSet(): Set<string> {
+  if (templateTexts) return templateTexts;
+  const all = [defaultCTA(), ...BUILT_IN_PRESETS.map((p) => mergeCTA(defaultCTA(), p.patch))];
+  templateTexts = new Set(all.flatMap((x) => [x.copy.supporting, x.copy.valueProp]).map((t) => t.trim()).filter(Boolean));
+  return templateTexts;
+}
+/** Template claims still in the design, not yet edited or confirmed as true for the product. */
+export function draftClaims(c: CTAConfig): string[] {
+  if (c.copy.claimsConfirmed) return [];
+  const set = templateClaimSet();
+  return [c.copy.supporting, c.copy.valueProp].map((t) => t.trim()).filter((t) => t && set.has(t));
+}
+
 /**
  * Category score = 100 − Σ deductions (floored at 0). Deductions are fixed per rule
  * and visible in the UI. Overall = Σ(weight × score) / Σ weight.
@@ -57,7 +75,10 @@ export function evaluate(c: CTAConfig, weights: Weights = DEFAULT_WEIGHTS): Eval
   // excludes users or deceives them is not "effective".
   const hasCritical = findings.some((x) => x.severity === 'critical' && (x.category === 'accessibility' || x.category === 'trust'));
   if (hasCritical) overall = Math.min(overall, 69);
-  return { overall: Math.round(overall), categories, findings, strengths: strengthsOf(c, byCat), conflicts: conflicts(c), weights };
+  // Template claims (“No credit card required”, “14 days”) unchanged and unconfirmed: a draft, not “Strong”.
+  const draft = draftClaims(c);
+  if (draft.length) overall = Math.min(overall, DRAFT_CAP);
+  return { overall: Math.round(overall), categories, findings, strengths: strengthsOf(c, byCat), conflicts: conflicts(c), weights, ...(draft.length ? { draft } : {}) };
 }
 
 export const CRITICAL_CAP = 69;
@@ -91,7 +112,8 @@ export function applyAllFixes(c: CTAConfig, weights?: Weights): { config: CTACon
   return { config: cur, applied };
 }
 
-export function scoreBand(score: number) {
+export function scoreBand(score: number, draft = false) {
+  if (draft) return { label: 'Draft', tone: 'ok' as const };
   if (score >= 85) return { label: 'Strong', tone: 'good' as const };
   if (score >= 70) return { label: 'Solid, with gaps', tone: 'ok' as const };
   if (score >= 50) return { label: 'Needs work', tone: 'warn' as const };

@@ -16,6 +16,8 @@ import { detectDecoy } from './principles';
 import { uid } from '../engine/defaults';
 import { applyRegion, endings } from './regions';
 
+const ctaOnPaywall = <T extends { copy: object }>(c: T): T => ({ ...c, copy: { ...c.copy, claimsConfirmed: true } });
+
 export type Dim =
   | 'conversion' | 'hierarchy' | 'cognitive' | 'complexity' | 'accessibility' | 'trust' | 'pricing'
   | 'value' | 'cta' | 'emotion' | 'friction' | 'mobile' | 'checkout' | 'abandonment';
@@ -56,6 +58,8 @@ export interface Decision {
 
 export interface PaywallEvaluation {
   overall: number;
+  /** Template placeholders still to fill in: the design is a draft, and the overall is capped at DRAFT_CAP. */
+  draft?: string[];
   scores: Record<Dim, number>;
   decisions: Decision[];
   ethics: Decision[];
@@ -160,7 +164,8 @@ export function decisions(p: Paywall): Decision[] {
   if (/\b(you|your)\b/i.test(p.copy.headline + ' ' + p.copy.subheadline)) out.push(pos({ area: 'Copy', impacts: { emotion: 4 }, title: 'Customer-centred language', why: 'Speaking to “you” and outcomes feels more relevant than talking about the product.', principles: ['Perceived value'], sources: ['nng-ui-copy'], improvement: 'Connect to the visitor’s goal.', tradeoffs: 'None.', confidence: 'low', evidence: 'convention' }));
 
   // ---------------- CTA
-  const ce = evaluate(p.cta);
+  // The paywall has its own draft check (placeholders); the button's template claims aren't shown on a paywall.
+  const ce = evaluate(ctaOnPaywall(p.cta));
   out.push((ce.overall >= 80 ? pos : neg)({ area: 'CTA', impacts: { cta: Math.round((ce.overall - 75) / 1.5) }, title: `Primary CTA scores ${ce.overall}/100`, why: ce.findings.length ? `Top issue: ${ce.findings[0].title}.` : 'Clear, prominent and accessible.', principles: ['Fitts’s Law', 'Visual hierarchy'], sources: ['nng-fitts', 'wcag-target-min'], improvement: ce.findings[0]?.suggestion ?? 'Keep it verb-led and specific.', tradeoffs: 'See the CTA studio for details.', confidence: 'medium', evidence: 'convention' }));
   const generic = plans.filter((x) => x.ctaLabel && analyzeCopy({ ...p.cta, copy: { ...p.cta.copy, label: x.ctaLabel } }).generic);
   if (generic.length) out.push(neg({ area: 'CTA', impacts: { cta: -8 }, title: `Generic plan button(s): ${generic.map((x) => `“${x.ctaLabel}”`).join(', ')}`, why: 'Labels like “Continue” don’t say what happens.', principles: ['Recognition over recall'], sources: ['nng-ui-copy'], improvement: 'Say the outcome (“Start free trial”, “Subscribe for €9/month”).', tradeoffs: 'Longer labels need more width on mobile.', confidence: 'medium', evidence: 'research' }));
@@ -174,7 +179,7 @@ export function decisions(p: Paywall): Decision[] {
   else out.push(neg({ area: 'Style', impacts: { accessibility: -30, cognitive: -5 }, title: `Low text contrast (${minTc.toFixed(1)}:1)`, why: 'Text below 4.5:1 is hard to read for many people and fails WCAG AA.', principles: ['Accessibility'], sources: ['wcag-contrast'], improvement: 'Darken text or lighten backgrounds.', tradeoffs: 'May need brand review.', confidence: 'high', evidence: 'standard', fixLabel: 'Fix text colour', fix: (x) => ({ ...x, style: { ...x.style, text: x.style.theme === 'dark' ? '#f4f4ff' : '#14151a' } }) }));
   const acc = contrast(s.accent, s.surface);
   if (acc < 3) out.push(neg({ area: 'Style', impacts: { accessibility: -8, hierarchy: -6 }, title: `Accent blends into cards (${acc.toFixed(1)}:1)`, why: 'Highlight borders and badges need 3:1 to be perceivable.', principles: ['Accessibility'], sources: ['wcag-non-text'], improvement: 'Use a stronger accent colour.', tradeoffs: 'None.', confidence: 'high', evidence: 'standard' }));
-  const a11yFails = evaluate(p.cta).categories.find((c) => c.category === 'accessibility')!.score;
+  const a11yFails = evaluate(ctaOnPaywall(p.cta)).categories.find((c) => c.category === 'accessibility')!.score;
   if (a11yFails >= 90) out.push(pos({ area: 'CTA', impacts: { accessibility: 8 }, title: 'Accessible primary button', why: 'The CTA passes contrast, target size, focus and status checks.', principles: ['Accessibility'], sources: ['wcag-target-min', 'wcag-focus-visible'], improvement: 'Re-check after brand colour changes.', tradeoffs: 'None.', confidence: 'high', evidence: 'standard' }));
   if (a11yFails < 80) out.push(neg({ area: 'CTA', impacts: { accessibility: -12 }, title: 'CTA accessibility issues', why: 'The primary button has accessibility findings (contrast, target, focus or status).', principles: ['Accessibility'], sources: ['wcag-new-22'], improvement: 'Open the CTA studio Review step and apply the fixes.', tradeoffs: 'None.', confidence: 'high', evidence: 'standard' }));
   if (s.animation === 'lively') out.push(neg({ area: 'Style', impacts: { cognitive: -3, accessibility: p.cta.interaction.respectReducedMotion ? -1 : -6, emotion: 4 }, title: 'Lively animation', why: 'Motion adds energy but competes with reading and can affect people with vestibular disorders.', principles: ['Cognitive load', 'Accessibility'], sources: ['wcag-animation'], improvement: 'Use subtle motion and honour prefers-reduced-motion.', tradeoffs: 'Less visual excitement.', confidence: 'medium', evidence: 'standard' }));
@@ -247,7 +252,10 @@ export function evaluatePaywall(p: Paywall): PaywallEvaluation {
   const tw = Object.values(WEIGHTS).reduce((a, b) => a + b, 0);
   let overall = Object.entries(WEIGHTS).reduce((s, [k, w]) => s + scores[k as Dim] * w, 0) / tw;
   if (ethics.length) overall = Math.min(overall, 59);
-  return { overall: Math.round(overall), scores, decisions: ds.sort((a, b) => (a.ethics === b.ethics ? 0 : a.ethics ? -1 : 1)), ethics };
+  // A design with template placeholders isn't ready to publish, so it can't be “Strong” yet.
+  const draft = ds.filter((x) => x.title.startsWith('To fill in')).map((x) => x.title.replace(/^To fill in: /, ''));
+  if (draft.length) overall = Math.min(overall, DRAFT_CAP);
+  return { overall: Math.round(overall), scores, decisions: ds.sort((a, b) => (a.ethics === b.ethics ? 0 : a.ethics ? -1 : 1)), ethics, ...(draft.length ? { draft } : {}) };
 }
 
 export function fixAll(p: Paywall): { paywall: Paywall; applied: number } {
@@ -260,7 +268,9 @@ export function fixAll(p: Paywall): { paywall: Paywall; applied: number } {
   return { paywall: cur, applied };
 }
 
-export const band = (v: number) => (v >= 80 ? { label: 'Strong', tone: 'good' as const } : v >= 65 ? { label: 'Good, with gaps', tone: 'ok' as const } : v >= 50 ? { label: 'Needs work', tone: 'warn' as const } : { label: 'Significant issues', tone: 'bad' as const });
+/** The most a design with template placeholders can score (it is a draft until they're filled in). */
+export const DRAFT_CAP = 75;
+export const band = (v: number, draft = false) => draft ? { label: 'Draft', tone: 'ok' as const } : (v >= 80 ? { label: 'Strong', tone: 'good' as const } : v >= 65 ? { label: 'Good, with gaps', tone: 'ok' as const } : v >= 50 ? { label: 'Needs work', tone: 'warn' as const } : { label: 'Significant issues', tone: 'bad' as const });
 
 /** Template placeholders: never published (exports drop unverified items), so treated as "to fill in". */
 export const isPlaceholderQuote = (t: { quote: string; author: string; verified: boolean }) => !t.verified && (/^replace with/i.test(t.quote.trim()) || t.author.trim() === 'Customer name');

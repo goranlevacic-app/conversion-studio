@@ -19,6 +19,55 @@ const axeHere = async (page, label) => {
 };
 
 const scenarios = {
+  // The sample project: opened from #/sample into its own labelled project, with real audits, design
+  // analysis on its self-contained page copy, and seeded decisions; opening it again doesn't duplicate it.
+  // The landing page: first visits only; its links open the sample project or the app; the app's pictures and meta tags.
+  async landing({ page }) {
+    const fresh = async () => { await page.goto(APP); await page.evaluate(() => localStorage.clear()); await page.goto(APP + '?v=' + Date.now()); };
+    await fresh();
+    await page.getByRole('heading', { level: 1, name: 'Design decisions you can explain.' }).waitFor({ timeout: 15000 });
+    assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'), 'https://goranlevacic-app.github.io/conversion-studio/landing/og.png');
+    for (const src of ['landing/overview.jpg', 'landing/og.png', 'sample/report.html']) assert.equal((await page.request.get(APP + src)).status(), 200, src);
+    await axeHere(page, 'Landing page');
+    await page.screenshot({ path: path.join(OUT, 'landing.png'), fullPage: true });
+    await page.getByRole('link', { name: 'Explore a sample project' }).first().click();
+    await page.getByText('This is the sample project').first().waitFor({ timeout: 30000 });
+    assert.equal(await page.locator('#landing').count(), 0);
+    await fresh();
+    await page.getByRole('link', { name: 'Open the app' }).first().click();
+    await page.getByRole('dialog').first().waitFor({ timeout: 15000 });
+    assert.notEqual(new URL(page.url()).hash, '#/start', 'the start link is not left in the address');
+    // Anyone who has used the app goes straight in.
+    await page.evaluate(() => localStorage.setItem('conversion-studio/onboarded/v1', '1'));
+    await page.goto(APP + '?v=' + Date.now());
+    await page.getByRole('navigation', { name: 'Main' }).first().waitFor({ timeout: 15000 });
+    assert.equal(await page.locator('#landing').count(), 0);
+  },
+  async sampleProject({ page }) {
+    await page.goto(APP + '#/sample');
+    await page.getByRole('heading', { name: 'This is the sample project' }).or(page.getByText('This is the sample project')).first().waitFor({ timeout: 30000 });
+    const main = page.locator('main');
+    assert.match(await main.innerText(), /Sample: Northwind Notes/);
+    await axeHere(page, 'Sample project overview');
+    await page.screenshot({ path: path.join(OUT, 'sample-project.png') });
+    await nav(page, 'Page audits');
+    const pages = page.getByRole('region', { name: /Pages/ }).or(page.locator('aside')).first();
+    await page.getByText('Pricing: Northwind Notes').first().waitFor({ timeout: 15000 });
+    await page.getByRole('complementary', { name: 'Audit results' }).waitFor({ timeout: 20000 });
+    assert.match(await page.getByRole('complementary', { name: 'Audit results' }).innerText(), /contrast/i);
+    await nav(page, 'Design analysis');
+    const f = page.frameLocator('iframe[title^="Page copy for analysis"]');
+    await f.locator('#cs-intel').waitFor({ state: 'attached', timeout: 20000 });
+    const bg = await f.locator('a.btn.teal').first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    assert.equal(bg, 'rgb(15, 118, 110)', 'the page copy is styled without the (fictional) site');
+    await nav(page, 'Decisions');
+    await page.getByRole('radio', { name: 'Decisions' }).click();
+    assert.match(await main.innerText(), /One main action in the first screen/);
+    // Opening it again switches to it instead of making a second copy.
+    await page.goto(APP + '#/sample'); await page.waitForTimeout(1500);
+    const n = await page.evaluate(() => JSON.parse(localStorage.getItem('conversion-studio/projects/v1')).items.filter((p) => p.sample).length);
+    assert.equal(n, 1);
+  },
   // PostHog sample data: every PostHog feature without an account, marked as made up, never counted in calibration.
   async sample({ page }) {
     await scenarios.audit({ page });

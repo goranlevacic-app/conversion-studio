@@ -64,6 +64,8 @@ export default function App() {
   const firstRoute = useRef(true);
   useEffect(() => {
     const r = readRoute();
+    // #/sample is a link to act on (below), not a view: leave it for the check that opens the sample project.
+    if (window.location.hash === '#/sample') return;
     if (r?.mode !== mode) writeRoute({ mode, params: {} }, !firstRoute.current);
     firstRoute.current = false;
   }, [mode]);
@@ -120,6 +122,14 @@ export default function App() {
     const check = () => {
       // Opened by the Figma plugin: frames arrive by postMessage (see figmaImport.ts).
       if (window.location.hash.startsWith(FIGMA_IMPORT_HASH)) { history.replaceState(null, '', window.location.pathname + window.location.search); setWelcome(false); setMode('audit'); return; }
+      // The sample project (#/sample, from the landing page or Overview): opened in its own project.
+      if (window.location.hash === '#/sample') {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        if (!read(ONBOARD_KEY)) write(ONBOARD_KEY, 'sample');
+        setWelcome(false);
+        void import('./sample/sample').then(({ openSampleProject }) => openSampleProject(flash)).then(() => { setMode('home'); flash('Opened the sample project (a fictional company)'); }, (e) => flash((e as Error).message));
+        return;
+      }
       // From the Reader extension's toolbar button: a tab to capture (the app asks before capturing).
       const tab = /capture-tab=(\d{1,10})/.exec(window.location.hash);
       if (tab) { history.replaceState(null, '', window.location.pathname + window.location.search); analyze('live', Number(tab[1])); return; }
@@ -242,10 +252,11 @@ export default function App() {
       {help && (
         <Modal title="Help" onClose={() => setHelp(false)}>
           <div className="space-y-3 text-sm leading-relaxed">
+            <p>The sidebar follows the work: <strong>Audit</strong> what exists (pages, Figma designs, the design system, user flows), <strong>Build</strong> new paywalls, checkouts and buttons, then <strong>Decide</strong> what to change (ranked findings, decisions, experiments, reports).</p>
             <p><strong>Analyze a page</strong> and <strong>Figma</strong> sit at the top of the sidebar (on a phone, the globe and grid icons in the top bar). One click opens the Audit ready to start: the address field for a live page, or the Figma import for frames sent from the plugin.</p>
             <p><strong>Design · Strategy · Compare · Test</strong> work on your paywall and checkout designs: <em>Design</em> to edit and score, <em>Strategy</em> for personas, copy, pricing economics, funnel, upsells and competitor benchmarks, <em>Compare</em> to see two versions side by side, <em>Test</em> to run sessions with real people on 2–4 versions (with hypotheses, click maps and drop-off) and add live results.</p>
-            <p><strong>Buttons</strong> (the CTA studio): design and test individual buttons, step by step or in the full workspace.</p>
-            <p><strong>Learn</strong>: the principles behind buying decisions, their limits, and hands-on exercises.</p>
+            <p><strong>CTA Studio</strong>: design and test individual buttons (calls to action), step by step or in the full workspace.</p>
+            <p><strong>Learn</strong> (next to Help): the principles behind buying decisions, their limits, hands-on exercises, and how well the app’s predictions held up.</p>
             <p className="rounded-md bg-muted p-2 text-xs">Scores are design assessments based on WCAG 2.2, platform guidelines and published research. They are not measured conversion rates. Only tests with real people show real impact.</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-white hover:bg-primary/90" onClick={() => { setHelp(false); setMode('design'); window.setTimeout(() => setTour(true), 60); }}>Take the tour</button>

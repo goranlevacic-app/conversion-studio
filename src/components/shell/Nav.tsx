@@ -105,13 +105,12 @@ const readCollapsed = () => { try { return localStorage.getItem(SIDEBAR_KEY) ===
 /** A label shown beside an icon-only item while the sidebar is collapsed (the button keeps its name for screen readers). */
 const Tip = ({ show, children }: { show: boolean; children: ReactNode }) => (show ? <span aria-hidden className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-ink-950 px-2 py-1 text-xs font-medium text-canvas shadow-lg group-hover:block group-focus-visible:block">{children}</span> : null);
 
-/** The navigation, grouped by what people do: look at the project, analyse, act on findings, design, learn. */
-export const NAV_GROUPS: { title: string | null; ids: Mode[] }[] = [
+/** The navigation, grouped by what people do: Audit what exists, Build new designs, Decide what to change. Learn sits with Help. */
+export const NAV_GROUPS: { title: string | null; hint?: string; ids: Mode[] }[] = [
   { title: null, ids: ['home'] },
-  { title: 'Design Intelligence', ids: ['audit', 'intel', 'system', 'reports'] },
-  { title: 'Journeys & decisions', ids: ['flows', 'decisions'] },
-  { title: 'Design', ids: ['design', 'buttons'] },
-  { title: 'Learn', ids: ['learn'] },
+  { title: 'Audit', hint: 'Look at what exists: live pages, Figma designs and journeys', ids: ['audit', 'intel', 'system', 'flows'] },
+  { title: 'Build', hint: 'Design and score new paywalls, checkouts and buttons', ids: ['design', 'buttons'] },
+  { title: 'Decide', hint: 'Rank findings, record decisions and experiments, and share reports', ids: ['decisions', 'reports'] },
 ];
 const itemOf = (id: Mode) => MAIN.find((m) => m.id === id)!;
 
@@ -148,7 +147,7 @@ export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = 
         <div data-tour="modes" className="space-y-4">
           {NAV_GROUPS.map((g) => (
             <div key={g.title ?? 'top'} role="group" aria-label={g.title ?? 'Overview'}>
-              {g.title && (collapsed ? <hr className="mx-1.5 mb-2 border-border" /> : <h2 className="mb-1 px-2 text-xs font-medium text-muted-foreground">{g.title}</h2>)}
+              {g.title && (collapsed ? <hr className="mx-1.5 mb-2 border-border" /> : <h2 title={g.hint} className="mb-1 px-2 text-xs font-medium text-muted-foreground">{g.title}</h2>)}
               <ul className="space-y-px">
                 {g.ids.map((id) => {
                   const m = itemOf(id), on = active(m, mode);
@@ -169,6 +168,11 @@ export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = 
         </div>
       </div>
       <div className={cx('flex-none space-y-px border-t border-border py-2', collapsed ? 'px-2' : 'px-3')}>
+        {(() => { const m = itemOf('learn'), on = mode === 'learn'; return (
+          <button type="button" aria-current={on ? 'page' : undefined} title={collapsed ? undefined : m.hint} onClick={() => go(m)} className={cx(ITEM, 'h-8 text-sm', collapsed ? 'justify-center' : 'gap-2.5 px-2', on ? 'bg-muted font-medium text-foreground' : 'text-subtle-foreground hover:bg-hover hover:text-foreground')}>
+            <span className={cx('flex-none', on ? 'text-primary-text' : 'text-muted-foreground')}><Icon d={m.icon} size={16} /></span><span className={cx(collapsed && 'sr-only')}>{m.label}</span><Tip show={collapsed}>{m.label}</Tip>
+          </button>
+        ); })()}
         {[{ label: 'Help', d: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01', on: onHelp },
           { label: 'Settings', d: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', on: onSettings }].map((b) => (
           <button key={b.label} type="button" onClick={b.on} className={cx(ITEM, 'h-8 text-sm text-subtle-foreground hover:bg-hover hover:text-foreground', collapsed ? 'justify-center' : 'gap-2.5 px-2')}>
