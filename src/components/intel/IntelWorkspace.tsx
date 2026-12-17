@@ -17,7 +17,7 @@ import { DecisionsView } from './DecisionsView';
 import { RealClicks, useClickCheck } from './RealClicks';
 import { loadDoc } from '../../canvas/model';
 import { navigate, startAnalysis, type Slots } from '../shell/Nav';
-import { Badge, Btn, EmptyState, PageHeader, PageTabs, cx } from '../ui';
+import { Badge, Btn, EmptyState, PageHeader, PageTabs, cx, scoreFillCls } from '../ui';
 import { SizeSwitch } from '../audit/SizeSwitch';
 
 type Tab = 'hierarchy' | 'composition' | 'typography' | 'colour' | 'components' | 'decisions' | 'quality';
@@ -246,7 +246,7 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
   const base = after ? designQuality(audit, null) : null;
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+    <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-[980px] space-y-4 text-sm">
         <p className="text-subtle-foreground"><strong className="text-2xl tabular-nums text-foreground">{q.overall ?? '–'}</strong> <span className="text-muted-foreground">/ 100 design quality, the mean of the {q.evaluated} categories with enough checks (at least two). {h === undefined ? 'Measuring the visual hierarchy, composition, typography, colour and components…' : h ? `Includes the predicted visual hierarchy${[comp && 'composition', typ && 'typography', col && 'colour', cmp && 'component'].filter(Boolean).length ? ` and the ${[comp && 'composition', typ && 'typography', col && 'colour', cmp && 'component'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')} analys${[comp, typ, col, cmp].filter(Boolean).length > 1 ? 'es' : 'is'}` : ''}.` : 'The design analyses couldn’t be measured (no copy of the page).'}</span></p>
         <table className="w-full text-sm">
@@ -260,7 +260,7 @@ function QualityView({ cap, device }: { cap: Capture; device: string }) {
                   {open === s.id && <div className="mt-1 space-y-1 text-xs font-normal text-subtle-foreground"><p><strong>Criteria:</strong> {def.criteria}</p><p><strong>Not covered:</strong> {def.notCovered}</p>
                     {s.contributions.length ? <ul className="list-disc pl-5">{s.contributions.slice(0, 12).map((c, i) => <li key={`${c.rule}${i}`}>{c.status === 'found' ? <span className="text-destructive-text">Found</span> : <span className="text-success-text">Passed</span>}: {c.title}{c.rule.startsWith('hi-') ? ' (predicted hierarchy)' : /^(co|tp|cl|cp)-/.test(c.rule) ? ` (${c.rule.startsWith('co-') ? 'composition' : c.rule.startsWith('tp-') ? 'typography' : c.rule.startsWith('cp-') ? 'components' : 'colour'}, ${c.measured ? 'measured' : 'judged'})` : c.measured ? ' (measured)' : ' (judged)'}{c.penalty ? ` · −${c.penalty}` : ''}</li>)}</ul> : null}</div>}
                 </td>
-                <td className="tabular-nums">{s.score === null ? <span className="text-muted-foreground" title={s.reason}>Not evaluated</span> : <span className="flex items-center gap-2"><span aria-hidden className="h-1.5 rounded" style={{ width: `${s.score * 0.8}px`, background: s.score >= 80 ? '#16a34a' : s.score >= 60 ? '#d97706' : '#dc2626' }} />{s.score}</span>}</td>
+                <td className="tabular-nums">{s.score === null ? <span className="text-muted-foreground" title={s.reason}>Not evaluated</span> : <span className="flex items-center gap-2"><span aria-hidden className={cx('h-1.5 rounded-full', scoreFillCls(s.score))} style={{ width: `${s.score * 0.8}px` }} />{s.score}</span>}</td>
                 <td className="text-subtle-foreground">{s.confidence ?? '–'}</td>
                 <td className="tabular-nums text-subtle-foreground">{s.found} found · {s.passed} passed</td>
                 {after && <td className="tabular-nums">{a?.score ?? '–'}{delta ? <span className={delta > 0 ? 'text-success-text' : 'text-destructive-text'}> ({delta > 0 ? '+' : ''}{delta})</span> : null}</td>}

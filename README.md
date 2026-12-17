@@ -13,6 +13,18 @@ The sidebar follows the work:
 - **Decide**: Decisions (backlog, decisions, experiments, scenarios, data) and Reports.
 - **Learn** sits with Help and Settings: principles, exercises, rule accuracy and prediction accuracy.
 
+### Visual design system
+
+One source, `design/tokens.mjs`; `npm run tokens` writes `src/theme.css`, and Tailwind reads the same file. `tests/tokens.test.ts` checks WCAG contrast for every text role in both themes and that `theme.css` is current.
+
+- **Type:** Aeonik (300, 400, 500, 700), Geist Mono for figures that line up. Scale 12 / 13 / 14 / 15 / 18 / 20 / 24 / 28 / 32 px; body text 14px, nothing smaller than 12px.
+- **Colour:** neutral inks with a slight cool cast, one indigo accent (primary 600), and status colours by meaning only. Light is the default; dark is a full theme of its own, not an inversion.
+- **Size and space:** controls 32 / 36 / 40px, a 4px grid, page padding 32px on desktop, sidebar 248px (one tone dimmer than the page, the current item a white card).
+- **Corners:** 6px badges, 8px controls, 12px cards, 16px dialogs.
+- **Density:** Settings → Appearance → Density. *Compact* sets a 15px root; type, spacing and controls are in rem, so everything tightens together (controls 28 / 32px).
+- **Meaning without colour:** scores use one set of bands everywhere (85–100 Good, 65–84 Fair, 0–64 Poor; `scoreBand` in `components/ui.tsx`). A claim's basis has its own shape: *Measured* a solid dot, *Judged* a hollow ring, *Predicted* a dashed ring (`BasisChip`). Severity has a dot and a word.
+- **Fonts and the licence:** the repository is public and Aeonik is licensed, so only an encrypted copy is committed (`design/fonts.enc`). `npm run build` (via `scripts/fonts.mjs`) decrypts it when the `FONTS_KEY` environment variable is set; the Pages workflow passes the `FONTS_KEY` Actions secret. Without the key the build still works and falls back to the system UI font. `node scripts/fonts.mjs --pack` re-encrypts after changing the files in `src/assets/fonts/` (ignored by git).
+
 ### Fix and re-check a finding
 
 Every finding in Page audits ends in two actions, not only a decision:

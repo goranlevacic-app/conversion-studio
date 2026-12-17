@@ -19,8 +19,8 @@ export const palettes = {
     violet: {'50': '245 243 255', '100': '237 233 254', '200': '221 214 254', '300': '196 181 253', '400': '167 139 250', '500': '139 92 246', '600': '124 58 237', '700': '109 40 217', '800': '91 33 182', '900': '76 29 149', '950': '46 16 101'},
     emerald: {'50': '236 253 245', '100': '209 250 229', '200': '167 243 208', '300': '110 231 183', '400': '52 211 153', '500': '16 185 129', '600': '5 150 105', '700': '4 120 87', '800': '6 95 70', '900': '6 78 59', '950': '2 44 34'},
     lime: {'50': '247 254 231', '100': '236 252 203', '200': '217 249 157', '300': '190 242 100', '400': '163 230 53', '500': '132 204 22', '600': '101 163 13', '700': '77 124 15', '800': '63 98 18', '900': '54 83 20', '950': '26 46 5'},
-    ink: {'50': '246 247 249', '100': '239 240 243', '200': '227 229 234', '300': '201 205 213', '400': '111 118 133', '500': '93 100 115', '600': '74 81 96', '700': '54 60 73', '800': '35 39 48', '900': '21 23 29', '950': '11 12 15'},
-    accent: {'50': '240 242 255', '100': '226 231 255', '200': '200 208 253', '300': '165 176 250', '400': '120 126 240', '500': '92 90 233', '600': '79 70 229', '700': '67 56 202'},
+    ink: {'50': '246 246 248', '100': '241 241 244', '200': '228 228 233', '300': '208 208 216', '400': '142 142 156', '500': '107 107 120', '600': '90 90 103', '700': '74 74 87', '800': '42 42 53', '900': '22 22 29', '950': '14 14 19'},
+    accent: {'50': '238 240 255', '100': '223 226 255', '200': '195 199 254', '300': '165 168 255', '400': '124 124 244', '500': '90 86 230', '600': '79 70 229', '700': '67 56 202'},
   },
   dark: {
     red: {'50': '52 30 35', '100': '74 35 39', '200': '109 42 45', '300': '152 50 53', '400': '248 113 113', '500': '239 68 68', '600': '220 38 38', '700': '252 165 165', '800': '254 202 202', '900': '254 226 226', '950': '254 242 242'},
@@ -32,20 +32,21 @@ export const palettes = {
     violet: {'50': '38 34 60', '100': '50 40 82', '200': '69 51 116', '300': '92 65 160', '400': '167 139 250', '500': '139 92 246', '600': '124 58 237', '700': '196 181 253', '800': '221 214 254', '900': '237 233 254', '950': '245 243 255'},
     emerald: {'50': '21 47 44', '100': '21 63 54', '200': '20 88 70', '300': '18 121 89', '400': '52 211 153', '500': '16 185 129', '600': '5 150 105', '700': '110 231 183', '800': '167 243 208', '900': '209 250 229', '950': '236 253 245'},
     lime: {'50': '37 49 29', '100': '48 67 28', '200': '66 96 27', '300': '88 132 25', '400': '163 230 53', '500': '132 204 22', '600': '101 163 13', '700': '190 242 100', '800': '217 249 157', '900': '236 252 203', '950': '247 254 231'},
-    ink: {'50': '19 20 24', '100': '27 29 34', '200': '38 40 47', '300': '58 61 70', '400': '124 129 142', '500': '146 151 164', '600': '170 174 185', '700': '197 200 208', '800': '221 223 228', '900': '237 238 241', '950': '249 249 250'},
+    ink: {'50': '18 18 24', '100': '28 28 37', '200': '42 42 53', '300': '58 58 71', '400': '110 110 124', '500': '142 142 156', '600': '160 160 174', '700': '185 185 198', '800': '215 215 224', '900': '237 237 242', '950': '247 247 250'},
     accent: {'50': '27 27 50', '100': '36 36 72', '200': '51 51 106', '300': '78 78 160', '400': '139 145 250', '500': '104 106 240', '600': '91 91 230', '700': '170 180 255'},
   },
 };
 
 /** Base surfaces per theme. */
-export const surfaces = {'light': {'surface': '255 255 255', 'surface-2': '249 250 251', 'canvas': '247 248 250'}, 'dark': {'surface': '17 18 22', 'surface-2': '23 24 29', 'canvas': '11 12 14'}};
+export const surfaces = {'light': {'surface': '255 255 255', 'surface-2': '250 250 251', 'canvas': '246 246 248'}, 'dark': {'surface': '22 22 29', 'surface-2': '28 28 37', 'canvas': '14 14 19'}};
 
 // A role is a palette step ('ink-900'), a surface ('canvas') or a literal 'r g b'; [light, dark].
 /** Semantic colour roles: what each colour is for. */
 export const roles = {
   background: ['canvas', 'canvas'],                 // the app behind everything
   foreground: ['ink-900', 'ink-900'],               // body text
-  card: ['surface', 'surface'],                     // panels, cards, sidebars
+  card: ['surface', 'surface'],                     // panels and cards
+  sidebar: ['ink-100', 'ink-50'],                   // the navigation: one tone dimmer than content, so the work comes forward
   'card-2': ['surface-2', 'surface-2'],             // raised strips: toolbars, table heads, wells
   popover: ['surface', 'surface-2'],                // menus, popovers, toasts, dialogs
   'popover-foreground': ['ink-900', 'ink-900'],
@@ -85,25 +86,28 @@ export const roles = {
 export const statusPalettes = { danger: 'red', serious: 'orange', success: 'green', warning: 'amber', info: 'sky' };
 
 /** Type scale (px). Sizes only: line height stays with the context (leading-*). */
-export const fontSize = { '2xs': 11, xs: 12, sm: 13, base: 14, lg: 16, xl: 20, '2xl': 24, '3xl': 28, '4xl': 36 };
+// Comfortable by default: body 14, secondary 13, the smallest 12. In rem, so the compact density (a 15px root) scales
+// type and spacing together.
+export const fontSize = { '2xs': 12, xs: 13, sm: 14, base: 15, lg: 18, xl: 20, '2xl': 24, '3xl': 28, '4xl': 32 };
 export const fontFamily = {
-  sans: ['Geist', 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+  sans: ['Aeonik', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
   mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
 };
 export const fontWeight = { normal: 400, medium: 500, semibold: 600, bold: 700 };
 
 /** Spacing: Tailwind's 4px grid. Layout constants for page structure. */
-export const layout = { pagePadding: { phone: 16, desktop: 24 }, sidebar: 244, inspector: 380, toolbar: 48, contentMax: 1200 };
+export const layout = { pagePadding: { phone: 16, desktop: 32 }, sidebar: 248, inspector: 380, toolbar: 48, contentMax: 1200 };
 
 /** Radius: one base; every other radius derives from it. */
-export const radius = { base: 10, sm: -4, DEFAULT: -4, md: -2, lg: 0, xl: 4, '2xl': 8 };
+// Three radii: 6 tags, 8 controls, 12 cards and panels (pill for status only).
+export const radius = { base: 12, sm: -6, DEFAULT: -4, md: -4, lg: -4, xl: 0, '2xl': 4 };
 
 /** Elevation per theme: [light, dark]. Dark surfaces separate by tone, so shadows there are deeper and fewer. */
 export const shadows = {
-  xs: ['0 1px 2px rgb(16 24 40 / 0.05)', '0 1px 2px rgb(0 0 0 / 0.4)'],
-  sm: ['0 1px 3px rgb(16 24 40 / 0.08), 0 1px 2px -1px rgb(16 24 40 / 0.06)', '0 1px 3px rgb(0 0 0 / 0.5)'],
-  md: ['0 6px 16px -4px rgb(16 24 40 / 0.12), 0 2px 4px -2px rgb(16 24 40 / 0.06)', '0 8px 24px -6px rgb(0 0 0 / 0.6)'],
-  lg: ['0 20px 48px -12px rgb(16 24 40 / 0.24)', '0 24px 56px -12px rgb(0 0 0 / 0.7)'],
+  xs: ['0 1px 2px rgb(16 16 29 / 0.04)', '0 1px 2px rgb(0 0 0 / 0.4)'],
+  sm: ['0 1px 2px rgb(16 16 29 / 0.06)', '0 1px 3px rgb(0 0 0 / 0.5)'],
+  md: ['0 8px 24px rgb(16 16 29 / 0.10)', '0 8px 24px -6px rgb(0 0 0 / 0.6)'],
+  lg: ['0 24px 64px rgb(16 16 29 / 0.18)', '0 24px 56px -12px rgb(0 0 0 / 0.7)'],
   frame: ['0 10px 40px -20px rgb(0 0 0 / 0.6)', '0 10px 40px -20px rgb(0 0 0 / 0.9)'],
 };
 
@@ -136,4 +140,4 @@ export function themeVars(theme) {
 }
 
 /** The whole theme.css. */
-export const themeCss = () => `/* Generated by \`npm run tokens\` from design/tokens.mjs. Do not edit. Dark is the default; .theme-light switches. */\n:root, .theme-dark { color-scheme: dark; ${themeVars('dark')} }\n.theme-light { color-scheme: light; ${themeVars('light')} }\n`;
+export const themeCss = () => `/* Generated by \`npm run tokens\` from design/tokens.mjs. Do not edit. Light is the default; .theme-dark switches. */\n:root, .theme-light { color-scheme: light; ${themeVars('light')} }\n.theme-dark { color-scheme: dark; ${themeVars('dark')} }\n`;

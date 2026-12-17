@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/fonts.mjs && tsc --noEmit && vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build:single": "tsc --noEmit && SINGLE=1 vite build",
@@ -16,7 +16,9 @@
     "eval:ai": "vitest run tests/ai-eval.test.ts",
     "bench": "node bench/run.mjs",
     "bench:canvas": "node bench/canvas.mjs",
-    "tokens": "node scripts/tokens.mjs"
+    "tokens": "node scripts/tokens.mjs",
+    "fonts": "node scripts/fonts.mjs",
+    "predev": "node scripts/fonts.mjs"
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.89",

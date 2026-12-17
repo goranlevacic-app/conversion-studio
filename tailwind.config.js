@@ -16,7 +16,7 @@ export default {
   theme: {
     extend: {
       fontFamily,
-      fontSize: Object.fromEntries(Object.entries(fontSize).map(([k, px]) => [k, `${px}px`])),
+      fontSize: Object.fromEntries(Object.entries(fontSize).map(([k, px]) => [k, `${px / 16}rem`])),
       borderRadius: Object.fromEntries(Object.entries(radius).filter(([k]) => k !== 'base').map(([k, d]) => [k, d === 0 ? 'var(--radius)' : `calc(var(--radius) ${d < 0 ? '-' : '+'} ${Math.abs(d)}px)`])),
       boxShadow: { ...Object.fromEntries(Object.keys(shadows).map((k) => [k, `var(--shadow-${k})`])), DEFAULT: 'var(--shadow-sm)', xl: 'var(--shadow-md)', '2xl': 'var(--shadow-lg)' },
       transitionDuration: Object.fromEntries(Object.entries(motion.duration).map(([k, ms]) => [k, `${ms}ms`])),
@@ -28,7 +28,7 @@ export default {
         surface: v('surface'), 'surface-2': v('surface-2'), canvas: v('canvas'),
         // Semantic roles.
         background: r('background'), foreground: r('foreground'),
-        card: { DEFAULT: r('card'), 2: r('card-2') },
+        card: { DEFAULT: r('card'), 2: r('card-2') }, sidebar: r('sidebar'),
         popover: { DEFAULT: r('popover'), foreground: r('popover-foreground') },
         muted: { DEFAULT: r('muted'), foreground: r('muted-foreground') },
         subtle: { foreground: r('subtle-foreground') },

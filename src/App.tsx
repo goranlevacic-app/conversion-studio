@@ -38,7 +38,7 @@ import { applyExclusions } from './accuracy/labels';
 applyExclusions();
 import { cloudConfig } from './cloud/config';
 import { startCloud, startAutoSync } from './cloud/session';
-import { useTheme, type ThemePref } from './lib/theme';
+import { useTheme, useDensity, type ThemePref, type Density } from './lib/theme';
 import { readConfig as readSyncConfig } from './lib/sync';
 import { decodeFacts, readFactsFromHash, type PageFacts } from './live/facts';
 import { readRoute, writeRoute, onRouteChange } from './lib/route';
@@ -109,6 +109,7 @@ export default function App() {
   useEffect(() => { const on = (e: Event) => setCloud(((e as CustomEvent).detail as CloudTab) ?? 'team'); window.addEventListener('cs:open-share', on); return () => window.removeEventListener('cs:open-share', on); }, []);
   const [drawer, setDrawer] = useState(false);
   const [theme, setTheme] = useTheme();
+  const [density, setDensity] = useDensity();
   const [syncOn] = useState(() => !!readSyncConfig()?.gistId);
   const [toast, setToast] = useState('');
   const studio = useRef<StudioHandle | null>(null);
@@ -218,10 +219,10 @@ export default function App() {
       <NavDrawer open={drawer} onClose={() => setDrawer(false)} mode={mode} onMode={setMode} analysis={analysis?.kind ?? null} onAnalyze={analyze} flash={flash} onHelp={() => setHelp(true)} onSettings={() => setSettings(true)} />
       <div className="flex min-w-0 flex-1 flex-col">
       {/* Top bar: (phones: menu) · where you are · the workspace's own controls · Ask. Navigation is the sidebar or the drawer. */}
-      <header className="flex h-12 flex-none items-center gap-2 border-b border-border bg-card px-2 sm:px-3">
+      <header className="flex h-14 flex-none items-center gap-2 border-b border-border bg-card px-2 sm:px-4 lg:px-6">
         <IconBtn label="Open menu" d="M4 7h16M4 12h16M4 17h16" onClick={() => setDrawer(true)} className="lg:hidden" />
         <span className="lg:hidden">{LOGO}</span>
-        <h1 className="flex min-w-0 shrink items-center gap-1.5 text-sm font-semibold tracking-tight text-foreground max-sm:max-w-[38vw]">
+        <h1 className="flex min-w-0 shrink items-center gap-1.5 text-base font-semibold tracking-tight text-foreground max-sm:max-w-[38vw]">
           <span className="hidden truncate font-medium text-muted-foreground xl:inline" aria-hidden>{projectName}</span>
           <span className="hidden text-ink-300 xl:inline" aria-hidden>/</span>
           <span className="truncate">{label}</span>
@@ -297,7 +298,11 @@ export default function App() {
           <div className="space-y-4 text-sm">
             <section aria-label="Appearance">
               <h3 className="mb-1.5 text-sm font-semibold">Appearance</h3>
-              <Segmented label="Theme" value={theme} onChange={(v: ThemePref) => setTheme(v)} options={[{ value: 'system', label: 'Match system' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <Segmented label="Theme" value={theme} onChange={(v: ThemePref) => setTheme(v)} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'Match system' }]} />
+                <Segmented label="Density" value={density} onChange={(v: Density) => setDensity(v)} options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]} />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">Compact makes text and controls about 6% smaller, for long tables and smaller screens.</p>
             </section>
             <DataBackup flash={flash} />
             <section aria-label="Sharing and sync" className="space-y-1.5">

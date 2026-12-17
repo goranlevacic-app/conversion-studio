@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0d0e12" />
+    <meta name="theme-color" content="#f6f6f8" />
     <script>
-      // Apply the saved theme before first paint, so light-theme users don't see a dark flash.
-      try { var t = localStorage.getItem('conversion-studio/theme/v1'); if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; if (t === 'light') document.documentElement.classList.add('theme-light'); } catch (e) {}
+      // Apply the saved theme and density before first paint, so nobody sees a flash. Light is the default.
+      try { var t = localStorage.getItem('conversion-studio/theme/v1'); if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; document.documentElement.classList.add(t === 'dark' ? 'theme-dark' : 'theme-light'); if (localStorage.getItem('conversion-studio/density/v1') === 'compact') document.documentElement.classList.add('density-compact'); } catch (e) {}
     </script>
     <title>Conversion Studio: design decisions you can explain</title>
     <meta name="description" content="Audit live pages and Figma designs, build paywalls and calls to action, and decide what to change. Every finding is labelled as measured, judged or predicted. Free, and your work stays in your browser." />
@@ -24,14 +24,14 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27%23a78bfa%27/%3E%3Cstop offset=%271%27 stop-color=%27%237c3aed%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27url(%23g)%27/%3E%3Ctext x=%2732%27 y=%2745%27 text-anchor=%27middle%27 font-family=%27Georgia,serif%27 font-style=%27italic%27 font-size=%2740%27 fill=%27white%27%3EC%3C/text%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
     <!-- landing:start -->
     <style>
       #landing { display: none; }
       .lp-on #landing { display: block; }
       .lp-on #root { display: none; }
       .lp { --bg: #0b0c0e; --card: #111216; --card2: #17181d; --line: #26282f; --fg: #edeef1; --sub: #c5c8d0; --mute: #9297a4; --pri: #5b5be6; --pritext: #aab4ff;
-        background: var(--bg); color: var(--fg); font: 16px/1.6 Geist, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+        background: var(--bg); color: var(--fg); font: 16px/1.6 Aeonik, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; }
       .lp a { color: inherit; }
       .lp p a { color: var(--pritext); text-decoration: underline; text-underline-offset: 2px; }
       .lp :focus-visible { outline: 2px solid #8b91fa; outline-offset: 2px; border-radius: 6px; }

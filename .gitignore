@@ -14,3 +14,7 @@ scratch/
 bench/out/
 capture/work/
 capture/node_modules/
+
+# Licensed font files: only the encrypted design/fonts.enc is committed (scripts/fonts.mjs).
+src/assets/fonts/
+src/fonts.css

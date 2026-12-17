@@ -1,4 +1,5 @@
 @import "./theme.css";
+@import "./fonts.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -6,7 +7,9 @@
 /* Base: the tokens applied to the document, and the states every element shares (see design/tokens.mjs). */
 @layer base {
   html, body, #root { height: 100%; }
-  body { -webkit-font-smoothing: antialiased; background: rgb(var(--background)); color: rgb(var(--foreground)); font-feature-settings: 'ss01', 'cv11'; }
+  html { font-size: 16px; }
+  html.density-compact { font-size: 15px; }
+  body { -webkit-font-smoothing: antialiased; background: rgb(var(--background)); color: rgb(var(--foreground)); font-size: 0.875rem; line-height: 1.5; }
   /* One focus treatment for everything, hand-made controls included; components refine it with ring utilities. */
   :focus-visible { outline: 2px solid rgb(var(--ring)); outline-offset: 2px; }
   button:not(:disabled), [role='button']:not([aria-disabled='true']), summary, label[for], select { cursor: pointer; }
@@ -17,7 +20,7 @@
   * { scrollbar-color: rgb(var(--border-strong)) transparent; scrollbar-width: thin; }
   input[type='range'] { height: 16px; }
   /* Native checkboxes and radios in the brand colour, at one size. */
-  input[type='checkbox'], input[type='radio'] { accent-color: rgb(var(--primary)); width: 14px; height: 14px; }
+  input[type='checkbox'], input[type='radio'] { accent-color: rgb(var(--primary)); width: 1rem; height: 1rem; }
   h1, h2, h3 { text-wrap: balance; }
   a { text-underline-offset: 2px; }
 }

@@ -62,7 +62,7 @@ export function PaywallSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) 
   if (!isPaywall(mode)) return null;
   return (
     // The paywall's sections are a page's own sections: the same underlined tabs as every other page.
-    <div className="flex-none border-b border-border bg-card px-4 pt-1.5 sm:px-6">
+    <div className="flex-none border-b border-border bg-card px-4 pt-1.5 sm:px-6 lg:px-8">
       <PageTabs label="Paywall & Checkout" value={mode} onChange={onMode} options={PAYWALL_MODES.map((m) => ({ value: m.id, label: m.label, title: m.hint }))} />
     </div>
   );
@@ -127,14 +127,14 @@ export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = 
   const go = (m: (typeof MAIN)[number]) => onMode(m.paywall && isPaywall(mode) ? mode : m.id);
   return (
     <>
-      <div className={cx('flex-1 space-y-5 py-3', collapsed ? 'px-2' : 'overflow-y-auto px-3')}>
+      <div className={cx('flex-1 space-y-5 pb-3 pt-1', collapsed ? 'px-2' : 'overflow-y-auto px-3')}>
         <ProjectSwitcher collapsed={collapsed} flash={flash} />
         <div className={cx(collapsed ? 'space-y-1' : 'flex gap-1.5')}>
           {ANALYSES.map((a) => {
             const on = analysis === a.kind && mode === 'audit', primary = a.kind === 'live';
             return (
               <button key={a.kind} type="button" onClick={() => onAnalyze(a.kind)} aria-current={on ? 'page' : undefined} title={collapsed ? undefined : a.hint} aria-label={collapsed ? a.label : primary ? 'Analyze a page (live website)' : 'Figma: analyze a design'}
-                className={cx('group relative flex h-8 items-center rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', collapsed ? 'w-full justify-center' : primary ? 'min-w-0 flex-1 justify-center gap-1.5 px-2.5' : 'flex-none justify-center gap-1.5 px-2.5',
+                className={cx('group relative flex h-9 items-center rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', collapsed ? 'w-full justify-center' : primary ? 'min-w-0 flex-1 justify-center gap-1.5 px-2.5' : 'flex-none justify-center gap-1.5 px-2.5',
                   primary ? 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90' : 'border border-border bg-card text-subtle-foreground hover:border-border-strong hover:text-foreground', on && 'ring-2 ring-ring ring-offset-1 ring-offset-surface')}>
                 <Icon d={a.icon} size={15} />
                 {!collapsed && primary && <span className="whitespace-nowrap text-sm">Analyze a page</span>}
@@ -147,14 +147,14 @@ export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = 
         <div data-tour="modes" className="space-y-4">
           {NAV_GROUPS.map((g) => (
             <div key={g.title ?? 'top'} role="group" aria-label={g.title ?? 'Overview'}>
-              {g.title && (collapsed ? <hr className="mx-1.5 mb-2 border-border" /> : <h2 title={g.hint} className="mb-1 px-2 text-xs font-medium text-muted-foreground">{g.title}</h2>)}
+              {g.title && (collapsed ? <hr className="mx-1.5 mb-2 border-border" /> : <h2 title={g.hint} className="mb-1.5 px-2 text-2xs font-medium uppercase tracking-[0.06em] text-muted-foreground">{g.title}</h2>)}
               <ul className="space-y-px">
                 {g.ids.map((id) => {
                   const m = itemOf(id), on = active(m, mode);
                   return (
                     <li key={id}>
                       <button type="button" aria-current={on ? 'page' : undefined} title={collapsed ? undefined : m.hint} onClick={() => go(m)}
-                        className={cx(ITEM, 'h-8 text-sm font-medium', collapsed ? 'justify-center' : 'gap-2.5 px-2', on ? 'bg-muted text-foreground' : 'text-subtle-foreground hover:bg-hover hover:text-foreground')}>
+                        className={cx(ITEM, 'h-9 text-sm font-medium', collapsed ? 'justify-center' : 'gap-2.5 px-2', on ? 'bg-card text-foreground shadow-xs ring-1 ring-border' : 'text-subtle-foreground hover:bg-card/70 hover:text-foreground')}>
                         <span className={cx('flex-none', on ? 'text-primary-text' : 'text-muted-foreground group-hover:text-subtle-foreground')}><Icon d={m.icon} size={16} /></span>
                         <span className={cx('truncate', collapsed && 'sr-only')}>{m.label}</span>
                         <Tip show={collapsed}>{m.label}</Tip>
@@ -166,17 +166,17 @@ export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = 
             </div>
           ))}
         </div>
+        {extra}
       </div>
-      {extra && <div className="flex-none px-3 pb-2">{extra}</div>}
       <div className={cx('flex-none space-y-px border-t border-border py-2', collapsed ? 'px-2' : 'px-3')}>
         {(() => { const m = itemOf('learn'), on = mode === 'learn'; return (
-          <button type="button" aria-current={on ? 'page' : undefined} title={collapsed ? undefined : m.hint} onClick={() => go(m)} className={cx(ITEM, 'h-8 text-sm', collapsed ? 'justify-center' : 'gap-2.5 px-2', on ? 'bg-muted font-medium text-foreground' : 'text-subtle-foreground hover:bg-hover hover:text-foreground')}>
+          <button type="button" aria-current={on ? 'page' : undefined} title={collapsed ? undefined : m.hint} onClick={() => go(m)} className={cx(ITEM, 'h-8 text-sm', collapsed ? 'justify-center' : 'gap-2.5 px-2', on ? 'bg-card font-medium text-foreground shadow-xs ring-1 ring-border' : 'text-subtle-foreground hover:bg-hover hover:text-foreground')}>
             <span className={cx('flex-none', on ? 'text-primary-text' : 'text-muted-foreground')}><Icon d={m.icon} size={16} /></span><span className={cx(collapsed && 'sr-only')}>{m.label}</span><Tip show={collapsed}>{m.label}</Tip>
           </button>
         ); })()}
         {[{ label: 'Help', d: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01', on: onHelp },
           { label: 'Settings', d: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', on: onSettings }].map((b) => (
-          <button key={b.label} type="button" onClick={b.on} className={cx(ITEM, 'h-8 text-sm text-subtle-foreground hover:bg-hover hover:text-foreground', collapsed ? 'justify-center' : 'gap-2.5 px-2')}>
+          <button key={b.label} type="button" onClick={b.on} className={cx(ITEM, 'h-8 text-sm text-subtle-foreground hover:bg-card/70 hover:text-foreground', collapsed ? 'justify-center' : 'gap-2.5 px-2')}>
             <span className="flex-none text-muted-foreground"><Icon d={b.d} size={16} /></span><span className={cx(collapsed && 'sr-only')}>{b.label}</span><Tip show={collapsed}>{b.label}</Tip>
           </button>
         ))}
@@ -193,8 +193,8 @@ export function Sidebar({ checklist, ...props }: { checklist?: (docked: boolean)
   const collapsed = chosen || narrow;
   const toggle = () => { const n = !chosen; setCollapsed(n); try { localStorage.setItem(SIDEBAR_KEY, n ? 'collapsed' : 'open'); } catch { /* private mode */ } };
   return (
-    <nav aria-label="Main" className={cx('hidden flex-none flex-col border-r border-border bg-card transition-[width] duration-150 lg:flex', collapsed ? 'w-[60px]' : 'w-[244px]')}>
-      <div className={cx('flex h-12 flex-none items-center border-b border-border', collapsed ? 'justify-center px-2' : 'gap-2.5 px-3')}>
+    <nav aria-label="Main" className={cx('hidden flex-none flex-col border-r border-border bg-sidebar transition-[width] duration-150 lg:flex', collapsed ? 'w-[64px]' : 'w-[248px]')}>
+      <div className={cx('flex h-14 flex-none items-center', collapsed ? 'justify-center px-2' : 'gap-2.5 px-4')}>
         {!collapsed && <>{LOGO}<span className="text-sm font-semibold tracking-[-0.01em] text-foreground">Conversion Studio</span></>}
         {!narrow && <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className={cx('grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', !collapsed && 'ml-auto')}>
           <Icon d="M4 5h16v14H4zM9 5v14" size={16} />

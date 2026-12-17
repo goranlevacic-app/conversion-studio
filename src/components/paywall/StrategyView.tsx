@@ -11,7 +11,7 @@ import {
   upsellIdeas, analyseFunnel, benchmarkRow, benchmarkGaps, OBJECTION_LABEL, DEFAULT_FUNNEL,
   type Strategy, type Persona, type Objection, type Insight, type CopyOption, type Basis,
 } from '../../paywall/strategy';
-import { Btn, Select, Text, Tabs, Icon, I, cx, WIDTH } from '../ui';
+import { Btn, Select, Text, Tabs, Icon, I, cx, WIDTH, scoreToneCls } from '../ui';
 
 type Tab = 'audience' | 'value' | 'pricing' | 'funnel' | 'upsell' | 'benchmark';
 
@@ -141,7 +141,7 @@ function CopyScore({ text, kind }: { text: string; kind: CopyOption['kind'] }) {
   const c = evaluateCopy(text, kind);
   return (
     <details className="text-xs">
-      <summary className="cursor-pointer text-subtle-foreground"><span className={cx('font-semibold tabular-nums', c.score >= 80 ? 'text-emerald-700' : c.score >= 60 ? 'text-warning-text' : 'text-destructive-text')}>{c.score}</span> copy check</summary>
+      <summary className="cursor-pointer text-subtle-foreground"><span className={cx('font-semibold tabular-nums', scoreToneCls(c.score))}>{c.score}</span> copy check</summary>
       <ul className="mt-1 space-y-0.5">{c.notes.map((n) => <li key={n.text} className={n.ok ? 'text-subtle-foreground' : 'text-warning-text'}>{n.ok ? '✓' : '!'} {n.text}</li>)}</ul>
     </details>
   );

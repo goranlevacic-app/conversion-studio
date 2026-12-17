@@ -37,7 +37,7 @@ export function DecisionsWorkspace({ flash, slots: _slots }: { flash: (m: string
         <PageTabs label="Decisions view" value={tab} onChange={setTab} options={TABS} />
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto bg-background">
-        <div className={cx(WIDTH.working, 'p-4 sm:p-6')}>
+        <div className={cx(WIDTH.working, 'p-4 sm:p-6 lg:p-8')}>
           {tab === 'backlog' && <Backlog key={project.id} projectId={project.id} flash={flash} onDecided={() => setTab('decisions')} onTab={setTab} />}
           {tab === 'decisions' && <Ledger focus={focus} flash={flash} onPlan={(id) => { setPlanFor(id); setTab('tests'); }} onExperiment={() => setTab('tests')} />}
           {tab === 'tests' && <Experiments flash={flash} planFor={planFor} onPlanned={() => setPlanFor(null)} />}

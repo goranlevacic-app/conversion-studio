@@ -22,8 +22,8 @@ export type ButtonVariant = 'primary' | 'default' | 'outline' | 'secondary' | 'g
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'icon' | 'icon-sm';
 const BTN_VARIANT: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
-  default: 'border border-border bg-card text-foreground shadow-xs hover:bg-hover hover:border-border-strong',
-  outline: 'border border-border bg-card text-foreground shadow-xs hover:bg-hover hover:border-border-strong',
+  default: 'border border-border-strong bg-card text-foreground shadow-xs hover:bg-hover',
+  outline: 'border border-border-strong bg-card text-foreground shadow-xs hover:bg-hover',
   secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
   ghost: 'text-subtle-foreground hover:bg-hover hover:text-foreground',
   danger: 'border border-danger-200 bg-card text-destructive-text hover:bg-danger-50',
@@ -31,8 +31,9 @@ const BTN_VARIANT: Record<ButtonVariant, string> = {
   link: 'h-auto px-0 text-primary-text underline-offset-4 hover:underline',
 };
 const BTN_SIZE: Record<ButtonSize, string> = {
-  xs: 'h-6 gap-1 px-2 text-xs', sm: 'h-7 gap-1.5 px-2.5 text-xs', md: 'h-8 gap-1.5 px-3 text-sm', lg: 'h-9 gap-2 px-4 text-sm',
-  icon: 'h-8 w-8', 'icon-sm': 'h-7 w-7',
+  // Comfortable: small 32, default 36, large 40 (compact density scales them with the root).
+  xs: 'h-7 gap-1.5 px-2.5 text-xs', sm: 'h-8 gap-1.5 px-3 text-sm', md: 'h-9 gap-2 px-3.5 text-sm', lg: 'h-10 gap-2 px-4 text-sm',
+  icon: 'h-9 w-9', 'icon-sm': 'h-8 w-8',
 };
 /** Button classes, for links and other elements that should look like a button. */
 export const buttonCls = (variant: ButtonVariant = 'default', size: ButtonSize = 'sm', className?: string) =>
@@ -55,18 +56,18 @@ export function Btn({ children, onClick, variant = 'default', size = 'sm', title
 // ---------------------------------------------------------------- form controls
 
 /** Text inputs, selects and textareas: one height, one border (≥ 3:1 against the surface), one focus treatment. */
-export const controlCls = cx('w-full rounded-md border border-input bg-card px-2.5 text-xs text-foreground shadow-xs transition-colors duration-fast placeholder:text-muted-foreground',
+export const controlCls = cx('w-full rounded-md border border-input bg-card px-3 text-sm text-foreground shadow-xs transition-colors duration-fast placeholder:text-muted-foreground',
   'focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive');
-const inputCls = cx(controlCls, 'h-8');
-const areaCls = cx(controlCls, 'min-h-[64px] py-1.5 leading-relaxed');
+const inputCls = cx(controlCls, 'h-9');
+const areaCls = cx(controlCls, 'min-h-[72px] py-2 leading-relaxed');
 
 export function Field({ label, children, hint, inline, error }: { label: string; children: (id: string) => ReactNode; hint?: string; inline?: boolean; error?: string }) {
   const id = useId();
   return (
     <div className={cx(inline ? 'flex items-center justify-between gap-2' : 'space-y-1.5')}>
-      <label htmlFor={id} className="block text-2xs font-medium text-muted-foreground">{label}</label>
+      <label htmlFor={id} className="block text-xs font-medium text-subtle-foreground">{label}</label>
       {children(id)}
-      {error ? <p role="alert" className="text-2xs text-destructive-text">{error}</p> : hint && <p className="text-2xs text-muted-foreground">{hint}</p>}
+      {error ? <p role="alert" className="text-xs text-destructive-text">{error}</p> : hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -102,9 +103,9 @@ export function Range({ label, value, onChange, min, max, step = 1, unit = '' }:
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <label htmlFor={id} className="text-2xs font-medium text-muted-foreground">{label}</label>
+        <label htmlFor={id} className="text-xs font-medium text-subtle-foreground">{label}</label>
         <span className="flex items-center gap-0.5">
-          <input aria-label={`${label} value`} type="number" className={cx(controlCls, 'h-6 w-14 px-1 text-right text-2xs tabular-nums')} value={value} min={min} max={max} step={step} onChange={(e) => onChange(Number(e.target.value))} />
+          <input aria-label={`${label} value`} type="number" className={cx(controlCls, 'h-7 w-16 px-1.5 text-right text-xs tabular-nums')} value={value} min={min} max={max} step={step} onChange={(e) => onChange(Number(e.target.value))} />
           {unit && <span className="text-2xs text-muted-foreground">{unit}</span>}
         </span>
       </div>
@@ -119,9 +120,9 @@ export function Color({ label, value, onChange }: { label: string; value: string
   useEffect(() => setDraft(value), [value]);
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-2xs font-medium text-muted-foreground">{label}</label>
+      <label htmlFor={id} className="block text-xs font-medium text-subtle-foreground">{label}</label>
       <div className="flex items-center gap-1.5">
-        <input type="color" aria-label={`${label} picker`} className={cx('h-8 w-9 flex-none cursor-pointer rounded-md border border-input bg-card p-0.5', focusRing)} value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'} onChange={(e) => { onChange(e.target.value); setDraft(e.target.value); }} />
+        <input type="color" aria-label={`${label} picker`} className={cx('h-9 w-10 flex-none cursor-pointer rounded-md border border-input bg-card p-0.5', focusRing)} value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'} onChange={(e) => { onChange(e.target.value); setDraft(e.target.value); }} />
         <input id={id} className={cx(inputCls, 'font-mono')} value={draft} onChange={(e) => { setDraft(e.target.value); if (/^#[0-9a-f]{6}$/i.test(e.target.value)) onChange(e.target.value); }} />
       </div>
     </div>
@@ -132,9 +133,9 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
   const id = useId();
   return (
     <div className="flex items-start justify-between gap-3">
-      <label htmlFor={id} className="text-xs text-subtle-foreground">
+      <label htmlFor={id} className="text-sm text-foreground">
         {label}
-        {hint && <span className="block text-2xs text-muted-foreground">{hint}</span>}
+        {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
       </label>
       <button id={id} type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
         className={cx('relative h-6 w-11 flex-none rounded-full transition-colors duration-fast', focusRing, checked ? 'bg-primary' : 'bg-input')}>
@@ -149,11 +150,11 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
 /** In-panel switch between views (shadcn TabsList look). Radio group semantics. */
 export function Segmented<T extends string>({ label, value, onChange, options, size = 'sm' }: { label: string; value: T; onChange: (v: T) => void; options: readonly { value: T; label: ReactNode; title?: string }[]; size?: 'sm' | 'xs' }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-0.5 rounded-lg bg-muted p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-0.5 rounded-md bg-muted p-[3px]">
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)}
-          className={cx('rounded-md px-2.5 font-medium transition-colors duration-fast', focusRing, size === 'xs' ? 'min-h-6 py-0.5 text-2xs' : 'min-h-7 py-1 text-xs',
-            value === o.value ? 'bg-card text-foreground shadow-xs ring-1 ring-border' : 'text-muted-foreground hover:text-foreground')}>
+          className={cx('rounded-sm px-3 font-medium transition-colors duration-fast', focusRing, size === 'xs' ? 'min-h-7 py-0.5 text-xs' : 'min-h-8 py-1 text-sm',
+            value === o.value ? 'bg-card text-foreground shadow-sm' : 'text-subtle-foreground hover:text-foreground')}>
           {o.label}
         </button>
       ))}
@@ -167,9 +168,9 @@ const underline = (on: boolean) => cx('whitespace-nowrap border-b-2 font-medium 
  *  Views of the same thing (sizes, Monthly/Annual) use Segmented instead. */
 export function PageTabs<T extends string>({ label, value, onChange, options, size = 'page' }: { label: string; value: T; onChange: (v: T) => void; options: readonly { value: T; label: ReactNode; title?: string }[]; size?: 'page' | 'panel' }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cx('flex overflow-x-auto', size === 'page' ? 'gap-5' : 'gap-3')}>
+    <div role="radiogroup" aria-label={label} className={cx('flex overflow-x-auto', size === 'page' ? 'gap-6' : 'gap-5')}>
       {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)} className={cx(underline(value === o.value), size === 'page' ? 'pb-2.5 pt-1 text-sm' : 'min-h-7 py-1.5 text-xs')}>
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)} className={cx(underline(value === o.value), size === 'page' ? 'pb-2.5 pt-1 text-sm' : 'min-h-9 py-2 text-sm')}>
           {o.label}
         </button>
       ))}
@@ -180,9 +181,9 @@ export function PageTabs<T extends string>({ label, value, onChange, options, si
 /** Underlined tabs inside a panel (tablist semantics, the same look as PageTabs at panel size). */
 export function Tabs<T extends string>({ value, onChange, tabs, label }: { value: T; onChange: (v: T) => void; tabs: { id: T; label: ReactNode }[]; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="flex gap-3 overflow-x-auto">
+    <div role="tablist" aria-label={label} className="flex gap-5 overflow-x-auto">
       {tabs.map((t) => (
-        <button key={t.id} role="tab" type="button" aria-selected={value === t.id} onClick={() => onChange(t.id)} className={cx(underline(value === t.id), 'py-2 text-xs')}>
+        <button key={t.id} role="tab" type="button" aria-selected={value === t.id} onClick={() => onChange(t.id)} className={cx(underline(value === t.id), 'min-h-9 py-2 text-sm')}>
           {t.label}
         </button>
       ))}
@@ -195,14 +196,14 @@ export function Section({ title, children, defaultOpen = true, right }: { title:
   const id = useId();
   return (
     <section className="border-b border-border">
-      <div className="flex items-center justify-between px-3 py-2">
-        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className={cx('flex items-center gap-1.5 rounded-sm text-xs font-semibold text-foreground', focusRing)}>
+      <div className="flex items-center justify-between px-4 py-2.5">
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className={cx('flex items-center gap-1.5 rounded-sm text-sm font-semibold text-foreground', focusRing)}>
           <svg width="10" height="10" viewBox="0 0 10 10" className={cx('transition-transform duration-fast', open && 'rotate-90')} aria-hidden="true"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
           {title}
         </button>
         {right}
       </div>
-      {open && <div id={id} className="space-y-3 px-3 pb-3">{children}</div>}
+      {open && <div id={id} className="space-y-3 px-4 pb-4">{children}</div>}
     </section>
   );
 }
@@ -216,7 +217,7 @@ const BADGE = {
 } as const;
 export type BadgeTone = keyof typeof BADGE;
 /** Badge classes, for spans that can't be the component. */
-export const badgeCls = (tone: BadgeTone = 'neutral', className?: string) => cx('inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-px text-2xs font-medium', BADGE[tone], className);
+export const badgeCls = (tone: BadgeTone = 'neutral', className?: string) => cx('inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-0.5 text-2xs font-medium', BADGE[tone], className);
 export function Badge({ tone = 'neutral', children, title, className }: { tone?: BadgeTone; children: ReactNode; title?: string; className?: string }) {
   return <span title={title} className={badgeCls(tone, className)}>{children}</span>;
 }
@@ -233,8 +234,22 @@ export function EvidenceBadge({ e }: { e: Evidence }) {
 }
 
 const SEV: Record<Severity, BadgeTone> = { critical: 'bad', high: 'warn', medium: 'info', low: 'neutral' };
+const SEV_DOT: Record<Severity, string> = { critical: 'bg-danger-600', high: 'bg-orange-600', medium: 'bg-warning-500', low: 'bg-info-600' };
 export function SeverityBadge({ s }: { s: Severity }) {
-  return <Badge tone={SEV[s]} className="uppercase tracking-wide">{s}</Badge>;
+  return <Badge tone={SEV[s]} className="capitalize"><span aria-hidden className={cx('h-1.5 w-1.5 rounded-full', SEV_DOT[s])} />{s}</Badge>;
+}
+
+/** Where a claim comes from. Each has its own shape, so it reads without colour:
+ *  measured = solid dot, judged = hollow ring, predicted = dashed ring. */
+export type Basis = 'measured' | 'judged' | 'predicted';
+const BASIS: Record<Basis, { label: string; mark: string; title: string }> = {
+  measured: { label: 'Measured', mark: 'bg-primary', title: 'Measured from the page or your data' },
+  judged: { label: 'Judged', mark: 'border-[1.5px] border-subtle-foreground', title: 'A reviewer’s or the model’s judgement; check it' },
+  predicted: { label: 'Predicted', mark: 'border-[1.5px] border-dashed border-info-600', title: 'A prediction; not yet measured' },
+};
+export function BasisChip({ basis, className }: { basis: Basis; className?: string }) {
+  const m = BASIS[basis];
+  return <span title={m.title} className={badgeCls('outline', className)}><span aria-hidden className={cx('h-2 w-2 flex-none rounded-full', m.mark)} />{m.label}</span>;
 }
 
 const ALERT = {
@@ -244,7 +259,7 @@ const ALERT = {
 } as const;
 export type AlertTone = keyof typeof ALERT;
 /** Alert classes, for callouts that can't be the component. */
-export const alertCls = (tone: AlertTone = 'neutral', className?: string) => cx('rounded-md border px-3 py-2 text-xs leading-relaxed', ALERT[tone], className);
+export const alertCls = (tone: AlertTone = 'neutral', className?: string) => cx('rounded-lg border px-4 py-3 text-sm leading-relaxed', ALERT[tone], className);
 /** A callout: info, success, warning, danger or neutral. Danger is announced (role alert); the rest politely. */
 export function Alert({ tone = 'neutral', title, children, action, className }: { tone?: AlertTone; title?: ReactNode; children?: ReactNode; action?: ReactNode; className?: string }) {
   return (
@@ -266,7 +281,7 @@ export function Skeleton({ className }: { className?: string }) {
 
 /** A loading state: spinner and words, announced. */
 export function Loading({ children = 'Loading…', className }: { children?: ReactNode; className?: string }) {
-  return <p role="status" className={cx('flex items-center gap-2 text-xs text-muted-foreground', className)}><Spinner />{children}</p>;
+  return <p role="status" className={cx('flex items-center gap-2 text-sm text-muted-foreground', className)}><Spinner />{children}</p>;
 }
 
 export const Kbd = ({ children }: { children: ReactNode }) => <kbd className="rounded border border-border bg-card-2 px-1 font-mono text-2xs text-subtle-foreground">{children}</kbd>;
@@ -275,7 +290,7 @@ export const Separator = ({ vertical, className }: { vertical?: boolean; classNa
 /** The one toast: bottom centre (className can move it, e.g. above a bottom bar), announced politely, fades in and out. */
 export function Toaster({ message, className }: { message: ReactNode | null; className?: string }) {
   return (
-    <div role="status" aria-live="polite" className={cx('pointer-events-none fixed left-1/2 z-toast max-w-[min(92vw,560px)] -translate-x-1/2 rounded-lg border border-border bg-popover px-3.5 py-2 text-xs text-popover-foreground shadow-md transition-all duration-slow ease-out',
+    <div role="status" aria-live="polite" className={cx('pointer-events-none fixed left-1/2 z-toast max-w-[min(92vw,560px)] -translate-x-1/2 rounded-lg border border-border bg-popover px-4 py-2.5 text-sm text-popover-foreground shadow-md transition-all duration-slow ease-out',
       message ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0', className ?? 'bottom-6')}>{message}</div>
   );
 }
@@ -301,15 +316,15 @@ export function Modal({ title, onClose, children, footer, size = 'md' }: { title
   return (
     <div className="anim-overlay fixed inset-0 z-modal flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={trap}>
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby={id} className={cx('anim-dialog w-full rounded-xl border border-border bg-popover text-popover-foreground shadow-lg', 'flex flex-col', size === 'full' ? 'h-[94vh] max-w-[1600px]' : cx('max-h-[90vh]', size === 'xl' ? 'max-w-5xl' : 'max-w-md'))}>
-        <div className="flex flex-none items-center justify-between border-b border-border px-4 py-3">
-          <h2 id={id} className="text-base font-semibold tracking-tight text-foreground">{title}</h2>
+        <div className="flex flex-none items-center justify-between border-b border-border px-5 py-3.5">
+          <h2 id={id} className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className={buttonCls('ghost', 'icon-sm')} autoFocus>
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.6" /></svg>
           </button>
         </div>
         {/* The body scrolls; the title and the footer's buttons stay in view however long it is. */}
-        <div className={cx('min-h-0 overflow-y-auto px-4 py-3 text-sm text-subtle-foreground', size === 'full' && 'flex-1')}>{children}</div>
-        {footer && <div className="flex flex-none flex-wrap justify-end gap-2 border-t border-border bg-card-2/60 px-4 py-3">{footer}</div>}
+        <div className={cx('min-h-0 overflow-y-auto px-5 py-4 text-sm text-subtle-foreground', size === 'full' && 'flex-1')}>{children}</div>
+        {footer && <div className="flex flex-none flex-wrap justify-end gap-2 border-t border-border bg-card-2/60 px-5 py-3">{footer}</div>}
       </div>
     </div>
   );
@@ -369,8 +384,8 @@ export function Menu({ label, items, align = 'left', buttonClass, ariaLabel }: {
         <div id={id} role="menu" className={cx('anim-popover absolute z-dropdown mt-1 min-w-[220px] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md', align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left')}>
           {items.map((it, i) => it === 'sep' ? <div key={i} role="separator" className="-mx-1 my-1 h-px bg-border" /> : (
             <button key={i} type="button" role="menuitem" onClick={() => { setOpen(false); it.onSelect(); }}
-              className={cx('block w-full rounded-md px-2.5 py-1.5 text-left text-sm transition-colors duration-fast hover:bg-hover focus:bg-hover focus:outline-none', it.danger ? 'text-destructive-text' : 'text-foreground')}>
-              {it.label}{it.hint && <span className="block text-2xs text-muted-foreground">{it.hint}</span>}
+              className={cx('block w-full rounded-sm px-3 py-2 text-left text-sm transition-colors duration-fast hover:bg-hover focus:bg-hover focus:outline-none', it.danger ? 'text-destructive-text' : 'text-foreground')}>
+              {it.label}{it.hint && <span className="block text-xs text-muted-foreground">{it.hint}</span>}
             </button>
           ))}
         </div>
@@ -386,16 +401,16 @@ export function Menu({ label, items, align = 'left', buttonClass, ariaLabel }: {
 export function PageHeader({ title, description, actions, children, eyebrow, width }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; children?: ReactNode; eyebrow?: ReactNode; width?: 'working' }) {
   return (
     <header className="border-b border-border bg-card">
-      <div className={cx(width === 'working' && WIDTH.working, 'px-4 pt-4 sm:px-6')}>
-      <div className={cx('flex flex-wrap items-start justify-between gap-x-6 gap-y-3', !children && 'pb-4')}>
+      <div className={cx(width === 'working' && WIDTH.working, 'px-4 pt-5 sm:px-6 sm:pt-6 lg:px-8')}>
+      <div className={cx('flex flex-wrap items-end justify-between gap-x-6 gap-y-3', !children && 'pb-5')}>
         <div className="min-w-0">
-          {eyebrow && <p className="mb-0.5 text-xs font-medium text-muted-foreground">{eyebrow}</p>}
-          <h2 className="text-xl font-semibold leading-tight tracking-tight text-foreground">{title}</h2>
-          {description && <p className="mt-1 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">{description}</p>}
+          {eyebrow && <p className="mb-1 text-xs font-medium text-muted-foreground">{eyebrow}</p>}
+          <h2 className="text-2xl font-semibold leading-8 tracking-tight text-foreground">{title}</h2>
+          {description && <p className="mt-1 max-w-[72ch] text-sm leading-relaxed text-subtle-foreground">{description}</p>}
         </div>
         {actions && <div className="flex flex-none flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {children && <div className="-mb-px mt-3">{children}</div>}
+      {children && <div className="-mb-px mt-4">{children}</div>}
       </div>
     </header>
   );
@@ -405,30 +420,35 @@ export function Card({ title, description, actions, children, className, bodyCla
   return (
     <As aria-label={As === 'section' && typeof title === 'string' ? title : undefined} className={cx('min-w-0 rounded-xl border border-border bg-card text-foreground shadow-xs', className)}>
       {(title || actions) && (
-        <div className="flex items-start justify-between gap-3 px-4 pb-1 pt-3.5">
+        <div className="flex items-start justify-between gap-3 px-5 pb-1 pt-4">
           <div className="min-w-0">
-            {title && <h3 className="text-sm font-semibold text-foreground">{title}</h3>}
+            {title && <h3 className="text-base font-semibold text-foreground">{title}</h3>}
             {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
           </div>
           {actions && <div className="flex flex-none items-center gap-1.5">{actions}</div>}
         </div>
       )}
-      <div className={bodyClass ? cx(title || actions ? 'pt-2' : 'pt-0', bodyClass) : cx('px-4 pb-4', title || actions ? 'pt-2' : 'pt-4')}>{children}</div>
+      <div className={bodyClass ? cx(title || actions ? 'pt-3' : 'pt-0', bodyClass) : cx('px-5 pb-5', title || actions ? 'pt-3' : 'pt-5')}>{children}</div>
     </As>
   );
 }
 
 /** One headline figure. `value` is shown as given; no figure is invented when data is missing. */
-export function Stat({ label, value, sub, tone, onClick, title }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'good' | 'warn' | 'bad'; onClick?: () => void; title?: string }) {
+/** Headline figures in one card, divided by hairlines (the gaps show the border colour through). Children are <Stat flat>. */
+export function StatStrip({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx('grid gap-px overflow-hidden rounded-xl border border-border bg-border shadow-xs', className)}>{children}</div>;
+}
+
+export function Stat({ label, value, sub, tone, onClick, title, flat }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'good' | 'warn' | 'bad'; onClick?: () => void; title?: string; flat?: boolean }) {
   const body = (
     <>
-      <span className="block text-xs font-medium text-muted-foreground">{label}</span>
-      <span className={cx('mt-1 block text-2xl font-semibold leading-none tracking-tight tabular-nums', tone === 'good' ? 'text-success-text' : tone === 'warn' ? 'text-warning-text' : tone === 'bad' ? 'text-destructive-text' : 'text-foreground')}>{value}</span>
+      <span className="block text-xs text-subtle-foreground">{label}</span>
+      <span className={cx('mt-1.5 block text-3xl font-semibold leading-none tracking-tight tabular-nums', tone === 'good' ? 'text-success-text' : tone === 'warn' ? 'text-warning-text' : tone === 'bad' ? 'text-destructive-text' : 'text-foreground')}>{value}</span>
       {sub && <span className="mt-1.5 block text-xs text-muted-foreground">{sub}</span>}
     </>
   );
-  const cls = 'block w-full rounded-xl border border-border bg-card p-4 text-left shadow-xs';
-  return onClick ? <button type="button" onClick={onClick} title={title} className={cx(cls, 'transition-colors duration-fast hover:border-border-strong hover:bg-hover/40', focusRing)}>{body}</button> : <div className={cls} title={title}>{body}</div>;
+  const cls = flat ? 'block h-full w-full bg-card p-5 text-left' : 'block w-full rounded-xl border border-border bg-card p-5 text-left shadow-xs';
+  return onClick ? <button type="button" onClick={onClick} title={title} className={cx(cls, 'transition-colors duration-fast', flat ? 'hover:bg-card-2 focus-visible:ring-inset' : 'hover:border-border-strong hover:bg-hover/40', focusRing)}>{body}</button> : <div className={cls} title={title}>{body}</div>;
 }
 
 export function EmptyState({ icon, title, body, actions, className }: { icon?: string; title: string; body?: ReactNode; actions?: ReactNode; className?: string }) {
@@ -443,7 +463,13 @@ export function EmptyState({ icon, title, body, actions, className }: { icon?: s
 }
 
 /** Score colour, shared by every list that shows a design-quality score. */
-export const scoreToneCls = (v: number | null) => (v === null ? 'text-muted-foreground' : v >= 80 ? 'text-success-text' : v >= 65 ? 'text-warning-text' : 'text-destructive-text');
+// Three bands, the same everywhere a score appears (number, ring, bar): 85–100 good, 65–84 fair, 0–64 poor.
+export const SCORE_BANDS = { good: 85, fair: 65 } as const;
+export const scoreBand = (v: number | null): 'good' | 'fair' | 'poor' | null => (v === null ? null : v >= SCORE_BANDS.good ? 'good' : v >= SCORE_BANDS.fair ? 'fair' : 'poor');
+export const SCORE_BAND_LABEL = { good: 'Good', fair: 'Fair', poor: 'Poor' } as const;
+export const scoreToneCls = (v: number | null) => (v === null ? 'text-muted-foreground' : ({ good: 'text-success-text', fair: 'text-warning-text', poor: 'text-destructive-text' } as const)[scoreBand(v)!]);
+/** Fill for a score's ring or bar, in the same three bands. */
+export const scoreFillCls = (v: number | null) => (v === null ? 'bg-border-strong' : ({ good: 'bg-success-600', fair: 'bg-warning-500', poor: 'bg-danger-600' })[scoreBand(v)!]);
 
 /** True while a media query matches (false where matchMedia is missing, as in tests). */
 export function useMedia(query: string): boolean {

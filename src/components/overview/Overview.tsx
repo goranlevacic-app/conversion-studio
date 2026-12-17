@@ -18,7 +18,7 @@ import { writeRoute } from '../../lib/route';
 import type { AnalysisKind, Mode } from '../shell/Nav';
 import { refOverall, useWeights } from '../../scoring/weights';
 import { presetLabel } from '../scoring/Dimensions';
-import { Alert, Badge, Btn, Card, EmptyState, Icon, PageHeader, Stat, cx, scoreToneCls, WIDTH } from '../ui';
+import { Alert, Badge, BasisChip, Btn, Card, EmptyState, Icon, PageHeader, Stat, StatStrip, cx, scoreToneCls, WIDTH } from '../ui';
 
 const CAT_LABEL: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 const SEV_DOT: Record<string, string> = { critical: 'bg-destructive', major: 'bg-orange-500', minor: 'bg-warning-400', info: 'bg-ink-300' };
@@ -79,7 +79,7 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
   if (empty) return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-background">
       {header}
-      <div className={cx(WIDTH.working, 'p-4 sm:p-6')}>
+      <div className={cx(WIDTH.working, 'p-4 sm:p-6 lg:p-8')}>
         <Card>
           <EmptyState icon="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" title={`Nothing in “${project.name}” yet`} body="Start by auditing a page. Everything else (the backlog, decisions, experiments, reports) builds on what the audit finds." actions={<Btn size="md" variant="primary" onClick={() => onAnalyze('live')}>Analyze a live page</Btn>} />
           <ol className="grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
@@ -108,15 +108,15 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-background">
       {header}
-      {project.sample && <div className={cx(WIDTH.working, 'px-4 pt-4 sm:px-6')}><Alert tone="info" title="This is the sample project">Northwind Notes is a fictional company, audited by Conversion Studio to show what a project looks like. Change anything you like; your own projects aren’t affected. Remove it from the project menu when you’re done.</Alert></div>}
-      <div className={cx(WIDTH.working, 'space-y-4 p-4 sm:p-6')}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Pages audited" value={pages.length} sub={lastCapture ? `Last captured ${ago(lastCapture)}` : 'None yet'} onClick={() => onMode('audit')} />
-          <Stat label="Open findings" value={data ? counts.open : '…'} tone={data && counts.critical ? 'bad' : undefined} sub={data ? severityLine(counts) : 'Counting…'} title={OPEN_DEFINITION} onClick={() => onMode('decisions')} />
-          <Stat label="Decisions" value={decisions.length} sub={decisions.length ? `${shipped} shipped or validated` : 'None recorded yet'} onClick={() => onMode('decisions')} />
+      {project.sample && <div className={cx(WIDTH.working, 'px-4 pt-4 sm:px-6 lg:px-8')}><Alert tone="info" title="This is the sample project">Northwind Notes is a fictional company, audited by Conversion Studio to show what a project looks like. Change anything you like; your own projects aren’t affected. Remove it from the project menu when you’re done.</Alert></div>}
+      <div className={cx(WIDTH.working, 'space-y-4 p-4 sm:p-6 lg:p-8')}>
+        <StatStrip className="grid-cols-2 lg:grid-cols-4">
+          <Stat flat label="Pages audited" value={pages.length} sub={lastCapture ? `Last captured ${ago(lastCapture)}` : 'None yet'} onClick={() => onMode('audit')} />
+          <Stat flat label="Open findings" value={data ? counts.open : '…'} tone={data && counts.critical ? 'bad' : undefined} sub={data ? severityLine(counts) : 'Counting…'} title={OPEN_DEFINITION} onClick={() => onMode('decisions')} />
+          <Stat flat label="Decisions" value={decisions.length} sub={decisions.length ? `${shipped} shipped or validated` : 'None recorded yet'} onClick={() => onMode('decisions')} />
           {(() => { const tests = allTests(project.id, experiments, readStudies(), readPaywallList()); const people = tests.filter((t) => t.kind === 'people').length; return (
-            <Stat label="Tests" value={tests.length} sub={tests.length ? `${running} experiment${running === 1 ? '' : 's'} running · ${people} with people` : 'None planned yet'} onClick={() => { writeRoute({ mode: 'decisions', params: { tab: 'tests' } }, true); onMode('decisions'); }} />); })()}
-        </div>
+            <Stat flat label="Tests" value={tests.length} sub={tests.length ? `${running} experiment${running === 1 ? '' : 's'} running · ${people} with people` : 'None planned yet'} onClick={() => { writeRoute({ mode: 'decisions', params: { tab: 'tests' } }, true); onMode('decisions'); }} />); })()}
+        </StatStrip>
 
         <div className="grid gap-4 lg:grid-cols-3">
           <Card className="lg:col-span-2" title="Fix next" description="Open findings ranked by severity × confidence, one line per problem. The ranking is a heuristic, not a conversion forecast." actions={<Btn size="xs" variant="ghost" onClick={() => onMode('decisions')}>Full backlog →</Btn>} bodyClass="px-0 pb-1">
@@ -131,7 +131,7 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
                         <span className="mt-0.5 block truncate text-xs text-muted-foreground">{on.length > 1 ? `${on.length} pages: ${on.map((x) => x.replace(/^Sample: /, '')).join(', ')}` : f.source.label} · {CAT_LABEL[f.category] ?? f.category}</span>
                       </span>
                       <span className="hidden flex-none items-center gap-1.5 sm:flex">
-                        <Badge tone={f.evidence === 'measured' ? 'accent' : 'neutral'}>{f.evidence === 'measured' ? 'Measured' : 'Judged'}</Badge>
+                        <BasisChip basis={f.evidence === 'measured' ? 'measured' : 'judged'} />
                         <span className="w-14 text-right text-xs text-muted-foreground">{SEVERITY_LABEL[f.severity]}</span>
                       </span>
                     </button>
