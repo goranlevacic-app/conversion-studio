@@ -92,7 +92,7 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
               </li>
             ))}
           </ol>
-          {!project.sample && <p className="mt-4 rounded-md border border-border bg-card-2 p-3 text-sm text-subtle-foreground">Want to see a finished project first? <button type="button" onClick={() => { location.hash = '#/sample'; }} className="font-medium text-primary-text hover:underline">Open the sample project</button>: a fictional notes app with two audited pages, design analysis, decisions and a planned experiment. It opens as a separate project; your own work isn’t touched.</p>}
+          {!project.sample && <p className="mt-4 rounded-md border border-border bg-card-2 p-3 text-sm text-subtle-foreground">Want to see a finished project first? <button type="button" onClick={() => { location.hash = '#/sample'; }} className="font-medium text-primary-text hover:underline">Open the sample project</button>: a fictional notes app with three audited pages, a sign-up flow, design analysis, decisions and a planned experiment. It opens as a separate project; your own work isn’t touched.</p>}
           <p className="mt-4 text-sm text-muted-foreground">Working on a paywall or checkout instead? <button type="button" onClick={() => onMode('design')} className="font-medium text-primary-text hover:underline">Open the Paywall & Checkout studio</button>.</p>
         </Card>
       </div>

@@ -15,7 +15,9 @@ const html = document.documentElement;
 if (html.classList.contains('lp-on')) {
   const go = () => {
     window.removeEventListener('hashchange', go);
-    if (location.hash === '#/start') history.replaceState(null, '', location.pathname + location.search);
+    const search = location.search.replace(/[?&]about\b/, '').replace(/^&/, '?');
+    if (location.hash === '#/start') history.replaceState(null, '', location.pathname + search);
+    else if (search !== location.search) history.replaceState(null, '', location.pathname + search + location.hash);
     html.classList.remove('lp-on');
     document.getElementById('landing')?.remove();
     window.scrollTo(0, 0);

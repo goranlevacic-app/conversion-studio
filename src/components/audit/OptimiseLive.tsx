@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { capturePage, presetOf, customSize, type Capture } from '../../live/capture';
 import { auditPage, type PageAudit } from '../../audit/engine';
-import { patchesFor, compareAudits, PATCHES } from '../../audit/optimise';
+import { patchesFor, compareAudits, coverage, PATCHES } from '../../audit/optimise';
 import { extensionAtLeast, EXTENSION_ZIP } from '../../live/extension';
 import { PUBLIC_URL } from '../../lib/share';
 import { Btn, Modal, Segmented, cx } from '../ui';
@@ -13,6 +13,7 @@ const delta = (a: number | null, b: number | null) => (a === null || b === null 
 
 export function OptimiseLive({ cap, audit, onClose, onAdded }: { cap: Capture; audit: PageAudit; onClose: () => void; onAdded: (c: Capture) => void }) {
   const avail = patchesFor(audit);
+  const cov = useMemo(() => coverage(audit), [audit]);
   const [on, setOn] = useState<Set<string>>(() => new Set(avail.map((p) => p.id)));
   const [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [err, setErr] = useState('');
   const [after, setAfter] = useState<Capture | null>(null);
@@ -38,6 +39,13 @@ export function OptimiseLive({ cap, audit, onClose, onAdded }: { cap: Capture; a
           <Btn variant="primary" disabled={!ok || busy || !on.size} onClick={() => void run()}>{busy ? 'Rendering…' : 'Render optimised version and re-audit'}</Btn>
           {busy && <p role="status" className="text-subtle-foreground">{progress || 'Starting…'}</p>}
           {err && <p role="alert" className="text-destructive-text">{err}</p>}
+          <section aria-label="What the preview covers" className="rounded-md border border-border p-2">
+            <p className="font-medium">Covers {cov.covered.length} of {cov.covered.length + cov.uncovered.length} open findings on this page.</p>
+            {cov.uncovered.length > 0 && <>
+              <p className="mt-1 text-subtle-foreground">Not covered ({cov.uncovered.length}): these need a change by hand. Open the finding and use <strong className="font-medium text-foreground">Fix on the page</strong>, then <strong className="font-medium text-foreground">Re-check</strong>.</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-subtle-foreground">{cov.uncovered.map((i) => <li key={i.id}>{i.title}</li>)}</ul>
+            </>}
+          </section>
         </div>
       ) : <Compare before={cap} beforeAudit={audit} after={after} />}
     </Modal>

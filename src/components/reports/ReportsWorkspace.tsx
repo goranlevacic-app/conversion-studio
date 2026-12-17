@@ -77,7 +77,7 @@ export function ReportsWorkspace({ flash, slots: _slots }: { flash: (m: string) 
         <div className="max-w-3xl space-y-5 p-4 sm:p-6">
           <section aria-label="Shareable report" className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <h2 className="text-base font-semibold text-foreground">Shareable report</h2>
-            <p className="mt-0.5 text-subtle-foreground">One HTML file with everything chosen below: scores, annotated screenshots, every issue with its evidence and basis, the design analysis (hierarchy, composition, typography, colour, components, element decisions, proposals), a roadmap by effort and impact, a testing plan, flows, and the limits of each audit. It works offline, needs nothing else to open, and prints to PDF. The same content is available as JSON.</p>
+            <p className="mt-0.5 text-subtle-foreground">One HTML file with everything chosen below: scores, annotated screenshots, every issue with its evidence and basis, the design analysis (hierarchy, composition, typography, colour, components, element intent, proposals), a roadmap by effort and impact, a testing plan, flows, and the limits of each audit. It works offline, needs nothing else to open, and prints to PDF. The same content is available as JSON.</p>
             <label className="mt-3 block text-xs font-medium text-subtle-foreground">Title<input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 h-9 w-full rounded-md border border-border bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/25" /></label>
             <fieldset className="mt-3 space-y-1.5">
               <legend className="text-xs font-medium text-subtle-foreground">Include</legend>

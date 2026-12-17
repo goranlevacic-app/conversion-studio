@@ -101,7 +101,7 @@
             <a class="lp-btn sec" href="#/start">Open the app</a>
           </div>
           <p class="lp-small">Free. No account needed. Your work stays in this browser.</p>
-          <figure class="lp-shot" style="margin-left:0;margin-right:0"><img src="landing/overview.jpg" width="1440" height="900" alt="The sample project's overview: two audited pages of a fictional company, open findings ranked by what to fix first, two decisions and one experiment" /></figure>
+          <figure class="lp-shot" style="margin-left:0;margin-right:0"><img src="landing/overview.jpg" width="1440" height="900" alt="The sample project's overview: three audited pages of a fictional company, open findings ranked by what to fix first, two decisions and one experiment" /></figure>
           <p class="lp-cap">The sample project, a fictional company called Northwind Notes. Open it to click through everything.</p>
         </section>
 
@@ -142,15 +142,15 @@
 
         <section class="lp-end lp-wrap" aria-labelledby="lp-end">
           <h2 id="lp-end" style="font-size:clamp(26px,3.4vw,36px);letter-spacing:-0.02em;margin:0;font-weight:600">See it on a real project</h2>
-          <p style="color:var(--sub);margin:12px auto 0;max-width:36em">The sample project opens with two audited pages, ranked findings, a decision and a planned A/B test. Or read the <a href="sample/report.html">sample report</a> it produces.</p>
+          <p style="color:var(--sub);margin:12px auto 0;max-width:36em">The sample project opens with three audited pages, a mapped sign-up flow, ranked findings, a decision and a planned A/B test. Or read the <a href="sample/report.html">sample report</a> it produces.</p>
           <div class="lp-ctas"><a class="lp-btn pri" href="#/sample">Explore a sample project</a><a class="lp-btn sec" href="#/start">Open the app</a></div>
         </section>
       </main>
       <footer class="lp-foot"><div class="lp-wrap"><span>Conversion Studio</span><a href="privacy.html">Privacy</a><a href="https://github.com/goranlevacic-app/conversion-studio">Source on GitHub</a><span>Northwind Notes in the sample is a fictional company.</span></div></footer>
     </div>
     <script>
-      // First visit with no link to a view: show the landing page. Anyone who has used the app goes straight in.
-      (function () { var show = false; try { show = !location.hash && !localStorage.getItem('conversion-studio/onboarded/v1') && !localStorage.getItem('conversion-studio/projects/v1'); } catch (e) {}
+      // First visit with no link to a view, or ?about (linked from Help): show the landing page. Anyone else goes straight in.
+      (function () { var show = false; try { show = /[?&]about\b/.test(location.search) || (!location.hash && !localStorage.getItem('conversion-studio/onboarded/v1') && !localStorage.getItem('conversion-studio/projects/v1')); } catch (e) {}
         if (show) document.documentElement.classList.add('lp-on'); else { var l = document.getElementById('landing'); if (l) l.remove(); } })();
     </script>
     <!-- landing:end -->

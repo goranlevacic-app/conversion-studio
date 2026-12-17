@@ -18,6 +18,7 @@ const AuditWorkspace = lazy(() => import('./components/audit/AuditWorkspace').th
 const SyncPanel = lazy(() => import('./components/SyncPanel').then((m) => ({ default: m.SyncPanel })));
 const AutoSync = lazy(() => import('./components/SyncPanel').then((m) => ({ default: m.AutoSync })));
 import { Welcome } from './components/onboarding/Welcome';
+import { PUBLIC_URL } from './lib/share';
 import { Checklist } from './components/onboarding/Checklist';
 import { writeOnboarding, type Path } from './onboarding/checklist';
 import { Tour, type TourStep } from './components/onboarding/Tour';
@@ -270,6 +271,7 @@ export default function App() {
               <button type="button" className="h-8 rounded-md border border-border px-3 text-xs font-medium hover:bg-hover" onClick={() => { setHelp(false); setMode('design'); window.setTimeout(() => setTour(true), 60); }}>Tour of the Paywall studio</button>
             </div>
             <p className="text-xs text-muted-foreground">Shortcuts in Design and Strategy: Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo. Backups, sync and theme are under Settings.</p>
+            <p className="text-xs text-muted-foreground"><a className="font-medium text-primary-text underline" href={`${PUBLIC_URL}?about`} target="_blank" rel="noreferrer">What is Conversion Studio?</a> The page to share with a colleague who hasn’t seen it: what it does, pictures, a sample report and the privacy promise.</p>
             <p className="text-xs text-muted-foreground">Source code and the Figma plugin: <a className="font-medium text-primary-text underline" href="https://github.com/goranlevacic-app/conversion-studio" target="_blank" rel="noreferrer">github.com/goranlevacic-app/conversion-studio</a> (plugin in <a className="font-medium text-primary-text underline" href="https://github.com/goranlevacic-app/conversion-studio/tree/main/figma-plugin" target="_blank" rel="noreferrer">figma-plugin/</a>).</p>
           </div>
         </Modal>

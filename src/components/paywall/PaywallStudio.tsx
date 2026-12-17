@@ -87,7 +87,8 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, incomi
   // so re-attach on mode changes too. Ignore zero widths from detached/hidden canvases.
   useEffect(() => {
     const el = canvasRef.current; if (!el) return;
-    const fit = () => { if (el.clientWidth > 48) setScale(Math.min(1, (el.clientWidth - 48) / DEVICE_WIDTH[device])); };
+    // Never below 45%: smaller, the prototype's own controls get too small to use (WCAG 2.5.8); the preview scrolls instead.
+    const fit = () => { if (el.clientWidth > 48) setScale(Math.max(0.45, Math.min(1, (el.clientWidth - 48) / DEVICE_WIDTH[device]))); };
     const ro = new ResizeObserver(fit);
     ro.observe(el); fit(); return () => ro.disconnect();
   }, [device, mode]);

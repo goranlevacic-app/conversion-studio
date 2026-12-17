@@ -16,6 +16,12 @@ export const PATCHES: Patch[] = [
   { id: 'lang', label: 'Set page language', detail: 'Adds lang="en" when the page has none (change it to the page’s language).', issues: ['a-lang'] },
 ];
 export const patchesFor = (a: PageAudit) => PATCHES.filter((p) => a.issues.some((i) => p.issues.includes(i.id)));
+/** Which of the page's findings (notes aside) an automatic preview can address, and which need a fix by hand. */
+export function coverage(a: PageAudit): { covered: Issue[]; uncovered: Issue[] } {
+  const ids = new Set(PATCHES.flatMap((p) => p.issues));
+  const open = a.issues.filter((i) => i.severity !== 'info');
+  return { covered: open.filter((i) => ids.has(i.id)), uncovered: open.filter((i) => !ids.has(i.id)) };
+}
 
 export interface Comparison { overall: [number | null, number | null]; categories: { id: string; label: string; before: number | null; after: number | null }[]; resolved: Issue[]; remaining: Issue[]; added: Issue[]; viewports: { device: string; label: string; before: number | null; after: number | null }[] }
 export function compareAudits(before: PageAudit, after: PageAudit): Comparison {

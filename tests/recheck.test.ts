@@ -34,3 +34,14 @@ describe('re-checking one finding', () => {
     expect(cannotRecheck(cap({}), false)).toMatch(/Reader extension|sign in/); // no extension in tests
   });
 });
+
+import { coverage, PATCHES } from '../src/audit/optimise';
+describe('what the optimised preview covers', () => {
+  it('splits open findings into covered and needing a fix by hand, notes aside', () => {
+    const fixable = PATCHES[0].issues[0];
+    const a = { issues: [issue(fixable), issue('n-mobile'), { ...issue('t-leading'), severity: 'info' }] } as unknown as PageAudit;
+    const c = coverage(a);
+    expect(c.covered.map((i) => i.id)).toEqual([fixable]);
+    expect(c.uncovered.map((i) => i.id)).toEqual(['n-mobile']);
+  });
+});

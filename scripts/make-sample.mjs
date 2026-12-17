@@ -17,7 +17,7 @@ const { ctx, page } = await open();
 try {
   await page.goto(APP + '#/audit');
   await page.locator('html[data-cs-reader]').waitFor({ state: 'attached', timeout: 20000 });
-  for (const p of ['', 'pricing.html']) {
+  for (const p of ['', 'pricing.html', 'signup.html']) {
     const add = page.getByRole('button', { name: /^Analyze a page \(live website\)/ }).first();
     if (await add.count()) await add.click().catch(() => {});
     await page.getByRole('button', { name: /^Quick set/ }).click();
@@ -25,7 +25,7 @@ try {
     await page.getByRole('button', { name: 'Capture and audit' }).click();
     await page.getByRole('complementary', { name: 'Audit results' }).waitFor({ timeout: 180000 });
     // Wait until this page is in the page list (the results panel may still show the previous page).
-    const want = ['', 'pricing.html'].indexOf(p) + 1;
+    const want = ['', 'pricing.html', 'signup.html'].indexOf(p) + 1;
     await page.waitForFunction((n) => JSON.parse(localStorage.getItem('conversion-studio/audit/pages/v1') ?? '[]').length >= n, want, { timeout: 180000, polling: 1000 });
     await page.waitForTimeout(1000);
     console.log(`captured ${LOCAL + p}`);

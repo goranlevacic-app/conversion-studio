@@ -1,5 +1,5 @@
 // The design part of the full report (brief 3, phase 9): the Design Intelligence analyses of each page
-// (hierarchy, composition, typography, colour, components, element decisions, design quality), the
+// (hierarchy, composition, typography, colour, components, element intent, design quality), the
 // proposals with what applying them changes, original vs proposed pictures, a roadmap by effort and
 // impact across audit issues and design findings, and a testing plan.
 //
@@ -215,7 +215,7 @@ ${k ? `<div class="swatches">${k.groups.map((g) => `<figure><span style="backgro
 ${p ? `<p>${Object.entries(p.counts).filter(([, n]) => n).map(([k2, n]) => `${n} ${esc(k2)}${n === 1 ? '' : 's'}`).join(' · ') || 'No components detected.'}</p>
 ${p.buttons.length ? `<p><small>Button styles: ${p.buttons.map((b) => `“${esc(b.sample)}” ×${b.count}${b.merge ? ' (near-duplicate)' : ''}`).join(' · ')} · corner radii: ${p.radii.map((r) => `${r}px`).join(', ') || 'none'}</small></p>` : ''}${flagList(d.flags, 'Components')}` : '<p><small>Not available for this page.</small></p>'}
 
-${d.decisions ? `<h3>Element decisions</h3>
+${d.decisions ? `<h3>Element intent</h3>
 <p><small>Context: ${d.decisions.context.map((x) => `${esc(x.label)}: <b>${esc(x.value)}</b> (${x.source === 'entered' ? 'entered' : `inferred, ${x.confidence} confidence`})`).join(' · ')}</small></p>
 <table class="dec"><thead><tr><th>Element</th><th>Verdict</th><th>Recommendation</th></tr></thead><tbody>${d.decisions.elements.map((e) => `<tr><td><b>${esc(e.role)}</b><br/><small>${esc(e.label)}</small></td><td>${e.status === 'fits' ? '<span class="lbl m">Fits</span>' : '<span class="lbl w">Concern</span>'}</td><td>${e.recs.length ? e.recs.map((r) => `${esc(r.problem)} <b>→</b> ${esc(r.proposal)}<br/><small>${esc(r.basis)} · ${esc(r.confidence)} confidence · ${esc(r.complexity)} complexity · trade-off: ${esc(r.tradeoffs)}</small>`).join('<br/>') : '<small>No change suggested.</small>'}</td></tr>`).join('')}</tbody></table>` : ''}
 

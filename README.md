@@ -20,6 +20,10 @@ Every finding in Page audits ends in two actions, not only a decision:
 - **Fix on the page** opens the design canvas at a size the finding was found at, with findings shown and the smallest element covering the finding selected, so its checks and one-click fixes are in front of you.
 - **Re-check** captures the live page again at the audited sizes, with the canvas edits applied in the browser (Reader extension) or as it is (hosted capture), audits it with the same rules and records whether that rule still fires: *Fixed: no longer found* or *Still found*, with the evidence before and after and the overall score before and after (`src/audit/recheck.ts`). The result stays on the finding and appears on any decision about it in Decisions. Figma designs are re-checked by pasting the updated frames; sample pages can't be re-checked (the site is fictional).
 
+### Optimised version says what it can't fix
+
+*Optimised version* lists how many of the page's open findings its automatic preview covers, and names the rest, which need a fix by hand (Fix on the page, then Re-check).
+
 ### One count of open findings
 
 Overview, Decisions and Page audits count findings the same way (`src/evidence/counts.ts`): **open** = not yet decided and not a note. Each place says what it left out (“Not counted: 1 decided, 2 notes”), and Page audits states the page's own open count.
@@ -40,7 +44,7 @@ The paywall tour is in Help (*Tour of the Paywall studio*). `node scripts/onboar
 
 ### Sample project
 
-`#/sample` (the landing page, or the empty Overview) opens **Sample: Northwind Notes**, a fictional SaaS, as its own project: two captured pages (home and pricing at 390, 768 and 1440px, with page copies), the audits, two decisions and one planned A/B test. It's marked as a sample everywhere and opening it again switches to it rather than copying it. The data is `public/sample/northwind.json`, built from the deliberately flawed site in `sample-site/` by `node scripts/make-sample.mjs` (after `npm run build`). `node scripts/make-landing.mjs` then takes the landing page's pictures (`public/landing/`, including the 1200×630 Open Graph image) and writes the sample report (`public/sample/report.html`) from the real app.
+`#/sample` (the landing page, or the empty Overview) opens **Sample: Northwind Notes**, a fictional SaaS, as its own project: three captured pages (home, pricing and sign-up at 390, 768 and 1440px, with page copies), the audits, a mapped sign-up flow (Home → Pricing → Sign-up), two decisions and one planned A/B test. It's marked as a sample everywhere and opening it again switches to it rather than copying it. The data is `public/sample/northwind.json`, built from the deliberately flawed site in `sample-site/` by `node scripts/make-sample.mjs` (after `npm run build`). `node scripts/make-landing.mjs` then takes the landing page's pictures (`public/landing/`, including the 1200×630 Open Graph image) and writes the sample report (`public/sample/report.html`) from the real app.
 
 > Scores are **heuristic design assessments** built from WCAG 2.2, platform guidelines and published usability research.
 > They are not conversion predictions. Only controlled experiments with your users show real impact.
@@ -315,7 +319,7 @@ Components feed **Design quality** (component consistency, design system maturit
 
 ### Design Intelligence: the design decision engine (brief 3, phase 6)
 
-**Design analysis → Decisions** judges each significant element of the page in its context (`src/intel/decisions.ts`). The context is the page type (landing, home, pricing, product, checkout, sign-up, article, documentation, application screen), the audience, the visitor's goal and the business objective. Each is entered by you or inferred from the page (the address, prices and plan names, password fields, articles and code blocks, the main action's words, business or developer language) and shown with its evidence and confidence. Your entries are kept per page.
+**Design analysis → Element intent** (named so it isn’t confused with Decide → Decisions) judges each significant element of the page in its context (`src/intel/decisions.ts`). The context is the page type (landing, home, pricing, product, checkout, sign-up, article, documentation, application screen), the audience, the visitor's goal and the business objective. Each is entered by you or inferred from the page (the address, prices and plan names, password fields, articles and code blocks, the main action's words, business or developer language) and shown with its evidence and confidence. Your entries are kept per page.
 
 The elements judged: the main action (the most prominent action in the first screen; among near-equals, one that converts beats a log-in link), the headline, up to three secondary actions, the lead visual, the top navigation, forms, plan cards, and elements the hierarchy found outweighing the message. For each, seven questions: what it is for, why it is here, whether its prominence is right, whether it supports the visitor's goal and the business objective, whether it adds unnecessary load, and whether it is consistent with its neighbours. Each answer is **Fits**, **Concern** or **Not evaluated**, and is labelled **Observed** (measured), **Inferred intent** or **Predicted behaviour**. The facts, the inferred intent and the predicted behaviour of each element are shown apart.
 

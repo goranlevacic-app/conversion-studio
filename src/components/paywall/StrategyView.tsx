@@ -279,7 +279,7 @@ function Funnel({ p, st, set }: Sub) {
           {r.worst && r.worst.drop > 0 && !r.related.length && <p className="mt-2 text-xs text-subtle-foreground">The design has no flagged issues tied to that step, so look beyond the page too: traffic quality, price level, or what people expected when they clicked. Watching a few people in Test usually shows why.</p>}
           {r.related.length > 0 && (
             <div className="mt-3">
-              <div className="mb-1 text-xs font-semibold text-subtle-foreground">Design decisions likely involved at that step</div>
+              <div className="mb-1 text-xs font-semibold text-subtle-foreground">Design choices likely involved at that step</div>
               <ul className="space-y-1 text-sm">{r.related.map((d) => <li key={d.id}><span className="text-warning-text">!</span> {d.title} <span className="text-muted-foreground">· {d.improvement}</span></li>)}</ul>
               <p className="mt-1 text-2xs text-muted-foreground">Linked by topic (e.g. payment → trust & checkout), not proven causes. Fix one, then measure the same step again.</p>
             </div>

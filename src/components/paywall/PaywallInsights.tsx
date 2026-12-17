@@ -135,7 +135,7 @@ function ScoreTab({ p, e, up, flash, onA11y }: { p: Paywall; e: PaywallEvaluatio
       {/* 3. Decisions behind the scores */}
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-xs font-semibold">Design decisions</h3>
+          <h3 className="text-xs font-semibold">To improve</h3>
           <div role="radiogroup" aria-label="Show" className="inline-flex rounded-md border border-border p-0.5 text-2xs">
             {(['issues', 'strengths'] as const).map((f) => <button key={f} role="radio" aria-checked={filter === f} onClick={() => setFilter(f)} className={cx('min-h-[24px] rounded px-2 py-0.5', filter === f ? 'bg-ink-200 font-medium text-foreground' : 'text-muted-foreground')}>{f === 'issues' ? `To improve (${e.decisions.filter((d) => d.polarity === 'negative').length})` : `Working (${e.decisions.filter((d) => d.polarity === 'positive').length})`}</button>)}
           </div>

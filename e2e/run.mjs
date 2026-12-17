@@ -142,6 +142,14 @@ const scenarios = {
     await page.goto(APP + '?v=' + Date.now());
     await page.getByRole('navigation', { name: 'Main' }).first().waitFor({ timeout: 15000 });
     assert.equal(await page.locator('#landing').count(), 0);
+    // Help links the landing page (?about), for people who have used the app; its links still work.
+    await page.getByRole('button', { name: 'Help' }).first().click();
+    assert.match(await page.getByRole('link', { name: 'What is Conversion Studio?' }).getAttribute('href'), /\?about$/);
+    await page.goto(APP + '?about');
+    await page.getByRole('heading', { level: 1, name: 'Design decisions you can explain.' }).waitFor({ timeout: 15000 });
+    await page.getByRole('link', { name: 'Open the app' }).first().click();
+    await page.getByRole('navigation', { name: 'Main' }).first().waitFor({ timeout: 15000 });
+    assert.doesNotMatch(page.url(), /about/, 'the about link is not left in the address');
   },
   async sampleProject({ page }) {
     await page.goto(APP + '#/sample');
@@ -167,6 +175,17 @@ const scenarios = {
     await page.goto(APP + '#/sample'); await page.waitForTimeout(1500);
     const n = await page.evaluate(() => JSON.parse(localStorage.getItem('conversion-studio/projects/v1')).items.filter((p) => p.sample).length);
     assert.equal(n, 1);
+    // Target sizes (WCAG 2.5.8) where the UX audit found failures: the Paywall studio at 1024px, Design System.
+    await page.goto(APP + '#/system'); await page.waitForTimeout(1500);
+    await axeHere(page, 'Design System (sample)');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto(APP + '#/design'); await page.waitForTimeout(1500);
+    await axeHere(page, 'Paywall studio at 1024px');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // The sample has a mapped sign-up flow.
+    await page.goto(APP + '#/flows');
+    await page.getByText('Sample: start a free trial').first().waitFor({ timeout: 15000 });
+    assert.match(await page.locator('#main').innerText(), /3 screens · 2 connections/);
   },
   // PostHog sample data: every PostHog feature without an account, marked as made up, never counted in calibration.
   async sample({ page }) {
@@ -303,7 +322,7 @@ const scenarios = {
     await sec.getByRole('checkbox', { name: /Original and proposed pictures/ }).check();
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 240000 }), sec.getByRole('button', { name: 'Download HTML report' }).click()]);
     const html = fs.readFileSync(await dl.path(), 'utf8');
-    for (const h of ['Design quality', 'Visual hierarchy', 'Composition and layout', 'Typography', 'Colour', 'Components', 'Element decisions', 'Roadmap by effort and impact', 'Testing plan', 'Sample size for an A/B test']) assert.ok(html.includes(`<h3>${h}`) || html.includes(`<h4>${h}`), `the report has “${h}”`);
+    for (const h of ['Design quality', 'Visual hierarchy', 'Composition and layout', 'Typography', 'Colour', 'Components', 'Element intent', 'Roadmap by effort and impact', 'Testing plan', 'Sample size for an A/B test']) assert.ok(html.includes(`<h3>${h}`) || html.includes(`<h4>${h}`), `the report has “${h}”`);
     assert.match(html, /Quick wins/); assert.match(html, /Predicted/);
     assert.match(html, /Original and proposed/, 'pictures are included');
     assert.match(html, /captured again on .* with the first alternative of each proposal applied/, 'the proposed picture is a real capture, and says so');
@@ -920,13 +939,13 @@ const scenarios = {
     if (await sys.getByRole('button', { name: 'Reset edits' }).count()) await sys.getByRole('button', { name: 'Reset edits' }).click();
     // Decisions: context inferred and labelled, each element judged in it, re-judged when the context changes,
     // and an AI second opinion through the person's own engine (a stand-in API here), labelled as unverified.
-    await page.getByRole('radio', { name: 'Decisions' }).click();
+    await page.getByRole('radio', { name: 'Element intent' }).click();
     const ctxPanel = page.getByRole('region', { name: 'Page context' });
     await ctxPanel.getByText(/Inferred \((high|medium|low) confidence\)/).first().waitFor({ timeout: 20000 });
-    const list = page.getByRole('region', { name: 'Decisions' });
+    const list = page.getByRole('region', { name: 'Element intent' });
     assert.ok(await list.getByRole('listitem').count() >= 2, 'several elements are judged');
     await list.getByRole('button', { name: /^\d+ ?Main action/ }).click();
-    const detail = page.getByRole('complementary', { name: 'Decision detail' });
+    const detail = page.getByRole('complementary', { name: 'Element intent detail' });
     await detail.getByRole('table').waitFor();
     for (const q of ['What is it for?', 'Is its prominence right?', 'Does it add unnecessary load?']) await detail.getByRole('rowheader', { name: q }).waitFor();
     await ctxPanel.getByLabel('Page type').selectOption('app');

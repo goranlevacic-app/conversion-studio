@@ -1,4 +1,4 @@
-// Design analysis → Decisions: each significant element judged in the page's context, with observed facts,
+// Design analysis → Element intent: each significant element judged in the page's context, with observed facts,
 // inferred intent and predicted behaviour kept apart, recommendations in full, and an optional AI second opinion.
 import { EvidenceTag } from '../onboarding/EvidenceTag';
 import { useEffect, useRef, useState } from 'react';
@@ -73,7 +73,7 @@ export function DecisionsView({ cap, device }: { cap: Capture; device: string })
       <aside aria-label="Context and decisions" className="min-h-0 space-y-4 overflow-y-auto border-r border-border bg-card p-3 text-sm max-lg:border-b">
         <section aria-label="Page context" className="space-y-2">
           <h3 className="font-semibold">Context</h3>
-          <p className="text-xs text-subtle-foreground">Decisions are judged against this. Values you don’t set are inferred from the page and labelled.</p>
+          <p className="text-xs text-subtle-foreground">Elements are judged against this. Values you don’t set are inferred from the page and labelled.</p>
           {ctx && (
             <>
               <label className="block"><span className="font-medium">Page type</span>
@@ -93,8 +93,8 @@ export function DecisionsView({ cap, device }: { cap: Capture; device: string })
           )}
         </section>
         {r && (
-          <section aria-label="Decisions">
-            <h3 className="mb-1 font-semibold">Decisions <span className="font-normal text-muted-foreground">{r.decisions.filter((x) => x.status === 'concern').length} with concerns, of {r.decisions.length}</span></h3>
+          <section aria-label="Element intent">
+            <h3 className="mb-1 font-semibold">Element intent <span className="font-normal text-muted-foreground">{r.decisions.filter((x) => x.status === 'concern').length} with concerns, of {r.decisions.length}</span></h3>
             {!r.decisions.length && <p className="text-muted-foreground">No significant elements found.</p>}
             <ol className="space-y-1">{r.decisions.map((x, i) => (
               <li key={x.id}><button type="button" aria-current={x.id === sel} onClick={() => setSel(x.id)} className={cx('flex w-full items-start gap-2 rounded border px-2 py-1 text-left', x.id === sel ? 'border-accent-400 bg-primary-soft' : 'border-border hover:bg-hover')}>
@@ -106,7 +106,7 @@ export function DecisionsView({ cap, device }: { cap: Capture; device: string })
         {r && <section aria-label="Not evaluated"><h3 className="mb-0.5 font-semibold">Not evaluated</h3><ul className="list-disc pl-4 text-subtle-foreground">{r.notEvaluated.map((n) => <li key={n}>{n}</li>)}</ul></section>}
       </aside>
       <FrameShell {...pf} title={`Page copy for decisions, ${pf.src.label}`} status={r ? null : 'Reading the page…'} err={err} />
-      <aside aria-label="Decision detail" className="min-h-0 space-y-3 overflow-y-auto border-l border-border bg-card p-3 text-sm">
+      <aside aria-label="Element intent detail" className="min-h-0 space-y-3 overflow-y-auto border-l border-border bg-card p-3 text-sm">
         <p className="rounded-md bg-card-2 p-2 text-xs text-subtle-foreground">Each answer says what it rests on: <BasisTag b="measured" /> facts measured on the page, <BasisTag b="inferred" /> what the element seems to be for, <BasisTag b="predicted" /> what people are likely to do. Predictions aren’t verified until tested.</p>
         {d && (
           <article aria-label={`Decision: ${ROLE_LABEL[d.role]}`} className="space-y-3">
