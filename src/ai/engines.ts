@@ -5,11 +5,14 @@
 //     (Ollama, LM Studio). Only the evidence picked for a question is sent.
 import { persist } from '../lib/persist';
 
-export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string }
+export type ContentPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
+export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string | ContentPart[] }
 export interface Engine {
   label: string;
   /** True when project evidence leaves this device. */
   remote: boolean;
+  /** Can be sent pictures (OpenAI-compatible APIs; whether the chosen model reads them is up to the model). */
+  vision?: boolean;
   chat(messages: ChatMessage[], o: { onToken?: (t: string) => void; signal?: AbortSignal; maxTokens?: number }): Promise<string>;
 }
 
@@ -94,7 +97,7 @@ export async function listModels(baseUrl: string, key: string): Promise<string[]
 export function remoteEngine(s: AiSettings, key: string): Engine {
   const provider = PROVIDERS.find((p) => p.id === s.provider);
   return {
-    label: `${provider?.label ?? 'API'} · ${s.model}`, remote: !provider?.local,
+    label: `${provider?.label ?? 'API'} · ${s.model}`, remote: !provider?.local, vision: true,
     async chat(messages, o) {
       if (!s.model) throw new Error('Choose a model in the assistant settings.');
       const r = await fetch(`${base(s.baseUrl)}/chat/completions`, {

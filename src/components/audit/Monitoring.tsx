@@ -1,9 +1,11 @@
 // Audit → Monitoring: pages re-captured on a schedule, with what changed since the previous run.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useCloud } from '../../cloud/session';
+import { openShare } from '../cloud/CloudPanel';
 import { Btn, cx } from '../ui';
 import { useMonitors, updateMonitor, removeMonitor, deviceId, addMonitor, addRun } from '../../monitor/store';
 import { compareRuns, nextDue, regressions, runOf, type Monitor } from '../../monitor/model';
-import { runMonitor } from '../../monitor/scheduler';
+import { runMonitor, emailAlert } from '../../monitor/scheduler';
 import { CATEGORIES, auditPage } from '../../audit/engine';
 import { extensionVersion } from '../../live/extension';
 import type { Capture } from '../../live/capture';
@@ -24,6 +26,24 @@ export function useMonitorAction(cap: Capture, flash: (m: string) => void): (() 
   const list = useMonitors();
   if (cap.mode !== 'url' || cap.variant || list.some((m) => m.url === cap.url)) return null;
   return () => { const m = addMonitor({ url: cap.url, title: cap.title, sizes: cap.shots.map((s) => s.device), every: 'daily' }); addRun(m.id, runOf(cap, auditPage(cap)), 0); flash('Monitoring daily from this capture. Runs while this app is open in this browser; see Monitors in the Pages menu.'); };
+}
+
+/** Email alerts for one monitor: offered only when signed in and the server can send them. */
+function EmailAlerts({ m, flash }: { m: Monitor; flash: (t: string) => void }) {
+  const c = useCloud();
+  const [ready, setReady] = useState<boolean | null>(null), [busy, setBusy] = useState(false);
+  useEffect(() => { let stop = false; if (c.status === 'signed-in' && c.remote?.alerts) void c.remote.alerts.ready().then((r) => { if (!stop) setReady(r); }); else setReady(false); return () => { stop = true; }; }, [c.status, c.remote]);
+  if (c.status !== 'signed-in') return <p className="text-2xs text-muted-foreground"><button type="button" className="font-medium text-primary-text underline" onClick={() => openShare('team')}>Sign in</button> to also get an email when this page gets worse.</p>;
+  if (ready === null) return <p role="status" className="text-2xs text-muted-foreground">Checking email alerts…</p>;
+  if (!ready) return <p className="text-2xs text-muted-foreground">Email alerts aren’t set up on this cloud project yet (the monitor-alert function; see supabase/README.md).</p>;
+  const test = async () => { setBusy(true); const to = await emailAlert(m, ['This is a test of the alert email. No change was found.']); setBusy(false); if (to) flash(`Test email sent to ${to}`); };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <label className="flex min-h-7 items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-primary" checked={!!m.email} onChange={(e) => updateMonitor(m.id, (x) => ({ ...x, email: e.target.checked }))} />Email me when it gets worse</label>
+      {m.email && <button type="button" disabled={busy} className="text-2xs font-medium text-primary-text underline disabled:opacity-50" onClick={() => void test()}>{busy ? 'Sending…' : 'Send a test email'}</button>}
+      <span className="w-full text-2xs text-muted-foreground">To {c.me?.email} only, at most 20 a day. Runs happen while this app is open in this browser, so the email arrives when a run here finds a regression.</span>
+    </div>
+  );
 }
 
 export function Monitoring({ flash }: { flash: (m: string) => void }) {
@@ -68,6 +88,7 @@ export function Monitoring({ flash }: { flash: (m: string) => void }) {
                   <Btn size="xs" onClick={() => updateMonitor(m.id, (x) => ({ ...x, every: x.every === 'daily' ? 'weekly' : 'daily' }))}>Make {m.every === 'daily' ? 'weekly' : 'daily'}</Btn>
                   <Btn size="xs" variant="ghost" onClick={() => { if (window.confirm(`Stop monitoring ${m.title}?`)) removeMonitor(m.id); }}>Remove</Btn>
                 </div>
+                {mine && <EmailAlerts m={m} flash={flash} />}
               </div>
             )}
           </li>

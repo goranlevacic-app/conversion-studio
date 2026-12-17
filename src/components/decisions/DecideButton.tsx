@@ -41,7 +41,7 @@ export function DecisionForm({ findings, onClose, onSaved }: { findings: Finding
         <Text label="What will you do?" value={title} onChange={setTitle} placeholder="e.g. Raise the contrast of the main button" autoFocus />
         <Text label="Why (optional)" value={why} onChange={setWhy} multiline placeholder="Reasoning, constraints, who agreed" />
         <Segmented label="Status" value={status} onChange={setStatus} options={[{ value: 'proposed', label: 'Proposed' }, { value: 'accepted', label: 'Accepted' }]} />
-        <p className="text-xs text-muted-foreground">A decision becomes “validated” or “refuted” only from an A/B test result recorded in Decisions → Experiments.</p>
+        <p className="text-xs text-muted-foreground">A decision becomes “validated” or “refuted” only from an A/B test result recorded in Decisions → Tests.</p>
       </div>
     </Modal>
   );

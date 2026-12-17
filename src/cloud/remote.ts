@@ -40,6 +40,8 @@ export interface Remote {
   openReport(token: string): Promise<{ title: string; html: string; updated_at: string } | null>;
   /** Capture without the extension (needs the capture-start function and the 0002 migration). */
   hosted?: HostedService;
+  /** Monitor alerts by email to the signed-in user (needs the monitor-alert function and the 0003 migration). */
+  alerts?: { ready(): Promise<boolean>; send(a: { page: string; url: string; lines: string[]; app: string }): Promise<string> };
 }
 
 // ---------------------------------------------------------------- Supabase
@@ -140,6 +142,14 @@ export function supabaseRemote(sb: SupabaseClient): Remote {
     },
     async revokeReport(id) { ok(await sb.from('reports').update({ revoked: true }).eq('id', id)); },
     async openReport(token) { const rows = ok(await sb.rpc('cs_open_report', { t: token })) as { title: string; html: string; updated_at: string }[]; return rows[0] ?? null; },
+    alerts: {
+      async ready() { try { const { data, error } = await sb.functions.invoke('monitor-alert', { body: { ping: true } }); return !error && !!(data as { ready?: boolean })?.ready; } catch { return false; } },
+      async send(a) {
+        const { data, error } = await sb.functions.invoke('monitor-alert', { body: a });
+        if (error) { const res = (error as { context?: Response }).context; const body = res && typeof res.json === 'function' ? await res.json().catch(() => null) as { error?: string } | null : null; throw new Error(body?.error ?? error.message); }
+        return String((data as { to?: string }).to ?? '');
+      },
+    },
     hosted: {
       async start(url, sizes, options) {
         const { data, error } = await sb.functions.invoke('capture-start', { body: { url, sizes, options } });

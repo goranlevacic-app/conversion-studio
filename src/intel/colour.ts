@@ -7,7 +7,7 @@
 // Usage, area, contrast and hover rules are measured. Roles are derived from usage and say how; semantic
 // roles (danger, success, warning) are judged from hue and are marked so. Harmony is described, not scored.
 import { backdrop as backdropOf, blend, contrastRatio, fillOf, hsl, ownText, parseRgb, type Hierarchy, type RGB } from './hierarchy';
-import { deltaE } from '../system/analyze';
+import { deltaE, parseColor } from '../system/analyze';
 
 export type Role = 'primary' | 'secondary' | 'accent' | 'neutral' | 'danger' | 'success' | 'warning';
 export interface ColourGroup {
@@ -273,3 +273,33 @@ export function colourTokens(c: Colour): ColourToken[] {
 }
 export const tokensToJson = (t: ColourToken[]) => JSON.stringify({ color: Object.fromEntries(t.map((x) => [x.name, { $type: 'color', $value: x.value, $description: `${x.role}${x.merges.length ? `; replaces ${x.merges.join(', ')}` : ''}` }])) }, null, 2);
 export const tokensToCss = (t: ColourToken[]) => `:root {\n${t.map((x) => `  --color-${x.name}: ${x.value};`).join('\n')}\n}\n`;
+
+export interface ColourUse { id: string; label: string; uses: ('text' | 'background' | 'border')[] }
+/**
+ * Every element on the page copy that paints with this colour (or one of the near-identical shades merged
+ * into it): its own text, its own background, or its border. Elements get a data-cs-id when they have none,
+ * so the page overlay can outline them. Measured from computed styles.
+ */
+export function elementsUsing(d: Document, w: Window, g: Pick<ColourGroup, 'members' | 'hex'>, limit = 300): { list: ColourUse[]; total: number } {
+  const targets = [g.hex, ...g.members.map((m) => m.hex)].map((h) => parseColor(h)).filter((x): x is NonNullable<ReturnType<typeof parseColor>> => !!x);
+  const same = (css: string) => { const c = parseRgb(css); if (!c || c[3] < 0.3) return false; const p = { r: c[0], g: c[1], b: c[2], a: 1 }; return targets.some((q) => deltaE(p, q) < COLOUR_LIMITS.same); };
+  const out: ColourUse[] = []; let total = 0, n = 0;
+  // The page background is often painted on <html> or <body>, so they count too.
+  for (const el of [d.documentElement, d.body, ...Array.from(d.body.querySelectorAll<HTMLElement>('*'))]) {
+    if (el.closest('#cs-intel') || /^(SCRIPT|STYLE|NOSCRIPT|META|LINK|HEAD|TITLE|BR)$/.test(el.tagName)) continue;
+    const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+    const cs = w.getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    const uses: ColourUse['uses'] = [];
+    const ownText = Array.from(el.childNodes).some((c) => c.nodeType === 3 && (c.textContent ?? '').trim());
+    if (ownText && same(cs.color)) uses.push('text');
+    if (same(cs.backgroundColor)) uses.push('background');
+    if (parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none' && same(cs.borderTopColor)) uses.push('border');
+    if (!uses.length) continue;
+    total++;
+    if (out.length >= limit) continue;
+    let id = el.getAttribute('data-cs-id'); if (!id) { id = `kc-${n++}`; el.setAttribute('data-cs-id', id); }
+    const text = (el.getAttribute('aria-label') || (ownText ? el.textContent : '') || '').replace(/\s+/g, ' ').trim();
+    out.push({ id, label: text ? `${el.tagName.toLowerCase()} “${text.slice(0, 40)}${text.length > 40 ? '…' : ''}”` : el.tagName.toLowerCase(), uses });
+  }
+  return { list: out, total };
+}

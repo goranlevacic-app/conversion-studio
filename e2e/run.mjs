@@ -183,6 +183,20 @@ const scenarios = {
     await page.getByRole('radio', { name: 'Tests' }).click();
     await page.getByRole('list', { name: 'Tests' }).waitFor({ timeout: 10000 });
     await axeHere(page, 'Tests (sample)');
+    // The project report: summary, decisions with before/after, tests, then pages as appendices; previewed first (R8).
+    await nav(page, 'Reports');
+    const t0 = Date.now();
+    await page.getByRole('region', { name: 'Project report' }).getByRole('button', { name: 'Preview report' }).click();
+    const pv = page.getByRole('dialog', { name: /^Preview:/ }); await pv.waitFor({ timeout: 60000 });
+    const doc = page.frameLocator('iframe[title^="Report preview"]');
+    await doc.locator('#summary').waitFor();
+    console.log(`  report preview: ${((Date.now() - t0) / 1000).toFixed(1)} s with the design analysis for 3 pages`);
+    const sum = await doc.locator('#summary').innerText();
+    for (const h of ['Summary', 'Decisions', 'Tests', 'Appendices', 'Fix first']) assert.match(sum, new RegExp(h), `the summary has ${h}`);
+    assert.match(sum, /A\/B: one main action vs three/, 'the sample test is in the report');
+    assert.match(sum, /sample project/i, 'the sample is marked');
+    await page.waitForTimeout(400); await axeHere(page, 'Report preview');
+    await page.keyboard.press('Escape');
     // Share is one click from any workspace (R15).
     await page.getByRole('button', { name: /^Share(d)?$/ }).click();
     await page.getByRole('dialog', { name: /^Share and sync/ }).waitFor(); await page.waitForTimeout(500);
@@ -335,9 +349,9 @@ const scenarios = {
   async report({ page }) {
     await scenarios.audit({ page });
     await nav(page, 'Reports');
-    const sec = page.getByRole('region', { name: 'Shareable report' });
+    const sec = page.getByRole('region', { name: 'Project report' });
     await sec.getByRole('checkbox', { name: /Original and proposed pictures/ }).check();
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 240000 }), sec.getByRole('button', { name: 'Download HTML report' }).click()]);
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 240000 }), sec.getByRole('button', { name: 'Download HTML' }).click()]);
     const html = fs.readFileSync(await dl.path(), 'utf8');
     for (const h of ['Design quality', 'Visual hierarchy', 'Composition and layout', 'Typography', 'Colour', 'Components', 'Element intent', 'Roadmap by effort and impact', 'Testing plan', 'Sample size for an A/B test']) assert.ok(html.includes(`<h3>${h}`) || html.includes(`<h4>${h}`), `the report has “${h}”`);
     assert.match(html, /Quick wins/); assert.match(html, /Predicted/);
@@ -706,6 +720,7 @@ const scenarios = {
     const results = page.getByRole('complementary', { name: 'Audit results' });
     const counted = await page.getByTestId('page-open-count').innerText();
     assert.match(counted, /^This page: \d+ open \(\d+ critical · \d+ major · \d+ minor\)/, 'the page states its open findings the shared way');
+    const auditUrl = page.url();
     await results.locator('button[data-rule="cta-contrast"]').click();
     const actions = results.getByRole('region', { name: 'Fix and re-check' });
     await axeHere(page, 'Finding with Fix and Re-check');
@@ -746,6 +761,46 @@ const scenarios = {
     const n = (t) => Number(t.match(/Open findings\s+(\d+)/)[1]);
     assert.equal(n(ov), n(dec), `Overview (${n(ov)}) and Decisions (${n(dec)}) count open findings the same way`);
     await page.screenshot({ path: path.join(OUT, 'fix-recheck.png') });
+    // The finding opens its button in CTA Studio, as captured (R16).
+    await page.goto(auditUrl);
+    await page.getByRole('complementary', { name: 'Audit results' }).locator('button[data-rule="cta-contrast"]').click();
+    await page.getByRole('region', { name: 'Fix and re-check' }).getByRole('button', { name: 'Open in CTA Studio' }).click();
+    const note = page.getByRole('note').filter({ hasText: /Opened from the audit finding/ });
+    await note.waitFor({ timeout: 15000 });
+    assert.match(await note.innerText(), /context, states and triggers are CTA Studio defaults/);
+    await axeHere(page, 'CTA Studio opened from a finding');
+  },
+  // Phase 5: a test brief for Maze or Lyssna from the judged findings, and a screenshot review for screens that can't be captured.
+  async validate({ page }) {
+    await scenarios.audit({ page });
+    await page.getByRole('region', { name: 'Captured design' }).getByRole('button', { name: 'More', exact: true }).click();
+    const dls = [];
+    page.on('download', (d) => dls.push(d));
+    await page.getByRole('menuitem', { name: /^Test brief for Maze or Lyssna/ }).click();
+    await page.waitForTimeout(1500);
+    const brief = dls.find((d) => /test-brief\.md$/.test(d.suggestedFilename()));
+    assert.ok(brief, 'the brief is downloaded');
+    assert.ok(dls.some((d) => /\.(png|jpg)$/.test(d.suggestedFilename())), 'with the screen to upload');
+    const md = fs.readFileSync(await brief.path(), 'utf8');
+    assert.match(md, /^# Test brief: /); assert.match(md, /## Block 1: /); assert.match(md, /nothing has been sent to either/);
+    // Screenshot review: measured colours, a judged checklist, saved with the project's pages.
+    const png = await page.screenshot();
+    const file = path.join(OUT, 'review-me.png'); fs.writeFileSync(file, png);
+    await page.getByRole('button', { name: 'Add page' }).click();
+    await page.getByRole('dialog', { name: 'Add a page' }).getByRole('button', { name: 'Review a screenshot' }).click();
+    const dlg = page.getByRole('dialog', { name: /^Review a screenshot|^Screenshot review/ });
+    await dlg.getByLabel(/Screenshot \(PNG/).setInputFiles(file);
+    await dlg.getByRole('region', { name: 'Measured from the pixels' }).waitFor({ timeout: 10000 });
+    assert.match(await dlg.getByRole('region', { name: 'Measured from the pixels' }).innerText(), /Background \d+% of the screen/);
+    assert.match(await dlg.innerText(), /in-browser models can’t read pictures/, 'no AI button without a model that reads images');
+    await dlg.getByRole('radiogroup', { name: /Is there one main action/ }).getByRole('radio', { name: 'Yes' }).click();
+    await dlg.getByRole('radiogroup', { name: /Is it clear what is offered/ }).getByRole('radio', { name: 'No', exact: true }).click();
+    await page.waitForTimeout(300); await axeHere(page, 'Screenshot review');
+    await dlg.getByRole('button', { name: 'Save review' }).click();
+    await page.getByRole('button', { name: /^Page: / }).click();
+    await page.getByRole('menuitem', { name: /^Manage pages and monitors/ }).click();
+    await page.getByRole('heading', { name: /Screenshot reviews \(1\)/ }).waitFor();
+    assert.match(await page.getByRole('dialog').innerText(), /2\/8 judged/);
   },
   async canvas({ page }) {
     await scenarios.audit({ page });
@@ -943,6 +998,13 @@ const scenarios = {
     await page.getByRole('img', { name: /Colour distribution map/ }).waitFor();
     await page.screenshot({ path: path.join(OUT, 'intel-colour-map.png') });
     await tokens.getByRole('button', { name: 'Reset all' }).click();
+    // A colour traced to its elements (R19): listed, and outlined on the page.
+    await roles.getByRole('button', { name: /^Show where #[0-9a-f]{6}/ }).filter({ hasNotText: 'x' }).and(page.locator(':not([aria-label*="Neutral"])')).first().click();
+    const used = page.getByRole('region', { name: /^Where #[0-9a-f]{6} is used/ });
+    await used.waitFor();
+    { const ut = await used.innerText(); assert.match(ut, /: [1-9]\d* elements?/, 'the colour lists its elements: ' + ut.slice(0, 300)); }
+    assert.ok(await cfr.locator('#cs-intel > div').count() > 0, 'its elements are outlined');
+    await axeHere(page, 'Colour traced to its elements');
     // Components: the library with variants and states, findings, and the extracted design system with export.
     await page.getByRole('radio', { name: 'Components' }).click();
     const lib = page.getByRole('complementary', { name: 'Component library' });

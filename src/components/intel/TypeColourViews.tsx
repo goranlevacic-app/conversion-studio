@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Capture } from '../../live/capture';
 import { analyseHierarchy } from '../../intel/hierarchy';
 import { analyseTypography, TYPE_LIMITS, type Typography } from '../../intel/typography';
-import { analyseColour, colourTokens, tokensToCss, tokensToJson, COLOUR_LIMITS, type Colour, type ColourToken } from '../../intel/colour';
+import { analyseColour, colourTokens, tokensToCss, tokensToJson, elementsUsing, COLOUR_LIMITS, type Colour, type ColourToken, type ColourUse } from '../../intel/colour';
 import { deltaE, parseColor } from '../../system/analyze';
 import { contrastRatio, parseRgb } from '../../intel/hierarchy';
 import { devicesOf, renderableOf } from '../../intel/source';
@@ -217,6 +217,14 @@ export function ColourView({ cap, device }: { cap: Capture; device: string }) {
   const [mode, setMode] = useState<'page' | 'map'>('page');
   const [preview, setPreview] = useState(false);
   const [focus, setFocus] = useState<string[]>([]);
+  // A colour chosen in the list: every element painting with it, outlined on the page.
+  const [traced, setTraced] = useState<{ group: number; list: ColourUse[]; total: number } | null>(null);
+  const trace = (g: Colour['groups'][number]) => {
+    if (traced?.group === g.id) { setTraced(null); setFocus([]); return; }
+    // The page must be showing to measure it (the distribution map hides it).
+    setMode('page');
+    window.setTimeout(() => { const d = pf.frame.current?.contentDocument, w = pf.frame.current?.contentWindow; if (!d?.body || !w) return; const r = elementsUsing(d, w, g); setTraced({ group: g.id, ...r }); setFocus(r.list.map((x) => x.id)); }, 60);
+  };
   const [edits, setEditsState] = useState<Record<string, string>>(() => readEdits(TOKENS_KEY(cap.id)));
   const setEdit = (name: string, v: string | null) => { const n = { ...edits }; if (v === null) delete n[name]; else n[name] = v; setEditsState(n); writeEdits(TOKENS_KEY(cap.id), n); };
   const pf = usePageFrame(cap, device, (d, w) => { try { const hh = cache.get(key) ?? analyseHierarchy(d, w); cache.set(key, hh); const r = analyseColour(d, w, hh); colourCache.set(key, r); setK(r); setErr(''); } catch (e) { setErr((e as Error).message); } });
@@ -265,15 +273,24 @@ export function ColourView({ cap, device }: { cap: Capture; device: string }) {
           <>
             <section aria-label="Colour roles">
               <h3 className="mb-1 font-semibold">Colours by role <span className="font-normal text-muted-foreground">usage measured, roles derived</span></h3>
+              <p className="mb-1.5 text-xs text-subtle-foreground">Choose a colour to outline every element that uses it on the page.</p>
               <ul className="space-y-1.5">{k.groups.filter((g) => g.area >= 0.001 || g.text >= 0.002 || g.ctaFills).slice(0, 16).map((g) => (
-                <li key={g.id} className="flex gap-2">
-                  <span aria-hidden className="mt-0.5 h-7 w-7 shrink-0 rounded border border-border" style={{ background: g.hex }} />
+                <li key={g.id} className={cx('-mx-1 flex gap-2 rounded-md px-1 py-0.5', traced?.group === g.id && 'bg-primary-soft')}>
+                  <button type="button" aria-pressed={traced?.group === g.id} aria-label={`Show where ${g.hex} (${ROLE_LABEL[g.role]}) is used`} onClick={() => trace(g)} className="mt-0.5 h-7 w-7 shrink-0 rounded border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ background: g.hex }} />
                   <span className="min-w-0">
                     <span className="font-medium">{ROLE_LABEL[g.role]}</span> <span className="font-mono text-xs">{g.hex}</span>{g.judged && <Badge tone="neutral">judged</Badge>}
                     <span className="block text-xs text-subtle-foreground">{g.roleWhy}. {g.area >= 0.001 ? `${g.area < 0.01 ? 'under 1%' : pct(g.area)} of the page` : ''}{g.area >= 0.001 && g.text >= 0.002 ? ', ' : ''}{g.text >= 0.002 ? `${pct(g.text)} of the text` : ''}{g.members.length > 1 ? `; ${g.members.length - 1} near-identical shade${g.members.length > 2 ? 's' : ''}: ${g.members.slice(1, 5).map((m) => m.hex).join(', ')}` : ''}</span>
                   </span>
                 </li>))}</ul>
             </section>
+            {traced && (() => { const g = k.groups.find((x) => x.id === traced.group); return g ? (
+              <section aria-label={`Where ${g.hex} is used`} className="rounded-md border border-border p-2">
+                <h3 className="mb-0.5 flex items-center gap-1.5 font-semibold"><span aria-hidden className="h-3.5 w-3.5 rounded-sm border border-border" style={{ background: g.hex }} />{g.hex}: {traced.total} element{traced.total === 1 ? '' : 's'}</h3>
+                <p className="text-xs text-subtle-foreground">Measured from computed styles, including {g.members.length > 1 ? `the ${g.members.length - 1} near-identical shade${g.members.length === 2 ? '' : 's'} merged into it (${g.members.filter((m) => m.hex !== g.hex).map((m) => m.hex).join(', ')})` : 'no other shades'}. Outlined on the page.</p>
+                {!traced.total && <p className="mt-1 text-xs text-subtle-foreground">No element paints this colour itself: it is the browser’s default page background, or it shows through from images or gradients, which aren’t traced.</p>}
+                <ul className="mt-1 max-h-48 space-y-0.5 overflow-y-auto text-xs">{traced.list.slice(0, 60).map((x) => <li key={x.id}><button type="button" className="text-left hover:underline" onClick={() => setFocus([x.id, ...traced.list.filter((y) => y.id !== x.id).map((y) => y.id)])}>{x.label}</button> <span className="text-muted-foreground">· {x.uses.join(', ')}</span></li>)}</ul>
+                {traced.total > 60 && <p className="mt-1 text-2xs text-muted-foreground">First 60 listed; all {Math.min(traced.total, 300)} outlined{traced.total > 300 ? ' (up to 300)' : ''}.</p>}
+              </section>) : null; })()}
             <section aria-label="Harmony and states">
               <h3 className="mb-0.5 font-semibold">Harmony <span className="font-normal text-muted-foreground">described, not scored</span></h3>
               <p>{k.harmony ? `The brand colours are ${k.harmony.kind} (hues ${k.harmony.hues.map((x) => `${x}°`).join(', ')}).` : sat.length ? 'One brand colour: no relationship to describe.' : 'No saturated colours: a neutral palette.'}</p>

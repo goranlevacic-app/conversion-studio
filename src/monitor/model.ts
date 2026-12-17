@@ -27,6 +27,8 @@ export interface Monitor {
   /** Regressions not yet looked at. */
   unseen?: number;
   paused?: boolean;
+  /** Email the signed-in user when a run finds regressions (needs an account and the monitor-alert function). */
+  email?: boolean;
 }
 
 export const RUNS_KEPT = 30;

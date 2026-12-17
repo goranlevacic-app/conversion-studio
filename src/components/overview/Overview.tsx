@@ -1,3 +1,5 @@
+import { groupOpportunities } from '../../decisions/group';
+import { opportunities } from '../../decisions/data';
 // The project at a glance: what has been audited, what is open, what to fix next, what was decided and
 // tested, and what happened recently. Every figure is counted from the project's own data; where there
 // is none, the card says so instead of showing a number.
@@ -7,7 +9,7 @@ import { readIndex, requestAuditOpen, type PageRef } from '../../audit/pages';
 import { CATEGORIES } from '../../audit/engine';
 import { collectFindings, type Collected } from '../../evidence/collect';
 import { countFindings, isOpen, severityLine, notCounted, OPEN_DEFINITION } from '../../evidence/counts';
-import { priorityOf, SEVERITY_LABEL, type Finding } from '../../evidence/finding';
+import { SEVERITY_LABEL, type Finding } from '../../evidence/finding';
 import { readDecisions, readExperiments, STATUS, LEDGER_EVENT, type DecisionRecord, type ExperimentRecord } from '../../decisions/store';
 import { readFlows } from '../../flows/store';
 import { useMonitors } from '../../monitor/store';
@@ -55,7 +57,8 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
   // One definition of open findings, shared with Decisions and Page audits (evidence/counts).
   const open = (data?.findings ?? []).filter((f) => isOpen(f, decided));
   const counts = countFindings(data?.findings ?? [], decided);
-  const next = [...open].sort((a, b) => priorityOf(b).points - priorityOf(a).points).slice(0, 6);
+  // One line per problem, as in the backlog: the same rule on several pages is one line naming them.
+  const next = groupOpportunities(opportunities(open, []), 'priority').slice(0, 6).map((g) => ({ f: g.lead.finding, pages: g.items.map((x) => x.finding.source.label) }));
   const byCat = Object.entries(open.reduce<Record<string, number>>((m, f) => { m[f.category] = (m[f.category] ?? 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 7);
   const lastCapture = pages.map((p) => p.capturedAt).sort().slice(-1)[0];
   const scored = pages.filter((p) => p.overall !== null);
@@ -69,7 +72,7 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
 
   const empty = !pages.length && !flows.length && !decisions.length && !(data?.sources.paywalls);
   const header = (
-    <PageHeader eyebrow={project.name} title="Overview"
+    <PageHeader width="working" eyebrow={project.name} title="Overview"
       description={project.goal || 'Pages you audited, what is open, what to fix next, and what you decided and tested.'}
       actions={<><Btn size="md" onClick={() => onAnalyze('figma')}><Icon d="M9 3v18M15 3v18M3 9h18M3 15h18" size={14} />Import from Figma</Btn><Btn size="md" variant="primary" onClick={() => onAnalyze('live')}><Icon d="M12 5v14M5 12h14" size={14} />Analyze a page</Btn></>} />
   );
@@ -105,7 +108,7 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-background">
       {header}
-      {project.sample && <div className="px-4 pt-4 sm:px-6"><Alert tone="info" title="This is the sample project">Northwind Notes is a fictional company, audited by Conversion Studio to show what a project looks like. Change anything you like; your own projects aren’t affected. Remove it from the project menu when you’re done.</Alert></div>}
+      {project.sample && <div className={cx(WIDTH.working, 'px-4 pt-4 sm:px-6')}><Alert tone="info" title="This is the sample project">Northwind Notes is a fictional company, audited by Conversion Studio to show what a project looks like. Change anything you like; your own projects aren’t affected. Remove it from the project menu when you’re done.</Alert></div>}
       <div className={cx(WIDTH.working, 'space-y-4 p-4 sm:p-6')}>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Pages audited" value={pages.length} sub={lastCapture ? `Last captured ${ago(lastCapture)}` : 'None yet'} onClick={() => onMode('audit')} />
@@ -116,16 +119,16 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
         </div>
 
         <div className="grid gap-4 lg:grid-cols-3">
-          <Card className="lg:col-span-2" title="Fix next" description="Open findings ranked by severity × confidence. The ranking is a heuristic, not a conversion forecast." actions={<Btn size="xs" variant="ghost" onClick={() => onMode('decisions')}>Full backlog →</Btn>} bodyClass="px-0 pb-1">
+          <Card className="lg:col-span-2" title="Fix next" description="Open findings ranked by severity × confidence, one line per problem. The ranking is a heuristic, not a conversion forecast." actions={<Btn size="xs" variant="ghost" onClick={() => onMode('decisions')}>Full backlog →</Btn>} bodyClass="px-0 pb-1">
             {!data ? <Skeleton rows={5} /> : next.length ? (
               <ol className="divide-y divide-border border-t border-border">
-                {next.map((f) => (
+                {next.map(({ f, pages: on }) => (
                   <li key={f.key}>
                     <button type="button" onClick={() => openFinding(f)} className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-hover focus:outline-none focus-visible:bg-card-2">
                       <span aria-hidden className={cx('mt-1.5 h-2 w-2 flex-none rounded-full', SEV_DOT[f.severity])} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-foreground">{f.title}</span>
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">{f.source.label} · {CAT_LABEL[f.category] ?? f.category}</span>
+                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">{on.length > 1 ? `${on.length} pages: ${on.map((x) => x.replace(/^Sample: /, '')).join(', ')}` : f.source.label} · {CAT_LABEL[f.category] ?? f.category}</span>
                       </span>
                       <span className="hidden flex-none items-center gap-1.5 sm:flex">
                         <Badge tone={f.evidence === 'measured' ? 'accent' : 'neutral'}>{f.evidence === 'measured' ? 'Measured' : 'Judged'}</Badge>

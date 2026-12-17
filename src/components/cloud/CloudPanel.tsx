@@ -9,6 +9,9 @@ import { navigate } from '../shell/Nav';
 const SyncPanel = lazy(() => import('../SyncPanel').then((m) => ({ default: m.SyncPanel })));
 
 export type CloudTab = 'team' | 'devices' | 'report';
+export const OPEN_SHARE_EVENT = 'cs:open-share';
+/** Opens the Share and sync panel from anywhere (the top bar listens). */
+export const openShare = (tab: CloudTab = 'team') => window.dispatchEvent(new CustomEvent(OPEN_SHARE_EVENT, { detail: tab }));
 
 const ROWS: [string, string, string, string][] = [
   ['For', 'People you invite, each as owner, editor or viewer', 'Only you, on your own browsers', 'Anyone with the link (read only)'],

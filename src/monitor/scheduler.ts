@@ -5,9 +5,18 @@ import { extensionVersion } from '../live/extension';
 import { auditPage, CATEGORIES } from '../audit/engine';
 import { readIndex } from '../audit/pages';
 import { readMonitors, addRun, deviceId } from './store';
+import { cloudState } from '../cloud/session';
 import { compareRuns, isDue, regressions, runOf, type Change, type Monitor, type MonitorRun } from './model';
 
 export const MONITOR_ALERT = 'cs:monitor-alert';
+
+/** Emails the signed-in user about a monitor's regressions; a failure is shown in the app, not thrown. */
+export async function emailAlert(m: Pick<Monitor, 'title' | 'url'>, lines: string[]): Promise<string | null> {
+  const remote = cloudState().remote;
+  if (cloudState().status !== 'signed-in' || !remote?.alerts) { window.dispatchEvent(new CustomEvent(MONITOR_ALERT, { detail: `${m.title}: no email sent (sign in to get alerts by email)` })); return null; }
+  try { return await remote.alerts.send({ page: m.title, url: m.url, lines: lines.slice(0, 12), app: location.origin + location.pathname }); }
+  catch (e) { window.dispatchEvent(new CustomEvent(MONITOR_ALERT, { detail: `${m.title}: the alert email wasn’t sent (${(e as Error).message})` })); return null; }
+}
 const LABELS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 let busy = false;
 
@@ -31,6 +40,7 @@ export async function runMonitor(m: Monitor, onProgress?: (t: string) => void): 
     const text = `${m.title}: ${bad.length} regression${bad.length === 1 ? '' : 's'} (${bad[0].text}${bad.length > 1 ? ', …' : ''})`;
     window.dispatchEvent(new CustomEvent(MONITOR_ALERT, { detail: text }));
     try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Conversion Studio', { body: text }); } catch { /* ignore */ }
+    if (m.email) void emailAlert(m, bad.map((c) => c.text));
   }
   return { run, changes };
 }

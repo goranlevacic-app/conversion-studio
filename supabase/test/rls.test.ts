@@ -24,6 +24,8 @@ describe.skipIf(!URL)('cloud schema and row-level security', () => {
     await db.query(sql('../migrations/0001_init.sql')); // re-runnable
     await db.query(sql('../migrations/0002_capture_jobs.sql'));
     await db.query(sql('../migrations/0002_capture_jobs.sql'));
+    await db.query(sql('../migrations/0003_monitor_alerts.sql'));
+    await db.query(sql('../migrations/0003_monitor_alerts.sql'));
     for (const k of Object.keys(users) as (keyof typeof users)[]) await db.query('insert into auth.users (id, email) values ($1, $2)', [users[k], email(k).toUpperCase()]);
   });
   afterAll(async () => { await db?.end(); await admin?.query(`drop database if exists ${DB}`); await admin?.end(); });
@@ -179,5 +181,16 @@ describe.skipIf(!URL)('cloud schema and row-level security', () => {
       expect(await as('ana', `delete from storage.objects where name = $1 returning name`, [`${users.ana}/j1.json.gz`])).toHaveLength(1);
       expect((await db.query(`select public from storage.buckets where id = 'captures'`)).rows).toEqual([{ public: false }]);
     });
+    describe('monitor alerts', () => {
+    it('caps alerts at 20 a day per user, and nobody reads the log', async () => {
+      for (let i = 0; i < 20; i++) expect((await as('eve', 'select public.cs_alert_allowed() as ok'))[0].ok).toBe(true);
+      expect((await as('eve', 'select public.cs_alert_allowed() as ok'))[0].ok).toBe(false);
+      expect((await as('ana', 'select public.cs_alert_allowed() as ok'))[0].ok).toBe(true);
+      await expect(as('anon', 'select public.cs_alert_allowed()')).rejects.toThrow(/permission denied/);
+      await expect(as('eve', 'select * from public.alert_log')).rejects.toThrow(/permission denied/);
+      await db.query(`update public.alert_log set sent_at = now() - interval '25 hours' where user_id = $1`, [users.eve]);
+      expect((await as('eve', 'select public.cs_alert_allowed() as ok'))[0].ok).toBe(true);
+    });
   });
+});
 });

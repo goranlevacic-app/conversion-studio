@@ -129,10 +129,12 @@ export function CtaStudio({ flash: shellFlash, incoming, slots }: { flash?: (m: 
     } catch { setImportErr('Invalid JSON.'); }
   };
 
+  const [auditNote, setAuditNote] = useState('');
   useEffect(() => {
     if (!incoming) return;
-    const d = incoming.design as Project;
-    if (validateProject(d)) { const p = { ...d, id: uid(), name: `${d.name} (shared)`, projectId: wsId }; setProjects((ps) => [...ps, p]); switchProject(p.id); flash('Opened a copy of the shared project'); }
+    const d = incoming.design as Project & { fromAudit?: string };
+    if (validateProject(d) && d.fromAudit) { const { fromAudit, ...rest } = d; const p = { ...rest, id: uid(), projectId: wsId }; setProjects((ps) => [...ps, p]); switchProject(p.id); setAuditNote(fromAudit); flash('Opened the button from the audit'); }
+    else if (validateProject(d)) { const p = { ...d, id: uid(), name: `${d.name} (shared)`, projectId: wsId }; setProjects((ps) => [...ps, p]); switchProject(p.id); flash('Opened a copy of the shared project'); }
     else flash('That link doesn’t contain a valid CTA project');
   }, [incoming?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -177,6 +179,7 @@ export function CtaStudio({ flash: shellFlash, incoming, slots }: { flash?: (m: 
           <Btn size="sm" variant="ghost" onClick={redo} disabled={!future.length} aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><Icon d={I.redo} size={15} /></Btn>
         </div></>} right={<><Segmented label="Mode" value={mode} onChange={setMode} options={[{ value: 'guided', label: 'Guided', title: 'Step-by-step, essentials only' }, { value: 'full', label: <>Full{' '}<span className="max-sm:hidden">workspace</span></>, title: 'Every setting and tool' }]} />
           <span className="max-md:hidden"><Btn size="sm" variant="ghost" onClick={() => setModal('about')}>How it works</Btn></span></>} />
+      {auditNote && <div role="note" className="flex items-start gap-2 border-b border-info-200 bg-info-50 px-3 py-1.5 text-xs text-info-text"><span className="flex-1">{auditNote}</span><button type="button" className="font-medium underline" onClick={() => setAuditNote('')}>Dismiss</button></div>}
 
       {mode === 'guided' ? (
         <GuidedFlow project={project} active={active} weights={project.weights} update={updateActive} replace={replaceActive} addVariants={addVariants}

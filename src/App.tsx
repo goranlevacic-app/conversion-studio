@@ -25,6 +25,7 @@ import { writeOnboarding, type Path } from './onboarding/checklist';
 import { Tour, type TourStep } from './components/onboarding/Tour';
 import { Btn, Modal, Icon, Segmented, buttonCls, cx, Toaster } from './components/ui';
 import { useCloud } from './cloud/session';
+import { OPEN_CTA_EVENT } from './audit/studioLink';
 import { syncOf } from './cloud/sync';
 import { persist } from './lib/persist';
 import { DataBackup, SaveFailedBanner } from './components/DataBackup';
@@ -105,6 +106,7 @@ export default function App() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [settings, setSettings] = useState(false);
   const [cloud, setCloud] = useState<CloudTab | null>(null);
+  useEffect(() => { const on = (e: Event) => setCloud(((e as CustomEvent).detail as CloudTab) ?? 'team'); window.addEventListener('cs:open-share', on); return () => window.removeEventListener('cs:open-share', on); }, []);
   const [drawer, setDrawer] = useState(false);
   const [theme, setTheme] = useTheme();
   const [syncOn] = useState(() => !!readSyncConfig()?.gistId);
@@ -125,6 +127,8 @@ export default function App() {
   const [shared, setShared] = useState<SharePayload | null>(null);
   const [incomingPaywall, setIncomingPaywall] = useState<{ design: Paywall; nonce: number } | null>(null);
   const [incomingCta, setIncomingCta] = useState<{ design: unknown; nonce: number } | null>(null);
+  // A finding about the main button opens it in CTA Studio (audit → studio).
+  useEffect(() => { const on = (e: Event) => { setMode('buttons'); setIncomingCta({ design: (e as CustomEvent).detail, nonce: Date.now() }); }; window.addEventListener(OPEN_CTA_EVENT, on); return () => window.removeEventListener(OPEN_CTA_EVENT, on); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Page data from the bookmarklet: #analyze=… (untrusted; validated in decodeFacts).
   const [incomingFacts, setIncomingFacts] = useState<{ facts: PageFacts; nonce: number } | null>(null);
   const [incomingTab] = useState<{ tabId: number; nonce: number } | null>(null);

@@ -34,7 +34,7 @@ const WHO: Record<AuditCategory, [string, string]> = {
   performance: ['Developer', 'Change how assets and scripts load (sizes, formats, deferring, caching).'],
 };
 const VALIDATE_JUDGED: Record<AuditCategory, string> = {
-  conversion: 'A/B test with the main action’s completion rate as the metric (plan it in Decisions → Experiments).',
+  conversion: 'A/B test with the main action’s completion rate as the metric (plan it in Decisions → Tests).',
   ux: 'Usability test with 5 people on the page’s main task: task success, time and errors before and after.',
   content: 'Five-second test or usability test: can people say what the page offers and what to do next?',
   navigation: 'Tree test or first-click test on the navigation, before and after.',

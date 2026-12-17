@@ -28,6 +28,30 @@ Every finding in Page audits ends in two actions, not only a decision:
 
 Overview, Decisions and Page audits count findings the same way (`src/evidence/counts.ts`): **open** = not yet decided and not a note. Each place says what it left out (“Not counted: 1 decided, 2 notes”), and Page audits states the page's own open count.
 
+### Project report
+
+Reports builds one **project report**: a summary across the pages (average design score, open findings counted the shared way, the problems to fix first, one line each), every decision with its measured before/after (re-check results with the page score before and after; the result of its A/B or before/after test), every test, then each page and flow as an appendix (`src/reports/project.ts`). **Preview report** shows exactly what will be downloaded (about 1 s for the 3-page sample with the design analysis); download it as one HTML file or print it to PDF. Sample decisions and data are marked as such.
+
+### From a finding to the studio
+
+A finding about the main button (the `cta-` rules) offers **Open in CTA Studio**: the button opens there with its label, colours, size and text size as captured; its context, states and triggers are CTA Studio's defaults, and a note says so. Pricing and paywall findings offer **Open in Paywall Studio**, which rebuilds the pricing from the capture (`src/audit/studioLink.ts`).
+
+### Colours you can trace
+
+In Design analysis → Colour, choose a colour to outline every element that paints with it (its own text, background or border, including the near-identical shades merged into it) and list them (`elementsUsing` in `src/intel/colour.ts`, measured from computed styles).
+
+### Large screens
+
+From 1800px wide, working screens use a 1840px column, and Overview and Decisions line their headers up with it: content fills 87% of a 1920px screen and 72% of a 2560px one (measured). Overview's *Fix next* lists one line per problem, as the backlog does.
+
+### Validation and teams
+
+- **Test brief for Maze or Lyssna** (Page audits → More): the page's judged findings as test blocks (five-second, first-click, preference, usability task), each with the set-up, the questions, what would support or contradict the finding and a suggested number of participants, plus the screen to upload. Measured findings are listed as checks to re-run instead. It's a Markdown brief to set the test up by hand; nothing is sent to either tool (`src/audit/testBrief.ts`).
+- **Comments on findings in Page audits**: in a shared project, each finding has the same comment thread as in Decisions, and the list shows comment counts. In a project that isn't shared, the finding says how to start.
+- **Monitor alerts by email**: signed in, a monitor can email you when a run finds a regression (only to your own address, at most 20 a day). Needs the `monitor-alert` function and migration 0003 on the cloud project; the option appears only when they answer (supabase/README.md, step 5).
+- **Screenshot review** (Add page → Review a screenshot): for screens that can't be captured. A picture has no code, so only its colours, how much of it is background and how busy it is are measured; eight judged checks (offer, main action, rivals, hierarchy, trust, prices, labels, consistency) are answered by you, or by an AI model that reads images with your own key, each answer labelled with who gave it (`src/audit/screenshot.ts`).
+- Long dialogs now scroll inside, with their buttons always in view.
+
 ### One backlog row per problem
 
 The same rule found on several pages (or flows, or designs) is one backlog row that names them: “3 pages: Home, Pricing, Sign-up” (`src/decisions/group.ts`). Opening it lists each page with its own score, decision and an Open link; one decision can cover all of them, or tick only some. The row's opportunity is the sum over its pages with traffic data; its priority is the highest among them. The sample backlog goes from 34 rows to 23.

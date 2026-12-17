@@ -11,7 +11,7 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 /** The two content widths every workspace uses: working (lists, dashboards, forms beside previews) and reading
  *  (reports, settings, long text). Both centred, so wide screens don't leave one side empty. */
-export const WIDTH = { working: 'mx-auto w-full max-w-[1440px]', reading: 'mx-auto w-full max-w-3xl' } as const;
+export const WIDTH = { working: 'mx-auto w-full max-w-[1440px] min-[1800px]:max-w-[1840px]', reading: 'mx-auto w-full max-w-3xl' } as const;
 
 /** The focus ring every interactive element shares. */
 export const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
@@ -300,15 +300,16 @@ export function Modal({ title, onClose, children, footer, size = 'md' }: { title
   };
   return (
     <div className="anim-overlay fixed inset-0 z-modal flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={trap}>
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={id} className={cx('anim-dialog w-full rounded-xl border border-border bg-popover text-popover-foreground shadow-lg', size === 'full' ? 'flex h-[94vh] max-w-[1600px] flex-col' : size === 'xl' ? 'max-w-5xl' : 'max-w-md')}>
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={id} className={cx('anim-dialog w-full rounded-xl border border-border bg-popover text-popover-foreground shadow-lg', 'flex flex-col', size === 'full' ? 'h-[94vh] max-w-[1600px]' : cx('max-h-[90vh]', size === 'xl' ? 'max-w-5xl' : 'max-w-md'))}>
+        <div className="flex flex-none items-center justify-between border-b border-border px-4 py-3">
           <h2 id={id} className="text-base font-semibold tracking-tight text-foreground">{title}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className={buttonCls('ghost', 'icon-sm')} autoFocus>
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.6" /></svg>
           </button>
         </div>
-        <div className={cx('px-4 py-3 text-sm text-subtle-foreground', size === 'full' && 'min-h-0 flex-1')}>{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-border bg-card-2/60 px-4 py-3">{footer}</div>}
+        {/* The body scrolls; the title and the footer's buttons stay in view however long it is. */}
+        <div className={cx('min-h-0 overflow-y-auto px-4 py-3 text-sm text-subtle-foreground', size === 'full' && 'flex-1')}>{children}</div>
+        {footer && <div className="flex flex-none flex-wrap justify-end gap-2 border-t border-border bg-card-2/60 px-4 py-3">{footer}</div>}
       </div>
     </div>
   );
@@ -381,9 +382,11 @@ export function Menu({ label, items, align = 'left', buttonClass, ariaLabel }: {
 // ---------------------------------------------------------------- page structure
 
 /** The heading row of a page: title, a short description, actions on the right, optional tabs below. */
-export function PageHeader({ title, description, actions, children, eyebrow }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; children?: ReactNode; eyebrow?: ReactNode }) {
+/** `width="working"` lines the header up with a WIDTH.working column below it (on very wide screens). */
+export function PageHeader({ title, description, actions, children, eyebrow, width }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; children?: ReactNode; eyebrow?: ReactNode; width?: 'working' }) {
   return (
-    <header className="border-b border-border bg-card px-4 pt-4 sm:px-6">
+    <header className="border-b border-border bg-card">
+      <div className={cx(width === 'working' && WIDTH.working, 'px-4 pt-4 sm:px-6')}>
       <div className={cx('flex flex-wrap items-start justify-between gap-x-6 gap-y-3', !children && 'pb-4')}>
         <div className="min-w-0">
           {eyebrow && <p className="mb-0.5 text-xs font-medium text-muted-foreground">{eyebrow}</p>}
@@ -393,6 +396,7 @@ export function PageHeader({ title, description, actions, children, eyebrow }: {
         {actions && <div className="flex flex-none flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {children && <div className="-mb-px mt-3">{children}</div>}
+      </div>
     </header>
   );
 }

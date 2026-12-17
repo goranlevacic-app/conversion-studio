@@ -58,7 +58,7 @@ export function PredictionAccuracy() {
         <h3 id="pa-recs" className="text-lg font-semibold text-foreground">Recommendations against experiments</h3>
         <p className="mt-1 text-sm text-subtle-foreground">Concluded experiments in Decisions, linked to the decision they tested, grouped by the evidence behind that decision’s findings. Only A/B tests count as evidence; before/after comparisons are listed apart. A success rate appears from {MIN_OUTCOMES} results in a group.</p>
         {!r.ab.total.n && !r.observed.total.n ? (
-          <div className="mt-3 rounded-md bg-card-2 p-3 text-sm"><p>No concluded experiments linked to a decision yet{r.pending ? ` (${r.pending} still running or planned)` : ''}. Plan one from a decision in Decisions → Experiments; before/after periods can be filled from PostHog.</p><Btn size="sm" className="mt-2" onClick={() => navigate('decisions')}>Open Decisions</Btn></div>
+          <div className="mt-3 rounded-md bg-card-2 p-3 text-sm"><p>No concluded experiments linked to a decision yet{r.pending ? ` (${r.pending} still running or planned)` : ''}. Plan one from a decision in Decisions → Tests; before/after periods can be filled from PostHog.</p><Btn size="sm" className="mt-2" onClick={() => navigate('decisions')}>Open Decisions</Btn></div>
         ) : (
           <>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">

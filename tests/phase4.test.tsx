@@ -98,6 +98,6 @@ describe('navigation', () => {
     await act(async () => { fireEvent.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Design System' })); });
     expect(await screen.findByRole('heading', { name: 'Proposed tokens' }, { timeout: 8000 })).toBeTruthy();
     await act(async () => { fireEvent.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Reports' })); });
-    expect(await screen.findByRole('button', { name: 'Download HTML report' }, { timeout: 8000 })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Download HTML' }, { timeout: 8000 })).toBeTruthy();
   }, 25000);
 });

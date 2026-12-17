@@ -33,7 +33,7 @@ export function DecisionsWorkspace({ flash, slots: _slots }: { flash: (m: string
   const [planFor, setPlanFor] = useState<string | null>(null);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader title="Decisions" description={project.goal ? <>Goal: {project.goal}</> : 'Every finding in the project ranked, what you decided about it and why, and the tests that check the result.'}>
+      <PageHeader width="working" title="Decisions" description={project.goal ? <>Goal: {project.goal}</> : 'Every finding in the project ranked, what you decided about it and why, and the tests that check the result.'}>
         <PageTabs label="Decisions view" value={tab} onChange={setTab} options={TABS} />
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto bg-background">

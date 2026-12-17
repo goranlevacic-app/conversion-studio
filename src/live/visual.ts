@@ -33,7 +33,7 @@ const isLarge = (size = 16, weight = 400) => size >= 24 || (size >= 18.66 && wei
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /** The main call to action: the button of the highlighted plan, else the largest filled button. */
-function mainCta(f: PageFacts) {
+export function mainCta(f: PageFacts) {
   const filled = f.buttons.filter((b) => tbox(b) && b.filled !== false && !/cookie|accept|reject|close|menu|log ?in|sign ?in/i.test(b.label));
   const plan = f.cards.find((c) => c.highlighted) ?? null;
   if (plan?.cta) { const b = filled.find((x) => x.label === plan.cta && plan.box && overlaps(tbox(x)!, plan.box)); if (b) return b; }

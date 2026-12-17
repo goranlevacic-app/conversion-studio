@@ -1,3 +1,8 @@
+import { ScreenshotReview, useScreens, removeScreen } from './ScreenshotReview';
+import type { ScreenReview } from '../../audit/screenshot';
+import { CommentThread, CommentCount } from '../cloud/Comments';
+import { syncOf } from '../../cloud/sync';
+import { openShare } from '../cloud/CloudPanel';
 // Design & UX Audit workspace.
 //  Left: audited pages (captures) and adding new ones. Centre: the captured production page at each
 //  device size, with zoom, pan, numbered markers, highlighted areas and element inspection.
@@ -9,6 +14,8 @@ import { auditReportMarkdown, auditIssuesCsv, auditJson } from '../../audit/repo
 import { capturePage, listOpenTabs, loadCapture, saveCapture, deleteCapture, openLive, DEVICE_SIZES, QUICK_SIZES, sizeLabel, type Capture, type Shot, type DeviceSize } from '../../live/capture';
 import { SizePicker } from './SizePicker';
 import { SizeSwitch } from './SizeSwitch';
+import { studioFor, ctaProjectFrom, OPEN_CTA_EVENT } from '../../audit/studioLink';
+import { testBriefMarkdown } from '../../audit/testBrief';
 import { extensionVersion, extensionMajor, normaliseUrl, EXTENSION_ZIP } from '../../live/extension';
 import { defaultDevice } from '../paywall/CaptureStudio';
 import type { PageElement } from '../../live/visual';
@@ -140,12 +147,21 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
   // Once a project has pages, the page gets the width: switching pages is a menu and adding one is a dialog.
   const compact = shown.length > 0;
   const [adding, setAdding] = useState(false), [managing, setManaging] = useState(false);
+  const [screen, setScreen] = useState<'new' | ScreenReview | null>(null);
+  const screens = useScreens();
+  const screenList = screens.length > 0 && (
+    <section aria-labelledby="scr-h" className="mt-4 space-y-1.5">
+      <h3 id="scr-h" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Screenshot reviews ({screens.length})</h3>
+      <ul className="space-y-1">{screens.map((x) => <li key={x.id} className="flex items-center gap-2 text-sm"><img src={x.thumb} alt="" className="h-8 w-12 rounded border border-border object-cover object-top" /><button type="button" className="min-w-0 flex-1 truncate text-left font-medium hover:underline" onClick={() => { setManaging(false); setScreen(x); }}>{x.name}</button><span className="text-xs text-muted-foreground">{Object.keys(x.answers).length}/8 judged</span><button type="button" className="text-xs text-muted-foreground underline" onClick={() => removeScreen(x.id)}>Remove<span className="sr-only"> {x.name}</span></button></li>)}</ul>
+    </section>
+  );
   useEffect(() => { if (intent && compact) setAdding(true); }, [intent?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = (id: string) => { setCurrent(id); setPane(phoneNow() ? 'results' : 'canvas'); setManaging(false); };
   const captureForm = (
     <>
             <div className={cx('-m-1 rounded-lg p-1 transition-shadow duration-300', spot === 'live' && 'ring-2 ring-ring')}><AddPage onAdded={(c) => { setAdding(false); void added(c); }} flash={flash} offerTab={intent?.tabId != null ? { id: intent.tabId, nonce: intent.nonce } : null} /></div>
             <div className={cx('-mx-1 rounded-lg px-1 pb-1 transition-shadow duration-300', spot === 'figma' && 'ring-2 ring-ring')}><FigmaImport open={spot === 'figma'} onExport={(data) => { setAdding(false); setIncoming({ data }); }} /></div>
+      <p className="mt-2 text-xs text-muted-foreground">Can’t capture it (an app, a page behind a sign-in)? <button type="button" className="font-medium text-primary-text underline" onClick={() => { setAdding(false); setScreen('new'); }}>Review a screenshot</button>: its colours are measured, the rest is a judged checklist.</p>
     </>
   );
   const pageList = (
@@ -191,13 +207,15 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
               {captureForm}
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">No pages in “{project.name}” yet. Once you add one, it gets the full width and this column turns into a page menu.</p>
               <Monitoring flash={flash} />
+              {screenList}
             </div>
           </aside>
           <div className={cx('min-h-0 min-w-0', pane === 'pages' && 'max-xl:hidden')}>{body}</div>
         </div>
       )}
       {adding && <Modal title="Add a page" onClose={() => setAdding(false)}>{captureForm}</Modal>}
-      {managing && <Modal title={`Pages in “${project.name}”`} onClose={() => setManaging(false)}>{pageList}<Monitoring flash={flash} /></Modal>}
+      {managing && <Modal title={`Pages in “${project.name}”`} onClose={() => setManaging(false)}>{pageList}<Monitoring flash={flash} />{screenList}</Modal>}
+      {screen && <ScreenshotReview initial={screen === 'new' ? undefined : screen} onClose={() => setScreen(null)} flash={flash} />}
       {incoming && <ConfirmFigma data={incoming.data} onImport={(g) => void importFigma(g)} onCancel={() => { incoming.reply?.({ type: 'cs-figma-declined' }); setIncoming(null); }} />}
     </div>
   );
@@ -418,6 +436,7 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
               { label: 'Report (Markdown)', hint: 'Scores, every finding with its basis, what passed', onSelect: () => { download(`audit-${slug}.md`, auditReportMarkdown(audit, cap), 'text/markdown'); flash('Report downloaded'); } },
               { label: 'Issues (CSV)', hint: 'One row per finding, for a spreadsheet or tracker', onSelect: () => download(`audit-${slug}-issues.csv`, auditIssuesCsv(audit), 'text/csv') },
               { label: 'Structured data (JSON)', hint: 'Dimensions with their checks, every issue in the nine fields', onSelect: () => download(`audit-${slug}.json`, auditJson(audit, cap), 'application/json') },
+              { label: 'Test brief for Maze or Lyssna', hint: 'The judged findings as test blocks (five-second, first-click, preference), with the screen to upload', onSelect: () => { const wide = [...cap.shots].sort((x, y) => y.width - x.width)[0]; const img = wide?.image ? `${slug}-${wide.width}.${wide.image.type === 'image/png' ? 'png' : 'jpg'}` : undefined; download(`${slug}-test-brief.md`, testBriefMarkdown(cap, audit, img), 'text/markdown'); if (wide?.image && img) { const a2 = document.createElement('a'); a2.href = URL.createObjectURL(wide.image); a2.download = img; setTimeout(() => { a2.click(); setTimeout(() => URL.revokeObjectURL(a2.href), 2000); }, 300); } flash('Test brief downloaded, with the screen to upload'); } },
               ...(figma ? [{ label: 'Export to Figma', hint: 'Notes and an optimised copy of each frame, applied by the plugin', onSelect: () => { const n = notesFor([{ cap, audit }]); download(`${slug}.csnotes.json`, JSON.stringify(n), 'application/json'); flash(`Saved: ${n.frames.length} frame(s), ${n.frames.reduce((x, f) => x + f.fixes.length, 0)} fixes. In Figma: plugin → Send to audit → Bring the audit back.`); } }] : []),
             ]} />
           </div>
@@ -563,7 +582,7 @@ function IssueList({ issues, all, f, setF, number, onPick, device, missed }: { i
       <ul className="space-y-1">{issues.map((i) => (
         <li key={i.id}><button type="button" data-rule={ruleId(i.id)} onClick={() => onPick(i.id)} className="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left hover:bg-hover">
           <span className={cx('mt-0.5 flex h-5 min-w-5 flex-none items-center justify-center rounded-full text-2xs font-bold', SEV[i.severity].dot)}>{number(i)}</span>
-          <span className="min-w-0"><span className="sr-only">{SEV[i.severity].label}: </span><span className="font-medium text-foreground">{i.title}</span>
+          <span className="min-w-0"><span className="sr-only">{SEV[i.severity].label}: </span><span className="font-medium text-foreground">{i.title}</span>{missed && <> <CommentCount kind="finding" id={findingKey(missed.captureId, i.id)} /></>}
             <span className="block text-2xs text-muted-foreground">{i.experimental && <span className="mr-1 rounded bg-warning-100 px-1 font-medium text-warning-text" title="This rule’s labelled precision is below 90%, so it doesn’t count in scores">Experimental</span>}{CATEGORIES.find((c) => c.id === i.category)!.label} · {i.measured ? 'Measured' : 'Judged'} · effort {LEVEL[i.effort].toLowerCase()} · impact {LEVEL[i.impact].toLowerCase()} · {i.scope === 'page' ? 'all sizes' : i.devices.length === 1 ? `at ${i.devices.length} size` : `at ${i.devices.length} sizes`}{i.devices.includes(device) && !(i.boxes[device] ?? []).length && i.scope !== 'page' ? ' · not marked on this size' : ''}</span></span>
         </button></li>
       ))}</ul>
@@ -574,7 +593,17 @@ function IssueList({ issues, all, f, setF, number, onPick, device, missed }: { i
 
 /** Fix and re-check, on the finding itself: the canvas opens on its element; the re-check captures the page
  *  again (with the canvas edits applied) and records whether this rule still fires. */
-function FindingActions({ issue, cap, audit, onFix, flash }: { issue: Issue; cap: Capture; audit: PageAudit; onFix: (() => void) | null; flash: (m: string) => void }) {
+/** Team review: the same comment thread as in Decisions (one key per finding), or how to start one. */
+function FindingComments({ id, flash }: { id: string; flash: (m: string) => void }) {
+  const project = useActiveProject();
+  useCloud();
+  if (syncOf(project.id)) return <CommentThread kind="finding" id={id} flash={flash} />;
+  return <p className="text-2xs text-muted-foreground">To discuss this finding with your team, <button type="button" className="font-medium text-primary-text underline" onClick={() => openShare('team')}>share the project</button>; comments then appear here and in Decisions.</p>;
+}
+
+function FindingActions({ issue, cap, audit, onFix, flash, onStudio }: { issue: Issue; cap: Capture; audit: PageAudit; onFix: (() => void) | null; flash: (m: string) => void; onStudio: () => void }) {
+  // A finding about the main button or the pricing opens the studio that designs it.
+  const studio = studioFor(issue, cap, audit);
   const project = useActiveProject();
   const last = useRecheck(findingKey(cap.id, issue.id));
   const [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [err, setErr] = useState('');
@@ -589,6 +618,8 @@ function FindingActions({ issue, cap, audit, onFix, flash }: { issue: Issue; cap
     <section aria-label="Fix and re-check" className="space-y-1.5 rounded-lg border border-border bg-card-2 p-2">
       <div className="flex flex-wrap gap-1.5">
         {onFix && <Btn size="xs" variant="primary" onClick={onFix}>Fix on the page</Btn>}
+        {studio?.kind === 'cta' && <Btn size="xs" variant="outline" title={`Opens “${studio.button.label}” in CTA Studio with its label, colours and size as captured at ${studio.device.replace(/^\D/, '')}px`} onClick={() => { window.dispatchEvent(new CustomEvent(OPEN_CTA_EVENT, { detail: ctaProjectFrom(studio.button, cap.title, issue.title) })); }}>Open in CTA Studio</Btn>}
+        {studio?.kind === 'paywall' && <Btn size="xs" variant="outline" title="Rebuild the pricing from this capture as an editable design in Paywall & Checkout, or compare original and optimised" onClick={onStudio}>Open in Paywall Studio</Btn>}
         <Btn size="xs" variant="outline" disabled={!!why || busy} onClick={() => void run()} title={why ?? `Captures the page again${edits ? ` with your ${edits} canvas edit${edits === 1 ? '' : 's'} applied` : ''} and checks this rule`}>{busy ? 'Re-checking…' : 'Re-check'}</Btn>
       </div>
       {why ? <p className="text-2xs text-muted-foreground">{why}</p>
@@ -613,7 +644,8 @@ function IssueDetail({ i, n, page, flash, onClose, onStudio, labelFor, cap, audi
       <button type="button" onClick={onClose} className="text-xs font-medium text-primary-text underline">← All issues</button>
       <h3 className="flex items-start gap-2 text-base font-semibold"><span className={cx('mt-0.5 flex h-5 min-w-5 flex-none items-center justify-center rounded-full text-2xs font-bold', SEV[i.severity].dot)}>{n}</span>{i.title}</h3>
       <div className="flex flex-wrap gap-1 text-2xs"><span className={cx('rounded px-1.5 py-px font-medium', SEV[i.severity].chip)}>{SEV[i.severity].label}</span><span className="rounded bg-muted px-1.5 py-px">{CATEGORIES.find((c) => c.id === i.category)!.label}</span><EvidenceTag kind={i.measured ? 'measured' : 'judged'} className="text-2xs" /></div>
-      <FindingActions issue={i} cap={cap} audit={audit} onFix={onFix} flash={flash} />
+      <FindingActions issue={i} cap={cap} audit={audit} onFix={onFix} flash={flash} onStudio={onStudio} />
+      <FindingComments id={findingKey(cap.id, i.id)} flash={flash} />
       {(() => { const c = issueCard(i, { sizeLabel: labelFor, precision: precisionOf(ruleId(i.id)) }); return <>
         <dl className="grid grid-cols-3 gap-2 rounded-lg border border-border p-2 text-xs">
           <div><dt className="text-muted-foreground">Priority</dt><dd className="font-semibold text-foreground">{c.priority}</dd></div>

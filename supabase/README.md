@@ -103,6 +103,26 @@ Privacy and safety:
 - Results are deleted by the app right after download; the workflow deletes anything older than 7 days
   and marks jobs stuck for 30 minutes as failed.
 
+## 5. Monitor alerts by email (optional)
+
+Without this, a monitored page that gets worse shows a badge in the app and, if allowed, a browser
+notification. With it, signed-in users can tick **Email me when it gets worse** on a monitor.
+
+1. Run `migrations/0003_monitor_alerts.sql` in the SQL editor (safe to re-run).
+2. Deploy the function: `supabase functions deploy monitor-alert`, or paste `functions/monitor-alert/handler.ts`
+   and `index.ts` into **Edge Functions → Deploy a new function** named `monitor-alert`.
+3. In **Edge Functions → Secrets**, add `BREVO_API_KEY` (Brevo → SMTP & API → API keys) and `ALERT_FROM`,
+   a sender address verified in Brevo. Optional: `ALERT_FROM_NAME`.
+
+What it does and doesn't do:
+
+- The email goes only to the signed-in caller's own address, read from their session; a request can't
+  name a recipient. Plain text, at most 20 per user in 24 hours (`cs_alert_allowed()`).
+- Monitors run in the browser that owns them while the app is open there, so the email is sent when a
+  run in that browser finds a regression. Nothing runs, and nothing is emailed, while the app is closed.
+- The app checks the function with `{ "ping": true }` and offers the option only when it answers that
+  it is set up.
+
 ## Limits that protect the Free plan
 
 Set in `cs_limits()` in the migration (edit and re-run to change):
