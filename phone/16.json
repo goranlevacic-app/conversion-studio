@@ -1,0 +1,152 @@
+{
+ "url": "https://www.squarespace.com/pricing",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 headings sit as close to the content above as to their own",
+    "evidence": "“Free for 14 days.”: 16px above, 60px below; “What payment options can I use to purcha”: 48px above, 104px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "1296",
+     "3565"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": 16,
+   "width": 358,
+   "explained": 0.17883211678832117,
+   "checked": 274
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.8,
+   "distinct": 30
+  },
+  "balance": {
+   "cx": 181.08834578265012,
+   "cy": 424.9874030185668,
+   "offsetX": -0.07771873864441273,
+   "leftShare": 0.44227700540578024,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.18
+  },
+  "density": {
+   "firstScreen": 0.28
+  },
+  "sections": [
+   {
+    "label": "header",
+    "pad": [
+     22,
+     22
+    ],
+    "coverage": 0.04
+   },
+   {
+    "label": "Beautiful websites",
+    "pad": [
+     22,
+     180
+    ],
+    "coverage": 0.24
+   },
+   {
+    "label": "footer",
+    "pad": [
+     56,
+     40
+    ],
+    "coverage": 0.14
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "cta",
+   "label": "GET STARTED\n→",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED\n→",
+   "prominence": 95,
+   "tier": 1,
+   "order": 11
+  },
+  {
+   "kind": "heading",
+   "label": "Beautiful websites",
+   "prominence": 94,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED\n→",
+   "prominence": 92,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED\n→",
+   "prominence": 90,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Start your free website trial today",
+   "prominence": 85,
+   "tier": 2
+  },
+  {
+   "kind": "text",
+   "label": "$19",
+   "prominence": 76,
+   "tier": 2,
+   "order": 5
+  },
+  {
+   "kind": "heading",
+   "label": "Basic",
+   "prominence": 76,
+   "tier": 2,
+   "order": 4
+  }
+ ],
+ "counts": {
+  "elements": 191,
+  "primary": 5,
+  "secondary": 16
+ }
+}

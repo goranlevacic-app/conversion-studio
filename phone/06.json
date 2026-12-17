@@ -1,0 +1,161 @@
+{
+ "url": "https://www.dropbox.com/plans",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 heading sits as close to the content above as to their own",
+    "evidence": "“For personal use”: 16px above, 58px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "212"
+    ]
+   },
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "1 section boundary doesn’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (33px): Where your work lives—and gets.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "39"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": 0,
+   "width": 390,
+   "explained": 0.3183673469387755,
+   "checked": 245
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.83,
+   "distinct": 36
+  },
+  "balance": {
+   "cx": 192.22218878696887,
+   "cy": 503.330138493671,
+   "offsetX": -0.01424518570785194,
+   "leftShare": 0.4040345771280242,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.17
+  },
+  "density": {
+   "firstScreen": 0.36
+  },
+  "sections": [
+   {
+    "label": "iframe",
+    "pad": [
+     0,
+     0
+    ],
+    "coverage": 1
+   },
+   {
+    "label": "Where your work lives—and gets done",
+    "pad": [
+     8,
+     237
+    ],
+    "coverage": 0.29
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "cta",
+   "label": "Buy now",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Try for free",
+   "prominence": 93,
+   "tier": 1,
+   "order": 10
+  },
+  {
+   "kind": "media",
+   "label": "Embedded content",
+   "prominence": 92,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Try for free",
+   "prominence": 90,
+   "tier": 1,
+   "order": 12
+  },
+  {
+   "kind": "heading",
+   "label": "Where your work lives—and gets done",
+   "prominence": 85,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "Plus",
+   "prominence": 83,
+   "tier": 2,
+   "order": 4
+  },
+  {
+   "kind": "input",
+   "label": "dwg_plan_cards_rcs_plank-73fab422ee-billing-radio-group",
+   "prominence": 81,
+   "tier": 2,
+   "order": 5
+  },
+  {
+   "kind": "input",
+   "label": "dwg_plan_cards_rcs_plank-73fab422ee-billing-radio-group",
+   "prominence": 79,
+   "tier": 2,
+   "order": 6
+  }
+ ],
+ "counts": {
+  "elements": 530,
+  "primary": 5,
+  "secondary": 16
+ }
+}

@@ -1,0 +1,56 @@
+{
+ "ms": 430,
+ "count": 2,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Filled in the primary colour",
+   "edits": 1,
+   "overall": [
+    97,
+    99
+   ],
+   "moved": [
+    "hierarchy +15",
+    "conversion +7"
+   ],
+   "resolved": [
+    "hi-cta-missed"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "headline",
+    "buttons"
+   ],
+   "better": [
+    "main",
+    "findings"
+   ]
+  },
+  {
+   "id": "links",
+   "alt": "Underlined",
+   "edits": 2,
+   "overall": [
+    97,
+    98
+   ],
+   "moved": [
+    "colour +3",
+    "accessibility +6"
+   ],
+   "resolved": [
+    "cl-links"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

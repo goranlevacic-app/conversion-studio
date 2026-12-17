@@ -1,0 +1,391 @@
+{
+ "t": {
+  "flags": [],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 14,
+   "family": "Systemia",
+   "lineHeight": 1.5,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Systemia",
+    "chars": 5460,
+    "share": 0.975,
+    "roles": [
+     "headings",
+     "links",
+     "body"
+    ]
+   },
+   {
+    "name": "IBM Plex Mono",
+    "chars": 138,
+    "share": 0.025,
+    "roles": [
+     "body",
+     "headings",
+     "links"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 3956,
+    "share": 0.707
+   },
+   {
+    "weight": 500,
+    "chars": 1377,
+    "share": 0.246
+   },
+   {
+    "weight": 600,
+    "chars": 265,
+    "share": 0.047
+   }
+  ],
+  "sizes": [
+   {
+    "px": 80,
+    "share": 0.009,
+    "roles": [
+     "h1"
+    ],
+    "onScale": true,
+    "proposed": 80
+   },
+   {
+    "px": 60,
+    "share": 0.016,
+    "roles": [
+     "h2"
+    ],
+    "onScale": false,
+    "proposed": 58
+   },
+   {
+    "px": 42,
+    "share": 0.001,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 40
+   },
+   {
+    "px": 26,
+    "share": 0.039,
+    "roles": [
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 26
+   },
+   {
+    "px": 16,
+    "share": 0.214,
+    "roles": [
+     "link",
+     "text",
+     "h3",
+     "h4"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 15,
+    "share": 0.025,
+    "roles": [
+     "link"
+    ],
+    "onScale": false,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.55,
+    "roles": [
+     "link",
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 12,
+    "share": 0.136,
+    "roles": [
+     "text",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 12
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.63,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 12,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 14,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 16,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 18,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 20,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 22,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 26,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 28,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 32,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 36,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 40,
+     "step": 9,
+     "name": "+9"
+    },
+    {
+     "px": 45,
+     "step": 10,
+     "name": "+10"
+    },
+    {
+     "px": 51,
+     "step": 11,
+     "name": "+11"
+    },
+    {
+     "px": 58,
+     "step": 12,
+     "name": "+12"
+    },
+    {
+     "px": 65,
+     "step": 13,
+     "name": "+13"
+    },
+    {
+     "px": 73,
+     "step": 14,
+     "name": "+14"
+    },
+    {
+     "px": 80,
+     "step": 15,
+     "name": "+15"
+    }
+   ],
+   "consolidates": 1
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 80,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 60,
+    "count": 3
+   },
+   {
+    "level": 3,
+    "px": 26,
+    "count": 17
+   },
+   {
+    "level": 4,
+    "px": 16,
+    "count": 11
+   }
+  ],
+  "measure": {
+   "median": 22,
+   "paragraphs": 8,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-cta-contrast",
+    "severity": "major",
+    "measured": true,
+    "title": "The main action barely stands out from its background",
+    "evidence": "“Ask Netlify” (#01d4e5) on #f7f6f4: 1.68:1; WCAG 1.4.11 asks 3:1 for the boundary of a control.",
+    "why": "A button that blends into its background is found later, or not at all, and people with low vision may not see it.",
+    "fix": "Darken or lighten the fill (within the brand hue) until it reaches 3:1, or add a contrasting border.",
+    "alternatives": [
+     "Change the background behind the button instead"
+    ],
+    "validate": "Measured: the contrast ratio after the change.",
+    "els": [
+     "2746"
+    ]
+   }
+  ],
+  "passed": [
+   "cl-cta",
+   "cl-accent",
+   "cl-links",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#01d4e5",
+    "role": "primary",
+    "why": "fills 6 of the 18 buttons",
+    "area": 0.004,
+    "text": 0,
+    "cta": 6,
+    "members": 1
+   },
+   {
+    "hex": "#e7e5e0",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.994,
+    "text": 0.004,
+    "cta": 3,
+    "members": 2
+   },
+   {
+    "hex": "#56534c",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.001,
+    "text": 0.579,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#131619",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.001,
+    "text": 0.41,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#736f67",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.006,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0000ee",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0,
+    "text": 0.001,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "mixed",
+   "hues": [
+    184,
+    240
+   ]
+  },
+  "states": null,
+  "imageShare": 0.116
+ },
+ "ms": [
+  38,
+  72
+ ],
+ "cp": {
+  "flags": [
+   "cp-variants",
+   "cp-radius",
+   "cp-focus"
+  ],
+  "counts": {
+   "navigation": 3,
+   "accordion": 76,
+   "button": 18,
+   "table": 6,
+   "input": 1,
+   "modal": 1,
+   "badge": 1,
+   "card": 16
+  },
+  "ms": 185
+ }
+}

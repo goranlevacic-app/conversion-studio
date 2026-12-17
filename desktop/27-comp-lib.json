@@ -1,0 +1,170 @@
+{
+ "ms": 228,
+ "counts": {
+  "navigation": 2,
+  "button": 47,
+  "checkbox": 3,
+  "notification": 1,
+  "table": 3,
+  "accordion": 12,
+  "input": 1,
+  "card": 3
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 43
+  },
+  {
+   "px": 8,
+   "uses": 5
+  },
+  {
+   "px": 16,
+   "uses": 2
+  },
+  {
+   "px": 999,
+   "uses": 1
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-names",
+   "severity": "major",
+   "measured": true,
+   "title": "Controls without a proper name",
+   "evidence": "1 control has no accessible name; 0 inputs are named only by placeholder text.",
+   "why": "A screen reader announces an unnamed control as just “button” or “edit text” (WCAG 4.1.2); placeholders disappear once people type (WCAG 3.3.2).",
+   "fix": "Give icon buttons an aria-label and inputs a visible label.",
+   "alternatives": [
+    "Visually hidden labels where the design has no room"
+   ],
+   "validate": "Measured: controls without a name after the change; then a screen reader pass.",
+   "els": [
+    "1141"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-focus",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "116.1K",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 8,
+    "padX": 10,
+    "padY": 4,
+    "height": 26,
+    "fontSize": 12,
+    "weight": 500,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "card-2",
+   "type": "card",
+   "count": 1,
+   "sample": "Free Perfect for passion projects & simple website",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 16,
+    "padX": 0,
+    "padY": 0,
+    "height": 957,
+    "fontSize": 22,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-3",
+   "type": "card",
+   "count": 1,
+   "sample": "Pro Most Popular For production applications with ",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 16,
+    "padX": 0,
+    "padY": 0,
+    "height": 965,
+    "fontSize": 22,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-4",
+   "type": "card",
+   "count": 1,
+   "sample": "Enterprise For large-scale applications running In",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 957,
+    "fontSize": 22,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "input-1",
+   "type": "input",
+   "count": 1,
+   "sample": "Email for newsletter",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 8,
+    "padX": 8,
+    "padY": 8,
+    "height": 33,
+    "fontSize": 12,
+    "weight": 450,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  }
+ ]
+}

@@ -1,0 +1,104 @@
+{
+ "ms": 479,
+ "count": 4,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Filled in the primary colour",
+   "edits": 1,
+   "overall": [
+    94,
+    94
+   ],
+   "moved": [],
+   "resolved": [
+    "hi-cta-missed"
+   ],
+   "added": [
+    "hi-competing"
+   ],
+   "changed": [],
+   "decisionsResolved": [
+    "The main action doesn’t lead the page"
+   ],
+   "worse": [
+    "buttons"
+   ],
+   "better": [
+    "main"
+   ]
+  },
+  {
+   "id": "rivals",
+   "alt": "Outline buttons",
+   "edits": 1,
+   "overall": [
+    94,
+    95
+   ],
+   "moved": [
+    "hierarchy +6",
+    "conversion +3"
+   ],
+   "resolved": [
+    "hi-cta-missed"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "The main action doesn’t lead the page",
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [
+    "buttons"
+   ],
+   "better": [
+    "main",
+    "findings"
+   ]
+  },
+  {
+   "id": "headline",
+   "alt": "One step up the scale (30px)",
+   "edits": 1,
+   "overall": [
+    94,
+    94
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "headline"
+   ]
+  },
+  {
+   "id": "decor",
+   "alt": "Smaller",
+   "edits": 2,
+   "overall": [
+    94,
+    95
+   ],
+   "moved": [
+    "composition +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "co-sections"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "main",
+    "rhythm",
+    "findings"
+   ]
+  }
+ ]
+}

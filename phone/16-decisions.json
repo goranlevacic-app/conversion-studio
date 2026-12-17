@@ -1,0 +1,128 @@
+{
+ "ms": 160,
+ "context": {
+  "pageType": {
+   "value": "pricing",
+   "source": "inferred",
+   "confidence": "high",
+   "evidence": [
+    "the address contains “/pricing”",
+    "15 prices or billing periods in the text",
+    "plan names next to prices"
+   ]
+  },
+  "audience": {
+   "value": "businesses",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "6 business terms (team, enterprise, sales…)"
+   ]
+  },
+  "goal": {
+   "value": "signup",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "the main action says “GET STARTED →”"
+   ]
+  },
+  "objective": {
+   "value": "more sign-ups and trials",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "assumed from the goal; enter the real objective for a sharper judgement"
+   ]
+  }
+ },
+ "decisions": [
+  {
+   "role": "main-action",
+   "label": "GET STARTED\n→",
+   "status": "fits",
+   "facts": [
+    "“GET STARTED →”, 294×60px at 48, 690",
+    "prominence 100 of 100 (primary tier)",
+    "1st in the predicted order of attention",
+    "contrast 21:1 against its surroundings",
+    "filled #000000 (neutral)"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Lets people sign up or start a trial; taken as the main action because it is the most prominent action in the first screen.",
+    "position:fits:measured: In the first screen (top at 690px), where a pricing page needs its action.",
+    "prominence:fits:predicted: prominence 100 of 100 (primary tier), 1st in the predicted order of attention. On a pricing page the plans lead; the action should be among the first 8 things seen: it is.",
+    "goal:fits:inferred: Its words (“GET STARTED →”) match the goal: sign up or start a trial.",
+    "business:fits:inferred: It leads towards more sign-ups and trials (objective inferred from the goal).",
+    "load:fits:measured: No other action in the first screen competes with it.",
+    "consistency:fits:measured: One of 2 button styles, 4 uses on the page, filled #000000."
+   ],
+   "recs": []
+  },
+  {
+   "role": "headline",
+   "label": "Basic",
+   "status": "concern",
+   "facts": [
+    "“Basic”",
+    "18px, 1 words",
+    "prominence 76 of 100 (secondary tier)",
+    "3rd in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Tells people where they are and what they get; taken as the headline because it is the largest heading in the first screen.",
+    "position:fits:measured: Top at 493px, in the upper part of the first screen.",
+    "prominence:concern:predicted: 18px, prominence 76 of 100 (secondary tier), 3rd in the predicted order of attention. It should be among the first things seen.",
+    "load:fits:measured: 1 words.",
+    "goal:not evaluated:inferred: Whether the words promise what visitors came for needs people (a five-second test) or the AI review below.",
+    "business:not evaluated:inferred: Depends on the message, which isn’t judged from measurements.",
+    "consistency:fits:measured: 18px is a step of the page’s type scale."
+   ],
+   "recs": [
+    "headline-prominence [Medium] The headline isn’t among the first things seen"
+   ]
+  },
+  {
+   "role": "secondary-action",
+   "label": "Pay annually",
+   "status": "fits",
+   "facts": [
+    "“Pay annually”",
+    "prominence 74 of 100 (secondary tier)",
+    "2nd in the predicted order of attention",
+    "text style"
+   ],
+   "answers": [
+    "purpose:fits:inferred: An alternative path: “Pay annually”.",
+    "position:fits:measured: In the first screen, apart from the main action.",
+    "prominence:fits:predicted: prominence 74 of 100 (secondary tier); the main action has 100.",
+    "consistency:not evaluated:measured: Not drawn as a styled button.",
+    "goal:not evaluated:inferred: Serves a different intent; whether that intent matters is for you to judge.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:fits:measured: Clearly weaker than the main action, so it adds little load."
+   ],
+   "recs": []
+  },
+  {
+   "role": "secondary-action",
+   "label": "Pay monthly",
+   "status": "fits",
+   "facts": [
+    "“Pay monthly”",
+    "prominence 69 of 100 (secondary tier)",
+    "5th in the predicted order of attention",
+    "text style"
+   ],
+   "answers": [
+    "purpose:fits:inferred: An alternative path: “Pay monthly”.",
+    "position:fits:measured: In the first screen, apart from the main action.",
+    "prominence:fits:predicted: prominence 69 of 100 (secondary tier); the main action has 100.",
+    "consistency:not evaluated:measured: Not drawn as a styled button.",
+    "goal:not evaluated:inferred: Serves a different intent; whether that intent matters is for you to judge.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:fits:measured: Clearly weaker than the main action, so it adds little load."
+   ],
+   "recs": []
+  }
+ ]
+}

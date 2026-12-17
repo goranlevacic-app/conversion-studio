@@ -1,0 +1,152 @@
+{
+ "url": "https://www.airtable.com/pricing",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "minor",
+   "title": "2 actions compete for first place",
+   "evidence": "“Sign up” (prominence 86), “Try for free” (prominence 77) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "831",
+    "1214"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": 24,
+   "width": 334,
+   "explained": 0.2324561403508772,
+   "checked": 114
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.94,
+   "distinct": 21
+  },
+  "balance": {
+   "cx": 175.50547737811496,
+   "cy": 430.6501898557798,
+   "offsetX": -0.09278157258613796,
+   "leftShare": 0.3431291305297881,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.22
+  },
+  "density": {
+   "firstScreen": 0.32
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     12,
+     11
+    ],
+    "coverage": 0.4
+   },
+   {
+    "label": "A plan for every organization's needs",
+    "pad": [
+     96,
+     61
+    ],
+    "coverage": 0.32
+   },
+   {
+    "label": "div",
+    "pad": [
+     26,
+     20
+    ],
+    "coverage": 0.14
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "A plan for every organization's needs",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Free",
+   "prominence": 92,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Sign up",
+   "prominence": 86,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "$20",
+   "prominence": 85,
+   "tier": 1,
+   "order": 10
+  },
+  {
+   "kind": "heading",
+   "label": "$45",
+   "prominence": 83,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Try for free",
+   "prominence": 77,
+   "tier": 2,
+   "order": 11
+  },
+  {
+   "kind": "cta",
+   "label": "Try for free",
+   "prominence": 77,
+   "tier": 2,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "Have additional questions?",
+   "prominence": 73,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 189,
+  "primary": 5,
+  "secondary": 16
+ }
+}

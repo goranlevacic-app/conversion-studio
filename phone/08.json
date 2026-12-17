@@ -1,0 +1,194 @@
+{
+ "url": "https://www.shopify.com/pricing",
+ "flags": [
+  {
+   "id": "hi-cta-missed",
+   "severity": "major",
+   "title": "The main action is easy to miss",
+   "evidence": "“Start for free” has prominence 91 (tier 1), below the first screen, not in the first 12 of the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "2981"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 headings sit as close to the content above as to their own",
+    "evidence": "“What is Shopify and how does it work?”: 40px above, 69px below; “Do I get web hosting with Shopify?”: 69px above, 116px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "2840",
+     "2946"
+    ]
+   },
+   {
+    "id": "co-balance",
+    "severity": "minor",
+    "measured": false,
+    "title": "The first screen is weighted to the left",
+    "evidence": "100% of the first screen’s visual weight is in the left half; its centre is 49% of the half-width from the middle (judged beyond 35%). Weight = predicted prominence² × √area.",
+    "why": "A strongly one-sided screen can feel unstable, or leave the other side looking empty, unless the asymmetry leads the eye somewhere on purpose.",
+    "fix": "Give the right side a counterweight (an image, a key fact) or centre the main block.",
+    "alternatives": [
+     "Keep the asymmetry if it points at the main action, and say so in the design rationale"
+    ],
+    "validate": "Judged: ask 5 people to describe the first screen; a five-second test shows whether the empty side is noticed.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": null,
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.74,
+   "distinct": 38
+  },
+  "balance": {
+   "cx": 187.07869686293793,
+   "cy": 337.63620937108317,
+   "offsetX": -0.49288886113528657,
+   "leftShare": 1,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.07
+  },
+  "density": {
+   "firstScreen": 0.33
+  },
+  "sections": [
+   {
+    "label": "header",
+    "pad": [
+     18,
+     18
+    ],
+    "coverage": 0.27
+   },
+   {
+    "label": "You've got plans. Us too.",
+    "pad": [
+     18,
+     98
+    ],
+    "coverage": 0.3
+   },
+   {
+    "label": "Always included",
+    "pad": [
+     40,
+     13
+    ],
+    "coverage": 0.48
+   },
+   {
+    "label": "Compare all features",
+    "pad": [
+     19,
+     97
+    ],
+    "coverage": 0.24
+   },
+   {
+    "label": "FAQs",
+    "pad": [
+     40,
+     80
+    ],
+    "coverage": 0.45
+   },
+   {
+    "label": "Shopify",
+    "pad": [
+     80,
+     80
+    ],
+    "coverage": 0.12
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "You've got plans. Us too.",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "5",
+   "prominence": 92,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "trillion",
+   "prominence": 92,
+   "tier": 1,
+   "order": 9
+  },
+  {
+   "kind": "heading",
+   "label": "4",
+   "prominence": 91,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Start for free",
+   "prominence": 91,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "seconds",
+   "prominence": 91,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "0",
+   "prominence": 90,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "0",
+   "prominence": 90,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 428,
+  "primary": 5,
+  "secondary": 16
+ }
+}

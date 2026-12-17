@@ -1,0 +1,274 @@
+{
+ "url": "https://mailchimp.com/pricing/",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "minor",
+   "title": "2 actions compete for first place",
+   "evidence": "“I Understand” (prominence 98), “Find the right plan” (prominence 95) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "4619",
+    "1071"
+   ]
+  },
+  {
+   "id": "hi-flat",
+   "severity": "minor",
+   "title": "No single focal point in the first screen",
+   "evidence": "The three most prominent elements score 100, 98, 96: “Try our Standard plan for !”, “I Understand”, “free”.",
+   "why": "Without one element clearly first, the eye has nowhere to start and scanning takes longer.",
+   "fix": "Make one element (usually the headline or the main action) clearly larger or stronger than the rest.",
+   "alternatives": [
+    "Reduce the size or contrast of the competing elements"
+   ],
+   "els": [
+    "1026",
+    "4619",
+    "1027"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "2 section boundaries don’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (28px): Products, div.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "4375",
+     "4443"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 4,
+   "gutter": 0,
+   "left": 1,
+   "width": 388,
+   "explained": 0.6714285714285714,
+   "checked": 140
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.71,
+   "distinct": 50
+  },
+  "balance": {
+   "cx": 191.17935659936018,
+   "cy": 462.78345574684687,
+   "offsetX": -0.01969403814762796,
+   "leftShare": 0.3305765879598303,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.21
+  },
+  "density": {
+   "firstScreen": 0.51
+  },
+  "sections": [
+   {
+    "label": "Industries and Solutions",
+    "pad": [
+     11,
+     3
+    ],
+    "coverage": 0.58
+   },
+   {
+    "label": "section",
+    "pad": [
+     11,
+     0
+    ],
+    "coverage": 0.32
+   },
+   {
+    "label": "Try our Standard plan for free!",
+    "pad": [
+     34,
+     48
+    ],
+    "coverage": 0.48
+   },
+   {
+    "label": "Customize plans & offers",
+    "pad": [
+     10,
+     36
+    ],
+    "coverage": 0.24
+   },
+   {
+    "label": "Work with a trusted industry leader",
+    "pad": [
+     48,
+     82
+    ],
+    "coverage": 0.07
+   },
+   {
+    "label": "Get started easily with a personalized product tou",
+    "pad": [
+     48,
+     288
+    ],
+    "coverage": 0.25
+   },
+   {
+    "label": "Rates for nonprofits and charities",
+    "pad": [
+     48,
+     48
+    ],
+    "coverage": 0.42
+   },
+   {
+    "label": "Basic plans for smaller businesses",
+    "pad": [
+     48,
+     48
+    ],
+    "coverage": 0.42
+   },
+   {
+    "label": "FAQs",
+    "pad": [
+     48,
+     64
+    ],
+    "coverage": 0.33
+   },
+   {
+    "label": "div",
+    "pad": [
+     25,
+     24
+    ],
+    "coverage": 0.7
+   },
+   {
+    "label": "div",
+    "pad": [
+     24,
+     24
+    ],
+    "coverage": 0.74
+   },
+   {
+    "label": "Related Links:",
+    "pad": [
+     0,
+     4
+    ],
+    "coverage": 0.34
+   },
+   {
+    "label": "Products",
+    "pad": [
+     0,
+     13
+    ],
+    "coverage": 0.15
+   },
+   {
+    "label": "div",
+    "pad": [
+     20,
+     0
+    ],
+    "coverage": 0.35
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Try our Standard plan for !",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "I Understand",
+   "prominence": 98,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "free",
+   "prominence": 96,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "cta",
+   "label": "Find the right plan",
+   "prominence": 95,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "Standard",
+   "prominence": 90,
+   "tier": 1,
+   "order": 5
+  },
+  {
+   "kind": "input",
+   "label": "Number of Contacts",
+   "prominence": 86,
+   "tier": 2,
+   "order": 6
+  },
+  {
+   "kind": "heading",
+   "label": "Work with a trusted industry leader",
+   "prominence": 83,
+   "tier": 2,
+   "order": 12
+  },
+  {
+   "kind": "input",
+   "label": "Number of Contacts",
+   "prominence": 81,
+   "tier": 2,
+   "order": 9
+  }
+ ],
+ "counts": {
+  "elements": 282,
+  "primary": 5,
+  "secondary": 16
+ }
+}

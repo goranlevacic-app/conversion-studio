@@ -1,0 +1,173 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-centred",
+    "severity": "minor",
+    "measured": false,
+    "title": "1 long paragraph is centred",
+    "evidence": "“If you live in the United States or Cana…”: 6 lines.",
+    "why": "Each centred line starts somewhere different, so the eye has to search for it; centring suits short headings and captions.",
+    "fix": "Left-align paragraphs of more than three lines.",
+    "alternatives": [
+     "Shorten the text so it fits in two or three lines"
+    ],
+    "validate": "Measured: centred paragraphs of four lines or more after the change.",
+    "els": [
+     "17"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-measure"
+  ],
+  "body": {
+   "px": 16,
+   "family": "AvenirNextLTW02-Regular",
+   "lineHeight": 1.75,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "AvenirNextLTW02-Regular",
+    "chars": 385,
+    "share": 0.925,
+    "roles": [
+     "body"
+    ]
+   },
+   {
+    "name": "Avenir Next LT W02 Bold",
+    "chars": 31,
+    "share": 0.075,
+    "roles": [
+     "headings",
+     "links"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 361,
+    "share": 0.868
+   },
+   {
+    "weight": 700,
+    "chars": 55,
+    "share": 0.132
+   }
+  ],
+  "sizes": [
+   {
+    "px": 28,
+    "share": 0.048,
+    "roles": [
+     "h1"
+    ],
+    "onScale": true,
+    "proposed": 28
+   },
+   {
+    "px": 16,
+    "share": 0.952,
+    "roles": [
+     "link",
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 16
+   }
+  ],
+  "scale": {
+   "ratio": 1.333,
+   "ratioName": "perfect fourth",
+   "fit": 1,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 12,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 16,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 21,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 28,
+     "step": 2,
+     "name": "+2"
+    }
+   ],
+   "consolidates": 0
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 28,
+    "count": 1
+   }
+  ],
+  "measure": {
+   "median": 38,
+   "paragraphs": 2,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [],
+  "passed": [
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#f1f1f1",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 1,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 1,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": null,
+  "states": null,
+  "imageShare": 0.011
+ },
+ "ms": [
+  2,
+  4
+ ],
+ "cp": {
+  "flags": [],
+  "counts": {},
+  "ms": 3
+ }
+}

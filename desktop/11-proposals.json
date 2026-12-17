@@ -1,0 +1,78 @@
+{
+ "ms": 1020,
+ "count": 3,
+ "results": [
+  {
+   "id": "radius",
+   "alt": "Radii 0px, 2px, 10px",
+   "edits": 14,
+   "overall": [
+    96,
+    96
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-radius"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "radii",
+    "findings"
+   ]
+  },
+  {
+   "id": "duplicates",
+   "alt": "Merge into the main styles",
+   "edits": 1,
+   "overall": [
+    96,
+    96
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-duplicates"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "rhythm",
+    "scale",
+    "findings"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 1,
+   "overall": [
+    96,
+    96
+   ],
+   "moved": [
+    "composition +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "co-proximity"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

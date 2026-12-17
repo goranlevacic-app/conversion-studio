@@ -1,0 +1,378 @@
+{
+ "t": {
+  "flags": [],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 14,
+   "family": "Systemia",
+   "lineHeight": 1.5,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Systemia",
+    "chars": 4026,
+    "share": 0.967,
+    "roles": [
+     "headings",
+     "links",
+     "body"
+    ]
+   },
+   {
+    "name": "IBM Plex Mono",
+    "chars": 138,
+    "share": 0.033,
+    "roles": [
+     "body",
+     "headings",
+     "links"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 2673,
+    "share": 0.642
+   },
+   {
+    "weight": 500,
+    "chars": 1232,
+    "share": 0.296
+   },
+   {
+    "weight": 600,
+    "chars": 259,
+    "share": 0.062
+   }
+  ],
+  "sizes": [
+   {
+    "px": 49.1,
+    "share": 0.012,
+    "roles": [
+     "h1"
+    ],
+    "onScale": false,
+    "proposed": 51
+   },
+   {
+    "px": 40.7,
+    "share": 0.022,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 40.7
+   },
+   {
+    "px": 32.3,
+    "share": 0.002,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 32.3
+   },
+   {
+    "px": 26,
+    "share": 0.052,
+    "roles": [
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 26
+   },
+   {
+    "px": 16,
+    "share": 0.272,
+    "roles": [
+     "text",
+     "h3",
+     "h4"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 15,
+    "share": 0.034,
+    "roles": [
+     "link"
+    ],
+    "onScale": false,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.531,
+    "roles": [
+     "link",
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 12,
+    "share": 0.062,
+    "roles": [
+     "text",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 12
+   },
+   {
+    "px": 10,
+    "share": 0.013,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 10
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.78,
+   "proposed": [
+    {
+     "px": 10,
+     "step": -3,
+     "name": "-3"
+    },
+    {
+     "px": 12,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 14,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 16,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 18,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 20,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 22,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 26,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 28,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 32.3,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 36,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 40.7,
+     "step": 9,
+     "name": "+9"
+    },
+    {
+     "px": 45,
+     "step": 10,
+     "name": "+10"
+    },
+    {
+     "px": 51,
+     "step": 11,
+     "name": "+11"
+    }
+   ],
+   "consolidates": 1
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 49.1,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 40.7,
+    "count": 3
+   },
+   {
+    "level": 3,
+    "px": 26,
+    "count": 17
+   },
+   {
+    "level": 4,
+    "px": 16,
+    "count": 11
+   }
+  ],
+  "measure": {
+   "median": 12,
+   "paragraphs": 18,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-cta-contrast",
+    "severity": "major",
+    "measured": true,
+    "title": "The main action barely stands out from its background",
+    "evidence": "“Select plan” (#01d4e5) on #ffffff: 1.82:1; WCAG 1.4.11 asks 3:1 for the boundary of a control.",
+    "why": "A button that blends into its background is found later, or not at all, and people with low vision may not see it.",
+    "fix": "Darken or lighten the fill (within the brand hue) until it reaches 3:1, or add a contrasting border.",
+    "alternatives": [
+     "Change the background behind the button instead"
+    ],
+    "validate": "Measured: the contrast ratio after the change.",
+    "els": [
+     "571"
+    ]
+   }
+  ],
+  "passed": [
+   "cl-cta",
+   "cl-accent",
+   "cl-links",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#e7e5e0",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#01d4e5",
+    "role": "primary",
+    "why": "fills 5 of the 19 buttons",
+    "area": 0.007,
+    "text": 0,
+    "cta": 5,
+    "members": 1
+   },
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.989,
+    "text": 0.005,
+    "cta": 3,
+    "members": 2
+   },
+   {
+    "hex": "#131619",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.003,
+    "text": 0.454,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#56534c",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.001,
+    "text": 0.533,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#736f67",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.007,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0000ee",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0,
+    "text": 0.001,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "mixed",
+   "hues": [
+    184,
+    240
+   ]
+  },
+  "states": null,
+  "imageShare": 0.055
+ },
+ "ms": [
+  21,
+  55
+ ],
+ "cp": {
+  "flags": [
+   "cp-padding",
+   "cp-focus"
+  ],
+  "counts": {
+   "navigation": 3,
+   "button": 19,
+   "accordion": 75,
+   "table": 6,
+   "input": 1,
+   "modal": 1,
+   "badge": 1
+  },
+  "ms": 142
+ }
+}

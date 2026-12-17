@@ -1,0 +1,92 @@
+{
+ "ms": 2554,
+ "count": 4,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Larger, same style",
+   "edits": 1,
+   "overall": [
+    96,
+    96
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": []
+  },
+  {
+   "id": "caps",
+   "alt": "Letter spacing 0.06em",
+   "edits": 3,
+   "overall": [
+    96,
+    96
+   ],
+   "moved": [
+    "typography +6"
+   ],
+   "resolved": [
+    "tp-caps"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "main",
+    "findings"
+   ]
+  },
+  {
+   "id": "radius",
+   "alt": "Radii 0px, 2px, 20px",
+   "edits": 2,
+   "overall": [
+    96,
+    97
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-radius"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "radii",
+    "findings"
+   ]
+  },
+  {
+   "id": "align",
+   "alt": "Snap to the line",
+   "edits": 2,
+   "overall": [
+    96,
+    97
+   ],
+   "moved": [
+    "composition +6",
+    "layout +3"
+   ],
+   "resolved": [
+    "co-align"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

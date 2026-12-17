@@ -1,0 +1,136 @@
+{
+ "ms": 83,
+ "counts": {
+  "navigation": 1,
+  "button": 4,
+  "table": 1,
+  "select": 1
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 1
+  },
+  {
+   "px": 999,
+   "uses": 4
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-names",
+   "severity": "major",
+   "measured": true,
+   "title": "Controls without a proper name",
+   "evidence": "1 control has no accessible name; 0 inputs are named only by placeholder text.",
+   "why": "A screen reader announces an unnamed control as just “button” or “edit text” (WCAG 4.1.2); placeholders disappear once people type (WCAG 3.3.2).",
+   "fix": "Give icon buttons an aria-label and inputs a visible label.",
+   "alternatives": [
+    "Visually hidden labels where the design has no room"
+   ],
+   "validate": "Measured: controls without a name after the change; then a screen reader pass.",
+   "els": [
+    "45"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-focus",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "Sign up",
+   "sig": {
+    "bg": "#e5e5e6",
+    "fg": "#08090a",
+    "border": "1px #e5e5e6",
+    "radius": 999,
+    "padX": 12,
+    "padY": 0,
+    "height": 32,
+    "fontSize": 13,
+    "weight": 510,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "Get started",
+   "sig": {
+    "bg": "#e5e5e6",
+    "fg": "#08090a",
+    "border": "1px #e5e5e6",
+    "radius": 999,
+    "padX": 14,
+    "padY": 0,
+    "height": 40,
+    "fontSize": 13,
+    "weight": 510,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 1,
+   "sample": "Get started",
+   "sig": {
+    "bg": "#e5e5e6",
+    "fg": "#08090a",
+    "border": "1px #e5e5e6",
+    "radius": 999,
+    "padX": 16,
+    "padY": 0,
+    "height": 40,
+    "fontSize": 15,
+    "weight": 510,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "select-2",
+   "type": "select",
+   "count": 1,
+   "sample": "Plan",
+   "sig": {
+    "bg": null,
+    "fg": "#62666d",
+    "border": null,
+    "radius": 999,
+    "padX": 0,
+    "padY": 0,
+    "height": 40,
+    "fontSize": 24,
+    "weight": 590,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  }
+ ]
+}

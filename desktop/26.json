@@ -1,0 +1,145 @@
+{
+ "url": "https://posthog.com/pricing",
+ "flags": [
+  {
+   "id": "hi-cta-missed",
+   "severity": "minor",
+   "title": "The main action is easy to miss",
+   "evidence": "“Copy page” has prominence 56 (tier 2), not in the first 12 of the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "1650"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 3,
+   "gutter": 46,
+   "left": 11.046875,
+   "width": 1428.953125,
+   "explained": 0.13333333333333333,
+   "checked": 15
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.82,
+   "distinct": 28
+  },
+  "balance": {
+   "cx": 790.8497345278955,
+   "cy": 479.64609573577053,
+   "offsetX": 0.091432386248353,
+   "leftShare": 0.6404869494077866,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 1
+  },
+  "density": {
+   "firstScreen": 0.33
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     3,
+     6
+    ],
+    "coverage": 0.25
+   },
+   {
+    "label": "97% of companies use PostHog for free.",
+    "pad": [
+     18,
+     9
+    ],
+    "coverage": 0.34
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "image",
+   "label": "Background image",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "97% of companies use PostHog",
+   "prominence": 86,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 86,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "for free.",
+   "prominence": 81,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "image",
+   "label": "A boxed copy of PostHog 3000, 1990s shrink-wrapped software style, with its CD-R",
+   "prominence": 70,
+   "tier": 2,
+   "order": 5
+  },
+  {
+   "kind": "heading",
+   "label": "What you get for free, every month",
+   "prominence": 66,
+   "tier": 2,
+   "order": 6
+  },
+  {
+   "kind": "text",
+   "label": "Legally-required cookie banner",
+   "prominence": 58,
+   "tier": 2,
+   "order": 7
+  },
+  {
+   "kind": "text",
+   "label": "Get started – free",
+   "prominence": 57,
+   "tier": 2,
+   "order": 8
+  }
+ ],
+ "counts": {
+  "elements": 91,
+  "primary": 4,
+  "secondary": 6
+ }
+}

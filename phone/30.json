@@ -1,0 +1,286 @@
+{
+ "url": "https://www.allbirds.com/",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "minor",
+   "title": "2 actions compete for first place",
+   "evidence": "“SHOP MEN” (prominence 57), “SHOP WOMEN” (prominence 57) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "669",
+    "670"
+   ]
+  },
+  {
+   "id": "hi-cta-missed",
+   "severity": "major",
+   "title": "The main action is easy to miss",
+   "evidence": "“HELP\n+” has prominence 65 (tier 2), below the first screen, not in the first 12 of the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "1161"
+   ]
+  },
+  {
+   "id": "hi-decor",
+   "severity": "minor",
+   "title": "Something other than the message leads",
+   "evidence": "An image “Image” (100) outranks the headline (48) and the main action (65).",
+   "why": "The first thing people see should say what the page offers or what to do.",
+   "fix": "Reduce the leading element’s weight, or strengthen the headline so it leads.",
+   "alternatives": [
+    "Put the headline over or beside the image"
+   ],
+   "els": [
+    "664",
+    "667"
+   ]
+  },
+  {
+   "id": "hi-headline",
+   "severity": "minor",
+   "title": "The headline doesn’t stand out",
+   "evidence": "The most prominent heading, “Gifts they'll actually wear.”, is in the third tier (prominence 48).",
+   "why": "The headline is how people decide in a few seconds whether the page is for them.",
+   "fix": "Increase its size or weight, or the contrast with its background.",
+   "alternatives": [
+    "Shorten it so it can be set larger"
+   ],
+   "els": [
+    "667"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-flat",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-rhythm",
+    "severity": "minor",
+    "measured": true,
+    "title": "Vertical spacing has no consistent rhythm",
+    "evidence": "49 gaps between stacked blocks: 39% are multiples of 8px, with 23 different values (4px×1, 8px×7, 10px×1, 16px×1, 18px×1, 19px×1, 20px×5, 21px×2, 24px×2, 32px×4…).",
+    "why": "Spacing from a small scale makes groups and their separations predictable; many one-off gaps make the page feel uneven.",
+    "fix": "Snap gaps to a scale of 8px steps (for example 8, 16, 24, 32, 48, 64, 96px) and use fewer of them.",
+    "alternatives": [
+     "Define spacing tokens and use them in the components"
+    ],
+    "validate": "Measured: the share of gaps on the scale and the number of distinct values after the change.",
+    "els": [
+     "664",
+     "664",
+     "664",
+     "664",
+     "664",
+     "697",
+     "697",
+     "697",
+     "755",
+     "755",
+     "882",
+     "860",
+     "861",
+     "873",
+     "1100",
+     "1108",
+     "1108",
+     "1116",
+     "1116",
+     "1136"
+    ]
+   },
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 heading sits as close to the content above as to their own",
+    "evidence": "“Follow The Flock”: 33px above, 146px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "1226"
+    ]
+   },
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "3 section boundaries don’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (32px): New Arrivals, section, Terralux™ Collection.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "690",
+     "751",
+     "1096"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": null,
+  "rhythm": {
+   "base": 8,
+   "onScale": 0.39,
+   "distinct": 23
+  },
+  "balance": {
+   "cx": 212.2206892823521,
+   "cy": 590.5308945461155,
+   "offsetX": -0.21811501271829284,
+   "leftShare": 0.8285868957711188,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.4
+  },
+  "density": {
+   "firstScreen": 0.11
+  },
+  "sections": [
+   {
+    "label": "section",
+    "pad": [
+     8,
+     8
+    ],
+    "coverage": 0.39
+   },
+   {
+    "label": "Gifts they'll actually wear.",
+    "pad": [
+     0,
+     0
+    ],
+    "coverage": 0.96
+   },
+   {
+    "label": "New Arrivals",
+    "pad": [
+     10,
+     10
+    ],
+    "coverage": 0.92
+   },
+   {
+    "label": "section",
+    "pad": [
+     0,
+     0
+    ],
+    "coverage": 0.66
+   },
+   {
+    "label": "Terralux™ Collection",
+    "pad": [
+     0,
+     0
+    ],
+    "coverage": 0.93
+   },
+   {
+    "label": "div",
+    "pad": [
+     50,
+     42
+    ],
+    "coverage": 0.31
+   },
+   {
+    "label": "Follow The Flock",
+    "pad": [
+     50,
+     50
+    ],
+    "coverage": 0.45
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 85,
+   "tier": 1,
+   "order": 11
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 83,
+   "tier": 1,
+   "order": 12
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 81,
+   "tier": 1
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 79,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 79,
+   "tier": 2,
+   "order": 3
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 79,
+   "tier": 2,
+   "order": 4
+  },
+  {
+   "kind": "image",
+   "label": "Women's Canvas Cruiser Slip On - Warm White (Natural White Sole)",
+   "prominence": 73,
+   "tier": 2,
+   "order": 9
+  }
+ ],
+ "counts": {
+  "elements": 71,
+  "primary": 5,
+  "secondary": 10
+ }
+}

@@ -1,0 +1,442 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-measure",
+    "severity": "minor",
+    "measured": false,
+    "title": "Lines of text are too long to read comfortably",
+    "evidence": "4 of 8 paragraphs run over 90 characters a line (median 132); for example “Mailchimp uses cookies for analytics, ad…” ~132 a line, “†: The first fourteen (14) days of subsc…” ~233 a line, “Intuit Assist functionality (beta) is av…” ~191 a line.",
+    "why": "Past about 75 characters, finding the start of the next line gets harder and reading slows.",
+    "fix": "Limit the text column to about 60–75 characters (around 65ch, or 600–720px at 16px).",
+    "alternatives": [
+     "Two columns for long text on wide screens",
+     "A larger body size"
+    ],
+    "validate": "Measured: characters per line after the change.",
+    "els": [
+     "4615",
+     "4357",
+     "4315",
+     "4312"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-centred"
+  ],
+  "body": {
+   "px": 11,
+   "family": "Tally",
+   "lineHeight": 1.45,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Tally",
+    "chars": 12638,
+    "share": 0.978,
+    "roles": [
+     "links",
+     "body",
+     "headings"
+    ]
+   },
+   {
+    "name": "Means Web",
+    "chars": 288,
+    "share": 0.022,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 200,
+    "chars": 543,
+    "share": 0.042
+   },
+   {
+    "weight": 400,
+    "chars": 11410,
+    "share": 0.883
+   },
+   {
+    "weight": 500,
+    "chars": 617,
+    "share": 0.048
+   },
+   {
+    "weight": 700,
+    "chars": 356,
+    "share": 0.028
+   }
+  ],
+  "sizes": [
+   {
+    "px": 48,
+    "share": 0.002,
+    "roles": [
+     "h2",
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 48
+   },
+   {
+    "px": 40,
+    "share": 0.015,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 40
+   },
+   {
+    "px": 32,
+    "share": 0.001,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 32
+   },
+   {
+    "px": 24,
+    "share": 0.055,
+    "roles": [
+     "h2",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 23
+   },
+   {
+    "px": 23,
+    "share": 0.002,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 23
+   },
+   {
+    "px": 16,
+    "share": 0.06,
+    "roles": [
+     "h2",
+     "text",
+     "link",
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.069,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": false,
+    "proposed": 13
+   },
+   {
+    "px": 13,
+    "share": 0.164,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 13
+   },
+   {
+    "px": 12,
+    "share": 0.043,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": false,
+    "proposed": 13
+   },
+   {
+    "px": 11,
+    "share": 0.588,
+    "roles": [
+     "body",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 11
+   }
+  ],
+  "scale": {
+   "ratio": 1.2,
+   "ratioName": "minor third",
+   "fit": 0.7,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 13,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 16,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 19,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 23,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 27,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 32,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 40,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 48,
+     "step": 8,
+     "name": "+8"
+    }
+   ],
+   "consolidates": 3
+  },
+  "headings": [
+   {
+    "level": 2,
+    "px": 40,
+    "count": 13
+   }
+  ],
+  "measure": {
+   "median": 132,
+   "paragraphs": 8,
+   "tooLong": 4
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-links",
+    "severity": "minor",
+    "measured": true,
+    "title": "Links in text are told apart by colour alone",
+    "evidence": "8 of 48 links inside paragraphs have no underline and less than 3:1 contrast with the text around them (for example “+1 (855) 533-2135”).",
+    "why": "People who don’t see the colour difference can’t find the links (WCAG 1.4.1).",
+    "fix": "Underline links in running text, or make them at least 3:1 against the text colour and add a non-colour cue on hover and focus.",
+    "alternatives": [
+     "A heavier weight for links"
+    ],
+    "validate": "Measured: links in text without a non-colour cue after the change.",
+    "els": [
+     "2184",
+     "2185",
+     "3209",
+     "3216",
+     "3227",
+     "3234",
+     "3667",
+     "3686"
+    ]
+   }
+  ],
+  "passed": [
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.763,
+    "text": 0.048,
+    "cta": 3,
+    "members": 4
+   },
+   {
+    "hex": "#231e15",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.065,
+    "text": 0.904,
+    "cta": 2,
+    "members": 2
+   },
+   {
+    "hex": "#ffe01b",
+    "role": "primary",
+    "why": "fills 3 of the 14 buttons",
+    "area": 0.015,
+    "text": 0,
+    "cta": 3,
+    "members": 1
+   },
+   {
+    "hex": "#a3a3a3",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#e7b75f",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.154,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#bcbab8",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#918f8a",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.03,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#706d67",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.01,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#c5dbf2",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.002,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#403b3b",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.007,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#4d4942",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.001,
+    "text": 0,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#efeeea",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "split complementary",
+   "hues": [
+    52,
+    39,
+    211
+   ]
+  },
+  "states": {
+   "ctas": 4,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 1
+  },
+  "imageShare": 0.072
+ },
+ "ms": [
+  35,
+  61
+ ],
+ "cp": {
+  "flags": [
+   "cp-duplicates",
+   "cp-radius"
+  ],
+  "counts": {
+   "navigation": 2,
+   "button": 19,
+   "accordion": 13,
+   "select": 4,
+   "checkbox": 6,
+   "table": 1,
+   "input": 1,
+   "modal": 2,
+   "badge": 2,
+   "card": 3
+  },
+  "ms": 84
+ }
+}

@@ -1,0 +1,520 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-weights",
+    "severity": "minor",
+    "measured": false,
+    "title": "5 font weights in use",
+    "evidence": "300: 4%, 400: 79%, 500: 11%, 600: 5%, 700: 1%.",
+    "why": "Weight is a strong hierarchy signal only when there are few of them; many close weights read as noise.",
+    "fix": "Use two or three weights: regular for text, one for emphasis and one for headings.",
+    "alternatives": [
+     "A variable font with named instances only"
+    ],
+    "validate": "Measured: the number of weights after the change.",
+    "els": []
+   },
+   {
+    "id": "tp-centred",
+    "severity": "minor",
+    "measured": false,
+    "title": "47 long paragraphs are centred",
+    "evidence": "“Connect up to 30 total HubSpot accounts …”: 21 lines; “Create up to 100 consent banners with di…”: 17 lines; “Create up to 100 consent banners with di…”: 17 lines; “Create up to 100 consent banners with di…”: 17 lines.",
+    "why": "Each centred line starts somewhere different, so the eye has to search for it; centring suits short headings and captions.",
+    "fix": "Left-align paragraphs of more than three lines.",
+    "alternatives": [
+     "Shorten the text so it fits in two or three lines"
+    ],
+    "validate": "Measured: centred paragraphs of four lines or more after the change.",
+    "els": [
+     "3203",
+     "3511",
+     "3513",
+     "3509",
+     "3507",
+     "3625",
+     "2788",
+     "2790",
+     "2886",
+     "3744",
+     "2890",
+     "3757",
+     "3296",
+     "2888",
+     "3142",
+     "2688",
+     "2690",
+     "3299",
+     "3303",
+     "2686",
+     "2818",
+     "2822",
+     "2820",
+     "3144",
+     "3146",
+     "3559",
+     "3557",
+     "2855",
+     "2857",
+     "3433",
+     "3643",
+     "3055",
+     "3419",
+     "3294",
+     "3160",
+     "3158",
+     "3431",
+     "3612",
+     "3053",
+     "3319",
+     "3321",
+     "3446",
+     "3448",
+     "2804",
+     "2806",
+     "2816",
+     "2802"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-leading",
+   "tp-measure",
+   "tp-headings"
+  ],
+  "body": {
+   "px": 14,
+   "family": "Lexend Deca",
+   "lineHeight": 1.71,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Lexend Deca",
+    "chars": 9755,
+    "share": 0.929,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   },
+   {
+    "name": "HubSpot Sans",
+    "chars": 743,
+    "share": 0.071,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 300,
+    "chars": 461,
+    "share": 0.044
+   },
+   {
+    "weight": 400,
+    "chars": 8306,
+    "share": 0.791
+   },
+   {
+    "weight": 500,
+    "chars": 1105,
+    "share": 0.105
+   },
+   {
+    "weight": 600,
+    "chars": 477,
+    "share": 0.045
+   },
+   {
+    "weight": 700,
+    "chars": 149,
+    "share": 0.014
+   }
+  ],
+  "sizes": [
+   {
+    "px": 36,
+    "share": 0.001,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 36
+   },
+   {
+    "px": 24,
+    "share": 0.006,
+    "roles": [
+     "text",
+     "h2"
+    ],
+    "onScale": false,
+    "proposed": 25
+   },
+   {
+    "px": 22,
+    "share": 0.004,
+    "roles": [
+     "text",
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 22
+   },
+   {
+    "px": 20,
+    "share": 0.003,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 16,
+    "share": 0.014,
+    "roles": [
+     "h5",
+     "link",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.844,
+    "roles": [
+     "body",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 12.8,
+    "share": 0.044,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": false,
+    "proposed": 12
+   },
+   {
+    "px": 12,
+    "share": 0.083,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 12
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.75,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 12,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 14,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 16,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 18,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 20,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 22,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 25,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 28,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 32,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 36,
+     "step": 8,
+     "name": "+8"
+    }
+   ],
+   "consolidates": 1
+  },
+  "headings": [
+   {
+    "level": 2,
+    "px": 24,
+    "count": 1
+   },
+   {
+    "level": 3,
+    "px": 22,
+    "count": 2
+   },
+   {
+    "level": 5,
+    "px": 16,
+    "count": 1
+   }
+  ],
+  "measure": {
+   "median": 14,
+   "paragraphs": 78,
+   "tooLong": 1
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [],
+  "passed": [
+   "cl-cta",
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-links",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.856,
+    "text": 0.09,
+    "cta": 5,
+    "members": 3
+   },
+   {
+    "hex": "#ff4800",
+    "role": "primary",
+    "why": "fills 6 of the 21 buttons",
+    "area": 0.006,
+    "text": 0.002,
+    "cta": 6,
+    "members": 1
+   },
+   {
+    "hex": "#cccccc",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.001,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#333333",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.007,
+    "text": 0.729,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#1f1f1f",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.06,
+    "text": 0.01,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#042729",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.043,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#aaaaaa",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.115,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#016de1",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#4d4d4d",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.012,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#666666",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.033,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#e1f2fb",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.008,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#fcece6",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.006,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#006162",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.016,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#8a8a8a",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#124548",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.001,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#fcc6b1",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.004,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#fbddd2",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "split complementary",
+   "hues": [
+    17,
+    183,
+    211,
+    201
+   ]
+  },
+  "states": {
+   "ctas": 6,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 2
+  },
+  "imageShare": 0.022
+ },
+ "ms": [
+  32,
+  71
+ ],
+ "cp": {
+  "flags": [
+   "cp-radius",
+   "cp-padding",
+   "cp-focus",
+   "cp-names"
+  ],
+  "counts": {
+   "navigation": 6,
+   "button": 32,
+   "input": 1,
+   "notification": 1,
+   "table": 2,
+   "accordion": 9,
+   "modal": 1,
+   "badge": 1,
+   "card": 4
+  },
+  "ms": 127
+ }
+}

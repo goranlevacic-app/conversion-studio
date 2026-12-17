@@ -1,0 +1,119 @@
+{
+ "ms": 38,
+ "counts": {
+  "button": 6,
+  "navigation": 1,
+  "badge": 1
+ },
+ "radii": [
+  {
+   "px": 4,
+   "uses": 1
+  },
+  {
+   "px": 6,
+   "uses": 6
+  }
+ ],
+ "flags": [],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-focus",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-3",
+   "type": "badge",
+   "count": 1,
+   "sample": "Try for free",
+   "sig": {
+    "bg": null,
+    "fg": "#016a5e",
+    "border": "1px #73e1d4",
+    "radius": 4,
+    "padX": 4,
+    "padY": 0,
+    "height": 20,
+    "fontSize": 12,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 2,
+   "sample": "Create account",
+   "sig": {
+    "bg": null,
+    "fg": "#027e6f",
+    "border": "1px #027e6f",
+    "radius": 6,
+    "padX": 8,
+    "padY": 0,
+    "height": 48,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "Try Grammarly Pro for $0.00",
+   "sig": {
+    "bg": "#027e6f",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 6,
+    "padX": 8,
+    "padY": 0,
+    "height": 48,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 1,
+   "sample": "Try for Free",
+   "sig": {
+    "bg": "#027e6f",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 6,
+    "padX": 32,
+    "padY": 8,
+    "height": 48,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  }
+ ]
+}

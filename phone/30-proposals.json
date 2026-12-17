@@ -1,0 +1,136 @@
+{
+ "ms": 545,
+ "count": 5,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Filled in the primary colour",
+   "edits": 1,
+   "overall": [
+    91,
+    91
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "buttons"
+   ],
+   "better": [
+    "main"
+   ]
+  },
+  {
+   "id": "rivals",
+   "alt": "Outline buttons",
+   "edits": 1,
+   "overall": [
+    91,
+    94
+   ],
+   "moved": [
+    "hierarchy +21",
+    "conversion +10"
+   ],
+   "resolved": [
+    "hi-competing",
+    "hi-cta-missed"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [
+    "buttons"
+   ],
+   "better": [
+    "main",
+    "findings"
+   ]
+  },
+  {
+   "id": "headline",
+   "alt": "One step up the scale (30px)",
+   "edits": 1,
+   "overall": [
+    91,
+    93
+   ],
+   "moved": [
+    "hierarchy +15",
+    "typography +9",
+    "conversion +3"
+   ],
+   "resolved": [
+    "hi-competing",
+    "hi-headline",
+    "tp-headings"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "main"
+   ],
+   "better": [
+    "headline",
+    "scale",
+    "findings"
+   ]
+  },
+  {
+   "id": "decor",
+   "alt": "Smaller",
+   "edits": 2,
+   "overall": [
+    91,
+    90
+   ],
+   "moved": [
+    "layout -6",
+    "system -3"
+   ],
+   "resolved": [],
+   "added": [
+    "co-rhythm"
+   ],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm",
+    "findings"
+   ],
+   "better": [
+    "main"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 1,
+   "overall": [
+    91,
+    91
+   ],
+   "moved": [
+    "composition +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "co-proximity"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm"
+   ],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

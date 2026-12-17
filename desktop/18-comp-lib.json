@@ -1,0 +1,111 @@
+{
+ "ms": 1172,
+ "counts": {
+  "navigation": 2,
+  "button": 22
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 17
+  },
+  {
+   "px": 999,
+   "uses": 5
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-padding",
+   "severity": "minor",
+   "measured": true,
+   "title": "Components of the same size have different padding",
+   "evidence": "Horizontal padding: buttons 54px high: 23, 34px.",
+   "why": "Same-size components with different insides look misaligned next to each other and suggest a style was copied by hand.",
+   "fix": "Give each component size one padding from the spacing scale (for example 12, 16 and 24px for small, medium and large).",
+   "alternatives": [
+    "Fixed widths for buttons that sit side by side"
+   ],
+   "validate": "Measured: padding per component size after the change.",
+   "els": [
+    "3077",
+    "3143",
+    "3466",
+    "1075"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius"
+ ],
+ "variants": [
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 3,
+   "sample": "Start for Free",
+   "sig": {
+    "bg": "#000000",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 23,
+    "padY": 0,
+    "height": 54,
+    "fontSize": 20,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "Start for free",
+   "sig": {
+    "bg": "#166aea",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 30,
+    "padY": 8,
+    "height": 40,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "Compare Plan Features",
+   "sig": {
+    "bg": null,
+    "fg": "#101585",
+    "border": "1px #101585",
+    "radius": 999,
+    "padX": 34,
+    "padY": 0,
+    "height": 54,
+    "fontSize": 20,
+    "weight": 400,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  }
+ ]
+}

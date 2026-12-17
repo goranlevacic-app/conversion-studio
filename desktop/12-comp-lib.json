@@ -1,0 +1,383 @@
+{
+ "ms": 179,
+ "counts": {
+  "navigation": 1,
+  "button": 115,
+  "input": 1,
+  "checkbox": 2,
+  "table": 1,
+  "select": 1,
+  "modal": 1,
+  "badge": 189,
+  "card": 9
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 114
+  },
+  {
+   "px": 2,
+   "uses": 3
+  },
+  {
+   "px": 3,
+   "uses": 1
+  },
+  {
+   "px": 4,
+   "uses": 1
+  },
+  {
+   "px": 20,
+   "uses": 2
+  },
+  {
+   "px": 999,
+   "uses": 194
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-duplicates",
+   "severity": "minor",
+   "measured": true,
+   "title": "1 near-duplicate component variant",
+   "evidence": "Buttons: “Premium Start free trial” differs from “Get it free” only by height 44 vs 40px, padding 24 vs 22px, weight 400 vs 500.",
+   "why": "Variants a few pixels or shades apart aren’t a deliberate choice; they make the interface feel slightly off and double the work of keeping styles in step.",
+   "fix": "Merge each into the more used variant (shown in the component library as “merges into”).",
+   "alternatives": [
+    "Keep the difference, but make it large enough to mean something (a real size or emphasis step)"
+   ],
+   "validate": "Measured: variants per type after the change.",
+   "els": [
+    "697"
+   ]
+  },
+  {
+   "id": "cp-radius",
+   "severity": "minor",
+   "measured": false,
+   "title": "6 different corner radii",
+   "evidence": "Buttons, inputs, badges and cards use 0px (114), 2px (3), 3px (1), 4px (1), 20px (2), pill (194). Judged scattered above 4.",
+   "why": "Corner shape is part of a product’s look; many radii make components look like they come from different kits.",
+   "fix": "Use three radii (for example small for inputs and badges, medium for buttons, large for cards) plus pill if it is part of the brand; the design system below proposes them.",
+   "alternatives": [
+    "One radius everywhere, scaled with component size"
+   ],
+   "validate": "Measured: distinct radii after the change.",
+   "els": []
+  },
+  {
+   "id": "cp-focus",
+   "severity": "minor",
+   "measured": true,
+   "title": "Some controls show no change when focused",
+   "evidence": "1 of 116 controls tested look the same focused as unfocused (1 selects), for example “Choose your language”.",
+   "why": "Keyboard users can’t see where they are (WCAG 2.4.7); a focus style is a missing interaction state of the component.",
+   "fix": "Give each component a focus style, for example a 2px outline in the primary colour with 2px offset on :focus-visible.",
+   "alternatives": [
+    "A ring with box-shadow where outlines clash with the design"
+   ],
+   "validate": "Measured: focus each control and compare its style; then a keyboard walk-through.",
+   "els": [
+    "4658"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-variants",
+  "cp-padding",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-7",
+   "type": "badge",
+   "count": 188,
+   "sample": "checked",
+   "sig": {
+    "bg": "#5b7f24",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 0,
+    "padY": 0,
+    "height": 24,
+    "fontSize": 16,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "badge-6",
+   "type": "badge",
+   "count": 1,
+   "sample": "SAVE UP TO 17%",
+   "sig": {
+    "bg": "#e9f2fe",
+    "fg": "#1558bc",
+    "border": null,
+    "radius": 3,
+    "padX": 4,
+    "padY": 0,
+    "height": 16,
+    "fontSize": 11,
+    "weight": 653,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 3,
+   "sample": "Free Get it now",
+   "sig": {
+    "bg": null,
+    "fg": "#101214",
+    "border": "2px #101214",
+    "radius": 999,
+    "padX": 24,
+    "padY": 8,
+    "height": 44,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "search",
+   "sig": {
+    "bg": "#f8f8f8",
+    "fg": "#000000",
+    "border": null,
+    "radius": 999,
+    "padX": 8,
+    "padY": 8,
+    "height": 40,
+    "fontSize": 13.5,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "Get it free",
+   "sig": {
+    "bg": "#1868db",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 22,
+    "padY": 8,
+    "height": 40,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-4",
+   "type": "button",
+   "count": 1,
+   "sample": "Premium Start free trial",
+   "sig": {
+    "bg": "#1868db",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 24,
+    "padY": 8,
+    "height": 44,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": "button-1",
+   "diff": "height 44 vs 40px, padding 24 vs 22px, weight 400 vs 500",
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "card-9",
+   "type": "card",
+   "count": 4,
+   "sample": "Includes: Unlimited goals, projects, tasks, and fo",
+   "sig": {
+    "bg": null,
+    "fg": "#101214",
+    "border": "1px #b7b9be",
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 531,
+    "fontSize": 16,
+    "weight": 600,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-10",
+   "type": "card",
+   "count": 2,
+   "sample": "Standard Everything you need to get started $8.48 ",
+   "sig": {
+    "bg": null,
+    "fg": "#101214",
+    "border": "1px #b7b9be",
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 303,
+    "fontSize": 24,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-8",
+   "type": "card",
+   "count": 1,
+   "sample": "Free Free forever for 10 users $0 Get it now",
+   "sig": {
+    "bg": null,
+    "fg": "#101214",
+    "border": "1px #b7b9be",
+    "radius": 20,
+    "padX": 0,
+    "padY": 0,
+    "height": 303,
+    "fontSize": 24,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-11",
+   "type": "card",
+   "count": 1,
+   "sample": "RECOMMENDED Premium Align multiple teams $15.56 pe",
+   "sig": {
+    "bg": null,
+    "fg": "#ffffff",
+    "border": "1px #101214",
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 303,
+    "fontSize": 12,
+    "weight": 600,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-12",
+   "type": "card",
+   "count": 1,
+   "sample": "Data Center Products Data Center is our self-manag",
+   "sig": {
+    "bg": null,
+    "fg": "#292a2e",
+    "border": "1px #b7b9be",
+    "radius": 20,
+    "padX": 0,
+    "padY": 0,
+    "height": 173,
+    "fontSize": 18.5,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "input-2",
+   "type": "input",
+   "count": 1,
+   "sample": "Team size:",
+   "sig": {
+    "bg": "#f4f5f7",
+    "fg": "#172b4d",
+    "border": null,
+    "radius": 4,
+    "padX": 6,
+    "padY": 8,
+    "height": 40,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "select-5",
+   "type": "select",
+   "count": 1,
+   "sample": "Choose your language",
+   "sig": {
+    "bg": null,
+    "fg": "#42526e",
+    "border": null,
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 17,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": false
+  }
+ ]
+}

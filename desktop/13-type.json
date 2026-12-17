@@ -1,0 +1,431 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-headings",
+    "severity": "minor",
+    "measured": true,
+    "title": "Heading levels don’t look like their level",
+    "evidence": "In the content (navigation and footers left out), lower-level headings are larger: h1 16px, h2 54px, h3 36px, h4 30px.",
+    "why": "When the visual and the document outline disagree, people scanning and people using screen readers get different structures.",
+    "fix": "Make each level at least as large as the next one down, or change the heading level to match how it looks.",
+    "alternatives": [
+     "Style eyebrows and labels as text, not headings"
+    ],
+    "validate": "Measured: heading sizes by level after the change.",
+    "els": [
+     "557"
+    ]
+   },
+   {
+    "id": "tp-caps",
+    "severity": "minor",
+    "measured": false,
+    "title": "Small capitals are set without letter spacing",
+    "evidence": "5 pieces of text in capitals at 14px or smaller have no added letter spacing (“ON DEMAND”, “PREPAID”, “ADD-ON”).",
+    "why": "Capitals are designed to sit next to lowercase; in small sizes they crowd unless spaced out a little.",
+    "fix": "Add 0.04–0.08em letter spacing to small all-caps text.",
+    "alternatives": [
+     "Use sentence case for labels"
+    ],
+    "validate": "Measured: letter spacing of small capitals after the change.",
+    "els": [
+     "3057",
+     "3018",
+     "3107",
+     "3140",
+     "3173"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred"
+  ],
+  "body": {
+   "px": 16,
+   "family": "TWK Lausanne",
+   "lineHeight": 1.5,
+   "weight": 300
+  },
+  "families": [
+   {
+    "name": "TWK Lausanne",
+    "chars": 6386,
+    "share": 1,
+    "roles": [
+     "headings",
+     "links",
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 300,
+    "chars": 3751,
+    "share": 0.587
+   },
+   {
+    "weight": 400,
+    "chars": 1760,
+    "share": 0.276
+   },
+   {
+    "weight": 500,
+    "chars": 858,
+    "share": 0.134
+   },
+   {
+    "weight": 700,
+    "chars": 17,
+    "share": 0.003
+   }
+  ],
+  "sizes": [
+   {
+    "px": 64,
+    "share": 0.004,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 64
+   },
+   {
+    "px": 54,
+    "share": 0.01,
+    "roles": [
+     "h2"
+    ],
+    "onScale": false,
+    "proposed": 52
+   },
+   {
+    "px": 36,
+    "share": 0.057,
+    "roles": [
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 36
+   },
+   {
+    "px": 30,
+    "share": 0.032,
+    "roles": [
+     "heading (styled)",
+     "h4"
+    ],
+    "onScale": false,
+    "proposed": 29
+   },
+   {
+    "px": 24,
+    "share": 0.089,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 23
+   },
+   {
+    "px": 20,
+    "share": 0.058,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 16,
+    "share": 0.444,
+    "roles": [
+     "h1",
+     "body",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.071,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 13,
+    "share": 0.227,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 13
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.67,
+   "proposed": [
+    {
+     "px": 13,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 14,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 16,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 18,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 20,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 23,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 26,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 29,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 32,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 36,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 41,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 46,
+     "step": 9,
+     "name": "+9"
+    },
+    {
+     "px": 52,
+     "step": 10,
+     "name": "+10"
+    },
+    {
+     "px": 58,
+     "step": 11,
+     "name": "+11"
+    },
+    {
+     "px": 64,
+     "step": 12,
+     "name": "+12"
+    }
+   ],
+   "consolidates": 0
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 16,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 54,
+    "count": 3
+   },
+   {
+    "level": 3,
+    "px": 36,
+    "count": 15
+   },
+   {
+    "level": 4,
+    "px": 30,
+    "count": 6
+   }
+  ],
+  "measure": {
+   "median": 35,
+   "paragraphs": 9,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [],
+  "passed": [
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-links",
+   "cl-palette",
+   "cl-near",
+   "cl-states"
+  ],
+  "groups": [
+   {
+    "hex": "#0d0d0d",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.206,
+    "text": 0.282,
+    "cta": 9,
+    "members": 2
+   },
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.781,
+    "text": 0.144,
+    "cta": 10,
+    "members": 3
+   },
+   {
+    "hex": "#e7e7e7",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#151b26",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.014,
+    "text": 0.001,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#ffc9ff",
+    "role": "primary",
+    "why": "fills 1 of the 28 buttons",
+    "area": 0,
+    "text": 0,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#cfcfcf",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#3d3d3d",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.432,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#6e6e6e",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.137,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#565656",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#004232",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0,
+    "text": 0.004,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "mixed",
+   "hues": [
+    300,
+    165
+   ]
+  },
+  "states": {
+   "ctas": 9,
+   "hover": 9,
+   "focus": 1,
+   "unreadable": 0
+  },
+  "imageShare": 0.002
+ },
+ "ms": [
+  29,
+  118
+ ],
+ "cp": {
+  "flags": [
+   "cp-duplicates",
+   "cp-variants",
+   "cp-radius"
+  ],
+  "counts": {
+   "navigation": 1,
+   "tabs": 2,
+   "button": 85,
+   "select": 1,
+   "checkbox": 1,
+   "modal": 1,
+   "badge": 6,
+   "card": 15
+  },
+  "ms": 187
+ }
+}

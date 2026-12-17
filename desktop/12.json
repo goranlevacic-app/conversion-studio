@@ -1,0 +1,206 @@
+{
+ "url": "https://www.atlassian.com/software/jira/pricing",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "major",
+   "title": "3 actions compete for first place",
+   "evidence": "“Start free trial” (prominence 76), “Get it free” (prominence 75), “I understand” (prominence 70) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "697",
+    "153",
+    "4686"
+   ]
+  },
+  {
+   "id": "hi-cta-missed",
+   "severity": "minor",
+   "title": "The main action is easy to miss",
+   "evidence": "“Start free trial” has prominence 76 (tier 2), not in the first 12 of the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "697"
+   ]
+  },
+  {
+   "id": "hi-density",
+   "severity": "minor",
+   "title": "Many elements compete in the first screen",
+   "evidence": "17 elements in the first screen are in the first or second tier.",
+   "why": "The more things look important at once, the more effort it takes to find the one that is.",
+   "fix": "Demote supporting content (smaller, lighter, less contrast) or move it below the first screen.",
+   "alternatives": [
+    "Group related items into one block with one heading"
+   ],
+   "els": [
+    "358",
+    "693",
+    "392",
+    "516",
+    "388",
+    "814",
+    "512",
+    "689",
+    "697",
+    "153",
+    "4686",
+    "700",
+    "825",
+    "523",
+    "398",
+    "822",
+    "520"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-flat",
+  "hi-decor",
+  "hi-headline"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": -11,
+   "width": 1442,
+   "explained": 0,
+   "checked": 17
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.78,
+   "distinct": 39
+  },
+  "balance": {
+   "cx": 724.0913260929557,
+   "cy": 503.9265412548668,
+   "offsetX": 0.019544141599106356,
+   "leftShare": 0.4294793262095654,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.28
+  },
+  "density": {
+   "firstScreen": 0.29
+  },
+  "sections": [
+   {
+    "label": "Teams",
+    "pad": [
+     0,
+     0
+    ],
+    "coverage": 0.22
+   },
+   {
+    "label": "div",
+    "pad": [
+     12,
+     12
+    ],
+    "coverage": 0.33
+   },
+   {
+    "label": "Transparent pricing for every team.",
+    "pad": [
+     63,
+     128
+    ],
+    "coverage": 0.15
+   },
+   {
+    "label": "Products",
+    "pad": [
+     40,
+     42
+    ],
+    "coverage": 0.11
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Transparent pricing for every team.",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "$15.56",
+   "prominence": 91,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "$0",
+   "prominence": 90,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "$8.48",
+   "prominence": 90,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "Compare features",
+   "prominence": 85,
+   "tier": 1,
+   "order": 9
+  },
+  {
+   "kind": "heading",
+   "label": "Free",
+   "prominence": 82,
+   "tier": 2,
+   "order": 5
+  },
+  {
+   "kind": "heading",
+   "label": "Get more details",
+   "prominence": 81,
+   "tier": 2,
+   "order": 11
+  },
+  {
+   "kind": "heading",
+   "label": "Enterprise",
+   "prominence": 81,
+   "tier": 2,
+   "order": 8
+  }
+ ],
+ "counts": {
+  "elements": 593,
+  "primary": 5,
+  "secondary": 16
+ }
+}

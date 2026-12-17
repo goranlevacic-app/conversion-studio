@@ -1,0 +1,76 @@
+{
+ "ms": 153,
+ "counts": {
+  "navigation": 1,
+  "button": 9,
+  "checkbox": 3,
+  "notification": 1,
+  "table": 9,
+  "accordion": 13,
+  "input": 1
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 4
+  },
+  {
+   "px": 8,
+   "uses": 5
+  },
+  {
+   "px": 999,
+   "uses": 1
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-names",
+   "severity": "major",
+   "measured": true,
+   "title": "Controls without a proper name",
+   "evidence": "1 control has no accessible name; 0 inputs are named only by placeholder text.",
+   "why": "A screen reader announces an unnamed control as just “button” or “edit text” (WCAG 4.1.2); placeholders disappear once people type (WCAG 3.3.2).",
+   "fix": "Give icon buttons an aria-label and inputs a visible label.",
+   "alternatives": [
+    "Visually hidden labels where the design has no room"
+   ],
+   "validate": "Measured: controls without a name after the change; then a screen reader pass.",
+   "els": [
+    "1141"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-focus",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "input-0",
+   "type": "input",
+   "count": 1,
+   "sample": "Email for newsletter",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 8,
+    "padX": 8,
+    "padY": 8,
+    "height": 33,
+    "fontSize": 12,
+    "weight": 450,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  }
+ ]
+}

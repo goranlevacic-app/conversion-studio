@@ -1,0 +1,188 @@
+{
+ "url": "https://asana.com/pricing",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "minor",
+   "title": "2 actions compete for first place",
+   "evidence": "“Sign up” (prominence 95), “Get started” (prominence 87) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "636",
+    "41"
+   ]
+  },
+  {
+   "id": "hi-density",
+   "severity": "minor",
+   "title": "Many elements compete in the first screen",
+   "evidence": "14 elements in the first screen are in the first or second tier.",
+   "why": "The more things look important at once, the more effort it takes to find the one that is.",
+   "fix": "Demote supporting content (smaller, lighter, less contrast) or move it below the first screen.",
+   "alternatives": [
+    "Group related items into one block with one heading"
+   ],
+   "els": [
+    "558",
+    "636",
+    "41",
+    "804",
+    "579",
+    "710",
+    "630",
+    "3749",
+    "809",
+    "633",
+    "713",
+    "585",
+    "716",
+    "21"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 4,
+   "gutter": 0,
+   "left": 16,
+   "width": 1360,
+   "explained": 0.04954954954954955,
+   "checked": 111
+  },
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.76,
+   "distinct": 30
+  },
+  "balance": {
+   "cx": 680.6519460094933,
+   "cy": 510.4025793253319,
+   "offsetX": -0.02257066763309815,
+   "leftShare": 0.5104034275808764,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.21
+  },
+  "density": {
+   "firstScreen": 0.26
+  },
+  "sections": [
+   {
+    "label": "header",
+    "pad": [
+     12,
+     12
+    ],
+    "coverage": 0.34
+   },
+   {
+    "label": "Deliver real productivity for every team",
+    "pad": [
+     120,
+     225
+    ],
+    "coverage": 0.14
+   },
+   {
+    "label": "Get your team and your agents working together",
+    "pad": [
+     120,
+     120
+    ],
+    "coverage": 0.18
+   },
+   {
+    "label": "footer",
+    "pad": [
+     80,
+     29
+    ],
+    "coverage": 0.16
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Power every team with AI",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Sign up",
+   "prominence": 95,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "image",
+   "label": "Asana UI showing the AI teammate gallery. A grid displays pre-built AI agents ca",
+   "prominence": 94,
+   "tier": 1,
+   "order": 11
+  },
+  {
+   "kind": "cta",
+   "label": "Get started",
+   "prominence": 87,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "image",
+   "label": "Abstract workflow line showing a user avatar connected to a second path with ano",
+   "prominence": 87,
+   "tier": 1,
+   "order": 9
+  },
+  {
+   "kind": "heading",
+   "label": "Enterprise",
+   "prominence": 86,
+   "tier": 2,
+   "order": 7
+  },
+  {
+   "kind": "heading",
+   "label": "Personal",
+   "prominence": 86,
+   "tier": 2,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "Advanced",
+   "prominence": 86,
+   "tier": 2,
+   "order": 6
+  }
+ ],
+ "counts": {
+  "elements": 354,
+  "primary": 5,
+  "secondary": 16
+ }
+}

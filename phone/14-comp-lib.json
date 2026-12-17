@@ -1,0 +1,370 @@
+{
+ "ms": 237,
+ "counts": {
+  "navigation": 1,
+  "button": 25,
+  "input": 7,
+  "notification": 1,
+  "accordion": 14,
+  "select": 1
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 11
+  },
+  {
+   "px": 3,
+   "uses": 1
+  },
+  {
+   "px": 5,
+   "uses": 1
+  },
+  {
+   "px": 6,
+   "uses": 6
+  },
+  {
+   "px": 999,
+   "uses": 14
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-duplicates",
+   "severity": "minor",
+   "measured": true,
+   "title": "1 near-duplicate component variant",
+   "evidence": "Text inputs: “Phone number*” differs from “First name*” only by border 1px #cacaca vs 1px #c5c7d0, radius 5px vs 6px, padding 9 vs 8px, text 13 vs 14px.",
+   "why": "Variants a few pixels or shades apart aren’t a deliberate choice; they make the interface feel slightly off and double the work of keeping styles in step.",
+   "fix": "Merge each into the more used variant (shown in the component library as “merges into”).",
+   "alternatives": [
+    "Keep the difference, but make it large enough to mean something (a real size or emphasis step)"
+   ],
+   "validate": "Measured: variants per type after the change.",
+   "els": [
+    "4980"
+   ]
+  },
+  {
+   "id": "cp-variants",
+   "severity": "minor",
+   "measured": false,
+   "title": "More component styles than roles",
+   "evidence": "8 buttons styles (judged many above 6), after near-duplicates are merged.",
+   "why": "Each style should mean something (primary, secondary, quiet; small, large). More styles than meanings make people work out which one matters.",
+   "fix": "Define the roles (for buttons: primary, secondary, tertiary, destructive; two or three sizes) and map every instance to one.",
+   "alternatives": [
+    "Keep page-specific styles, but build them from the same tokens"
+   ],
+   "validate": "Measured: styles per type after the change.",
+   "els": []
+  },
+  {
+   "id": "cp-radius",
+   "severity": "minor",
+   "measured": false,
+   "title": "5 different corner radii",
+   "evidence": "Buttons, inputs, badges and cards use 0px (11), 3px (1), 5px (1), 6px (6), pill (14). Judged scattered above 4.",
+   "why": "Corner shape is part of a product’s look; many radii make components look like they come from different kits.",
+   "fix": "Use three radii (for example small for inputs and badges, medium for buttons, large for cards) plus pill if it is part of the brand; the design system below proposes them.",
+   "alternatives": [
+    "One radius everywhere, scaled with component size"
+   ],
+   "validate": "Measured: distinct radii after the change.",
+   "els": []
+  },
+  {
+   "id": "cp-padding",
+   "severity": "minor",
+   "measured": true,
+   "title": "Components of the same size have different padding",
+   "evidence": "Horizontal padding: buttons 49px high: 19, 26, 32px.",
+   "why": "Same-size components with different insides look misaligned next to each other and suggest a style was copied by hand.",
+   "fix": "Give each component size one padding from the spacing scale (for example 12, 16 and 24px for small, medium and large).",
+   "alternatives": [
+    "Fixed widths for buttons that sit side by side"
+   ],
+   "validate": "Measured: padding per component size after the change.",
+   "els": [
+    "5038",
+    "5059",
+    "149",
+    "5334"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-focus",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "button-7",
+   "type": "button",
+   "count": 6,
+   "sample": "Go to story 2",
+   "sig": {
+    "bg": "#d0d4e4",
+    "fg": "#000000",
+    "border": null,
+    "radius": 999,
+    "padX": 0,
+    "padY": 0,
+    "height": 8,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": true
+  },
+  {
+   "id": "button-5",
+   "type": "button",
+   "count": 2,
+   "sample": "Submit",
+   "sig": {
+    "bg": "#6161ff",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 32,
+    "padY": 16,
+    "height": 49,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "Get Started",
+   "sig": {
+    "bg": "#6161ff",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 19,
+    "padY": 16,
+    "height": 49,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "Try for free",
+   "sig": {
+    "bg": "#6161ff",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 12,
+    "padY": 12,
+    "height": 42,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-6",
+   "type": "button",
+   "count": 1,
+   "sample": "Go to story 1",
+   "sig": {
+    "bg": "#323338",
+    "fg": "#000000",
+    "border": null,
+    "radius": 999,
+    "padX": 0,
+    "padY": 0,
+    "height": 8,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": true
+  },
+  {
+   "id": "button-8",
+   "type": "button",
+   "count": 1,
+   "sample": "Previous story",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#c5c7d0",
+    "border": "1px #ebecf2",
+    "radius": 999,
+    "padX": 0,
+    "padY": 0,
+    "height": 40,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "button-9",
+   "type": "button",
+   "count": 1,
+   "sample": "Next story",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#323338",
+    "border": "1px #d0d4e4",
+    "radius": 999,
+    "padX": 0,
+    "padY": 0,
+    "height": 40,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-10",
+   "type": "button",
+   "count": 1,
+   "sample": "Get Started",
+   "sig": {
+    "bg": "#6161ff",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 26,
+    "padY": 16,
+    "height": 49,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "input-2",
+   "type": "input",
+   "count": 5,
+   "sample": "First name*",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": "1px #c5c7d0",
+    "radius": 6,
+    "padX": 8,
+    "padY": 8,
+    "height": 46,
+    "fontSize": 14,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": true
+  },
+  {
+   "id": "input-3",
+   "type": "input",
+   "count": 1,
+   "sample": "Phone number*",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": "1px #cacaca",
+    "radius": 5,
+    "padX": 9,
+    "padY": 1,
+    "height": 46,
+    "fontSize": 13,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": "input-2",
+   "diff": "border 1px #cacaca vs 1px #c5c7d0, radius 5px vs 6px, padding 9 vs 8px, text 13 vs 14px",
+   "hover": false,
+   "focus": true
+  },
+  {
+   "id": "input-4",
+   "type": "input",
+   "count": 1,
+   "sample": "Describe your business needs",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": "1px #c5c7d0",
+    "radius": 6,
+    "padX": 8,
+    "padY": 12,
+    "height": 80,
+    "fontSize": 14,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": true
+  },
+  {
+   "id": "select-11",
+   "type": "select",
+   "count": 1,
+   "sample": "choose language",
+   "sig": {
+    "bg": null,
+    "fg": "#535768",
+    "border": null,
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 32,
+    "fontSize": 14,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": true
+  }
+ ]
+}

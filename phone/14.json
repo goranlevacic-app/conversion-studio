@@ -1,0 +1,230 @@
+{
+ "url": "https://monday.com/pricing",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "minor",
+   "title": "2 actions compete for first place",
+   "evidence": "“Try for free” (prominence 90), “Get Started” (prominence 90) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "1362",
+    "149"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "1 section boundary doesn’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (28px): Complete features list.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "138"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 18,
+   "left": 16,
+   "width": 423.5,
+   "explained": 0.08771929824561403,
+   "checked": 57
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.91,
+   "distinct": 35
+  },
+  "balance": {
+   "cx": 190.5096237816686,
+   "cy": 448.92066107760735,
+   "offsetX": -0.17586954530498886,
+   "leftShare": 0.8916907569418614,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.19
+  },
+  "density": {
+   "firstScreen": 0.36
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     21,
+     11
+    ],
+    "coverage": 0.31
+   },
+   {
+    "label": "Plans for every team, people and agents included.",
+    "pad": [
+     28,
+     0
+    ],
+    "coverage": 0.48
+   },
+   {
+    "label": "Complete features list",
+    "pad": [
+     16,
+     96
+    ],
+    "coverage": 0.3
+   },
+   {
+    "label": "Complete feature list",
+    "pad": [
+     73,
+     57
+    ],
+    "coverage": 0.21
+   },
+   {
+    "label": "250,000+\n customers worldwide rely on \nmonday.com",
+    "pad": [
+     68,
+     24
+    ],
+    "coverage": 0.32
+   },
+   {
+    "label": "div",
+    "pad": [
+     null,
+     null
+    ],
+    "coverage": 0
+   },
+   {
+    "label": "Get a personalized quote  from our sales team",
+    "pad": [
+     33,
+     112
+    ],
+    "coverage": 0.39
+   },
+   {
+    "label": "Our customers achieve more",
+    "pad": [
+     24,
+     24
+    ],
+    "coverage": 0.54
+   },
+   {
+    "label": "Frequently Asked Questions",
+    "pad": [
+     60,
+     30
+    ],
+    "coverage": 0.28
+   },
+   {
+    "label": "Start using monday.com today",
+    "pad": [
+     64,
+     64
+    ],
+    "coverage": 0.31
+   },
+   {
+    "label": "div",
+    "pad": [
+     32,
+     32
+    ],
+    "coverage": 0.26
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "19",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Try for free",
+   "prominence": 90,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "cta",
+   "label": "Get Started",
+   "prominence": 90,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "$",
+   "prominence": 88,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "Frequently Asked Questions",
+   "prominence": 81,
+   "tier": 1
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 81,
+   "tier": 2
+  },
+  {
+   "kind": "input",
+   "label": "Describe your business needs",
+   "prominence": 80,
+   "tier": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Get Started",
+   "prominence": 79,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 243,
+  "primary": 5,
+  "secondary": 16
+ }
+}

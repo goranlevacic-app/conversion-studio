@@ -1,0 +1,90 @@
+{
+ "ms": 719,
+ "counts": {
+  "navigation": 1,
+  "button": 5
+ },
+ "radii": [
+  {
+   "px": 12,
+   "uses": 5
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-focus",
+   "severity": "major",
+   "measured": true,
+   "title": "Some controls show no change when focused",
+   "evidence": "5 of 5 controls tested look the same focused as unfocused (5 buttons), for example “I ALREADY HAVE AN ACCOUNT”.",
+   "why": "Keyboard users can’t see where they are (WCAG 2.4.7); a focus style is a missing interaction state of the component.",
+   "fix": "Give each component a focus style, for example a 2px outline in the primary colour with 2px offset on :focus-visible.",
+   "alternatives": [
+    "A ring with box-shadow where outlines clash with the design"
+   ],
+   "validate": "Measured: focus each control and compare its style; then a keyboard walk-through.",
+   "els": [
+    "24",
+    "25272",
+    "25281",
+    "27916",
+    "27925"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 2,
+   "sample": "I ALREADY HAVE AN ACCOUNT",
+   "sig": {
+    "bg": null,
+    "fg": "#1cb0f6",
+    "border": null,
+    "radius": 12,
+    "padX": 16,
+    "padY": 0,
+    "height": 50,
+    "fontSize": 15,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": false
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 2,
+   "sample": "Download on the App Store",
+   "sig": {
+    "bg": null,
+    "fg": "#4b4b4b",
+    "border": null,
+    "radius": 12,
+    "padX": 14,
+    "padY": 10,
+    "height": 63,
+    "fontSize": 15,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": false
+  }
+ ]
+}

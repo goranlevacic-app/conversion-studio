@@ -1,0 +1,508 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-caps",
+    "severity": "minor",
+    "measured": false,
+    "title": "Small capitals are set without letter spacing",
+    "evidence": "3 pieces of text in capitals at 14px or smaller have no added letter spacing (“Products”, “Resources”, “SAVE UP TO 17%”).",
+    "why": "Capitals are designed to sit next to lowercase; in small sizes they crowd unless spaced out a little.",
+    "fix": "Add 0.04–0.08em letter spacing to small all-caps text.",
+    "alternatives": [
+     "Use sentence case for labels"
+    ],
+    "validate": "Measured: letter spacing of small capitals after the change.",
+    "els": [
+     "4505",
+     "4547",
+     "380"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-headings"
+  ],
+  "body": {
+   "px": 14,
+   "family": "Charlie Text",
+   "lineHeight": 1.43,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Charlie Text",
+    "chars": 5608,
+    "share": 0.85,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   },
+   {
+    "name": "Charlie Display",
+    "chars": 972,
+    "share": 0.147,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   },
+   {
+    "name": "-apple-system",
+    "chars": 18,
+    "share": 0.003,
+    "roles": [
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 5383,
+    "share": 0.816
+   },
+   {
+    "weight": 500,
+    "chars": 506,
+    "share": 0.077
+   },
+   {
+    "weight": 600,
+    "chars": 180,
+    "share": 0.027
+   },
+   {
+    "weight": 653,
+    "chars": 18,
+    "share": 0.003
+   },
+   {
+    "weight": 700,
+    "chars": 476,
+    "share": 0.072
+   },
+   {
+    "weight": 900,
+    "chars": 35,
+    "share": 0.005
+   }
+  ],
+  "sizes": [
+   {
+    "px": 48,
+    "share": 0.005,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 45
+   },
+   {
+    "px": 40,
+    "share": 0.007,
+    "roles": [
+     "heading (styled)",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 40
+   },
+   {
+    "px": 32,
+    "share": 0.002,
+    "roles": [
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 32
+   },
+   {
+    "px": 24,
+    "share": 0.071,
+    "roles": [
+     "heading (styled)",
+     "h3",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 25
+   },
+   {
+    "px": 18.7,
+    "share": 0.008,
+    "roles": [
+     "h3"
+    ],
+    "onScale": false,
+    "proposed": 18
+   },
+   {
+    "px": 16,
+    "share": 0.163,
+    "roles": [
+     "h3",
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.641,
+    "roles": [
+     "body",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 13,
+    "share": 0.098,
+    "roles": [
+     "h2",
+     "link",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 13
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.63,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 13,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 14,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 16,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 18,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 20,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 22,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 25,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 28,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 32,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 36,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 40,
+     "step": 9,
+     "name": "+9"
+    },
+    {
+     "px": 45,
+     "step": 10,
+     "name": "+10"
+    }
+   ],
+   "consolidates": 0
+  },
+  "headings": [
+   {
+    "level": 2,
+    "px": 40,
+    "count": 2
+   },
+   {
+    "level": 3,
+    "px": 24,
+    "count": 17
+   }
+  ],
+  "measure": {
+   "median": 19,
+   "paragraphs": 9,
+   "tooLong": 1
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-palette",
+    "severity": "minor",
+    "measured": false,
+    "title": "6 distinct saturated colours",
+    "evidence": "#1868db (primary), #ffab00 (accent), #5b7f24 (accent), #253858 (secondary), #0052cc (accent), #1c2b42 (accent). Judged busy above 5.",
+    "why": "Each extra colour competes for attention and weakens what colour means on the page.",
+    "fix": "Keep the primary (#1868db) and one or two accents; map the rest to tints of those or to neutrals.",
+    "alternatives": [
+     "Keep illustrative colours inside illustrations only"
+    ],
+    "validate": "Measured: the number of saturated colours after the change.",
+    "els": []
+   },
+   {
+    "id": "cl-near",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 colours appear in several near-identical shades",
+    "evidence": "#ffffff: #ffffff, #f8f8f8; #101214: #101214, #000000.",
+    "why": "Shades a few steps apart look like mistakes and make the colour system hard to keep consistent.",
+    "fix": "Use one value for each (the most used, kept in the tokens below).",
+    "alternatives": [
+     "Define the variants on purpose as tints (100–900) and use only those"
+    ],
+    "validate": "Measured: shades per colour after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "cl-cta",
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-links"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.92,
+    "text": 0.027,
+    "cta": 1,
+    "members": 3
+   },
+   {
+    "hex": "#1868db",
+    "role": "primary",
+    "why": "fills 2 of the 9 buttons",
+    "area": 0.002,
+    "text": 0.018,
+    "cta": 2,
+    "members": 1
+   },
+   {
+    "hex": "#ffab00",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.001,
+    "text": 0,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#101214",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.026,
+    "text": 0.669,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#b7b9be",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#e9f2fe",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.029,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#292a2e",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.095,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#5b7f24",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.022,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#696969",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.086,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#253858",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0,
+    "text": 0.066,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0052cc",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.001,
+    "text": 0.02,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#1c2b42",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.008,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#505258",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.004,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#1558bc",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.002,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#172b4d",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.002,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#42526e",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.001,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#091e42",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.001,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "split complementary",
+   "hues": [
+    215,
+    40,
+    84,
+    218
+   ]
+  },
+  "states": {
+   "ctas": 4,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 4
+  },
+  "imageShare": 0.02
+ },
+ "ms": [
+  28,
+  68
+ ],
+ "cp": {
+  "flags": [
+   "cp-duplicates",
+   "cp-radius",
+   "cp-focus"
+  ],
+  "counts": {
+   "navigation": 1,
+   "button": 115,
+   "input": 1,
+   "checkbox": 2,
+   "table": 1,
+   "select": 1,
+   "modal": 1,
+   "badge": 189,
+   "card": 9
+  },
+  "ms": 179
+ }
+}

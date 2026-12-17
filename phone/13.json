@@ -1,0 +1,187 @@
+{
+ "url": "https://asana.com/pricing",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "major",
+   "title": "4 actions compete for first place",
+   "evidence": "“Accept Cookies” (prominence 100), “Get started” (prominence 90), “Sign up” (prominence 89), “Manage settings” (prominence 89) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "3749",
+    "41",
+    "898",
+    "3747"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-align",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 element almost line up",
+    "evidence": "“Deloitte logo”: left edge 5px right of the line 3 nearby blocks start on (x=24).",
+    "why": "Edges a few pixels off look like mistakes; exact alignment is what makes a layout read as ordered.",
+    "fix": "Move each edge onto the shared line (or give them the same container padding).",
+    "alternatives": [
+     "If the offset is optical (a rounded or icon shape), keep it and note it as intended"
+    ],
+    "validate": "Measured: re-run the analysis after the change; the list should be empty.",
+    "els": [
+     "3219"
+    ]
+   }
+  ],
+  "passed": [
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": 15,
+   "width": 367.9554138183594,
+   "explained": 0.01048951048951049,
+   "checked": 286
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.9,
+   "distinct": 35
+  },
+  "balance": {
+   "cx": 193.0538966299883,
+   "cy": 466.3788596693505,
+   "offsetX": -0.03219852219440739,
+   "leftShare": 0.9213836014354504,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.18
+  },
+  "density": {
+   "firstScreen": 0.44
+  },
+  "sections": [
+   {
+    "label": "header",
+    "pad": [
+     12,
+     12
+    ],
+    "coverage": 0.35
+   },
+   {
+    "label": "Deliver real productivity for every team",
+    "pad": [
+     48,
+     121
+    ],
+    "coverage": 0.25
+   },
+   {
+    "label": "Get your team and your agents working together",
+    "pad": [
+     48,
+     48
+    ],
+    "coverage": 0.54
+   },
+   {
+    "label": "div",
+    "pad": [
+     32,
+     41
+    ],
+    "coverage": 0.16
+   },
+   {
+    "label": "div",
+    "pad": [
+     32,
+     32
+    ],
+    "coverage": 0.17
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "cta",
+   "label": "Accept Cookies",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Power every team with AI",
+   "prominence": 95,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Get started",
+   "prominence": 94,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Get started",
+   "prominence": 90,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "cta",
+   "label": "Sign up",
+   "prominence": 89,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "cta",
+   "label": "Manage settings",
+   "prominence": 89,
+   "tier": 2,
+   "order": 5
+  },
+  {
+   "kind": "image",
+   "label": "Asana UI showing the AI teammate gallery. A grid displays pre-built AI agents ca",
+   "prominence": 88,
+   "tier": 2,
+   "order": 12
+  },
+  {
+   "kind": "heading",
+   "label": "$0",
+   "prominence": 85,
+   "tier": 2,
+   "order": 6
+  }
+ ],
+ "counts": {
+  "elements": 248,
+  "primary": 5,
+  "secondary": 16
+ }
+}

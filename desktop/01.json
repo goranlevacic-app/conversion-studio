@@ -1,0 +1,172 @@
+{
+ "url": "https://www.notion.com/pricing",
+ "flags": [
+  {
+   "id": "hi-density",
+   "severity": "minor",
+   "title": "Many elements compete in the first screen",
+   "evidence": "14 elements in the first screen are in the first or second tier.",
+   "why": "The more things look important at once, the more effort it takes to find the one that is.",
+   "fix": "Demote supporting content (smaller, lighter, less contrast) or move it below the first screen.",
+   "alternatives": [
+    "Group related items into one block with one heading"
+   ],
+   "els": [
+    "132",
+    "180",
+    "361",
+    "374",
+    "377",
+    "367",
+    "184",
+    "193",
+    "195",
+    "370",
+    "186",
+    "190",
+    "199",
+    "383"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-rhythm",
+    "severity": "minor",
+    "measured": true,
+    "title": "Vertical spacing has no consistent rhythm",
+    "evidence": "211 gaps between stacked blocks: 36% are multiples of 8px, with 31 different values (2px×6, 4px×1, 8px×11, 9px×4, 10px×2, 11px×1, 13px×31, 14px×1, 15px×1, 16px×6…).",
+    "why": "Spacing from a small scale makes groups and their separations predictable; many one-off gaps make the page feel uneven.",
+    "fix": "Snap gaps to a scale of 8px steps (for example 8, 16, 24, 32, 48, 64, 96px) and use fewer of them.",
+    "alternatives": [
+     "Define spacing tokens and use them in the components"
+    ],
+    "validate": "Measured: the share of gaps on the scale and the number of distinct values after the change.",
+    "els": [
+     "132",
+     "132",
+     "132",
+     "166",
+     "377",
+     "184",
+     "372",
+     "389",
+     "205",
+     "272",
+     "700",
+     "285",
+     "713",
+     "402",
+     "214",
+     "724",
+     "296",
+     "225",
+     "413",
+     "236"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-proximity",
+   "co-balance",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 12,
+   "gutter": 46,
+   "left": 94,
+   "width": 1346,
+   "explained": 0.336144578313253,
+   "checked": 415
+  },
+  "rhythm": {
+   "base": 8,
+   "onScale": 0.36,
+   "distinct": 31
+  },
+  "balance": {
+   "cx": 696.4927960977328,
+   "cy": 512.9984153361746,
+   "offsetX": -0.10476553328717263,
+   "leftShare": 0.5720979794889594,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.34
+  },
+  "density": {
+   "firstScreen": 0.31
+  },
+  "sections": []
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "One tool to run your company.",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Essentials for staying organized.",
+   "prominence": 82,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "The AI workspace for work that matters.",
+   "prominence": 81,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "Plans and features",
+   "prominence": 81,
+   "tier": 1,
+   "order": 10
+  },
+  {
+   "kind": "cta",
+   "label": "Get started",
+   "prominence": 78,
+   "tier": 2,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "Questions & answers",
+   "prominence": 77,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "Enterprise",
+   "prominence": 72,
+   "tier": 2,
+   "order": 8
+  },
+  {
+   "kind": "heading",
+   "label": "Business",
+   "prominence": 71,
+   "tier": 2,
+   "order": 7
+  }
+ ],
+ "counts": {
+  "elements": 489,
+  "primary": 4,
+  "secondary": 16
+ }
+}

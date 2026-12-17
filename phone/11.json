@@ -1,0 +1,159 @@
+{
+ "url": "https://zapier.com/pricing",
+ "flags": [
+  {
+   "id": "hi-flat",
+   "severity": "minor",
+   "title": "No single focal point in the first screen",
+   "evidence": "The three most prominent elements score 100, 97, 95: “Zapier plans and pricing”, “Try it free”, “Embedded content”.",
+   "why": "Without one element clearly first, the eye has nowhere to start and scanning takes longer.",
+   "fix": "Make one element (usually the headline or the main action) clearly larger or stronger than the rest.",
+   "alternatives": [
+    "Reduce the size or contrast of the competing elements"
+   ],
+   "els": [
+    "590",
+    "755",
+    "5212"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": 19,
+   "width": 356,
+   "explained": 0.28431372549019607,
+   "checked": 255
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.8,
+   "distinct": 38
+  },
+  "balance": {
+   "cx": 186.83098996348522,
+   "cy": 514.5745490565229,
+   "offsetX": -0.05712926986806054,
+   "leftShare": 0.5773880724105915,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.22
+  },
+  "density": {
+   "firstScreen": 0.33
+  },
+  "sections": [
+   {
+    "label": "header",
+    "pad": [
+     10,
+     11
+    ],
+    "coverage": 0.47
+   },
+   {
+    "label": "Zapier plans and pricing",
+    "pad": [
+     32,
+     64
+    ],
+    "coverage": 0.36
+   },
+   {
+    "label": "footer",
+    "pad": [
+     41,
+     44
+    ],
+    "coverage": 0.23
+   },
+   {
+    "label": "div",
+    "pad": [
+     10,
+     0
+    ],
+    "coverage": 0.54
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Zapier plans and pricing",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Try it free",
+   "prominence": 97,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "media",
+   "label": "Embedded content",
+   "prominence": 95,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Try it free",
+   "prominence": 92,
+   "tier": 1,
+   "order": 11
+  },
+  {
+   "kind": "cta",
+   "label": "Try it free",
+   "prominence": 90,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Contact sales",
+   "prominence": 88,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "$0",
+   "prominence": 85,
+   "tier": 2,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "Meet the platform",
+   "prominence": 84,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 234,
+  "primary": 5,
+  "secondary": 16
+ }
+}

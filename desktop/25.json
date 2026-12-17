@@ -1,0 +1,291 @@
+{
+ "url": "https://www.typeform.com/pricing/",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "major",
+   "title": "4 actions compete for first place",
+   "evidence": "“Get Growth Flow” (prominence 77), “Get Plus” (prominence 76), “Get Business” (prominence 76), “Get Basic” (prominence 75) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "950",
+    "772",
+    "858",
+    "681"
+   ]
+  },
+  {
+   "id": "hi-density",
+   "severity": "minor",
+   "title": "Many elements compete in the first screen",
+   "evidence": "13 elements in the first screen are in the first or second tier.",
+   "why": "The more things look important at once, the more effort it takes to find the one that is.",
+   "fix": "Demote supporting content (smaller, lighter, less contrast) or move it below the first screen.",
+   "alternatives": [
+    "Group related items into one block with one heading"
+   ],
+   "els": [
+    "601",
+    "950",
+    "772",
+    "858",
+    "681",
+    "934",
+    "668",
+    "759",
+    "845",
+    "936",
+    "843",
+    "666",
+    "757"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 heading sits as close to the content above as to their own",
+    "evidence": "“I have additional questions, who do I co”: 65px above, 193px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "4871"
+    ]
+   },
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "2 section boundaries don’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (64px): Enterprise, Compare all plans.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "1017",
+     "1480"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 4,
+   "gutter": 2,
+   "left": 48,
+   "width": 1382,
+   "explained": 0.40707964601769914,
+   "checked": 226
+  },
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.73,
+   "distinct": 50
+  },
+  "balance": {
+   "cx": 728.6638590057263,
+   "cy": 533.5358030146938,
+   "offsetX": -0.014958235881727504,
+   "leftShare": 0.6021475672043712,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.2
+  },
+  "density": {
+   "firstScreen": 0.28
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     24,
+     24
+    ],
+    "coverage": 0.16
+   },
+   {
+    "label": "Platform",
+    "pad": [
+     24,
+     24
+    ],
+    "coverage": 0.19
+   },
+   {
+    "label": "Get started with AI forms",
+    "pad": [
+     48,
+     56
+    ],
+    "coverage": 0.31
+   },
+   {
+    "label": "section",
+    "pad": [
+     41,
+     40
+    ],
+    "coverage": 0.22
+   },
+   {
+    "label": "Enterprise",
+    "pad": [
+     48,
+     57
+    ],
+    "coverage": 0.17
+   },
+   {
+    "label": "Contacts & Automations",
+    "pad": [
+     65,
+     0
+    ],
+    "coverage": 0.3
+   },
+   {
+    "label": "Compare all plans",
+    "pad": [
+     80,
+     350
+    ],
+    "coverage": 0.06
+   },
+   {
+    "label": "Trusted by 95% of the Fortune 500",
+    "pad": [
+     48,
+     180
+    ],
+    "coverage": 0.12
+   },
+   {
+    "label": "“We just hosted a virtual event for 60,000 people ",
+    "pad": [
+     112,
+     116
+    ],
+    "coverage": 0.23
+   },
+   {
+    "label": "Frequently asked questions",
+    "pad": [
+     80,
+     36
+    ],
+    "coverage": 0.21
+   },
+   {
+    "label": "What are the benefits of a paid vs free plan?",
+    "pad": [
+     113,
+     113
+    ],
+    "coverage": 0.15
+   },
+   {
+    "label": "The form is just the beginning",
+    "pad": [
+     80,
+     80
+    ],
+    "coverage": 0.16
+   },
+   {
+    "label": "PRODUCT",
+    "pad": [
+     176,
+     32
+    ],
+    "coverage": 0.1
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Get started with AI forms",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Compare all plans",
+   "prominence": 80,
+   "tier": 1,
+   "order": 11
+  },
+  {
+   "kind": "heading",
+   "label": "The form is just the beginning",
+   "prominence": 80,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Frequently asked questions",
+   "prominence": 80,
+   "tier": 1
+  },
+  {
+   "kind": "media",
+   "label": "Video",
+   "prominence": 78,
+   "tier": 2,
+   "order": 9
+  },
+  {
+   "kind": "image",
+   "label": "Video Thumbnail",
+   "prominence": 77,
+   "tier": 2,
+   "order": 10
+  },
+  {
+   "kind": "heading",
+   "label": "Trusted by 95% of the Fortune 500",
+   "prominence": 77,
+   "tier": 2,
+   "order": 12
+  },
+  {
+   "kind": "cta",
+   "label": "Get Growth Flow",
+   "prominence": 77,
+   "tier": 2,
+   "order": 5
+  }
+ ],
+ "counts": {
+  "elements": 826,
+  "primary": 4,
+  "secondary": 16
+ }
+}

@@ -1,0 +1,80 @@
+{
+ "ms": 734,
+ "count": 3,
+ "results": [
+  {
+   "id": "leading",
+   "alt": "Line height 1.5",
+   "edits": 17,
+   "overall": [
+    96,
+    97
+   ],
+   "moved": [
+    "typography +6",
+    "accessibility +3"
+   ],
+   "resolved": [
+    "tp-leading"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm"
+   ],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "scale",
+   "alt": "The proposed minor third scale",
+   "edits": 17,
+   "overall": [
+    96,
+    97
+   ],
+   "moved": [
+    "typography +6",
+    "system +3"
+   ],
+   "resolved": [
+    "tp-scale"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm"
+   ],
+   "better": [
+    "scale",
+    "findings"
+   ]
+  },
+  {
+   "id": "padding",
+   "alt": "The most used padding per size",
+   "edits": 1,
+   "overall": [
+    96,
+    97
+   ],
+   "moved": [
+    "layout +3",
+    "components +6"
+   ],
+   "resolved": [
+    "cp-padding"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

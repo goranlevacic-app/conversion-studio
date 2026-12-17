@@ -1,0 +1,204 @@
+{
+ "url": "https://zapier.com/pricing",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "minor",
+   "title": "2 actions compete for first place",
+   "evidence": "“Try it free” (prominence 90), “Contact sales” (prominence 89) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "890",
+    "961"
+   ]
+  },
+  {
+   "id": "hi-density",
+   "severity": "minor",
+   "title": "Many elements compete in the first screen",
+   "evidence": "15 elements in the first screen are in the first or second tier.",
+   "why": "The more things look important at once, the more effort it takes to find the one that is.",
+   "fix": "Demote supporting content (smaller, lighter, less contrast) or move it below the first screen.",
+   "alternatives": [
+    "Group related items into one block with one heading"
+   ],
+   "els": [
+    "590",
+    "755",
+    "817",
+    "890",
+    "961",
+    "5210",
+    "957",
+    "812",
+    "387",
+    "885",
+    "750",
+    "954",
+    "809",
+    "747",
+    "882"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 heading sits as close to the content above as to their own",
+    "evidence": "“Contact for pricing”: 46px above, 84px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "957"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": 40,
+   "width": 1385,
+   "explained": 0.022727272727272728,
+   "checked": 66
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.82,
+   "distinct": 39
+  },
+  "balance": {
+   "cx": 747.1926961606817,
+   "cy": 571.4732822844124,
+   "offsetX": 0.021216889762717326,
+   "leftShare": 0.4853336253121106,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.36
+  },
+  "density": {
+   "firstScreen": 0.3
+  },
+  "sections": [
+   {
+    "label": "header",
+    "pad": [
+     10,
+     11
+    ],
+    "coverage": 0.32
+   },
+   {
+    "label": "Zapier plans and pricing",
+    "pad": [
+     72,
+     104
+    ],
+    "coverage": 0.18
+   },
+   {
+    "label": "footer",
+    "pad": [
+     43,
+     40
+    ],
+    "coverage": 0.16
+   },
+   {
+    "label": "div",
+    "pad": [
+     10,
+     0
+    ],
+    "coverage": 0.29
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Zapier plans and pricing",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Meet the platform",
+   "prominence": 97,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Try it free",
+   "prominence": 90,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Try it free",
+   "prominence": 90,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "cta",
+   "label": "Try it free",
+   "prominence": 90,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "cta",
+   "label": "Contact sales",
+   "prominence": 89,
+   "tier": 2,
+   "order": 5
+  },
+  {
+   "kind": "heading",
+   "label": "How task usage works on Zapier",
+   "prominence": 84,
+   "tier": 2,
+   "order": 11
+  },
+  {
+   "kind": "image",
+   "label": "Background image",
+   "prominence": 84,
+   "tier": 2,
+   "order": 9
+  }
+ ],
+ "counts": {
+  "elements": 247,
+  "primary": 5,
+  "secondary": 16
+ }
+}

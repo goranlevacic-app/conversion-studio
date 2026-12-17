@@ -1,0 +1,117 @@
+{
+ "ms": 2293,
+ "count": 5,
+ "results": [
+  {
+   "id": "leading",
+   "alt": "Line height 1.5",
+   "edits": 17,
+   "overall": [
+    91,
+    92
+   ],
+   "moved": [
+    "typography +6",
+    "accessibility +3"
+   ],
+   "resolved": [
+    "tp-leading"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "rhythm",
+    "findings"
+   ]
+  },
+  {
+   "id": "scale",
+   "alt": "The proposed minor third scale",
+   "edits": 29,
+   "overall": [
+    91,
+    92
+   ],
+   "moved": [
+    "typography +6",
+    "system +3"
+   ],
+   "resolved": [
+    "tp-scale"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "main",
+    "scale",
+    "findings"
+   ]
+  },
+  {
+   "id": "padding",
+   "alt": "The most used padding per size",
+   "edits": 2,
+   "overall": [
+    91,
+    92
+   ],
+   "moved": [
+    "layout +3",
+    "components +6"
+   ],
+   "resolved": [
+    "cp-padding"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "align",
+   "alt": "Snap to the line",
+   "edits": 2,
+   "overall": [
+    91,
+    92
+   ],
+   "moved": [
+    "composition +6",
+    "layout +3"
+   ],
+   "resolved": [
+    "co-align"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 1,
+   "overall": [
+    91,
+    91
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": []
+  }
+ ]
+}

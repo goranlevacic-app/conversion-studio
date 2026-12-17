@@ -1,0 +1,259 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-headings",
+    "severity": "minor",
+    "measured": true,
+    "title": "Heading levels don’t look like their level",
+    "evidence": "In the content (navigation and footers left out), lower-level headings are larger: h1 24px, h2 30px.",
+    "why": "When the visual and the document outline disagree, people scanning and people using screen readers get different structures.",
+    "fix": "Make each level at least as large as the next one down, or change the heading level to match how it looks.",
+    "alternatives": [
+     "Style eyebrows and labels as text, not headings"
+    ],
+    "validate": "Measured: heading sizes by level after the change.",
+    "els": [
+     "667"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 12,
+   "family": "Geograph",
+   "lineHeight": 1.5,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Geograph",
+    "chars": 719,
+    "share": 0.807,
+    "roles": [
+     "links",
+     "body",
+     "headings"
+    ]
+   },
+   {
+    "name": "Akkurat Mono",
+    "chars": 129,
+    "share": 0.145,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   },
+   {
+    "name": "Self Modern",
+    "chars": 43,
+    "share": 0.048,
+    "roles": [
+     "headings"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 796,
+    "share": 0.893
+   },
+   {
+    "weight": 500,
+    "chars": 95,
+    "share": 0.107
+   }
+  ],
+  "sizes": [
+   {
+    "px": 30,
+    "share": 0.048,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 30
+   },
+   {
+    "px": 24,
+    "share": 0.031,
+    "roles": [
+     "h1"
+    ],
+    "onScale": true,
+    "proposed": 24
+   },
+   {
+    "px": 12,
+    "share": 0.787,
+    "roles": [
+     "body",
+     "h3",
+     "link",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 12
+   },
+   {
+    "px": 10,
+    "share": 0.134,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 11
+   }
+  ],
+  "scale": {
+   "ratio": 1.25,
+   "ratioName": "major third",
+   "fit": 0.75,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 12,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 15,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 19,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 24,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 30,
+     "step": 4,
+     "name": "+4"
+    }
+   ],
+   "consolidates": 0
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 24,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 30,
+    "count": 4
+   }
+  ],
+  "measure": {
+   "median": 52,
+   "paragraphs": 2,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 103,
+   "share": 0.116
+  }
+ },
+ "c": {
+  "flags": [],
+  "passed": [
+   "cl-accent",
+   "cl-links",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.364,
+    "text": 0.434,
+    "cta": 3,
+    "members": 1
+   },
+   {
+    "hex": "#212121",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.44,
+    "text": 0.039,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#ece9e2",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.196,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.522,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#9c0f0f",
+    "role": "primary",
+    "why": "the link colour",
+    "area": 0,
+    "text": 0.005,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": null,
+  "states": {
+   "ctas": 6,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 2
+  },
+  "imageShare": 0.602
+ },
+ "ms": [
+  4,
+  20
+ ],
+ "cp": {
+  "flags": [
+   "cp-names"
+  ],
+  "counts": {
+   "button": 31,
+   "input": 1,
+   "select": 1,
+   "badge": 2
+  },
+  "ms": 60
+ }
+}

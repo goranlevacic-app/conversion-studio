@@ -1,0 +1,124 @@
+{
+ "ms": 2208,
+ "count": 5,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Filled in the primary colour",
+   "edits": 1,
+   "overall": [
+    93,
+    92
+   ],
+   "moved": [
+    "hierarchy -6",
+    "colour -3",
+    "conversion -3"
+   ],
+   "resolved": [],
+   "added": [
+    "hi-competing",
+    "cl-states"
+   ],
+   "changed": [],
+   "decisionsResolved": [
+    "The main action doesn’t lead the page",
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [
+    "rhythm",
+    "buttons",
+    "findings"
+   ],
+   "better": [
+    "main"
+   ]
+  },
+  {
+   "id": "rivals",
+   "alt": "Outline buttons",
+   "edits": 1,
+   "overall": [
+    93,
+    93
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [
+    "buttons"
+   ],
+   "better": [
+    "main"
+   ]
+  },
+  {
+   "id": "cta-contrast",
+   "alt": "Deeper fill (#019ca8)",
+   "edits": 1,
+   "overall": [
+    93,
+    93
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "buttons"
+   ],
+   "better": []
+  },
+  {
+   "id": "padding",
+   "alt": "The most used padding per size",
+   "edits": 3,
+   "overall": [
+    93,
+    95
+   ],
+   "moved": [
+    "colour +4",
+    "layout +3",
+    "components +6",
+    "conversion +15"
+   ],
+   "resolved": [
+    "cl-cta-contrast",
+    "cp-padding"
+   ],
+   "added": [
+    "cl-states"
+   ],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 4,
+   "overall": [
+    93,
+    93
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm"
+   ],
+   "better": []
+  }
+ ]
+}

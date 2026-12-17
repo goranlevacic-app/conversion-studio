@@ -1,0 +1,276 @@
+{
+ "url": "https://mailchimp.com/pricing/",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "major",
+   "title": "3 actions compete for first place",
+   "evidence": "“I Understand” (prominence 96), “Email Marketing” (prominence 90), “Find the right plan” (prominence 87) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "4619",
+    "1003",
+    "1071"
+   ]
+  },
+  {
+   "id": "hi-flat",
+   "severity": "minor",
+   "title": "No single focal point in the first screen",
+   "evidence": "The three most prominent elements score 100, 97, 96: “Try our Standard plan for !”, “free”, “I Understand”.",
+   "why": "Without one element clearly first, the eye has nowhere to start and scanning takes longer.",
+   "fix": "Make one element (usually the headline or the main action) clearly larger or stronger than the rest.",
+   "alternatives": [
+    "Reduce the size or contrast of the competing elements"
+   ],
+   "els": [
+    "1026",
+    "1027",
+    "4619"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-rhythm",
+    "severity": "minor",
+    "measured": true,
+    "title": "Vertical spacing has no consistent rhythm",
+    "evidence": "245 gaps between stacked blocks: 43% are multiples of 8px, with 59 different values (2px×16, 4px×5, 5px×4, 8px×3, 9px×2, 10px×1, 14px×5, 16px×5, 17px×20, 18px×8…).",
+    "why": "Spacing from a small scale makes groups and their separations predictable; many one-off gaps make the page feel uneven.",
+    "fix": "Snap gaps to a scale of 8px steps (for example 8, 16, 24, 32, 48, 64, 96px) and use fewer of them.",
+    "alternatives": [
+     "Define spacing tokens and use them in the components"
+    ],
+    "validate": "Measured: the share of gaps on the scale and the number of distinct values after the change.",
+    "els": [
+     "1079",
+     "1005",
+     "1003",
+     "1026",
+     "1026",
+     "1029",
+     "1109",
+     "1142",
+     "1135",
+     "1062",
+     "1141",
+     "1145",
+     "1157",
+     "1065",
+     "1056",
+     "1059",
+     "1068",
+     "4615",
+     "1071",
+     "1183"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": 16,
+   "width": 1409,
+   "explained": 0.06153846153846154,
+   "checked": 65
+  },
+  "rhythm": {
+   "base": 8,
+   "onScale": 0.43,
+   "distinct": 59
+  },
+  "balance": {
+   "cx": 735.6599936133152,
+   "cy": 474.766458137398,
+   "offsetX": 0.02151879859945385,
+   "leftShare": 0.5153906694398968,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.28
+  },
+  "density": {
+   "firstScreen": 0.25
+  },
+  "sections": [
+   {
+    "label": "Industries and Solutions",
+    "pad": [
+     11,
+     11
+    ],
+    "coverage": 0.34
+   },
+   {
+    "label": "section",
+    "pad": [
+     11,
+     25
+    ],
+    "coverage": 0.22
+   },
+   {
+    "label": "Try our Standard plan for free!",
+    "pad": [
+     32,
+     56
+    ],
+    "coverage": 0.21
+   },
+   {
+    "label": "Customize plans & offers",
+    "pad": [
+     20,
+     100
+    ],
+    "coverage": 0.16
+   },
+   {
+    "label": "Work with a trusted industry leader",
+    "pad": [
+     80,
+     81
+    ],
+    "coverage": 0.08
+   },
+   {
+    "label": "Get started easily with a personalized product tou",
+    "pad": [
+     188,
+     188
+    ],
+    "coverage": 0.09
+   },
+   {
+    "label": "Rates for nonprofits and charities",
+    "pad": [
+     0,
+     80
+    ],
+    "coverage": 0.22
+   },
+   {
+    "label": "Basic plans for smaller businesses",
+    "pad": [
+     80,
+     80
+    ],
+    "coverage": 0.18
+   },
+   {
+    "label": "FAQs",
+    "pad": [
+     80,
+     80
+    ],
+    "coverage": 0.13
+   },
+   {
+    "label": "div",
+    "pad": [
+     41,
+     40
+    ],
+    "coverage": 0.5
+   },
+   {
+    "label": "div",
+    "pad": [
+     40,
+     40
+    ],
+    "coverage": 0.44
+   },
+   {
+    "label": "Related Links:",
+    "pad": [
+     60,
+     114
+    ],
+    "coverage": 0.1
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Try our Standard plan for !",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "free",
+   "prominence": 97,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "cta",
+   "label": "I Understand",
+   "prominence": 96,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "Standard",
+   "prominence": 95,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Email Marketing",
+   "prominence": 90,
+   "tier": 1,
+   "order": 5
+  },
+  {
+   "kind": "cta",
+   "label": "Find the right plan",
+   "prominence": 87,
+   "tier": 2,
+   "order": 8
+  },
+  {
+   "kind": "heading",
+   "label": "Free",
+   "prominence": 86,
+   "tier": 2,
+   "order": 7
+  },
+  {
+   "kind": "heading",
+   "label": "Work with a trusted industry leader",
+   "prominence": 86,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 345,
+  "primary": 5,
+  "secondary": 16
+ }
+}

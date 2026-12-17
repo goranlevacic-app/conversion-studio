@@ -1,0 +1,159 @@
+{
+ "url": "https://www.spotify.com/us/premium/",
+ "flags": [
+  {
+   "id": "hi-flat",
+   "severity": "minor",
+   "title": "No single focal point in the first screen",
+   "evidence": "The three most prominent elements score 100, 98, 95: “Video”, “The ultimate home for”, “artists”.",
+   "why": "Without one element clearly first, the eye has nowhere to start and scanning takes longer.",
+   "fix": "Make one element (usually the headline or the main action) clearly larger or stronger than the rest.",
+   "alternatives": [
+    "Reduce the size or contrast of the competing elements"
+   ],
+   "els": [
+    "129",
+    "77",
+    "81"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-balance",
+    "severity": "minor",
+    "measured": false,
+    "title": "The first screen is weighted to the left",
+    "evidence": "99% of the first screen’s visual weight is in the left half; its centre is 44% of the half-width from the middle (judged beyond 35%). Weight = predicted prominence² × √area.",
+    "why": "A strongly one-sided screen can feel unstable, or leave the other side looking empty, unless the asymmetry leads the eye somewhere on purpose.",
+    "fix": "Give the right side a counterweight (an image, a key fact) or centre the main block.",
+    "alternatives": [
+     "Keep the asymmetry if it points at the main action, and say so in the design rationale"
+    ],
+    "validate": "Judged: ask 5 people to describe the first screen; a five-second test shows whether the empty side is noticed.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": null,
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.7,
+   "distinct": 24
+  },
+  "balance": {
+   "cx": 190.73419288983487,
+   "cy": 477.4248837026,
+   "offsetX": -0.4376505827525284,
+   "leftShare": 0.9883364136754816,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.17
+  },
+  "density": {
+   "firstScreen": 0.31
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     15,
+     6
+    ],
+    "coverage": 0.3
+   },
+   {
+    "label": "The ultimate home formusicartistsfanslive eventsvi",
+    "pad": [
+     318,
+     645
+    ],
+    "coverage": 0.21
+   },
+   {
+    "label": "Company",
+    "pad": [
+     32,
+     20
+    ],
+    "coverage": 0.17
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "media",
+   "label": "Video",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "The ultimate home for",
+   "prominence": 98,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "Introducing",
+   "prominence": 97,
+   "tier": 1,
+   "order": 9
+  },
+  {
+   "kind": "heading",
+   "label": "Reserved",
+   "prominence": 96,
+   "tier": 1,
+   "order": 10
+  },
+  {
+   "kind": "heading",
+   "label": "artists",
+   "prominence": 95,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "Listen to Spotify anywhere",
+   "prominence": 89,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "music",
+   "prominence": 89,
+   "tier": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Try 3 months for $0",
+   "prominence": 88,
+   "tier": 2,
+   "order": 4
+  }
+ ],
+ "counts": {
+  "elements": 177,
+  "primary": 5,
+  "secondary": 16
+ }
+}

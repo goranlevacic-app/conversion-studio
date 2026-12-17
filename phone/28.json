@@ -1,0 +1,141 @@
+{
+ "url": "https://www.duolingo.com/",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 30,
+   "left": 22.5,
+   "width": 345,
+   "explained": 0.02631578947368421,
+   "checked": 38
+  },
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.8,
+   "distinct": 19
+  },
+  "balance": {
+   "cx": 195,
+   "cy": 481.17976911821626,
+   "offsetX": 0,
+   "leftShare": 0,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.09
+  },
+  "density": {
+   "firstScreen": 0.19
+  },
+  "sections": [
+   {
+    "label": "The most fun way to learn languages, chess, and mo",
+    "pad": [
+     14,
+     20
+    ],
+    "coverage": 0.42
+   },
+   {
+    "label": "free. fun. effective.",
+    "pad": [
+     96,
+     0
+    ],
+    "coverage": 0.66
+   },
+   {
+    "label": "footer",
+    "pad": [
+     96,
+     65
+    ],
+    "coverage": 0.18
+   },
+   {
+    "label": "div",
+    "pad": [
+     14,
+     20
+    ],
+    "coverage": 0.42
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 100,
+   "tier": 1
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 100,
+   "tier": 1
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 83,
+   "tier": 1
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 83,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "learn anytime, anywhere",
+   "prominence": 82,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "The most fun way to learn languages, chess, and more!",
+   "prominence": 80,
+   "tier": 2,
+   "order": 1
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 75,
+   "tier": 2,
+   "order": 2
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 73,
+   "tier": 2,
+   "order": 7
+  }
+ ],
+ "counts": {
+  "elements": 108,
+  "primary": 5,
+  "secondary": 16
+ }
+}

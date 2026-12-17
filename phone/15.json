@@ -1,0 +1,176 @@
+{
+ "url": "https://www.hubspot.com/pricing/marketing",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "major",
+   "title": "3 actions compete for first place",
+   "evidence": "“Accept All” (prominence 92), “Decline All” (prominence 92), “Buy Now” (prominence 88) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "4355",
+    "4356",
+    "1713"
+   ]
+  },
+  {
+   "id": "hi-cta-missed",
+   "severity": "major",
+   "title": "The main action is easy to miss",
+   "evidence": "“Get started free” has prominence 93 (tier 1), below the first screen, 9th in the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "1770"
+   ]
+  },
+  {
+   "id": "hi-flat",
+   "severity": "minor",
+   "title": "No single focal point in the first screen",
+   "evidence": "The three most prominent elements score 100, 97, 94: “Embedded content”, “$0”, “$7”.",
+   "why": "Without one element clearly first, the eye has nowhere to start and scanning takes longer.",
+   "fix": "Make one element (usually the headline or the main action) clearly larger or stronger than the rest.",
+   "alternatives": [
+    "Reduce the size or contrast of the competing elements"
+   ],
+   "els": [
+    "4364",
+    "1760",
+    "1798"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 8,
+   "gutter": 46,
+   "left": -135.27529907226562,
+   "width": 727.5469055175781,
+   "explained": 0.21875,
+   "checked": 16
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.8,
+   "distinct": 23
+  },
+  "balance": {
+   "cx": 215.26716642988276,
+   "cy": 427.3476402786562,
+   "offsetX": -0.03637150307780672,
+   "leftShare": 0.5588377178293961,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.36
+  },
+  "density": {
+   "firstScreen": 0.34
+  },
+  "sections": [
+   {
+    "label": "The HubSpot Customer Platform",
+    "pad": [
+     14,
+     32
+    ],
+    "coverage": 0.24
+   },
+   {
+    "label": "div",
+    "pad": [
+     14,
+     0
+    ],
+    "coverage": 0.57
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "media",
+   "label": "Embedded content",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "$0",
+   "prominence": 97,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "$7",
+   "prominence": 94,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "cta",
+   "label": "Get started free",
+   "prominence": 93,
+   "tier": 1,
+   "order": 9
+  },
+  {
+   "kind": "cta",
+   "label": "Accept All",
+   "prominence": 92,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "cta",
+   "label": "Decline All",
+   "prominence": 92,
+   "tier": 2,
+   "order": 5
+  },
+  {
+   "kind": "cta",
+   "label": "Buy now",
+   "prominence": 92,
+   "tier": 2,
+   "order": 10
+  },
+  {
+   "kind": "cta",
+   "label": "Buy Now",
+   "prominence": 88,
+   "tier": 2,
+   "order": 6
+  }
+ ],
+ "counts": {
+  "elements": 109,
+  "primary": 5,
+  "secondary": 16
+ }
+}

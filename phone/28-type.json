@@ -1,0 +1,336 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-centred",
+    "severity": "minor",
+    "measured": false,
+    "title": "4 long paragraphs are centred",
+    "evidence": "“Learning with Duolingo is fun, and ! Wit…”: 5 lines; “We use a combination of research-backed …”: 4 lines; “We make it easy to form a habit of langu…”: 4 lines; “Our convenient, fast, and affordable Eng…”: 5 lines.",
+    "why": "Each centred line starts somewhere different, so the eye has to search for it; centring suits short headings and captions.",
+    "fix": "Left-align paragraphs of more than three lines.",
+    "alternatives": [
+     "Shorten the text so it fits in two or three lines"
+    ],
+    "validate": "Measured: centred paragraphs of four lines or more after the change.",
+    "els": [
+     "210",
+     "2246",
+     "14310",
+     "27924"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-headings"
+  ],
+  "body": {
+   "px": 17,
+   "family": "duolingo-sans",
+   "lineHeight": 1.41,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "duolingo-sans",
+    "chars": 1596,
+    "share": 0.916,
+    "roles": [
+     "headings",
+     "links",
+     "body"
+    ]
+   },
+   {
+    "name": "feather",
+    "chars": 147,
+    "share": 0.084,
+    "roles": [
+     "headings"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 779,
+    "share": 0.447
+   },
+   {
+    "weight": 700,
+    "chars": 964,
+    "share": 0.553
+   }
+  ],
+  "sizes": [
+   {
+    "px": 36,
+    "share": 0.084,
+    "roles": [
+     "h1",
+     "h2",
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 34
+   },
+   {
+    "px": 32,
+    "share": 0.03,
+    "roles": [
+     "h1"
+    ],
+    "onScale": false,
+    "proposed": 31
+   },
+   {
+    "px": 19,
+    "share": 0.034,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 19
+   },
+   {
+    "px": 17,
+    "share": 0.463,
+    "roles": [
+     "link",
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 17
+   },
+   {
+    "px": 15,
+    "share": 0.263,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 15
+   },
+   {
+    "px": 13,
+    "share": 0.125,
+    "roles": [
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 13
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.67,
+   "proposed": [
+    {
+     "px": 13,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 15,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 17,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 19,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 22,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 24,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 27,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 31,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 34,
+     "step": 6,
+     "name": "+6"
+    }
+   ],
+   "consolidates": 0
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 36,
+    "count": 3
+   },
+   {
+    "level": 2,
+    "px": 36,
+    "count": 4
+   }
+  ],
+  "measure": {
+   "median": 38,
+   "paragraphs": 5,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 1667,
+   "share": 0.956
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-accent",
+    "severity": "minor",
+    "measured": false,
+    "title": "Saturated colour covers much of the page",
+    "evidence": "Brand and accent colours fill 46% of the page (images left out): #58cc02 37%, #100f3e 9%. Judged busy above 30%.",
+    "why": "Colour draws attention only by contrast with calmer surroundings; when much of the page is saturated, nothing in particular stands out.",
+    "fix": "Use neutrals for large surfaces and keep saturated colour for actions, key highlights and small accents (roughly 60/30/10).",
+    "alternatives": [
+     "Tints of the brand colour for large sections"
+    ],
+    "validate": "Measured: the share of saturated colour after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "cl-links",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.544,
+    "text": 0.012,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#58cc02",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.37,
+    "text": 0.067,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#a5ed6e",
+    "role": "primary",
+    "why": "the link colour",
+    "area": 0,
+    "text": 0.347,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#777777",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.422,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#100f3e",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.086,
+    "text": 0.008,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#4b4b4b",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.053,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#1cb0f6",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.04,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#d7ffb8",
+    "role": "success",
+    "why": "green and used sparingly (judged from hue; check it marks success)",
+    "area": 0,
+    "text": 0.04,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#042c60",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.012,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "mixed",
+   "hues": [
+    94,
+    94,
+    241,
+    199
+   ]
+  },
+  "states": null,
+  "imageShare": 0.371
+ },
+ "ms": [
+  60,
+  133
+ ],
+ "cp": {
+  "flags": [
+   "cp-focus"
+  ],
+  "counts": {
+   "navigation": 1,
+   "button": 5
+  },
+  "ms": 719
+ }
+}

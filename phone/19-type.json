@@ -1,0 +1,331 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-caps",
+    "severity": "minor",
+    "measured": false,
+    "title": "Small capitals are set without letter spacing",
+    "evidence": "5 pieces of text in capitals at 14px or smaller have no added letter spacing (“EU-U.S. DPF”, “HIPAA BAA”, “PCI DSS”).",
+    "why": "Capitals are designed to sit next to lowercase; in small sizes they crowd unless spaced out a little.",
+    "fix": "Add 0.04–0.08em letter spacing to small all-caps text.",
+    "alternatives": [
+     "Use sentence case for labels"
+    ],
+    "validate": "Measured: letter spacing of small capitals after the change.",
+    "els": [
+     "5847",
+     "5862",
+     "5817",
+     "6236",
+     "6443"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-headings"
+  ],
+  "body": {
+   "px": 14,
+   "family": "GeistSans",
+   "lineHeight": 1.43,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "GeistSans",
+    "chars": 8223,
+    "share": 0.997,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   },
+   {
+    "name": "Geist Mono",
+    "chars": 25,
+    "share": 0.003,
+    "roles": [
+     "body",
+     "links"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 6824,
+    "share": 0.827
+   },
+   {
+    "weight": 450,
+    "chars": 271,
+    "share": 0.033
+   },
+   {
+    "weight": 500,
+    "chars": 1153,
+    "share": 0.14
+   }
+  ],
+  "sizes": [
+   {
+    "px": 40,
+    "share": 0.006,
+    "roles": [
+     "h1",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 40
+   },
+   {
+    "px": 32,
+    "share": 0.004,
+    "roles": [
+     "heading (styled)",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 32
+   },
+   {
+    "px": 24,
+    "share": 0.023,
+    "roles": [
+     "h3"
+    ],
+    "onScale": false,
+    "proposed": 25
+   },
+   {
+    "px": 20,
+    "share": 0.071,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 16,
+    "share": 0.05,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.808,
+    "roles": [
+     "body",
+     "h2",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 13,
+    "share": 0.03,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 13
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.86,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 13,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 14,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 16,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 18,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 20,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 22,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 25,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 28,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 32,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 36,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 40,
+     "step": 9,
+     "name": "+9"
+    }
+   ],
+   "consolidates": 0
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 40,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 40,
+    "count": 2
+   },
+   {
+    "level": 3,
+    "px": 24,
+    "count": 11
+   }
+  ],
+  "measure": {
+   "median": 34,
+   "paragraphs": 10,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 30,
+   "share": 0.004
+  }
+ },
+ "c": {
+  "flags": [],
+  "passed": [
+   "cl-links",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#fafafa",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.998,
+    "text": 0.003,
+    "cta": 0,
+    "members": 3
+   },
+   {
+    "hex": "#171717",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.002,
+    "text": 0.342,
+    "cta": 2,
+    "members": 1
+   },
+   {
+    "hex": "#4d4d4d",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.65,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#e6e6e6",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#8f8f8f",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.004,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#666666",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.001,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": null,
+  "states": {
+   "ctas": 2,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 0
+  },
+  "imageShare": 0.01
+ },
+ "ms": [
+  54,
+  122
+ ],
+ "cp": {
+  "flags": [
+   "cp-focus",
+   "cp-names"
+  ],
+  "counts": {
+   "button": 4,
+   "accordion": 14,
+   "navigation": 1
+  },
+  "ms": 282
+ }
+}

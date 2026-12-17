@@ -1,0 +1,107 @@
+{
+ "url": "https://www.patagonia.com/",
+ "flags": [],
+ "passed": [
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-proximity",
+   "co-balance",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 8,
+   "left": 325,
+   "width": 790,
+   "explained": 0.08333333333333333,
+   "checked": 6
+  },
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.86,
+   "distinct": 4
+  },
+  "balance": {
+   "cx": 731.5690254528647,
+   "cy": 260.6826152177963,
+   "offsetX": 0.02928867203256888,
+   "leftShare": 0.10481443950142832,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 1
+  },
+  "density": {
+   "firstScreen": 0.09
+  },
+  "sections": []
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "We’re working on it.",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "U.S. & Canada",
+   "prominence": 77,
+   "tier": 2,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "Europe",
+   "prominence": 76,
+   "tier": 2,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "Japan",
+   "prominence": 76,
+   "tier": 2,
+   "order": 4
+  },
+  {
+   "kind": "link",
+   "label": "Help Center",
+   "prominence": 56,
+   "tier": 2,
+   "order": 5
+  },
+  {
+   "kind": "text",
+   "label": "If you live in the United States or Canada and need to contact us immediately, p",
+   "prominence": 49,
+   "tier": 3
+  },
+  {
+   "kind": "text",
+   "label": "We’ve got our hands full at the moment, but we should be up and moving shortly. ",
+   "prominence": 49,
+   "tier": 3,
+   "order": 8
+  },
+  {
+   "kind": "text",
+   "label": "Patagonia",
+   "prominence": 48,
+   "tier": 3,
+   "order": 6
+  }
+ ],
+ "counts": {
+  "elements": 9,
+  "primary": 1,
+  "secondary": 4
+ }
+}

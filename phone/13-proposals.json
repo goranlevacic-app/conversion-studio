@@ -1,0 +1,127 @@
+{
+ "ms": 2100,
+ "count": 5,
+ "results": [
+  {
+   "id": "rivals",
+   "alt": "Outline buttons",
+   "edits": 1,
+   "overall": [
+    94,
+    94
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [
+    "1 near-duplicate component variant"
+   ],
+   "decisionsResolved": [],
+   "worse": [
+    "buttons"
+   ],
+   "better": []
+  },
+  {
+   "id": "headline",
+   "alt": "One step up the scale (14px)",
+   "edits": 1,
+   "overall": [
+    94,
+    93
+   ],
+   "moved": [
+    "typography -6",
+    "system -3"
+   ],
+   "resolved": [],
+   "added": [
+    "tp-scale"
+   ],
+   "changed": [
+    "3 actions compete for first place"
+   ],
+   "decisionsResolved": [
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [
+    "findings"
+   ],
+   "better": [
+    "headline",
+    "scale"
+   ]
+  },
+  {
+   "id": "caps",
+   "alt": "Letter spacing 0.06em",
+   "edits": 5,
+   "overall": [
+    94,
+    95
+   ],
+   "moved": [
+    "typography +6"
+   ],
+   "resolved": [
+    "tp-caps"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "radius",
+   "alt": "Radii 0px, 3px",
+   "edits": 7,
+   "overall": [
+    94,
+    95
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-radius"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "radii",
+    "findings"
+   ]
+  },
+  {
+   "id": "duplicates",
+   "alt": "Merge into the main styles",
+   "edits": 2,
+   "overall": [
+    94,
+    95
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-duplicates"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "buttons"
+   ],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,215 @@
+{
+ "ms": 187,
+ "counts": {
+  "navigation": 3,
+  "button": 11,
+  "select": 5,
+  "tabs": 1,
+  "accordion": 19,
+  "badge": 2,
+  "card": 3
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 8
+  },
+  {
+   "px": 4,
+   "uses": 10
+  },
+  {
+   "px": 8,
+   "uses": 3
+  }
+ ],
+ "flags": [],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-focus",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-5",
+   "type": "badge",
+   "count": 2,
+   "sample": "NEW",
+   "sig": {
+    "bg": "#080808",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 6,
+    "padY": 3,
+    "height": 21,
+    "fontSize": 13,
+    "weight": 550,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 4,
+   "sample": "Start for free",
+   "sig": {
+    "bg": "#146ef5",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 24,
+    "padY": 16,
+    "height": 51,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 3,
+   "sample": "Open Modal",
+   "sig": {
+    "bg": "#080808",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 24,
+    "padY": 16,
+    "height": 51,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-4",
+   "type": "button",
+   "count": 1,
+   "sample": "For Site plans",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#080808",
+    "border": null,
+    "radius": 4,
+    "padX": 24,
+    "padY": 8,
+    "height": 35,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "card-7",
+   "type": "card",
+   "count": 2,
+   "sample": "Site vs. Workspace plans Check out this article ex",
+   "sig": {
+    "bg": null,
+    "fg": "#080808",
+    "border": "1px #d8d8d8",
+    "radius": 8,
+    "padX": 0,
+    "padY": 0,
+    "height": 411,
+    "fontSize": 20,
+    "weight": 600,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-6",
+   "type": "card",
+   "count": 1,
+   "sample": "Team For growing teams that need more control with",
+   "sig": {
+    "bg": "#f0f0f0",
+    "fg": "#080808",
+    "border": "1px #d8d8d8",
+    "radius": 8,
+    "padX": 0,
+    "padY": 0,
+    "height": 673,
+    "fontSize": 24,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "select-1",
+   "type": "select",
+   "count": 5,
+   "sample": "bandwidth",
+   "sig": {
+    "bg": null,
+    "fg": "#080808",
+    "border": null,
+    "radius": 0,
+    "padX": 11,
+    "padY": 0,
+    "height": 24,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "tabs-3",
+   "type": "tabs",
+   "count": 1,
+   "sample": "For Site plans For Enterprise",
+   "sig": {
+    "bg": "#d8d8d8",
+    "fg": "#080808",
+    "border": null,
+    "radius": 8,
+    "padX": 4,
+    "padY": 4,
+    "height": 43,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  }
+ ]
+}

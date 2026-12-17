@@ -1,0 +1,162 @@
+{
+ "url": "https://linear.app/pricing",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "major",
+   "title": "3 actions compete for first place",
+   "evidence": "“Get started” (prominence 76), “Contact sales” (prominence 75), “Sign up” (prominence 73) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "139",
+    "246",
+    "43"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 6,
+   "gutter": 0,
+   "left": 48,
+   "width": 1344,
+   "explained": 0.9378698224852071,
+   "checked": 338
+  },
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.73,
+   "distinct": 25
+  },
+  "balance": {
+   "cx": 725.6874415092907,
+   "cy": 454.76256346026355,
+   "offsetX": 0.008463454626920674,
+   "leftShare": 0.4264500729525906,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.33
+  },
+  "density": {
+   "firstScreen": 0.15
+  },
+  "sections": [
+   {
+    "label": "Pricing",
+    "pad": [
+     80,
+     62
+    ],
+    "coverage": 0.14
+   },
+   {
+    "label": "div",
+    "pad": [
+     0,
+     0
+    ],
+    "coverage": 0.32
+   },
+   {
+    "label": "Built for the future. Available today.",
+    "pad": [
+     58,
+     200
+    ],
+    "coverage": 0.09
+   },
+   {
+    "label": "Core product",
+    "pad": [
+     65,
+     48
+    ],
+    "coverage": 0.06
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Pricing",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Built for the future. Available today.",
+   "prominence": 99,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Business",
+   "prominence": 81,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "Basic",
+   "prominence": 80,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "Enterprise",
+   "prominence": 80,
+   "tier": 1,
+   "order": 5
+  },
+  {
+   "kind": "heading",
+   "label": "Free",
+   "prominence": 78,
+   "tier": 2,
+   "order": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Get started",
+   "prominence": 78,
+   "tier": 2,
+   "order": 6
+  },
+  {
+   "kind": "cta",
+   "label": "Get started",
+   "prominence": 76,
+   "tier": 2,
+   "order": 8
+  }
+ ],
+ "counts": {
+  "elements": 507,
+  "primary": 5,
+  "secondary": 16
+ }
+}

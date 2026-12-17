@@ -1,0 +1,93 @@
+{
+ "ms": 92,
+ "counts": {
+  "navigation": 1,
+  "button": 6,
+  "table": 1
+ },
+ "radii": [
+  {
+   "px": 999,
+   "uses": 6
+  }
+ ],
+ "flags": [],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-focus",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 2,
+   "sample": "Get started",
+   "sig": {
+    "bg": "#e5e5e6",
+    "fg": "#08090a",
+    "border": "1px #e5e5e6",
+    "radius": 999,
+    "padX": 14,
+    "padY": 0,
+    "height": 40,
+    "fontSize": 13,
+    "weight": 510,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "Sign up",
+   "sig": {
+    "bg": "#e5e5e6",
+    "fg": "#08090a",
+    "border": "1px #e5e5e6",
+    "radius": 999,
+    "padX": 12,
+    "padY": 0,
+    "height": 32,
+    "fontSize": 13,
+    "weight": 510,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 1,
+   "sample": "Get started",
+   "sig": {
+    "bg": "#e5e5e6",
+    "fg": "#08090a",
+    "border": "1px #e5e5e6",
+    "radius": 999,
+    "padX": 16,
+    "padY": 0,
+    "height": 40,
+    "fontSize": 15,
+    "weight": 510,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  }
+ ]
+}

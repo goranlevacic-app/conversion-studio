@@ -1,0 +1,212 @@
+{
+ "ms": 60,
+ "counts": {
+  "button": 31,
+  "input": 1,
+  "select": 1,
+  "badge": 2
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 14
+  },
+  {
+   "px": 4,
+   "uses": 1
+  },
+  {
+   "px": 6,
+   "uses": 1
+  },
+  {
+   "px": 999,
+   "uses": 19
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-names",
+   "severity": "major",
+   "measured": true,
+   "title": "Controls without a proper name",
+   "evidence": "2 controls have no accessible name; 1 input is named only by placeholder text.",
+   "why": "A screen reader announces an unnamed control as just “button” or “edit text” (WCAG 4.1.2); placeholders disappear once people type (WCAG 3.3.2).",
+   "fix": "Give icon buttons an aria-label and inputs a visible label.",
+   "alternatives": [
+    "Visually hidden labels where the design has no room"
+   ],
+   "validate": "Measured: controls without a name after the change; then a screen reader pass.",
+   "els": [
+    "12",
+    "15",
+    "1158"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-focus",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-6",
+   "type": "badge",
+   "count": 2,
+   "sample": "FINAL SALE",
+   "sig": {
+    "bg": "#e0dacf",
+    "fg": "#212121",
+    "border": null,
+    "radius": 999,
+    "padX": 7,
+    "padY": 7,
+    "height": 23,
+    "fontSize": 10,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 8,
+   "sample": "SHOP MEN",
+   "sig": {
+    "bg": null,
+    "fg": "#ffffff",
+    "border": "1px #ffffff",
+    "radius": 999,
+    "padX": 16,
+    "padY": 8,
+    "height": 33,
+    "fontSize": 12,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 5,
+   "sample": "SHOP WOMENS",
+   "sig": {
+    "bg": "#212121",
+    "fg": "#ffffff",
+    "border": "1px #212121",
+    "radius": 999,
+    "padX": 16,
+    "padY": 8,
+    "height": 33,
+    "fontSize": 12,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 2,
+   "sample": "SHOP MEN",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#212121",
+    "border": "1px #ffffff",
+    "radius": 999,
+    "padX": 16,
+    "padY": 8,
+    "height": 33,
+    "fontSize": 12,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 1,
+   "sample": "Quick add Women's Canvas Cruiser Slip On",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 0,
+    "padX": 11,
+    "padY": 0,
+    "height": 36,
+    "fontSize": 12,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "input-4",
+   "type": "input",
+   "count": 1,
+   "sample": "Email Address",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#212121",
+    "border": "1px #212121",
+    "radius": 999,
+    "padX": 46,
+    "padY": 10,
+    "height": 42,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "select-5",
+   "type": "select",
+   "count": 1,
+   "sample": "Select country",
+   "sig": {
+    "bg": null,
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 20,
+    "padY": 4,
+    "height": 32,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  }
+ ]
+}

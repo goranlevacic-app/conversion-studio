@@ -1,0 +1,298 @@
+{
+ "ms": 48,
+ "counts": {
+  "button": 11,
+  "navigation": 2,
+  "badge": 2,
+  "card": 7
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 7
+  },
+  {
+   "px": 6,
+   "uses": 2
+  },
+  {
+   "px": 10,
+   "uses": 4
+  },
+  {
+   "px": 999,
+   "uses": 7
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-focus",
+   "severity": "minor",
+   "measured": true,
+   "title": "Some controls show no change when focused",
+   "evidence": "1 of 6 controls tested look the same focused as unfocused (1 buttons), for example “✕ Close”.",
+   "why": "Keyboard users can’t see where they are (WCAG 2.4.7); a focus style is a missing interaction state of the component.",
+   "fix": "Give each component a focus style, for example a 2px outline in the primary colour with 2px offset on :focus-visible.",
+   "alternatives": [
+    "A ring with box-shadow where outlines clash with the design"
+   ],
+   "validate": "Measured: focus each control and compare its style; then a keyboard walk-through.",
+   "els": [
+    "11"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-5",
+   "type": "badge",
+   "count": 1,
+   "sample": "$0 for 3 months",
+   "sig": {
+    "bg": "#1ed760",
+    "fg": "#000000",
+    "border": null,
+    "radius": 6,
+    "padX": 16,
+    "padY": 8,
+    "height": 30,
+    "fontSize": 16,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "badge-6",
+   "type": "badge",
+   "count": 1,
+   "sample": "$0 for 1 month",
+   "sig": {
+    "bg": "#91eeda",
+    "fg": "#000000",
+    "border": null,
+    "radius": 6,
+    "padX": 16,
+    "padY": 8,
+    "height": 30,
+    "fontSize": 16,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 2,
+   "sample": "Try 3 months for $0",
+   "sig": {
+    "bg": "#1ed760",
+    "fg": "#000000",
+    "border": null,
+    "radius": 999,
+    "padX": 32,
+    "padY": 8,
+    "height": 48,
+    "fontSize": 16,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "SKIP TO CONTENT",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#121212",
+    "border": null,
+    "radius": 999,
+    "padX": 48,
+    "padY": 16,
+    "height": 32,
+    "fontSize": 16,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 1,
+   "sample": "Try 1 month for $0",
+   "sig": {
+    "bg": "#91eeda",
+    "fg": "#000000",
+    "border": null,
+    "radius": 999,
+    "padX": 32,
+    "padY": 8,
+    "height": 48,
+    "fontSize": 16,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 1,
+   "sample": "Get Premium Duo",
+   "sig": {
+    "bg": "#ffa178",
+    "fg": "#000000",
+    "border": null,
+    "radius": 999,
+    "padX": 32,
+    "padY": 8,
+    "height": 48,
+    "fontSize": 16,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-4",
+   "type": "button",
+   "count": 1,
+   "sample": "Get Premium Family",
+   "sig": {
+    "bg": "#d8a3ff",
+    "fg": "#000000",
+    "border": null,
+    "radius": 999,
+    "padX": 32,
+    "padY": 8,
+    "height": 48,
+    "fontSize": 16,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-8",
+   "type": "card",
+   "count": 3,
+   "sample": "$0 for 3 months, then $12.99 per month after. Offe",
+   "sig": {
+    "bg": "#242424",
+    "fg": "#a7a7a7",
+    "border": null,
+    "radius": 0,
+    "padX": 16,
+    "padY": 8,
+    "height": 124,
+    "fontSize": 12,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-7",
+   "type": "card",
+   "count": 2,
+   "sample": "$0 for 3 months Premium Individual $0 for 3 months",
+   "sig": {
+    "bg": "#242424",
+    "fg": "#000000",
+    "border": null,
+    "radius": 10,
+    "padX": 16,
+    "padY": 0,
+    "height": 194,
+    "fontSize": 16,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-9",
+   "type": "card",
+   "count": 1,
+   "sample": "Premium Duo $18.99 / month",
+   "sig": {
+    "bg": "#242424",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 10,
+    "padX": 16,
+    "padY": 10,
+    "height": 194,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-10",
+   "type": "card",
+   "count": 1,
+   "sample": "Premium Family $21.99 / month",
+   "sig": {
+    "bg": "#242424",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 10,
+    "padX": 16,
+    "padY": 10,
+    "height": 154,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  }
+ ]
+}

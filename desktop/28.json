@@ -1,0 +1,141 @@
+{
+ "url": "https://www.duolingo.com/",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 4,
+   "gutter": 32,
+   "left": 80,
+   "width": 1278.515625,
+   "explained": 0.045454545454545456,
+   "checked": 88
+  },
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.85,
+   "distinct": 19
+  },
+  "balance": {
+   "cx": 698.3395239527841,
+   "cy": 469.6356034942676,
+   "offsetX": -0.032722773407193775,
+   "leftShare": 0.5659568505045713,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.08
+  },
+  "density": {
+   "firstScreen": 0.22
+  },
+  "sections": [
+   {
+    "label": "The most fun way to learn languages, chess, and mo",
+    "pad": [
+     12,
+     26
+    ],
+    "coverage": 0.22
+   },
+   {
+    "label": "free. fun. effective.",
+    "pad": [
+     96,
+     0
+    ],
+    "coverage": 0.59
+   },
+   {
+    "label": "footer",
+    "pad": [
+     96,
+     65
+    ],
+    "coverage": 0.11
+   },
+   {
+    "label": "div",
+    "pad": [
+     12,
+     26
+    ],
+    "coverage": 0.22
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 100,
+   "tier": 1
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 100,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "learn anytime, anywhere",
+   "prominence": 98,
+   "tier": 1
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 93,
+   "tier": 1
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 93,
+   "tier": 1
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 85,
+   "tier": 2,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "The most fun way to learn languages, chess, and more!",
+   "prominence": 84,
+   "tier": 2,
+   "order": 2
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 82,
+   "tier": 2,
+   "order": 9
+  }
+ ],
+ "counts": {
+  "elements": 127,
+  "primary": 5,
+  "secondary": 16
+ }
+}

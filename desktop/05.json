@@ -1,0 +1,201 @@
+{
+ "url": "https://slack.com/pricing",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "1 section boundary doesn’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (14px): Terms & Conditions.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "744"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 4,
+   "gutter": 0,
+   "left": 80,
+   "width": 1280,
+   "explained": 0.29484029484029484,
+   "checked": 407
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.77,
+   "distinct": 36
+  },
+  "balance": {
+   "cx": 719.1722823682641,
+   "cy": 476.59326294123497,
+   "offsetX": -0.0012933087995874004,
+   "leftShare": 0.382743083101786,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.22
+  },
+  "density": {
+   "firstScreen": 0.3
+  },
+  "sections": [
+   {
+    "label": "Choose a paid plan built for businesses.",
+    "pad": [
+     19,
+     -1
+    ],
+    "coverage": 0.24
+   },
+   {
+    "label": "Terms & Conditions",
+    "pad": [
+     17,
+     0
+    ],
+    "coverage": 0.32
+   },
+   {
+    "label": "Compare all features",
+    "pad": [
+     91,
+     72
+    ],
+    "coverage": 0.1
+   },
+   {
+    "label": "Conversational AI CRM in Slack",
+    "pad": [
+     80,
+     80
+    ],
+    "coverage": 0.28
+   },
+   {
+    "label": "Leading the way in enterprise security",
+    "pad": [
+     80,
+     80
+    ],
+    "coverage": 0.32
+   },
+   {
+    "label": "GovSlack meets public sector compliance needs",
+    "pad": [
+     80,
+     80
+    ],
+    "coverage": 0.33
+   },
+   {
+    "label": "Frequently Asked Questions",
+    "pad": [
+     80,
+     64
+    ],
+    "coverage": 0.12
+   },
+   {
+    "label": "Whatever work you do, you can do it in Slack",
+    "pad": [
+     138,
+     88
+    ],
+    "coverage": 0.19
+   },
+   {
+    "label": "footer",
+    "pad": [
+     56,
+     48
+    ],
+    "coverage": 0.16
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Choose a paid plan built for businesses.",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED",
+   "prominence": 94,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "$4.38",
+   "prominence": 88,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "$9",
+   "prominence": 86,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "Whatever work you do, you can do it in Slack",
+   "prominence": 85,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED",
+   "prominence": 82,
+   "tier": 2,
+   "order": 5
+  },
+  {
+   "kind": "cta",
+   "label": "CONTACT SALES",
+   "prominence": 80,
+   "tier": 2,
+   "order": 8
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED",
+   "prominence": 79,
+   "tier": 2,
+   "order": 6
+  }
+ ],
+ "counts": {
+  "elements": 788,
+  "primary": 5,
+  "secondary": 16
+ }
+}

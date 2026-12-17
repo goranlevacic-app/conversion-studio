@@ -1,0 +1,204 @@
+{
+ "url": "https://www.allbirds.com/",
+ "flags": [
+  {
+   "id": "hi-cta-missed",
+   "severity": "minor",
+   "title": "The main action is easy to miss",
+   "evidence": "“SHOP MEN” has prominence 51 (tier 3), not in the first 12 of the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "669"
+   ]
+  },
+  {
+   "id": "hi-headline",
+   "severity": "minor",
+   "title": "The headline doesn’t stand out",
+   "evidence": "The most prominent heading, “Follow The Flock”, is in the third tier (prominence 40).",
+   "why": "The headline is how people decide in a few seconds whether the page is for them.",
+   "fix": "Increase its size or weight, or the contrast with its background.",
+   "alternatives": [
+    "Shorten it so it can be set larger"
+   ],
+   "els": [
+    "1226"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-flat",
+  "hi-decor",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "1 section boundary doesn’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (21px): New Arrivals.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "690"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 12,
+   "gutter": 6,
+   "left": 0,
+   "width": 1440,
+   "explained": 0.17857142857142858,
+   "checked": 28
+  },
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.84,
+   "distinct": 12
+  },
+  "balance": {
+   "cx": 734.8193665189197,
+   "cy": 608.9934138352432,
+   "offsetX": 0.020582453498499517,
+   "leftShare": 0.22618557399667816,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.86
+  },
+  "density": {
+   "firstScreen": 0.1
+  },
+  "sections": [
+   {
+    "label": "Gifts they'll actually wear.",
+    "pad": [
+     0,
+     0
+    ],
+    "coverage": 0.99
+   },
+   {
+    "label": "New Arrivals",
+    "pad": [
+     10,
+     10
+    ],
+    "coverage": 0.96
+   },
+   {
+    "label": "section",
+    "pad": [
+     null,
+     null
+    ],
+    "coverage": 0
+   },
+   {
+    "label": "Terralux™ Collection",
+    "pad": [
+     null,
+     null
+    ],
+    "coverage": 0
+   },
+   {
+    "label": "div",
+    "pad": [
+     42,
+     78
+    ],
+    "coverage": 0.25
+   },
+   {
+    "label": "Follow The Flock",
+    "pad": [
+     80,
+     20
+    ],
+    "coverage": 0.09
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "media",
+   "label": "Embedded content",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 97,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 69,
+   "tier": 2,
+   "order": 3
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 69,
+   "tier": 2,
+   "order": 4
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 69,
+   "tier": 2,
+   "order": 5
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 69,
+   "tier": 2,
+   "order": 6
+  },
+  {
+   "kind": "input",
+   "label": "Email Address",
+   "prominence": 53,
+   "tier": 3
+  },
+  {
+   "kind": "link",
+   "label": "Shop All",
+   "prominence": 52,
+   "tier": 3
+  }
+ ],
+ "counts": {
+  "elements": 68,
+  "primary": 2,
+  "secondary": 4
+ }
+}

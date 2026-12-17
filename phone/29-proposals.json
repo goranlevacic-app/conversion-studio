@@ -1,0 +1,52 @@
+{
+ "ms": 287,
+ "count": 2,
+ "results": [
+  {
+   "id": "decor",
+   "alt": "Smaller",
+   "edits": 1,
+   "overall": [
+    95,
+    95
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "The visual takes the first look; the action comes late"
+   ],
+   "worse": [],
+   "better": [
+    "headline",
+    "rhythm"
+   ]
+  },
+  {
+   "id": "centred",
+   "alt": "Left-aligned",
+   "edits": 2,
+   "overall": [
+    95,
+    96
+   ],
+   "moved": [
+    "typography +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "tp-centred"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm"
+   ],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

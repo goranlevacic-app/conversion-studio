@@ -1,0 +1,166 @@
+{
+ "url": "https://webflow.com/pricing",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": null,
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.76,
+   "distinct": 38
+  },
+  "balance": {
+   "cx": 187.74884404241405,
+   "cy": 433.1038659556477,
+   "offsetX": 0.15378443384465276,
+   "leftShare": 0.11781872496468494,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.11
+  },
+  "density": {
+   "firstScreen": 0.3
+  },
+  "sections": [
+   {
+    "label": "Primary",
+    "pad": [
+     16,
+     17
+    ],
+    "coverage": 0.28
+   },
+   {
+    "label": "Our pricing",
+    "pad": [
+     50,
+     50
+    ],
+    "coverage": 0.25
+   },
+   {
+    "label": "Site plans",
+    "pad": [
+     21,
+     71
+    ],
+    "coverage": 0.27
+   },
+   {
+    "label": "Frequently asked questions",
+    "pad": [
+     50,
+     71
+    ],
+    "coverage": 0.24
+   },
+   {
+    "label": "Ask AI about us",
+    "pad": [
+     87,
+     101
+    ],
+    "coverage": 0.28
+   },
+   {
+    "label": "Get started for free",
+    "pad": [
+     109,
+     70
+    ],
+    "coverage": 0.33
+   },
+   {
+    "label": "Source by Webflow",
+    "pad": [
+     0,
+     292
+    ],
+    "coverage": 0.19
+   },
+   {
+    "label": "div",
+    "pad": [
+     36,
+     0
+    ],
+    "coverage": 0.24
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Our pricing",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Start for free",
+   "prominence": 91,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "Get started for free",
+   "prominence": 87,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Ask AI about us",
+   "prominence": 87,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Add plan",
+   "prominence": 86,
+   "tier": 1,
+   "order": 11
+  },
+  {
+   "kind": "cta",
+   "label": "Add plan",
+   "prominence": 84,
+   "tier": 2
+  },
+  {
+   "kind": "cta",
+   "label": "View all add-on features",
+   "prominence": 83,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "Workspace plans",
+   "prominence": 82,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 356,
+  "primary": 5,
+  "secondary": 16
+ }
+}

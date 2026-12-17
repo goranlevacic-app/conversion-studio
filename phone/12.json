@@ -1,0 +1,160 @@
+{
+ "url": "https://www.atlassian.com/software/jira/pricing",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-align",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 elements almost line up",
+    "evidence": "“Your Privacy Choices”: left edge 2px right of the line 16 nearby blocks start on (x=40); “iOS and Android apps”: left edge 3px right of the line 16 nearby blocks start on (x=76).",
+    "why": "Edges a few pixels off look like mistakes; exact alignment is what makes a layout read as ordered.",
+    "fix": "Move each edge onto the shared line (or give them the same container padding).",
+    "alternatives": [
+     "If the offset is optical (a rounded or icon shape), keep it and note it as intended"
+    ],
+    "validate": "Measured: re-run the analysis after the change; the list should be empty.",
+    "els": [
+     "4623",
+     "1825"
+    ]
+   }
+  ],
+  "passed": [
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 4,
+   "gutter": 48,
+   "left": 6,
+   "width": 376.046875,
+   "explained": 0.14285714285714285,
+   "checked": 21
+  },
+  "rhythm": {
+   "base": 6,
+   "onScale": 0.74,
+   "distinct": 36
+  },
+  "balance": {
+   "cx": 184.6419994508019,
+   "cy": 511.3259162786571,
+   "offsetX": -0.049895045925846856,
+   "leftShare": 0.39347674485421424,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.08
+  },
+  "density": {
+   "firstScreen": 0.47
+  },
+  "sections": [
+   {
+    "label": "Teams",
+    "pad": [
+     24,
+     21
+    ],
+    "coverage": 0.09
+   },
+   {
+    "label": "div",
+    "pad": [
+     12,
+     12
+    ],
+    "coverage": 0.47
+   },
+   {
+    "label": "Transparent pricing for every team.",
+    "pad": [
+     49,
+     197
+    ],
+    "coverage": 0.2
+   },
+   {
+    "label": "Products",
+    "pad": [
+     40,
+     42
+    ],
+    "coverage": 0.13
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Transparent pricing for every team.",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "$0",
+   "prominence": 89,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "$8.48",
+   "prominence": 85,
+   "tier": 1,
+   "order": 12
+  },
+  {
+   "kind": "heading",
+   "label": "$15.56",
+   "prominence": 82,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Get more details",
+   "prominence": 79,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Free",
+   "prominence": 78,
+   "tier": 2,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "Compare features",
+   "prominence": 77,
+   "tier": 2
+  },
+  {
+   "kind": "cta",
+   "label": "I understand",
+   "prominence": 76,
+   "tier": 2,
+   "order": 4
+  }
+ ],
+ "counts": {
+  "elements": 858,
+  "primary": 5,
+  "secondary": 16
+ }
+}

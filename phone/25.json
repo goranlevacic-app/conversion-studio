@@ -1,0 +1,264 @@
+{
+ "url": "https://www.typeform.com/pricing/",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 headings sit as close to the content above as to their own",
+    "evidence": "“Trusted by 95% of the Fortune 500”: 104px above, 236px below; “I have additional questions, who do I co”: 65px above, 145px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "4687",
+     "4872"
+    ]
+   },
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "2 section boundaries don’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (49px): Enterprise, Compare all plans.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "1017",
+     "1481"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": 16,
+   "width": 372,
+   "explained": 0.2692307692307692,
+   "checked": 312
+  },
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.77,
+   "distinct": 49
+  },
+  "balance": {
+   "cx": 187.7339572100131,
+   "cy": 495.0482816520107,
+   "offsetX": -0.0766991547848758,
+   "leftShare": 0.8677485308420922,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.1
+  },
+  "density": {
+   "firstScreen": 0.38
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     16,
+     19
+    ],
+    "coverage": 0.33
+   },
+   {
+    "label": "Platform",
+    "pad": [
+     20,
+     20
+    ],
+    "coverage": 0.17
+   },
+   {
+    "label": "Get started with AI forms",
+    "pad": [
+     32,
+     56
+    ],
+    "coverage": 0.39
+   },
+   {
+    "label": "section",
+    "pad": [
+     41,
+     40
+    ],
+    "coverage": 0.27
+   },
+   {
+    "label": "Enterprise",
+    "pad": [
+     32,
+     57
+    ],
+    "coverage": 0.28
+   },
+   {
+    "label": "Contacts & Automations",
+    "pad": [
+     81,
+     0
+    ],
+    "coverage": 0.3
+   },
+   {
+    "label": "Compare all plans",
+    "pad": [
+     48,
+     72
+    ],
+    "coverage": 0.18
+   },
+   {
+    "label": "Trusted by 95% of the Fortune 500",
+    "pad": [
+     32,
+     156
+    ],
+    "coverage": 0.17
+   },
+   {
+    "label": "“We just hosted a virtual event for 60,000 people ",
+    "pad": [
+     80,
+     84
+    ],
+    "coverage": 0.37
+   },
+   {
+    "label": "Frequently asked questions",
+    "pad": [
+     48,
+     36
+    ],
+    "coverage": 0.33
+   },
+   {
+    "label": "What are the benefits of a paid vs free plan?",
+    "pad": [
+     81,
+     81
+    ],
+    "coverage": 0.35
+   },
+   {
+    "label": "The form is just the beginning",
+    "pad": [
+     64,
+     64
+    ],
+    "coverage": 0.35
+   },
+   {
+    "label": "div",
+    "pad": [
+     null,
+     null
+    ],
+    "coverage": 0
+   },
+   {
+    "label": "PRODUCT",
+    "pad": [
+     48,
+     97
+    ],
+    "coverage": 0.14
+   },
+   {
+    "label": "div",
+    "pad": [
+     32,
+     32
+    ],
+    "coverage": 0.23
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Get started with AI forms",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Get Basic",
+   "prominence": 94,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Contact sales",
+   "prominence": 93,
+   "tier": 1,
+   "order": 9
+  },
+  {
+   "kind": "cta",
+   "label": "Get Plus",
+   "prominence": 89,
+   "tier": 1,
+   "order": 12
+  },
+  {
+   "kind": "cta",
+   "label": "Start creating",
+   "prominence": 88,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Get Business",
+   "prominence": 86,
+   "tier": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Get Growth Flow",
+   "prominence": 85,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "USD",
+   "prominence": 83,
+   "tier": 2,
+   "order": 3
+  }
+ ],
+ "counts": {
+  "elements": 578,
+  "primary": 5,
+  "secondary": 16
+ }
+}

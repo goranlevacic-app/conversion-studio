@@ -1,0 +1,335 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-weights",
+    "severity": "minor",
+    "measured": false,
+    "title": "6 font weights in use",
+    "evidence": "400: 14%, 420: 39%, 460: 4%, 500: 1%, 600: 32%, 700: 10%.",
+    "why": "Weight is a strong hierarchy signal only when there are few of them; many close weights read as noise.",
+    "fix": "Use two or three weights: regular for text, one for emphasis and one for headings.",
+    "alternatives": [
+     "A variable font with named instances only"
+    ],
+    "validate": "Measured: the number of weights after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 13,
+   "family": "Die Grotesk",
+   "lineHeight": 1.54,
+   "weight": 420
+  },
+  "families": [
+   {
+    "name": "Die Grotesk",
+    "chars": 1417,
+    "share": 0.602,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   },
+   {
+    "name": "NotionInter",
+    "chars": 836,
+    "share": 0.355,
+    "roles": [
+     "body"
+    ]
+   },
+   {
+    "name": "Termoli",
+    "chars": 102,
+    "share": 0.043,
+    "roles": [
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 329,
+    "share": 0.14
+   },
+   {
+    "weight": 420,
+    "chars": 910,
+    "share": 0.386
+   },
+   {
+    "weight": 460,
+    "chars": 102,
+    "share": 0.043
+   },
+   {
+    "weight": 500,
+    "chars": 33,
+    "share": 0.014
+   },
+   {
+    "weight": 600,
+    "chars": 755,
+    "share": 0.321
+   },
+   {
+    "weight": 700,
+    "chars": 226,
+    "share": 0.096
+   }
+  ],
+  "sizes": [
+   {
+    "px": 40,
+    "share": 0.012,
+    "roles": [
+     "h1"
+    ],
+    "onScale": true,
+    "proposed": 40
+   },
+   {
+    "px": 26,
+    "share": 0.039,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 26
+   },
+   {
+    "px": 22,
+    "share": 0.058,
+    "roles": [
+     "h3",
+     "heading (styled)",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 22
+   },
+   {
+    "px": 16,
+    "share": 0.409,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.046,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 13
+   },
+   {
+    "px": 13,
+    "share": 0.413,
+    "roles": [
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 13
+   },
+   {
+    "px": 12,
+    "share": 0.023,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 13
+   }
+  ],
+  "scale": {
+   "ratio": 1.2,
+   "ratioName": "minor third",
+   "fit": 0.71,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 13,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 16,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 19,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 22,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 26,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 32,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 40,
+     "step": 6,
+     "name": "+6"
+    }
+   ],
+   "consolidates": 2
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 40,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 26,
+    "count": 3
+   },
+   {
+    "level": 3,
+    "px": 22,
+    "count": 4
+   }
+  ],
+  "measure": {
+   "median": 28,
+   "paragraphs": 2,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 11,
+   "share": 0.005
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-links",
+    "severity": "minor",
+    "measured": true,
+    "title": "Links in text are told apart by colour alone",
+    "evidence": "1 of 6 links inside paragraphs have no underline and less than 3:1 contrast with the text around them (for example “Learn more→”).",
+    "why": "People who don’t see the colour difference can’t find the links (WCAG 1.4.1).",
+    "fix": "Underline links in running text, or make them at least 3:1 against the text colour and add a non-colour cue on hover and focus.",
+    "alternatives": [
+     "A heavier weight for links"
+    ],
+    "validate": "Measured: links in text without a non-colour cue after the change.",
+    "els": [
+     "786"
+    ]
+   },
+   {
+    "id": "cl-near",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 colours appear in several near-identical shades",
+    "evidence": "#ffffff: #ffffff, #f6f5f4, #f9f9f8; #757575: #757575, #696969, #7b7b7a, #78736f.",
+    "why": "Shades a few steps apart look like mistakes and make the colour system hard to keep consistent.",
+    "fix": "Use one value for each (the most used, kept in the tokens below).",
+    "alternatives": [
+     "Define the variants on purpose as tints (100–900) and use only those"
+    ],
+    "validate": "Measured: shades per colour after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "cl-states"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.993,
+    "text": 0.002,
+    "cta": 4,
+    "members": 3
+   },
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.007,
+    "text": 0.04,
+    "cta": 1,
+    "members": 3
+   },
+   {
+    "hex": "#1a1a1a",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.936,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#757575",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.022,
+    "cta": 0,
+    "members": 4
+   }
+  ],
+  "harmony": null,
+  "states": {
+   "ctas": 6,
+   "hover": 6,
+   "focus": 6,
+   "unreadable": 0
+  },
+  "imageShare": 0.012
+ },
+ "ms": [
+  8,
+  52
+ ],
+ "cp": {
+  "flags": [
+   "cp-duplicates",
+   "cp-complexity"
+  ],
+  "counts": {
+   "button": 65,
+   "navigation": 2,
+   "accordion": 18,
+   "badge": 2
+  },
+  "ms": 266
+ }
+}

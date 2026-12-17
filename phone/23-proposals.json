@@ -1,0 +1,99 @@
+{
+ "ms": 572,
+ "count": 4,
+ "results": [
+  {
+   "id": "centred",
+   "alt": "Left-aligned",
+   "edits": 1,
+   "overall": [
+    89,
+    89
+   ],
+   "moved": [
+    "typography +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "tp-centred"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "scale",
+   "alt": "The proposed minor third scale",
+   "edits": 22,
+   "overall": [
+    89,
+    89
+   ],
+   "moved": [
+    "typography +6",
+    "system +3"
+   ],
+   "resolved": [
+    "tp-scale"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm"
+   ],
+   "better": [
+    "scale",
+    "findings"
+   ]
+  },
+  {
+   "id": "padding",
+   "alt": "The most used padding per size",
+   "edits": 1,
+   "overall": [
+    89,
+    89
+   ],
+   "moved": [
+    "layout +3",
+    "components +6"
+   ],
+   "resolved": [
+    "cp-padding"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "buttons",
+    "findings"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 3,
+   "overall": [
+    89,
+    89
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [
+    "2 section boundaries don’t show"
+   ],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm"
+   ],
+   "better": []
+  }
+ ]
+}

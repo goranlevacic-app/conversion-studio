@@ -1,0 +1,358 @@
+{
+ "ms": 185,
+ "counts": {
+  "navigation": 3,
+  "accordion": 76,
+  "button": 18,
+  "table": 6,
+  "input": 1,
+  "modal": 1,
+  "badge": 1,
+  "card": 16
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 3
+  },
+  {
+   "px": 2,
+   "uses": 1
+  },
+  {
+   "px": 12,
+   "uses": 4
+  },
+  {
+   "px": 20,
+   "uses": 12
+  },
+  {
+   "px": 36,
+   "uses": 1
+  },
+  {
+   "px": 999,
+   "uses": 15
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-variants",
+   "severity": "minor",
+   "measured": false,
+   "title": "More component styles than roles",
+   "evidence": "7 cards styles (judged many above 6), after near-duplicates are merged.",
+   "why": "Each style should mean something (primary, secondary, quiet; small, large). More styles than meanings make people work out which one matters.",
+   "fix": "Define the roles (for buttons: primary, secondary, tertiary, destructive; two or three sizes) and map every instance to one.",
+   "alternatives": [
+    "Keep page-specific styles, but build them from the same tokens"
+   ],
+   "validate": "Measured: styles per type after the change.",
+   "els": []
+  },
+  {
+   "id": "cp-radius",
+   "severity": "minor",
+   "measured": false,
+   "title": "6 different corner radii",
+   "evidence": "Buttons, inputs, badges and cards use 0px (3), 2px (1), 12px (4), 20px (12), 36px (1), pill (15). Judged scattered above 4.",
+   "why": "Corner shape is part of a product’s look; many radii make components look like they come from different kits.",
+   "fix": "Use three radii (for example small for inputs and badges, medium for buttons, large for cards) plus pill if it is part of the brand; the design system below proposes them.",
+   "alternatives": [
+    "One radius everywhere, scaled with component size"
+   ],
+   "validate": "Measured: distinct radii after the change.",
+   "els": []
+  },
+  {
+   "id": "cp-focus",
+   "severity": "minor",
+   "measured": true,
+   "title": "Some controls show no change when focused",
+   "evidence": "1 of 91 controls tested look the same focused as unfocused (1 text inputs), for example “Describe what you want to buil”.",
+   "why": "Keyboard users can’t see where they are (WCAG 2.4.7); a focus style is a missing interaction state of the component.",
+   "fix": "Give each component a focus style, for example a 2px outline in the primary colour with 2px offset on :focus-visible.",
+   "alternatives": [
+    "A ring with box-shadow where outlines clash with the design"
+   ],
+   "validate": "Measured: focus each control and compare its style; then a keyboard walk-through.",
+   "els": [
+    "2577"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-padding",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-4",
+   "type": "badge",
+   "count": 1,
+   "sample": "POPULAR",
+   "sig": {
+    "bg": "#131619",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 12,
+    "padY": 8,
+    "height": 26,
+    "fontSize": 10,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 5,
+   "sample": "Sign up",
+   "sig": {
+    "bg": "#01d4e5",
+    "fg": "#131619",
+    "border": "2px #01d4e5",
+    "radius": 999,
+    "padX": 17,
+    "padY": 10,
+    "height": 39,
+    "fontSize": 15,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 3,
+   "sample": "Calculate your cost",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#131619",
+    "border": "1px #e7e5e0",
+    "radius": 999,
+    "padX": 18,
+    "padY": 11,
+    "height": 39,
+    "fontSize": 15,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 3,
+   "sample": "Select plan",
+   "sig": {
+    "bg": null,
+    "fg": "#131619",
+    "border": "1px #131619",
+    "radius": 999,
+    "padX": 18,
+    "padY": 11,
+    "height": 39,
+    "fontSize": 15,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "card-5",
+   "type": "card",
+   "count": 4,
+   "sample": "Free Free forever. Build and deploy free forever. ",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#131619",
+    "border": null,
+    "radius": 20,
+    "padX": 24,
+    "padY": 24,
+    "height": 503,
+    "fontSize": 26,
+    "weight": 600,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-6",
+   "type": "card",
+   "count": 3,
+   "sample": "Free Free forever. Build and deploy free forever.",
+   "sig": {
+    "bg": "#f7f6f4",
+    "fg": "#131619",
+    "border": null,
+    "radius": 12,
+    "padX": 16,
+    "padY": 16,
+    "height": 133,
+    "fontSize": 26,
+    "weight": 600,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-8",
+   "type": "card",
+   "count": 3,
+   "sample": "Free to Personal Get more credits, a longer memory",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#131619",
+    "border": null,
+    "radius": 20,
+    "padX": 16,
+    "padY": 16,
+    "height": 127,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-9",
+   "type": "card",
+   "count": 2,
+   "sample": "Can I set a hard spending limit and have it shut o",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#131619",
+    "border": null,
+    "radius": 20,
+    "padX": 12,
+    "padY": 12,
+    "height": 176,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-7",
+   "type": "card",
+   "count": 1,
+   "sample": "Pro POPULAR Billed monthly. Pick your level of cre",
+   "sig": {
+    "bg": "#f7f6f4",
+    "fg": "#131619",
+    "border": null,
+    "radius": 12,
+    "padX": 16,
+    "padY": 16,
+    "height": 128,
+    "fontSize": 26,
+    "weight": 600,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-10",
+   "type": "card",
+   "count": 1,
+   "sample": "How do credits work for bandwidth, compute, AI inf",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#131619",
+    "border": null,
+    "radius": 20,
+    "padX": 12,
+    "padY": 12,
+    "height": 256,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-11",
+   "type": "card",
+   "count": 1,
+   "sample": "How does billing work for metered features and ext",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#131619",
+    "border": null,
+    "radius": 20,
+    "padX": 12,
+    "padY": 12,
+    "height": 336,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "input-3",
+   "type": "input",
+   "count": 1,
+   "sample": "Describe what you want to build",
+   "sig": {
+    "bg": null,
+    "fg": "#131619",
+    "border": null,
+    "radius": 0,
+    "padX": 8,
+    "padY": 8,
+    "height": 88,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": false
+  }
+ ]
+}

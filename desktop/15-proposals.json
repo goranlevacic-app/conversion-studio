@@ -1,0 +1,114 @@
+{
+ "ms": 2237,
+ "count": 5,
+ "results": [
+  {
+   "id": "rivals",
+   "alt": "Outline buttons",
+   "edits": 1,
+   "overall": [
+    92,
+    92
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": []
+  },
+  {
+   "id": "headline",
+   "alt": "One step up the scale (18px)",
+   "edits": 1,
+   "overall": [
+    92,
+    92
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [
+    "3 actions compete for first place"
+   ],
+   "decisionsResolved": [
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [],
+   "better": [
+    "scale"
+   ]
+  },
+  {
+   "id": "centred",
+   "alt": "Left-aligned",
+   "edits": 47,
+   "overall": [
+    92,
+    92
+   ],
+   "moved": [
+    "typography +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "tp-centred"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "radius",
+   "alt": "Radii 0px, 6px, 16px",
+   "edits": 2,
+   "overall": [
+    92,
+    92
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-radius"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "radii",
+    "findings"
+   ]
+  },
+  {
+   "id": "padding",
+   "alt": "The most used padding per size",
+   "edits": 1,
+   "overall": [
+    92,
+    92
+   ],
+   "moved": [
+    "layout +3",
+    "components +6"
+   ],
+   "resolved": [
+    "cp-padding"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

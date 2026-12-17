@@ -1,0 +1,157 @@
+{
+ "url": "https://vercel.com/pricing",
+ "flags": [
+  {
+   "id": "hi-cta-missed",
+   "severity": "major",
+   "title": "The main action is easy to miss",
+   "evidence": "“Start a free trial” has prominence 77 (tier 2), below the first screen, 10th in the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "577"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "1 section boundary doesn’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (33px): div.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "6585"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": 22,
+   "width": 344,
+   "explained": 0.5841683366733467,
+   "checked": 499
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.87,
+   "distinct": 48
+  },
+  "balance": {
+   "cx": 160.35492197281715,
+   "cy": 366.50218344126176,
+   "offsetX": -0.195610918762691,
+   "leftShare": 0.48695875269578925,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.07
+  },
+  "density": {
+   "firstScreen": 0.24
+  },
+  "sections": [
+   {
+    "label": "Scale your app,control your costs",
+    "pad": [
+     20,
+     0
+    ],
+    "coverage": 0.24
+   },
+   {
+    "label": "div",
+    "pad": [
+     20,
+     11
+    ],
+    "coverage": 0.24
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Scale your app,control your costs",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "$0",
+   "prominence": 85,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "Can’t decide?",
+   "prominence": 84,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "$20",
+   "prominence": 81,
+   "tier": 1,
+   "order": 9
+  },
+  {
+   "kind": "heading",
+   "label": "Custom",
+   "prominence": 80,
+   "tier": 1,
+   "order": 11
+  },
+  {
+   "kind": "heading",
+   "label": "Frequently asked questions",
+   "prominence": 78,
+   "tier": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Start a free trial",
+   "prominence": 77,
+   "tier": 2,
+   "order": 10
+  },
+  {
+   "kind": "cta",
+   "label": "cta",
+   "prominence": 74,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 680,
+  "primary": 5,
+  "secondary": 16
+ }
+}

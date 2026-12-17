@@ -1,0 +1,228 @@
+{
+ "url": "https://supabase.com/pricing",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "major",
+   "title": "3 actions compete for first place",
+   "evidence": "“Get Started” (prominence 97), “Contact us” (prominence 97), “Start for Free” (prominence 96) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "396",
+    "474",
+    "232"
+   ]
+  },
+  {
+   "id": "hi-flat",
+   "severity": "minor",
+   "title": "No single focal point in the first screen",
+   "evidence": "The three most prominent elements score 100, 99, 98: “$599”, “$25”, “$0”.",
+   "why": "Without one element clearly first, the eye has nowhere to start and scanning takes longer.",
+   "fix": "Make one element (usually the headline or the main action) clearly larger or stronger than the rest.",
+   "alternatives": [
+    "Reduce the size or contrast of the competing elements"
+   ],
+   "els": [
+    "394",
+    "303",
+    "230"
+   ]
+  },
+  {
+   "id": "hi-density",
+   "severity": "minor",
+   "title": "Many elements compete in the first screen",
+   "evidence": "13 elements in the first screen are in the first or second tier.",
+   "why": "The more things look important at once, the more effort it takes to find the one that is.",
+   "fix": "Demote supporting content (smaller, lighter, less contrast) or move it below the first screen.",
+   "alternatives": [
+    "Group related items into one block with one heading"
+   ],
+   "els": [
+    "394",
+    "303",
+    "230",
+    "305",
+    "474",
+    "201",
+    "396",
+    "232",
+    "472",
+    "70",
+    "467",
+    "225",
+    "389"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-decor",
+  "hi-headline"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 headings sit as close to the content above as to their own",
+    "evidence": "“Storage”: 35px above, 113px below; “Edge Functions”: 33px above, 106px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "2626",
+     "2865"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 4,
+   "gutter": 60,
+   "left": 112,
+   "width": 1216,
+   "explained": 0.05986509274873524,
+   "checked": 593
+  },
+  "rhythm": {
+   "base": 8,
+   "onScale": 0.82,
+   "distinct": 53
+  },
+  "balance": {
+   "cx": 702.6757030339361,
+   "cy": 449.603647785425,
+   "offsetX": -0.02849390948365775,
+   "leftShare": 0.43851327414517605,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.24
+  },
+  "density": {
+   "firstScreen": 0.25
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     0,
+     0
+    ],
+    "coverage": 0.29
+   },
+   {
+    "label": "Predictable pricing, designed to scale",
+    "pad": [
+     64,
+     64
+    ],
+    "coverage": 0.15
+   },
+   {
+    "label": "Frequently asked questions",
+    "pad": [
+     97,
+     112
+    ],
+    "coverage": 0.08
+   },
+   {
+    "label": "Build in a weekend, scale to millions",
+    "pad": [
+     126,
+     128
+    ],
+    "coverage": 0.08
+   },
+   {
+    "label": "Footer",
+    "pad": [
+     40,
+     100
+    ],
+    "coverage": 0.13
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "$599",
+   "prominence": 100,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "$25",
+   "prominence": 99,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "$0",
+   "prominence": 98,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Get Started",
+   "prominence": 97,
+   "tier": 1,
+   "order": 6
+  },
+  {
+   "kind": "cta",
+   "label": "Contact us",
+   "prominence": 97,
+   "tier": 1,
+   "order": 8
+  },
+  {
+   "kind": "heading",
+   "label": "Predictable pricing, designed to scale",
+   "prominence": 97,
+   "tier": 2,
+   "order": 4
+  },
+  {
+   "kind": "cta",
+   "label": "Get Started",
+   "prominence": 97,
+   "tier": 2,
+   "order": 7
+  },
+  {
+   "kind": "cta",
+   "label": "Start for Free",
+   "prominence": 96,
+   "tier": 2,
+   "order": 5
+  }
+ ],
+ "counts": {
+  "elements": 770,
+  "primary": 5,
+  "secondary": 16
+ }
+}

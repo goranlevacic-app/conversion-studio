@@ -1,0 +1,24 @@
+{
+ "ms": 969,
+ "count": 1,
+ "results": [
+  {
+   "id": "duplicates",
+   "alt": "Merge into the main styles",
+   "edits": 2,
+   "overall": [
+    98,
+    98
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [
+    "1 near-duplicate component variant"
+   ],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": []
+  }
+ ]
+}

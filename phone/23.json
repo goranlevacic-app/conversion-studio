@@ -1,0 +1,250 @@
+{
+ "url": "https://www.headspace.com/subscriptions",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "major",
+   "title": "3 actions compete for first place",
+   "evidence": "“Start your free trial” (prominence 100), “Reject All” (prominence 94), “Accept Cookies” (prominence 94) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "58",
+    "886",
+    "887"
+   ]
+  },
+  {
+   "id": "hi-flat",
+   "severity": "minor",
+   "title": "No single focal point in the first screen",
+   "evidence": "The three most prominent elements score 100, 100, 94: “Start your free trial”, “Curved Line Background White”, “Reject All”.",
+   "why": "Without one element clearly first, the eye has nowhere to start and scanning takes longer.",
+   "fix": "Make one element (usually the headline or the main action) clearly larger or stronger than the rest.",
+   "alternatives": [
+    "Reduce the size or contrast of the competing elements"
+   ],
+   "els": [
+    "58",
+    "67",
+    "886"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "major",
+    "measured": true,
+    "title": "3 headings sit as close to the content above as to their own",
+    "evidence": "“Average rating”: 12px above, 157px below; “On iOS and Google Play”: 12px above, 157px below; “Across all platforms”: 12px above, 119px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "350",
+     "362",
+     "374"
+    ]
+   },
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "1 section boundary doesn’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (25px): Check out our student and fami.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "60"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": 16,
+   "width": 404,
+   "explained": 0.06666666666666667,
+   "checked": 45
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.89,
+   "distinct": 31
+  },
+  "balance": {
+   "cx": 189.04514113166107,
+   "cy": 633.1972237613065,
+   "offsetX": -0.14334088548682639,
+   "leftShare": 0.9745054394758853,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.3
+  },
+  "density": {
+   "firstScreen": 0.51
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     16,
+     16
+    ],
+    "coverage": 0.15
+   },
+   {
+    "label": "Be kind to your mind",
+    "pad": [
+     72,
+     15
+    ],
+    "coverage": 0.49
+   },
+   {
+    "label": "Check out our student and family plans, too.",
+    "pad": [
+     0,
+     0
+    ],
+    "coverage": 1
+   },
+   {
+    "label": "Get a coach that gets it",
+    "pad": [
+     40,
+     107
+    ],
+    "coverage": 0.58
+   },
+   {
+    "label": "Unlock everything",
+    "pad": [
+     40,
+     80
+    ],
+    "coverage": 0.68
+   },
+   {
+    "label": "Join millions meditating with Headspace",
+    "pad": [
+     38,
+     83
+    ],
+    "coverage": 0.2
+   },
+   {
+    "label": "What members are saying",
+    "pad": [
+     40,
+     124
+    ],
+    "coverage": 0.25
+   },
+   {
+    "label": "The everyday app for feeling better",
+    "pad": [
+     40,
+     71
+    ],
+    "coverage": 0.6
+   },
+   {
+    "label": "div",
+    "pad": [
+     80,
+     24
+    ],
+    "coverage": 0.32
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "cta",
+   "label": "Start your free trial",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "image",
+   "label": "Curved Line Background White",
+   "prominence": 100,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Reject All",
+   "prominence": 94,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "cta",
+   "label": "Accept Cookies",
+   "prominence": 94,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "Be kind to your mind",
+   "prominence": 92,
+   "tier": 1,
+   "order": 5
+  },
+  {
+   "kind": "cta",
+   "label": "Start your free trial",
+   "prominence": 88,
+   "tier": 2
+  },
+  {
+   "kind": "image",
+   "label": "Homepage-Module-V1",
+   "prominence": 82,
+   "tier": 2,
+   "order": 9
+  },
+  {
+   "kind": "heading",
+   "label": "Find some headspace today",
+   "prominence": 82,
+   "tier": 2,
+   "order": 6
+  }
+ ],
+ "counts": {
+  "elements": 121,
+  "primary": 5,
+  "secondary": 16
+ }
+}

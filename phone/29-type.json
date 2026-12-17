@@ -1,0 +1,527 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-weights",
+    "severity": "minor",
+    "measured": false,
+    "title": "5 font weights in use",
+    "evidence": "300: 4%, 400: 75%, 700: 13%, 800: 6%, 900: 2%.",
+    "why": "Weight is a strong hierarchy signal only when there are few of them; many close weights read as noise.",
+    "fix": "Use two or three weights: regular for text, one for emphasis and one for headings.",
+    "alternatives": [
+     "A variable font with named instances only"
+    ],
+    "validate": "Measured: the number of weights after the change.",
+    "els": []
+   },
+   {
+    "id": "tp-centred",
+    "severity": "minor",
+    "measured": false,
+    "title": "2 long paragraphs are centred",
+    "evidence": "“Premium Individual only. $0 for 3 months…”: 4 lines; “$0 for 1 month, then $6.99 per month aft…”: 5 lines.",
+    "why": "Each centred line starts somewhere different, so the eye has to search for it; centring suits short headings and captions.",
+    "fix": "Left-align paragraphs of more than three lines.",
+    "alternatives": [
+     "Shorten the text so it fits in two or three lines"
+    ],
+    "validate": "Measured: centred paragraphs of four lines or more after the change.",
+    "els": [
+     "96",
+     "523"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-leading",
+   "tp-measure",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 16,
+   "family": "SpotifyMixUI",
+   "lineHeight": 1.38,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "SpotifyMixUI",
+    "chars": 2296,
+    "share": 0.743,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   },
+   {
+    "name": "SpotifyMixUITitleVariable",
+    "chars": 488,
+    "share": 0.158,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   },
+   {
+    "name": "SpotifyMixUITitle",
+    "chars": 280,
+    "share": 0.091,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   },
+   {
+    "name": "a",
+    "chars": 28,
+    "share": 0.009,
+    "roles": [
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 300,
+    "chars": 107,
+    "share": 0.035
+   },
+   {
+    "weight": 400,
+    "chars": 2314,
+    "share": 0.748
+   },
+   {
+    "weight": 700,
+    "chars": 406,
+    "share": 0.131
+   },
+   {
+    "weight": 800,
+    "chars": 197,
+    "share": 0.064
+   },
+   {
+    "weight": 900,
+    "chars": 68,
+    "share": 0.022
+   }
+  ],
+  "sizes": [
+   {
+    "px": 48,
+    "share": 0.064,
+    "roles": [
+     "heading (styled)",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 48
+   },
+   {
+    "px": 40,
+    "share": 0.008,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 40
+   },
+   {
+    "px": 32,
+    "share": 0.1,
+    "roles": [
+     "h3",
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 32
+   },
+   {
+    "px": 24,
+    "share": 0.066,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 24
+   },
+   {
+    "px": 20,
+    "share": 0.013,
+    "roles": [
+     "h3",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 16,
+    "share": 0.345,
+    "roles": [
+     "body",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.013,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 13
+   },
+   {
+    "px": 13,
+    "share": 0.065,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 13
+   },
+   {
+    "px": 12,
+    "share": 0.229,
+    "roles": [
+     "h2",
+     "link",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 13
+   },
+   {
+    "px": 11,
+    "share": 0.055,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 11
+   },
+   {
+    "px": 10,
+    "share": 0.036,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 11
+   }
+  ],
+  "scale": {
+   "ratio": 1.2,
+   "ratioName": "minor third",
+   "fit": 0.73,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -3,
+     "name": "-3"
+    },
+    {
+     "px": 13,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 16,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 20,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 24,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 28,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 32,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 40,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 48,
+     "step": 6,
+     "name": "+6"
+    }
+   ],
+   "consolidates": 3
+  },
+  "headings": [
+   {
+    "level": 2,
+    "px": 48,
+    "count": 1
+   },
+   {
+    "level": 3,
+    "px": 32,
+    "count": 6
+   }
+  ],
+  "measure": {
+   "median": 34,
+   "paragraphs": 8,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-palette",
+    "severity": "minor",
+    "measured": false,
+    "title": "12 distinct saturated colours",
+    "evidence": "#1ed760 (primary), #91eeda (accent), #d8a3ff (accent), #ffa178 (accent), #576dd6 (secondary), #0d72ea (accent), #d64000 (accent), #7358ff (accent). Judged busy above 5.",
+    "why": "Each extra colour competes for attention and weakens what colour means on the page.",
+    "fix": "Keep the primary (#1ed760) and one or two accents; map the rest to tints of those or to neutrals.",
+    "alternatives": [
+     "Keep illustrative colours inside illustrations only"
+    ],
+    "validate": "Measured: the number of saturated colours after the change.",
+    "els": []
+   },
+   {
+    "id": "cl-near",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 colours appear in several near-identical shades",
+    "evidence": "#121212: #121212, #000000, #050505; #a7a7a7: #a7a7a7, #b3b3b3.",
+    "why": "Shades a few steps apart look like mistakes and make the colour system hard to keep consistent.",
+    "fix": "Use one value for each (the most used, kept in the tokens below).",
+    "alternatives": [
+     "Define the variants on purpose as tints (100–900) and use only those"
+    ],
+    "validate": "Measured: shades per colour after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "cl-cta",
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-links"
+  ],
+  "groups": [
+   {
+    "hex": "#1ed760",
+    "role": "primary",
+    "why": "fills 2 of the 10 buttons",
+    "area": 0.007,
+    "text": 0.002,
+    "cta": 2,
+    "members": 1
+   },
+   {
+    "hex": "#121212",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.633,
+    "text": 0.042,
+    "cta": 0,
+    "members": 3
+   },
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.689,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#91eeda",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.005,
+    "text": 0.002,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#d8a3ff",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.004,
+    "text": 0.001,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#ffa178",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.004,
+    "text": 0.001,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#242424",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.116,
+    "text": 0,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#576dd6",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.039,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0d72ea",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.038,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#d64000",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.038,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#7358ff",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.038,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#cc2faf",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.038,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#088569",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.038,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#a7a7a7",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.219,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#7f7f7f",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#919496",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.04,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#1d75de",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.003,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#c9e3db",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.002,
+    "text": 0.004,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "mixed",
+   "hues": [
+    141,
+    167,
+    275,
+    18
+   ]
+  },
+  "states": null,
+  "imageShare": 0.16
+ },
+ "ms": [
+  8,
+  25
+ ],
+ "cp": {
+  "flags": [
+   "cp-focus"
+  ],
+  "counts": {
+   "button": 11,
+   "navigation": 1,
+   "badge": 2
+  },
+  "ms": 38
+ }
+}

@@ -1,0 +1,279 @@
+{
+ "ms": 69,
+ "counts": {
+  "navigation": 2,
+  "button": 12,
+  "table": 4,
+  "accordion": 38,
+  "badge": 1,
+  "card": 2
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 1
+  },
+  {
+   "px": 4,
+   "uses": 8
+  },
+  {
+   "px": 6,
+   "uses": 5
+  },
+  {
+   "px": 8,
+   "uses": 1
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-duplicates",
+   "severity": "minor",
+   "measured": true,
+   "title": "1 near-duplicate component variant",
+   "evidence": "Buttons: “Request a demo” differs from “Product” only by weight 700 vs 400.",
+   "why": "Variants a few pixels or shades apart aren’t a deliberate choice; they make the interface feel slightly off and double the work of keeping styles in step.",
+   "fix": "Merge each into the more used variant (shown in the component library as “merges into”).",
+   "alternatives": [
+    "Keep the difference, but make it large enough to mean something (a real size or emphasis step)"
+   ],
+   "validate": "Measured: variants per type after the change.",
+   "els": [
+    "327",
+    "328"
+   ]
+  },
+  {
+   "id": "cp-focus",
+   "severity": "major",
+   "measured": true,
+   "title": "Some controls show no change when focused",
+   "evidence": "38 of 50 controls tested look the same focused as unfocused (38 accordions), for example “More information”.",
+   "why": "Keyboard users can’t see where they are (WCAG 2.4.7); a focus style is a missing interaction state of the component.",
+   "fix": "Give each component a focus style, for example a 2px outline in the primary colour with 2px offset on :focus-visible.",
+   "alternatives": [
+    "A ring with box-shadow where outlines clash with the design"
+   ],
+   "validate": "Measured: focus each control and compare its style; then a keyboard walk-through.",
+   "els": [
+    "839",
+    "861",
+    "883",
+    "905",
+    "927",
+    "949",
+    "971",
+    "993",
+    "1015",
+    "1037",
+    "1058",
+    "1080",
+    "1102",
+    "1124",
+    "1146",
+    "1168",
+    "1190",
+    "1212",
+    "1228",
+    "1250",
+    "1272",
+    "1294",
+    "1316",
+    "1338",
+    "1360",
+    "1382",
+    "1404",
+    "1426",
+    "1456",
+    "1478"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-5",
+   "type": "badge",
+   "count": 1,
+   "sample": "Try for free",
+   "sig": {
+    "bg": null,
+    "fg": "#016a5e",
+    "border": "1px #73e1d4",
+    "radius": 4,
+    "padX": 4,
+    "padY": 0,
+    "height": 20,
+    "fontSize": 12,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 5,
+   "sample": "Product",
+   "sig": {
+    "bg": null,
+    "fg": "#1c1c1c",
+    "border": null,
+    "radius": 4,
+    "padX": 12,
+    "padY": 0,
+    "height": 32,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 2,
+   "sample": "Request a demo",
+   "sig": {
+    "bg": null,
+    "fg": "#1c1c1c",
+    "border": null,
+    "radius": 4,
+    "padX": 12,
+    "padY": 0,
+    "height": 32,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": "button-0",
+   "diff": "weight 700 vs 400",
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 2,
+   "sample": "Create account",
+   "sig": {
+    "bg": null,
+    "fg": "#027e6f",
+    "border": "1px #027e6f",
+    "radius": 6,
+    "padX": 8,
+    "padY": 0,
+    "height": 48,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 1,
+   "sample": "Try Grammarly Pro for $0.00",
+   "sig": {
+    "bg": "#027e6f",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 6,
+    "padX": 8,
+    "padY": 0,
+    "height": 48,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-4",
+   "type": "button",
+   "count": 1,
+   "sample": "Try for Free",
+   "sig": {
+    "bg": "#027e6f",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 6,
+    "padX": 32,
+    "padY": 8,
+    "height": 48,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "card-6",
+   "type": "card",
+   "count": 1,
+   "sample": "For individuals Free Write without spelling and gr",
+   "sig": {
+    "bg": null,
+    "fg": "#016a5e",
+    "border": "1px #cdd1dc",
+    "radius": 8,
+    "padX": 40,
+    "padY": 40,
+    "height": 750,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-7",
+   "type": "card",
+   "count": 1,
+   "sample": "For eligible individuals and teams Pro Achieve you",
+   "sig": {
+    "bg": "#eafaf9",
+    "fg": "#016a5e",
+    "border": "1px #0d8065",
+    "radius": 0,
+    "padX": 40,
+    "padY": 40,
+    "height": 750,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  }
+ ]
+}

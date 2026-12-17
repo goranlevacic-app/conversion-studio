@@ -1,0 +1,252 @@
+{
+ "url": "https://www.dropbox.com/plans",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "minor",
+   "title": "2 actions compete for first place",
+   "evidence": "“Buy now” (prominence 100), “Try for free” (prominence 100) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "279",
+    "725"
+   ]
+  },
+  {
+   "id": "hi-flat",
+   "severity": "minor",
+   "title": "No single focal point in the first screen",
+   "evidence": "The three most prominent elements score 100, 100, 100: “Buy now”, “Try for free”, “Try for free”.",
+   "why": "Without one element clearly first, the eye has nowhere to start and scanning takes longer.",
+   "fix": "Make one element (usually the headline or the main action) clearly larger or stronger than the rest.",
+   "alternatives": [
+    "Reduce the size or contrast of the competing elements"
+   ],
+   "els": [
+    "279",
+    "448",
+    "725"
+   ]
+  },
+  {
+   "id": "hi-density",
+   "severity": "minor",
+   "title": "Many elements compete in the first screen",
+   "evidence": "15 elements in the first screen are in the first or second tier.",
+   "why": "The more things look important at once, the more effort it takes to find the one that is.",
+   "fix": "Demote supporting content (smaller, lighter, less contrast) or move it below the first screen.",
+   "alternatives": [
+    "Group related items into one block with one heading"
+   ],
+   "els": [
+    "279",
+    "448",
+    "725",
+    "0",
+    "169",
+    "396",
+    "675",
+    "229",
+    "196",
+    "188",
+    "193",
+    "711",
+    "434",
+    "265",
+    "42"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-decor",
+  "hi-headline"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 heading sits as close to the content above as to their own",
+    "evidence": "“For personal use”: 16px above, 36px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "243"
+    ]
+   },
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "2 section boundaries don’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (33px): div, div.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "973",
+     "1013"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 3,
+   "gutter": 0,
+   "left": 0,
+   "width": 1392,
+   "explained": 0.15625,
+   "checked": 32
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.85,
+   "distinct": 31
+  },
+  "balance": {
+   "cx": 613.4566586140803,
+   "cy": 550.3680031243557,
+   "offsetX": -0.11859675486482714,
+   "leftShare": 0.5170012167091562,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.28
+  },
+  "density": {
+   "firstScreen": 0.28
+  },
+  "sections": [
+   {
+    "label": "Primary",
+    "pad": [
+     23,
+     23
+    ],
+    "coverage": 0.17
+   },
+   {
+    "label": "Where your work lives—and gets done",
+    "pad": [
+     0,
+     0
+    ],
+    "coverage": 0.43
+   },
+   {
+    "label": "Plus",
+    "pad": [
+     16,
+     0
+    ],
+    "coverage": 0.25
+   },
+   {
+    "label": "div",
+    "pad": [
+     32,
+     32
+    ],
+    "coverage": 0.14
+   },
+   {
+    "label": "div",
+    "pad": [
+     0,
+     10
+    ],
+    "coverage": 0.11
+   },
+   {
+    "label": "Dropbox",
+    "pad": [
+     0,
+     268
+    ],
+    "coverage": 0.12
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "cta",
+   "label": "Buy now",
+   "prominence": 100,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Try for free",
+   "prominence": 100,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "cta",
+   "label": "Try for free",
+   "prominence": 100,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "media",
+   "label": "Embedded content",
+   "prominence": 99,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Where your work lives—and gets done",
+   "prominence": 94,
+   "tier": 1,
+   "order": 5
+  },
+  {
+   "kind": "heading",
+   "label": "Standard",
+   "prominence": 84,
+   "tier": 2,
+   "order": 7
+  },
+  {
+   "kind": "heading",
+   "label": "Advanced",
+   "prominence": 84,
+   "tier": 2,
+   "order": 8
+  },
+  {
+   "kind": "heading",
+   "label": "Plus",
+   "prominence": 83,
+   "tier": 2,
+   "order": 6
+  }
+ ],
+ "counts": {
+  "elements": 605,
+  "primary": 5,
+  "secondary": 16
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "ms": 1476,
+ "count": 2,
+ "results": [
+  {
+   "id": "leading",
+   "alt": "Line height 1.5",
+   "edits": 16,
+   "overall": [
+    93,
+    94
+   ],
+   "moved": [
+    "typography +6"
+   ],
+   "resolved": [
+    "tp-leading"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 1,
+   "overall": [
+    93,
+    94
+   ],
+   "moved": [
+    "composition +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "co-proximity"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm"
+   ],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

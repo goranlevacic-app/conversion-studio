@@ -1,0 +1,458 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-scale",
+    "severity": "minor",
+    "measured": true,
+    "title": "Text sizes don’t follow a scale",
+    "evidence": "11 sizes set the text; the closest scale (minor third, ×1.2 from the 16px body) explains 55% of them. Off the scale: 64px, 44.8px, 17px, 14px, 12.8px.",
+    "why": "Sizes from one ratio make the levels of the hierarchy distinct and predictable; sizes a pixel or two apart look like mistakes and blur levels together.",
+    "fix": "Use the proposed minor third scale (11, 13, 16, 20, 23, 28, 32, 40, 48, 57, 69px); 4 sizes merge into a neighbour.",
+    "alternatives": [
+     "A larger ratio (1.333 or more) for marketing pages with few levels",
+     "Fluid sizes (clamp) between a phone and a desktop scale"
+    ],
+    "validate": "Measured: re-run; the share of sizes on the scale should reach 60% or more, with fewer sizes.",
+    "els": [
+     "899",
+     "892",
+     "848",
+     "3935",
+     "3887",
+     "3926",
+     "3878",
+     "3906",
+     "3916",
+     "3897",
+     "10",
+     "13",
+     "4261",
+     "4267",
+     "4264",
+     "4249",
+     "4255",
+     "4252",
+     "4258",
+     "3855",
+     "3852",
+     "3861",
+     "3864",
+     "3870",
+     "3851",
+     "3850",
+     "3854",
+     "3856",
+     "3853"
+    ]
+   },
+   {
+    "id": "tp-leading",
+    "severity": "minor",
+    "measured": false,
+    "title": "Lines of text are set tight",
+    "evidence": "The median line height of 21 multi-line text blocks is 1.25× the size (judged cramped below 1.3×); for example “per seat/monthbilled annually” 16px on 1.25×, “per seat/monthbilled annually” 16px on 1.25×, “25,000 AI credits per paid user each mon…” 13px on 1.25×.",
+    "why": "Tight lines make the eye lose its place moving to the next line; WCAG 1.4.12 expects text to survive 1.5× without loss.",
+    "fix": "Set running text at 1.4–1.6× its size; headings can stay tighter (1.1–1.3×).",
+    "alternatives": [
+     "Shorter lines, if the leading must stay"
+    ],
+    "validate": "Measured: the median line height after the change.",
+    "els": [
+     "901",
+     "894",
+     "1130",
+     "1056",
+     "1002",
+     "1038",
+     "1046",
+     "1120",
+     "1107",
+     "2116",
+     "2119",
+     "2916",
+     "2132",
+     "2135",
+     "2934",
+     "2937",
+     "2913"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-families",
+   "tp-weights",
+   "tp-measure",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 16,
+   "family": "Inter Display",
+   "lineHeight": 1.25,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Inter Display",
+    "chars": 5856,
+    "share": 0.896,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   },
+   {
+    "name": "Haas",
+    "chars": 623,
+    "share": 0.095,
+    "roles": [
+     "links",
+     "body"
+    ]
+   },
+   {
+    "name": "GT Eesti Display",
+    "chars": 56,
+    "share": 0.009,
+    "roles": [
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 5216,
+    "share": 0.798
+   },
+   {
+    "weight": 475,
+    "chars": 663,
+    "share": 0.101
+   },
+   {
+    "weight": 500,
+    "chars": 320,
+    "share": 0.049
+   },
+   {
+    "weight": 575,
+    "chars": 336,
+    "share": 0.051
+   }
+  ],
+  "sizes": [
+   {
+    "px": 64,
+    "share": 0.001,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 69
+   },
+   {
+    "px": 48,
+    "share": 0.001,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 48
+   },
+   {
+    "px": 44.8,
+    "share": 0.006,
+    "roles": [
+     "h1"
+    ],
+    "onScale": false,
+    "proposed": 48
+   },
+   {
+    "px": 32,
+    "share": 0.008,
+    "roles": [
+     "heading (styled)",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 32
+   },
+   {
+    "px": 28,
+    "share": 0.013,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 28
+   },
+   {
+    "px": 20,
+    "share": 0.049,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 17,
+    "share": 0.048,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 16
+   },
+   {
+    "px": 16,
+    "share": 0.521,
+    "roles": [
+     "link",
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.019,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 13
+   },
+   {
+    "px": 13,
+    "share": 0.215,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 13
+   },
+   {
+    "px": 12.8,
+    "share": 0.104,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": false,
+    "proposed": 13
+   }
+  ],
+  "scale": {
+   "ratio": 1.2,
+   "ratioName": "minor third",
+   "fit": 0.55,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 13,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 16,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 20,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 23,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 28,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 32,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 40,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 48,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 57,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 69,
+     "step": 8,
+     "name": "+8"
+    }
+   ],
+   "consolidates": 4
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 44.8,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 28,
+    "count": 7
+   }
+  ],
+  "measure": {
+   "median": 12,
+   "paragraphs": 5,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [],
+  "passed": [
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.987,
+    "text": 0.008,
+    "cta": 6,
+    "members": 2
+   },
+   {
+    "hex": "#166ee1",
+    "role": "primary",
+    "why": "fills 2 of the 16 buttons",
+    "area": 0.002,
+    "text": 0.016,
+    "cta": 2,
+    "members": 1
+   },
+   {
+    "hex": "#1d1f25",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.001,
+    "text": 0.958,
+    "cta": 1,
+    "members": 2
+   },
+   {
+    "hex": "#c4c7cd",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.003,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0d52ac",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.001,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#f0f6ff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.005,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#41454d",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.012,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#31363e",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.005,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#1b61c9",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.001,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "analogous (neighbouring hues)",
+   "hues": [
+    214,
+    214,
+    216
+   ]
+  },
+  "states": {
+   "ctas": 8,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 4
+  },
+  "imageShare": 0.007
+ },
+ "ms": [
+  34,
+  46
+ ],
+ "cp": {
+  "flags": [
+   "cp-padding"
+  ],
+  "counts": {
+   "navigation": 2,
+   "button": 19,
+   "badge": 20
+  },
+  "ms": 98
+ }
+}

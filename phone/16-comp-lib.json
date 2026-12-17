@@ -1,0 +1,79 @@
+{
+ "ms": 89,
+ "counts": {
+  "button": 6,
+  "checkbox": 2,
+  "accordion": 25
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 1
+  },
+  {
+   "px": 4,
+   "uses": 4
+  },
+  {
+   "px": 8,
+   "uses": 1
+  }
+ ],
+ "flags": [],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-focus",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 4,
+   "sample": "GET STARTED →",
+   "sig": {
+    "bg": "#000000",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 28,
+    "padY": 23,
+    "height": 60,
+    "fontSize": 14,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "Select language:",
+   "sig": {
+    "bg": "#222222",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 8,
+    "padX": 12,
+    "padY": 12,
+    "height": 42,
+    "fontSize": 13,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  }
+ ]
+}

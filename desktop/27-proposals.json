@@ -1,0 +1,58 @@
+{
+ "ms": 1488,
+ "count": 2,
+ "results": [
+  {
+   "id": "headline",
+   "alt": "One step up the scale (39px)",
+   "edits": 1,
+   "overall": [
+    94,
+    94
+   ],
+   "moved": [
+    "hierarchy +6",
+    "composition +3"
+   ],
+   "resolved": [
+    "hi-flat"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "The headline isn’t among the first things seen"
+   ],
+   "worse": [
+    "main"
+   ],
+   "better": [
+    "headline",
+    "scale",
+    "findings"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 2,
+   "overall": [
+    94,
+    94
+   ],
+   "moved": [
+    "composition +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "co-proximity"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

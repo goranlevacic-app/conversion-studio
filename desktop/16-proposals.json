@@ -1,0 +1,88 @@
+{
+ "ms": 1320,
+ "count": 4,
+ "results": [
+  {
+   "id": "headline",
+   "alt": "One step up the scale (22px)",
+   "edits": 1,
+   "overall": [
+    95,
+    95
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "No plan stands out"
+   ],
+   "worse": [],
+   "better": [
+    "headline",
+    "scale"
+   ]
+  },
+  {
+   "id": "caps",
+   "alt": "Letter spacing 0.06em",
+   "edits": 5,
+   "overall": [
+    95,
+    96
+   ],
+   "moved": [
+    "typography +6"
+   ],
+   "resolved": [
+    "tp-caps"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "links",
+   "alt": "Underlined",
+   "edits": 5,
+   "overall": [
+    95,
+    96
+   ],
+   "moved": [
+    "colour +3",
+    "accessibility +6"
+   ],
+   "resolved": [
+    "cl-links"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 1,
+   "overall": [
+    95,
+    95
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": []
+  }
+ ]
+}

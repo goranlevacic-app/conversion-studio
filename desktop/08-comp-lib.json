@@ -1,0 +1,353 @@
+{
+ "ms": 120,
+ "counts": {
+  "navigation": 1,
+  "button": 14,
+  "checkbox": 1,
+  "table": 1,
+  "accordion": 9,
+  "input": 1,
+  "badge": 6,
+  "card": 10
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 2
+  },
+  {
+   "px": 4,
+   "uses": 6
+  },
+  {
+   "px": 24,
+   "uses": 10
+  },
+  {
+   "px": 999,
+   "uses": 13
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-padding",
+   "severity": "minor",
+   "measured": true,
+   "title": "Components of the same size have different padding",
+   "evidence": "Horizontal padding: buttons 44px high: 13, 20px.",
+   "why": "Same-size components with different insides look misaligned next to each other and suggest a style was copied by hand.",
+   "fix": "Give each component size one padding from the spacing scale (for example 12, 16 and 24px for small, medium and large).",
+   "alternatives": [
+    "Fixed widths for buttons that sit side by side"
+   ],
+   "validate": "Measured: padding per component size after the change.",
+   "els": [
+    "1789",
+    "1793",
+    "1797",
+    "1801",
+    "1218",
+    "1236",
+    "346",
+    "357"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-focus",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-8",
+   "type": "badge",
+   "count": 5,
+   "sample": "ADD ON",
+   "sig": {
+    "bg": null,
+    "fg": "#52525b",
+    "border": "1px #52525b",
+    "radius": 4,
+    "padX": 8,
+    "padY": 6,
+    "height": 26,
+    "fontSize": 12,
+    "weight": 550,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "badge-7",
+   "type": "badge",
+   "count": 1,
+   "sample": "ADD ON",
+   "sig": {
+    "bg": null,
+    "fg": "#95bf47",
+    "border": "1px #95bf47",
+    "radius": 4,
+    "padX": 8,
+    "padY": 6,
+    "height": 26,
+    "fontSize": 12,
+    "weight": 550,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 4,
+   "sample": "Start for free",
+   "sig": {
+    "bg": null,
+    "fg": "#ffffff",
+    "border": "2px #ffffff",
+    "radius": 999,
+    "padX": 20,
+    "padY": 8,
+    "height": 35,
+    "fontSize": 16,
+    "weight": 550,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-4",
+   "type": "button",
+   "count": 4,
+   "sample": "Start for free",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": "2px #000000",
+    "radius": 999,
+    "padX": 20,
+    "padY": 8,
+    "height": 44,
+    "fontSize": 16,
+    "weight": 550,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 2,
+   "sample": "Learn more",
+   "sig": {
+    "bg": null,
+    "fg": "#ffffff",
+    "border": "2px #ffffff",
+    "radius": 999,
+    "padX": 20,
+    "padY": 8,
+    "height": 44,
+    "fontSize": 16,
+    "weight": 550,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "Fall ’26 Edition",
+   "sig": {
+    "bg": null,
+    "fg": "#ffffff",
+    "border": "2px #ffffff",
+    "radius": 999,
+    "padX": 13,
+    "padY": 8,
+    "height": 44,
+    "fontSize": 16,
+    "weight": 550,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "Start for free",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 999,
+    "padX": 20,
+    "padY": 8,
+    "height": 44,
+    "fontSize": 16,
+    "weight": 550,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-6",
+   "type": "button",
+   "count": 1,
+   "sample": "Start for free",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#000000",
+    "border": null,
+    "radius": 999,
+    "padX": 20,
+    "padY": 10,
+    "height": 48,
+    "fontSize": 16,
+    "weight": 550,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "card-9",
+   "type": "card",
+   "count": 4,
+   "sample": "Basic $29/mo For solo entrepreneurs Start for free",
+   "sig": {
+    "bg": "#141a1a",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 24,
+    "padX": 24,
+    "padY": 28,
+    "height": 408,
+    "fontSize": 20,
+    "weight": 450,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-10",
+   "type": "card",
+   "count": 2,
+   "sample": "Apparel Objects Household APPAREL OBJECTS HOUSEHOL",
+   "sig": {
+    "bg": "#f5f5f5",
+    "fg": "#194228",
+    "border": null,
+    "radius": 24,
+    "padX": 0,
+    "padY": 0,
+    "height": 464,
+    "fontSize": 7.5,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-11",
+   "type": "card",
+   "count": 2,
+   "sample": "POS Pro ADD ON +$89/mo For physical storefronts Le",
+   "sig": {
+    "bg": "#000000",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 24,
+    "padX": 32,
+    "padY": 32,
+    "height": 387,
+    "fontSize": 20,
+    "weight": 450,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-12",
+   "type": "card",
+   "count": 2,
+   "sample": "$1.1 trillion $ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 ",
+   "sig": {
+    "bg": "#000000",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 24,
+    "padX": 24,
+    "padY": 24,
+    "height": 249,
+    "fontSize": 96,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "input-5",
+   "type": "input",
+   "count": 1,
+   "sample": "Enter your email address",
+   "sig": {
+    "bg": null,
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 0,
+    "padX": 24,
+    "padY": 16,
+    "height": 56,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": true
+  }
+ ]
+}

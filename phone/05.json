@@ -1,0 +1,199 @@
+{
+ "url": "https://slack.com/pricing",
+ "flags": [
+  {
+   "id": "hi-cta-missed",
+   "severity": "major",
+   "title": "The main action is easy to miss",
+   "evidence": "“GET STARTED” has prominence 100 (tier 1), below the first screen, not in the first 12 of the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "1078"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 4,
+   "gutter": 2,
+   "left": 15.59375,
+   "width": 358.8125,
+   "explained": 0.2786885245901639,
+   "checked": 183
+  },
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.73,
+   "distinct": 34
+  },
+  "balance": {
+   "cx": 177.53594644965162,
+   "cy": 360.78659726843375,
+   "offsetX": -0.09734361846562414,
+   "leftShare": 0.3223227271625778,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.13
+  },
+  "density": {
+   "firstScreen": 0.38
+  },
+  "sections": [
+   {
+    "label": "Choose a paid plan built for businesses.",
+    "pad": [
+     9,
+     42
+    ],
+    "coverage": 0.48
+   },
+   {
+    "label": "Terms & Conditions",
+    "pad": [
+     25,
+     0
+    ],
+    "coverage": 0.31
+   },
+   {
+    "label": "Compare all features",
+    "pad": [
+     55,
+     13
+    ],
+    "coverage": 0.24
+   },
+   {
+    "label": "Conversational AI CRM in Slack",
+    "pad": [
+     33,
+     38
+    ],
+    "coverage": 0.46
+   },
+   {
+    "label": "Leading the way in enterprise security",
+    "pad": [
+     33,
+     33
+    ],
+    "coverage": 0.37
+   },
+   {
+    "label": "GovSlack meets public sector compliance needs",
+    "pad": [
+     33,
+     33
+    ],
+    "coverage": 0.47
+   },
+   {
+    "label": "Frequently Asked Questions",
+    "pad": [
+     48,
+     64
+    ],
+    "coverage": 0.31
+   },
+   {
+    "label": "Whatever work you do, you can do it in Slack",
+    "pad": [
+     112,
+     96
+    ],
+    "coverage": 0.46
+   },
+   {
+    "label": "footer",
+    "pad": [
+     48,
+     48
+    ],
+    "coverage": 0.16
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "cta",
+   "label": "GET STARTED",
+   "prominence": 100,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Choose a paid plan built for businesses.",
+   "prominence": 96,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED",
+   "prominence": 92,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "$4.38",
+   "prominence": 89,
+   "tier": 1,
+   "order": 9
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED",
+   "prominence": 89,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED",
+   "prominence": 85,
+   "tier": 2,
+   "order": 11
+  },
+  {
+   "kind": "heading",
+   "label": "$9",
+   "prominence": 84,
+   "tier": 2,
+   "order": 12
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED",
+   "prominence": 84,
+   "tier": 2,
+   "order": 3
+  }
+ ],
+ "counts": {
+  "elements": 454,
+  "primary": 5,
+  "secondary": 16
+ }
+}

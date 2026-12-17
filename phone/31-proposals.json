@@ -1,0 +1,29 @@
+{
+ "ms": 12,
+ "count": 1,
+ "results": [
+  {
+   "id": "centred",
+   "alt": "Left-aligned",
+   "edits": 1,
+   "overall": [
+    98,
+    100
+   ],
+   "moved": [
+    "typography +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "tp-centred"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

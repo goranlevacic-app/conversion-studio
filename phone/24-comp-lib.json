@@ -1,0 +1,49 @@
+{
+ "ms": 24,
+ "counts": {
+  "navigation": 1,
+  "button": 3,
+  "accordion": 15,
+  "input": 2
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 4
+  },
+  {
+   "px": 999,
+   "uses": 1
+  }
+ ],
+ "flags": [],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius"
+ ],
+ "variants": [
+  {
+   "id": "input-0",
+   "type": "input",
+   "count": 2,
+   "sample": "Your email address",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 0,
+    "padX": 12,
+    "padY": 8,
+    "height": 33,
+    "fontSize": 11.5,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  }
+ ]
+}

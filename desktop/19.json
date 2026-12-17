@@ -1,0 +1,144 @@
+{
+ "url": "https://vercel.com/pricing",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "1 section boundary doesn’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (33px): div.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "6564"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 4,
+   "gutter": 0,
+   "left": 22,
+   "width": 1394,
+   "explained": 0.8293124246079614,
+   "checked": 829
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.92,
+   "distinct": 52
+  },
+  "balance": {
+   "cx": 588.2937622018311,
+   "cy": 475.8648665844531,
+   "offsetX": -0.18752688349809024,
+   "leftShare": 0.7602074496459233,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.16
+  },
+  "density": {
+   "firstScreen": 0.2
+  },
+  "sections": [
+   {
+    "label": "Scale your app,control your costs",
+    "pad": [
+     16,
+     12
+    ],
+    "coverage": 0.12
+   },
+   {
+    "label": "div",
+    "pad": [
+     16,
+     2
+    ],
+    "coverage": 0.19
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Scale your app,control your costs",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Custom",
+   "prominence": 91,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "$20",
+   "prominence": 90,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "$0",
+   "prominence": 89,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "Frequently asked questions",
+   "prominence": 84,
+   "tier": 1
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 79,
+   "tier": 2,
+   "order": 9
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 78,
+   "tier": 2,
+   "order": 10
+  },
+  {
+   "kind": "heading",
+   "label": "Can’t decide?",
+   "prominence": 76,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 1042,
+  "primary": 5,
+  "secondary": 16
+ }
+}

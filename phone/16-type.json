@@ -1,0 +1,356 @@
+{
+ "t": {
+  "flags": [],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 12,
+   "family": "Clarkson",
+   "lineHeight": 1.4,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Clarkson",
+    "chars": 2753,
+    "share": 1,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 300,
+    "chars": 35,
+    "share": 0.013
+   },
+   {
+    "weight": 400,
+    "chars": 1894,
+    "share": 0.688
+   },
+   {
+    "weight": 500,
+    "chars": 824,
+    "share": 0.299
+   }
+  ],
+  "sizes": [
+   {
+    "px": 50.6,
+    "share": 0.013,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 50.6
+   },
+   {
+    "px": 40,
+    "share": 0.007,
+    "roles": [
+     "h1"
+    ],
+    "onScale": true,
+    "proposed": 40
+   },
+   {
+    "px": 26,
+    "share": 0.019,
+    "roles": [
+     "text",
+     "h2"
+    ],
+    "onScale": false,
+    "proposed": 27
+   },
+   {
+    "px": 20,
+    "share": 0.015,
+    "roles": [
+     "h3",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 18,
+    "share": 0.226,
+    "roles": [
+     "h2",
+     "text",
+     "h3"
+    ],
+    "onScale": false,
+    "proposed": 17
+   },
+   {
+    "px": 15,
+    "share": 0.181,
+    "roles": [
+     "h2",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 15
+   },
+   {
+    "px": 13,
+    "share": 0.055,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 13
+   },
+   {
+    "px": 12,
+    "share": 0.476,
+    "roles": [
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 12
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.75,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 12,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 13,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 15,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 17,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 20,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 22,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 24,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 27,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 31,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 35,
+     "step": 9,
+     "name": "+9"
+    },
+    {
+     "px": 40,
+     "step": 10,
+     "name": "+10"
+    },
+    {
+     "px": 44,
+     "step": 11,
+     "name": "+11"
+    },
+    {
+     "px": 50.6,
+     "step": 12,
+     "name": "+12"
+    }
+   ],
+   "consolidates": 0
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 40,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 18,
+    "count": 8
+   },
+   {
+    "level": 3,
+    "px": 18,
+    "count": 14
+   }
+  ],
+  "measure": {
+   "median": null,
+   "paragraphs": 0,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-links",
+    "severity": "minor",
+    "measured": true,
+    "title": "Links in text are told apart by colour alone",
+    "evidence": "5 of 5 links inside paragraphs have no underline and less than 3:1 contrast with the text around them (for example “buy a new domain”).",
+    "why": "People who don’t see the colour difference can’t find the links (WCAG 1.4.1).",
+    "fix": "Underline links in running text, or make them at least 3:1 against the text colour and add a non-colour cue on hover and focus.",
+    "alternatives": [
+     "A heavier weight for links"
+    ],
+    "validate": "Measured: links in text without a non-colour cue after the change.",
+    "els": [
+     "3504",
+     "3523",
+     "3533",
+     "3552",
+     "3562"
+    ]
+   },
+   {
+    "id": "cl-states",
+    "severity": "minor",
+    "measured": true,
+    "title": "Some actions change on hover and others don’t",
+    "evidence": "4 of 6 prominent buttons have a hover style in the page’s stylesheets; 2 have none (for example “Pay annually”). Styles set by scripts aren’t seen.",
+    "why": "Consistent feedback tells people what is clickable; an action that doesn’t respond looks broken or disabled.",
+    "fix": "Give every button the same hover and focus treatment (for example a darker fill and a focus ring).",
+    "alternatives": [
+     "Shared button component with built-in states"
+    ],
+    "validate": "Measured: buttons with hover and focus styles after the change.",
+    "els": [
+     "1301",
+     "1304"
+    ]
+   }
+  ],
+  "passed": [
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.622,
+    "text": 0.226,
+    "cta": 4,
+    "members": 1
+   },
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.374,
+    "text": 0.757,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#5a5a5a",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.002,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0072f0",
+    "role": "primary",
+    "why": "the most used saturated colour",
+    "area": 0.002,
+    "text": 0.004,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#898989",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.011,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#222222",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.002,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": null,
+  "states": {
+   "ctas": 6,
+   "hover": 4,
+   "focus": 6,
+   "unreadable": 0
+  },
+  "imageShare": 0
+ },
+ "ms": [
+  12,
+  36
+ ],
+ "cp": {
+  "flags": [],
+  "counts": {
+   "button": 6,
+   "checkbox": 2,
+   "accordion": 25
+  },
+  "ms": 89
+ }
+}

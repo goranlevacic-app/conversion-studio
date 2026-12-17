@@ -1,0 +1,190 @@
+{
+ "ms": 56,
+ "counts": {
+  "button": 19,
+  "input": 1,
+  "select": 1,
+  "card": 4
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 12
+  },
+  {
+   "px": 4,
+   "uses": 1
+  },
+  {
+   "px": 16,
+   "uses": 3
+  },
+  {
+   "px": 999,
+   "uses": 9
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-names",
+   "severity": "major",
+   "measured": true,
+   "title": "Controls without a proper name",
+   "evidence": "2 controls have no accessible name; 1 input is named only by placeholder text.",
+   "why": "A screen reader announces an unnamed control as just “button” or “edit text” (WCAG 4.1.2); placeholders disappear once people type (WCAG 3.3.2).",
+   "fix": "Give icon buttons an aria-label and inputs a visible label.",
+   "alternatives": [
+    "Visually hidden labels where the design has no room"
+   ],
+   "validate": "Measured: controls without a name after the change; then a screen reader pass.",
+   "els": [
+    "12",
+    "15",
+    "1158"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-focus",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 5,
+   "sample": "SHOP WOMENS",
+   "sig": {
+    "bg": "#212121",
+    "fg": "#ffffff",
+    "border": "1px #212121",
+    "radius": 999,
+    "padX": 16,
+    "padY": 8,
+    "height": 33,
+    "fontSize": 12,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 2,
+   "sample": "SHOP MEN",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#212121",
+    "border": "1px #ffffff",
+    "radius": 999,
+    "padX": 16,
+    "padY": 8,
+    "height": 33,
+    "fontSize": 12,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "card-5",
+   "type": "card",
+   "count": 3,
+   "sample": "WEAR ALL DAY COMFORT Lightweight, bouncy, and wild",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#000000",
+    "border": null,
+    "radius": 16,
+    "padX": 32,
+    "padY": 32,
+    "height": 220,
+    "fontSize": 12,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-4",
+   "type": "card",
+   "count": 1,
+   "sample": "CART (0) Spend $100 more to earn free shipping! Yo",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#000000",
+    "border": null,
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 900,
+    "fontSize": 12,
+    "weight": 500,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "input-2",
+   "type": "input",
+   "count": 1,
+   "sample": "Email Address",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#212121",
+    "border": "1px #212121",
+    "radius": 999,
+    "padX": 46,
+    "padY": 10,
+    "height": 42,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "select-3",
+   "type": "select",
+   "count": 1,
+   "sample": "Select country",
+   "sig": {
+    "bg": null,
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 20,
+    "padY": 4,
+    "height": 32,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  }
+ ]
+}

@@ -1,0 +1,168 @@
+{
+ "ms": 98,
+ "counts": {
+  "navigation": 2,
+  "button": 19,
+  "badge": 20
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 9
+  },
+  {
+   "px": 12,
+   "uses": 2
+  },
+  {
+   "px": 999,
+   "uses": 28
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-padding",
+   "severity": "minor",
+   "measured": true,
+   "title": "Components of the same size have different padding",
+   "evidence": "Horizontal padding: buttons 56px high: 16, 24px.",
+   "why": "Same-size components with different insides look misaligned next to each other and suggest a style was copied by hand.",
+   "fix": "Give each component size one padding from the spacing scale (for example 12, 16 and 24px for small, medium and large).",
+   "alternatives": [
+    "Fixed widths for buttons that sit side by side"
+   ],
+   "validate": "Measured: padding per component size after the change.",
+   "els": [
+    "926",
+    "932",
+    "935",
+    "1547",
+    "1553",
+    "1556",
+    "829",
+    "831"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-focus",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-4",
+   "type": "badge",
+   "count": 20,
+   "sample": "NEW",
+   "sig": {
+    "bg": "#c4c7cd",
+    "fg": "#1d1f25",
+    "border": null,
+    "radius": 999,
+    "padX": 8,
+    "padY": 0,
+    "height": 18,
+    "fontSize": 11,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 6,
+   "sample": "Try for free",
+   "sig": {
+    "bg": null,
+    "fg": "#1d1f25",
+    "border": "2px #1d1f25",
+    "radius": 999,
+    "padX": 16,
+    "padY": 16,
+    "height": 56,
+    "fontSize": 16,
+    "weight": 575,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 2,
+   "sample": "Try for free",
+   "sig": {
+    "bg": "#166ee1",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 16,
+    "padY": 16,
+    "height": 52,
+    "fontSize": 16,
+    "weight": 575,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "Book Demo",
+   "sig": {
+    "bg": null,
+    "fg": "#181d26",
+    "border": "1px #181d26",
+    "radius": 12,
+    "padX": 24,
+    "padY": 16,
+    "height": 55,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "Sign up for free",
+   "sig": {
+    "bg": "#181d26",
+    "fg": "#ffffff",
+    "border": "1px #181d26",
+    "radius": 12,
+    "padX": 24,
+    "padY": 16,
+    "height": 55,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  }
+ ]
+}

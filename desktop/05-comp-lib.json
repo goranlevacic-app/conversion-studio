@@ -1,0 +1,345 @@
+{
+ "ms": 251,
+ "counts": {
+  "navigation": 3,
+  "button": 130,
+  "accordion": 1,
+  "table": 1,
+  "badge": 5,
+  "card": 3
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 1
+  },
+  {
+   "px": 4,
+   "uses": 130
+  },
+  {
+   "px": 12,
+   "uses": 2
+  },
+  {
+   "px": 999,
+   "uses": 5
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-duplicates",
+   "severity": "minor",
+   "measured": true,
+   "title": "2 near-duplicate component variants",
+   "evidence": "Badges and tags: “NEW” differs from “FREE” only by height 25 vs 23px; Buttons: “GET STARTED” differs from “GET STARTED” only by padding 16 vs 20px.",
+   "why": "Variants a few pixels or shades apart aren’t a deliberate choice; they make the interface feel slightly off and double the work of keeping styles in step.",
+   "fix": "Merge each into the more used variant (shown in the component library as “merges into”).",
+   "alternatives": [
+    "Keep the difference, but make it large enough to mean something (a real size or emphasis step)"
+   ],
+   "validate": "Measured: variants per type after the change.",
+   "els": [
+    "1750",
+    "363"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-focus",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-7",
+   "type": "badge",
+   "count": 2,
+   "sample": "50% OFF FOR 3 MONTHS*",
+   "sig": {
+    "bg": "#f9f0ff",
+    "fg": "#000000",
+    "border": "1px #d17dfe",
+    "radius": 999,
+    "padX": 10,
+    "padY": 3,
+    "height": 24,
+    "fontSize": 10,
+    "weight": 600,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "badge-8",
+   "type": "badge",
+   "count": 2,
+   "sample": "FREE",
+   "sig": {
+    "bg": "#e8f5fa",
+    "fg": "#0b4c8c",
+    "border": null,
+    "radius": 999,
+    "padX": 8,
+    "padY": 4,
+    "height": 23,
+    "fontSize": 12,
+    "weight": 700,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "badge-9",
+   "type": "badge",
+   "count": 1,
+   "sample": "NEW",
+   "sig": {
+    "bg": "#e8f5fa",
+    "fg": "#0b4c8c",
+    "border": null,
+    "radius": 999,
+    "padX": 8,
+    "padY": 4,
+    "height": 25,
+    "fontSize": 12,
+    "weight": 700,
+    "shadow": true
+   },
+   "merge": "badge-8",
+   "diff": "height 25 vs 23px",
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "button-4",
+   "type": "button",
+   "count": 4,
+   "sample": "GET STARTED",
+   "sig": {
+    "bg": "#730394",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 20,
+    "padY": 8,
+    "height": 42,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 3,
+   "sample": "GET STARTED",
+   "sig": {
+    "bg": null,
+    "fg": "#730394",
+    "border": "1px #730394",
+    "radius": 4,
+    "padX": 16,
+    "padY": 20,
+    "height": 58,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "TALK TO SALES",
+   "sig": {
+    "bg": null,
+    "fg": "#730394",
+    "border": "1px #730394",
+    "radius": 4,
+    "padX": 16,
+    "padY": 12,
+    "height": 42,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "GET STARTED",
+   "sig": {
+    "bg": "#730394",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 16,
+    "padY": 12,
+    "height": 42,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": "button-4",
+   "diff": "padding 16 vs 20px",
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 1,
+   "sample": "GET STARTED",
+   "sig": {
+    "bg": "#730394",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 16,
+    "padY": 20,
+    "height": 58,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-5",
+   "type": "button",
+   "count": 1,
+   "sample": "GET STARTED",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#730394",
+    "border": null,
+    "radius": 4,
+    "padX": 40,
+    "padY": 20,
+    "height": 57,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-6",
+   "type": "button",
+   "count": 1,
+   "sample": "TALK TO SALES",
+   "sig": {
+    "bg": null,
+    "fg": "#ffffff",
+    "border": "1px #ffffff",
+    "radius": 4,
+    "padX": 40,
+    "padY": 20,
+    "height": 57,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "card-10",
+   "type": "card",
+   "count": 1,
+   "sample": "Free A simpler way to chat and collaborate $0 USD ",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": "1px #e5e5e5",
+    "radius": 12,
+    "padX": 0,
+    "padY": 0,
+    "height": 965,
+    "fontSize": 16,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-11",
+   "type": "card",
+   "count": 1,
+   "sample": "Pro Drive productivity in one place 50% OFF FOR 3 ",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": "1px #e5e5e5",
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 965,
+    "fontSize": 16,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-12",
+   "type": "card",
+   "count": 1,
+   "sample": "BEST VALUE Business+ Scale with AI-powered work 50",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": "2px #a350af",
+    "radius": 12,
+    "padX": 0,
+    "padY": 10,
+    "height": 987,
+    "fontSize": 16,
+    "weight": 700,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  }
+ ]
+}

@@ -1,0 +1,117 @@
+{
+ "ms": 4804,
+ "count": 5,
+ "results": [
+  {
+   "id": "centred",
+   "alt": "Left-aligned",
+   "edits": 2,
+   "overall": [
+    93,
+    94
+   ],
+   "moved": [
+    "typography +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "tp-centred"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "links",
+   "alt": "Underlined",
+   "edits": 1,
+   "overall": [
+    93,
+    94
+   ],
+   "moved": [
+    "colour +3",
+    "accessibility +6"
+   ],
+   "resolved": [
+    "cl-links"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "radius",
+   "alt": "Radii 0px, 4px, 12px",
+   "edits": 1,
+   "overall": [
+    93,
+    94
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-radius"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "radii",
+    "findings"
+   ]
+  },
+  {
+   "id": "duplicates",
+   "alt": "Merge into the main styles",
+   "edits": 1,
+   "overall": [
+    93,
+    94
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-duplicates"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 2,
+   "overall": [
+    93,
+    93
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [
+    "1 heading sits as close to the content above as to their own"
+   ],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": []
+  }
+ ]
+}

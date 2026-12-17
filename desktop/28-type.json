@@ -1,0 +1,367 @@
+{
+ "t": {
+  "flags": [],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-headings"
+  ],
+  "body": {
+   "px": 17,
+   "family": "duolingo-sans",
+   "lineHeight": 1.41,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "duolingo-sans",
+    "chars": 1648,
+    "share": 0.918,
+    "roles": [
+     "headings",
+     "links",
+     "body"
+    ]
+   },
+   {
+    "name": "feather",
+    "chars": 147,
+    "share": 0.082,
+    "roles": [
+     "headings"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 779,
+    "share": 0.434
+   },
+   {
+    "weight": 700,
+    "chars": 1016,
+    "share": 0.566
+   }
+  ],
+  "sizes": [
+   {
+    "px": 64,
+    "share": 0.03,
+    "roles": [
+     "h1"
+    ],
+    "onScale": true,
+    "proposed": 64
+   },
+   {
+    "px": 48,
+    "share": 0.052,
+    "roles": [
+     "h2",
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 48
+   },
+   {
+    "px": 32,
+    "share": 0.03,
+    "roles": [
+     "h1"
+    ],
+    "onScale": false,
+    "proposed": 31
+   },
+   {
+    "px": 19,
+    "share": 0.033,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 19
+   },
+   {
+    "px": 17,
+    "share": 0.45,
+    "roles": [
+     "link",
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 17
+   },
+   {
+    "px": 15,
+    "share": 0.285,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 15
+   },
+   {
+    "px": 13,
+    "share": 0.121,
+    "roles": [
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 13
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.86,
+   "proposed": [
+    {
+     "px": 13,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 15,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 17,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 19,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 22,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 24,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 27,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 31,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 34,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 39,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 44,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 48,
+     "step": 9,
+     "name": "+9"
+    },
+    {
+     "px": 55,
+     "step": 10,
+     "name": "+10"
+    },
+    {
+     "px": 64,
+     "step": 11,
+     "name": "+11"
+    }
+   ],
+   "consolidates": 0
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 64,
+    "count": 3
+   },
+   {
+    "level": 2,
+    "px": 48,
+    "count": 4
+   }
+  ],
+  "measure": {
+   "median": 57,
+   "paragraphs": 4,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 1719,
+   "share": 0.958
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-accent",
+    "severity": "minor",
+    "measured": false,
+    "title": "Saturated colour covers much of the page",
+    "evidence": "Brand and accent colours fill 36% of the page (images left out): #58cc02 21%, #100f3e 15%. Judged busy above 30%.",
+    "why": "Colour draws attention only by contrast with calmer surroundings; when much of the page is saturated, nothing in particular stands out.",
+    "fix": "Use neutrals for large surfaces and keep saturated colour for actions, key highlights and small accents (roughly 60/30/10).",
+    "alternatives": [
+     "Tints of the brand colour for large sections"
+    ],
+    "validate": "Measured: the share of saturated colour after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "cl-links",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.641,
+    "text": 0.011,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#58cc02",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.21,
+    "text": 0.064,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#100f3e",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.149,
+    "text": 0.008,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#a5ed6e",
+    "role": "primary",
+    "why": "the link colour",
+    "area": 0,
+    "text": 0.331,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#777777",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.436,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#e5e5e5",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#4b4b4b",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.05,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#1cb0f6",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.038,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#d7ffb8",
+    "role": "success",
+    "why": "green and used sparingly (judged from hue; check it marks success)",
+    "area": 0,
+    "text": 0.038,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#042c60",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.012,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#afafaf",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.011,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "mixed",
+   "hues": [
+    94,
+    241,
+    94,
+    199
+   ]
+  },
+  "states": null,
+  "imageShare": 0.437
+ },
+ "ms": [
+  69,
+  126
+ ],
+ "cp": {
+  "flags": [
+   "cp-focus"
+  ],
+  "counts": {
+   "navigation": 2,
+   "button": 6
+  },
+  "ms": 778
+ }
+}

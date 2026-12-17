@@ -1,0 +1,150 @@
+{
+ "ms": 2048,
+ "count": 6,
+ "results": [
+  {
+   "id": "rivals",
+   "alt": "Outline buttons",
+   "edits": 1,
+   "overall": [
+    91,
+    92
+   ],
+   "moved": [
+    "hierarchy +6",
+    "conversion +3"
+   ],
+   "resolved": [
+    "hi-competing"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm"
+   ],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "centred",
+   "alt": "Left-aligned",
+   "edits": 2,
+   "overall": [
+    91,
+    92
+   ],
+   "moved": [
+    "typography +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "tp-centred"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "cta-contrast",
+   "alt": "Deeper fill (#a08a00)",
+   "edits": 1,
+   "overall": [
+    91,
+    93
+   ],
+   "moved": [
+    "colour +7",
+    "conversion +15"
+   ],
+   "resolved": [
+    "cl-cta-contrast"
+   ],
+   "added": [],
+   "changed": [
+    "3 colours appear in several near-identical shades"
+   ],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "main",
+    "findings"
+   ]
+  },
+  {
+   "id": "links",
+   "alt": "Underlined",
+   "edits": 8,
+   "overall": [
+    91,
+    92
+   ],
+   "moved": [
+    "colour +3",
+    "accessibility +6"
+   ],
+   "resolved": [
+    "cl-links"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "radius",
+   "alt": "Radii 0px, 4px, 26px",
+   "edits": 2,
+   "overall": [
+    91,
+    92
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-radius"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "radii",
+    "findings"
+   ]
+  },
+  {
+   "id": "duplicates",
+   "alt": "Merge into the main styles",
+   "edits": 1,
+   "overall": [
+    91,
+    92
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-duplicates"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

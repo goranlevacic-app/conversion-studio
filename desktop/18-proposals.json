@@ -1,0 +1,148 @@
+{
+ "ms": 9729,
+ "count": 6,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Larger, same style",
+   "edits": 1,
+   "overall": [
+    88,
+    91
+   ],
+   "moved": [
+    "hierarchy +15",
+    "conversion +7"
+   ],
+   "resolved": [
+    "hi-cta-missed"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "main",
+    "findings"
+   ]
+  },
+  {
+   "id": "measure",
+   "alt": "About 65 characters a line",
+   "edits": 1,
+   "overall": [
+    88,
+    88
+   ],
+   "moved": [],
+   "resolved": [
+    "tp-measure"
+   ],
+   "added": [
+    "tp-centred"
+   ],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": []
+  },
+  {
+   "id": "scale",
+   "alt": "The proposed major second scale",
+   "edits": 40,
+   "overall": [
+    88,
+    92
+   ],
+   "moved": [
+    "composition +9",
+    "typography +12",
+    "system +3",
+    "cognitive +7"
+   ],
+   "resolved": [
+    "tp-scale",
+    "tp-measure"
+   ],
+   "added": [],
+   "changed": [
+    "2 headings sit as close to the content above as to their own"
+   ],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "scale",
+    "findings"
+   ]
+  },
+  {
+   "id": "links",
+   "alt": "Underlined",
+   "edits": 6,
+   "overall": [
+    88,
+    89
+   ],
+   "moved": [
+    "colour +3",
+    "accessibility +6"
+   ],
+   "resolved": [
+    "cl-links"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "padding",
+   "alt": "The most used padding per size",
+   "edits": 1,
+   "overall": [
+    88,
+    89
+   ],
+   "moved": [
+    "layout +3",
+    "components +6"
+   ],
+   "resolved": [
+    "cp-padding"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 3,
+   "overall": [
+    88,
+    90
+   ],
+   "moved": [
+    "composition +9",
+    "cognitive +4"
+   ],
+   "resolved": [],
+   "added": [],
+   "changed": [
+    "2 headings sit as close to the content above as to their own"
+   ],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "rhythm"
+   ]
+  }
+ ]
+}

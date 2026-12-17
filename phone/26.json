@@ -1,0 +1,175 @@
+{
+ "url": "https://posthog.com/pricing",
+ "flags": [
+  {
+   "id": "hi-cta-missed",
+   "severity": "minor",
+   "title": "The main action is easy to miss",
+   "evidence": "“Copy this page as Markdown” has prominence 44 (tier 3), not in the first 12 of the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "1633"
+   ]
+  },
+  {
+   "id": "hi-decor",
+   "severity": "minor",
+   "title": "Something other than the message leads",
+   "evidence": "An image “Background image” (100) outranks the headline (73) and the main action (44).",
+   "why": "The first thing people see should say what the page offers or what to do.",
+   "fix": "Reduce the leading element’s weight, or strengthen the headline so it leads.",
+   "alternatives": [
+    "Put the headline over or beside the image"
+   ],
+   "els": [
+    "71",
+    "1649"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-flat",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-align",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 element almost line up",
+    "evidence": "“Image”: left edge 4px left of the line 4 nearby blocks start on (x=33).",
+    "why": "Edges a few pixels off look like mistakes; exact alignment is what makes a layout read as ordered.",
+    "fix": "Move each edge onto the shared line (or give them the same container padding).",
+    "alternatives": [
+     "If the offset is optical (a rounded or icon shape), keep it and note it as intended"
+    ],
+    "validate": "Measured: re-run the analysis after the change; the list should be empty.",
+    "els": [
+     "399"
+    ]
+   }
+  ],
+  "passed": [
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": 1.2483367919921875,
+   "width": 387.7516632080078,
+   "explained": 0.0027397260273972603,
+   "checked": 365
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.86,
+   "distinct": 20
+  },
+  "balance": {
+   "cx": 196.63046841198133,
+   "cy": 457.99896588825493,
+   "offsetX": 0.0077694058280657,
+   "leftShare": 0.732119603630884,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 1
+  },
+  "density": {
+   "firstScreen": 0.59
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     3,
+     4
+    ],
+    "coverage": 0.52
+   },
+   {
+    "label": "97% of companies use PostHog for free.",
+    "pad": [
+     6,
+     17
+    ],
+    "coverage": 0.78
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "image",
+   "label": "Background image",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "image",
+   "label": "Image",
+   "prominence": 80,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "97% of companies use PostHog",
+   "prominence": 73,
+   "tier": 2,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "for free.",
+   "prominence": 67,
+   "tier": 2,
+   "order": 5
+  },
+  {
+   "kind": "image",
+   "label": "A boxed copy of PostHog 3000, 1990s shrink-wrapped software style, with its CD-R",
+   "prominence": 66,
+   "tier": 2,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "What you get for free, every month",
+   "prominence": 64,
+   "tier": 2,
+   "order": 6
+  },
+  {
+   "kind": "text",
+   "label": "Legally-required cookie banner",
+   "prominence": 54,
+   "tier": 3,
+   "order": 7
+  },
+  {
+   "kind": "text",
+   "label": "Get started – free",
+   "prominence": 52,
+   "tier": 3,
+   "order": 8
+  }
+ ],
+ "counts": {
+  "elements": 56,
+  "primary": 2,
+  "secondary": 4
+ }
+}

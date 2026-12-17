@@ -1,0 +1,74 @@
+{
+ "ms": 895,
+ "count": 3,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Larger, same style",
+   "edits": 1,
+   "overall": [
+    94,
+    94
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "buttons"
+   ],
+   "better": [
+    "main"
+   ]
+  },
+  {
+   "id": "links",
+   "alt": "Underlined",
+   "edits": 1,
+   "overall": [
+    94,
+    95
+   ],
+   "moved": [
+    "colour +3",
+    "accessibility +6"
+   ],
+   "resolved": [
+    "cl-links"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "duplicates",
+   "alt": "Merge into the main styles",
+   "edits": 1,
+   "overall": [
+    94,
+    95
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-duplicates"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "buttons"
+   ],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

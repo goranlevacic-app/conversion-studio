@@ -1,0 +1,324 @@
+{
+ "t": {
+  "flags": [],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 19.1,
+   "family": "Graphik",
+   "lineHeight": 1.5,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Graphik",
+    "chars": 4196,
+    "share": 1,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 1979,
+    "share": 0.472
+   },
+   {
+    "weight": 500,
+    "chars": 805,
+    "share": 0.192
+   },
+   {
+    "weight": 600,
+    "chars": 1093,
+    "share": 0.26
+   },
+   {
+    "weight": 800,
+    "chars": 319,
+    "share": 0.076
+   }
+  ],
+  "sizes": [
+   {
+    "px": 49.8,
+    "share": 0.01,
+    "roles": [
+     "h1"
+    ],
+    "onScale": true,
+    "proposed": 49.8
+   },
+   {
+    "px": 42.1,
+    "share": 0.031,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 42.1
+   },
+   {
+    "px": 38.3,
+    "share": 0.005,
+    "roles": [
+     "h2",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 38.3
+   },
+   {
+    "px": 26.3,
+    "share": 0.031,
+    "roles": [
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 26.3
+   },
+   {
+    "px": 25.1,
+    "share": 0.002,
+    "roles": [
+     "h2",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 25.1
+   },
+   {
+    "px": 23,
+    "share": 0.054,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 25.1
+   },
+   {
+    "px": 19.1,
+    "share": 0.503,
+    "roles": [
+     "body",
+     "h3",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 19.1
+   },
+   {
+    "px": 18.4,
+    "share": 0.019,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 19.1
+   },
+   {
+    "px": 17.2,
+    "share": 0.264,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 17.2
+   },
+   {
+    "px": 16.8,
+    "share": 0.042,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 17.2
+   },
+   {
+    "px": 15.3,
+    "share": 0.021,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 15.3
+   },
+   {
+    "px": 13.4,
+    "share": 0.018,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 13.4
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.75,
+   "proposed": [
+    {
+     "px": 13.4,
+     "step": -3,
+     "name": "-3"
+    },
+    {
+     "px": 15.3,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 17.2,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 19.1,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 21,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 25.1,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 26.3,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 31,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 34,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 38.3,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 42.1,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 49.8,
+     "step": 8,
+     "name": "+8"
+    }
+   ],
+   "consolidates": 3
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 49.8,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 42.1,
+    "count": 4
+   },
+   {
+    "level": 3,
+    "px": 19.1,
+    "count": 11
+   }
+  ],
+  "measure": {
+   "median": 67,
+   "paragraphs": 3,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-states",
+    "severity": "minor",
+    "measured": true,
+    "title": "Some actions change on hover and others don’t",
+    "evidence": "1 of 2 prominent buttons have a hover style in the page’s stylesheets; 1 have none (for example “”). Styles set by scripts aren’t seen.",
+    "why": "Consistent feedback tells people what is clickable; an action that doesn’t respond looks broken or disabled.",
+    "fix": "Give every button the same hover and focus treatment (for example a darker fill and a focus ring).",
+    "alternatives": [
+     "Shared button component with built-in states"
+    ],
+    "validate": "Measured: buttons with hover and focus styles after the change.",
+    "els": [
+     "555"
+    ]
+   }
+  ],
+  "passed": [
+   "cl-links",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 1,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": null,
+  "states": {
+   "ctas": 2,
+   "hover": 1,
+   "focus": 1,
+   "unreadable": 0
+  },
+  "imageShare": 0.119
+ },
+ "ms": [
+  10,
+  23
+ ],
+ "cp": {
+  "flags": [],
+  "counts": {
+   "navigation": 1,
+   "accordion": 15,
+   "button": 3,
+   "input": 2,
+   "card": 4
+  },
+  "ms": 31
+ }
+}

@@ -1,0 +1,360 @@
+{
+ "t": {
+  "flags": [],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 14,
+   "family": "Inter",
+   "lineHeight": 1.43,
+   "weight": 450
+  },
+  "families": [
+   {
+    "name": "Inter",
+    "chars": 5910,
+    "share": 0.933,
+    "roles": [
+     "body",
+     "links"
+    ]
+   },
+   {
+    "name": "Manrope",
+    "chars": 376,
+    "share": 0.059,
+    "roles": [
+     "headings"
+    ]
+   },
+   {
+    "name": "Source Code Pro",
+    "chars": 50,
+    "share": 0.008,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 450,
+    "chars": 5255,
+    "share": 0.829
+   },
+   {
+    "weight": 500,
+    "chars": 743,
+    "share": 0.117
+   },
+   {
+    "weight": 600,
+    "chars": 335,
+    "share": 0.053
+   },
+   {
+    "weight": 700,
+    "chars": 3,
+    "share": 0
+   }
+  ],
+  "sizes": [
+   {
+    "px": 46,
+    "share": 0.001,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 46
+   },
+   {
+    "px": 34,
+    "share": 0.001,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 36
+   },
+   {
+    "px": 28.8,
+    "share": 0.006,
+    "roles": [
+     "h1",
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 28
+   },
+   {
+    "px": 28,
+    "share": 0.012,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 28
+   },
+   {
+    "px": 25.6,
+    "share": 0.006,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 25.6
+   },
+   {
+    "px": 22,
+    "share": 0.017,
+    "roles": [
+     "h3",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 22
+   },
+   {
+    "px": 16,
+    "share": 0.147,
+    "roles": [
+     "text",
+     "h3",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 15,
+    "share": 0.008,
+    "roles": [
+     "h6"
+    ],
+    "onScale": false,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.422,
+    "roles": [
+     "body",
+     "h3",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 13,
+    "share": 0.253,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 13
+   },
+   {
+    "px": 12,
+    "share": 0.121,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 13
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.64,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 13,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 14,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 16,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 18,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 20,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 22,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 25.6,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 28,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 32,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 36,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 40,
+     "step": 9,
+     "name": "+9"
+    },
+    {
+     "px": 46,
+     "step": 10,
+     "name": "+10"
+    }
+   ],
+   "consolidates": 3
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 28.8,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 28,
+    "count": 5
+   },
+   {
+    "level": 3,
+    "px": 22,
+    "count": 11
+   }
+  ],
+  "measure": {
+   "median": 16,
+   "paragraphs": 8,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [],
+  "passed": [
+   "cl-accent",
+   "cl-links",
+   "cl-palette",
+   "cl-near",
+   "cl-states"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 1,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#097c4f",
+    "role": "primary",
+    "why": "the most used saturated colour",
+    "area": 0,
+    "text": 1,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#16b674",
+    "role": "success",
+    "why": "green and used sparingly (judged from hue; check it marks success)",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#b7d9f8",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "mixed",
+   "hues": [
+    157,
+    209
+   ]
+  },
+  "states": {
+   "ctas": 9,
+   "hover": 9,
+   "focus": 9,
+   "unreadable": 0
+  },
+  "imageShare": 0.015
+ },
+ "ms": [
+  26,
+  68
+ ],
+ "cp": {
+  "flags": [
+   "cp-names"
+  ],
+  "counts": {
+   "navigation": 1,
+   "button": 9,
+   "checkbox": 3,
+   "notification": 1,
+   "table": 9,
+   "accordion": 13,
+   "input": 1
+  },
+  "ms": 153
+ }
+}

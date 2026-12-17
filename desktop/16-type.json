@@ -1,0 +1,393 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-caps",
+    "severity": "minor",
+    "measured": false,
+    "title": "Small capitals are set without letter spacing",
+    "evidence": "5 pieces of text in capitals at 14px or smaller have no added letter spacing (“Log In”, “Solutions”, “Resources”).",
+    "why": "Capitals are designed to sit next to lowercase; in small sizes they crowd unless spaced out a little.",
+    "fix": "Add 0.04–0.08em letter spacing to small all-caps text.",
+    "alternatives": [
+     "Use sentence case for labels"
+    ],
+    "validate": "Measured: letter spacing of small capitals after the change.",
+    "els": [
+     "649",
+     "26",
+     "31",
+     "21",
+     "1677"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-headings"
+  ],
+  "body": {
+   "px": 12,
+   "family": "Clarkson",
+   "lineHeight": 1.4,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Clarkson",
+    "chars": 3531,
+    "share": 1,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 300,
+    "chars": 53,
+    "share": 0.015
+   },
+   {
+    "weight": 400,
+    "chars": 2630,
+    "share": 0.745
+   },
+   {
+    "weight": 500,
+    "chars": 848,
+    "share": 0.24
+   }
+  ],
+  "sizes": [
+   {
+    "px": 100,
+    "share": 0.01,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 100
+   },
+   {
+    "px": 56,
+    "share": 0.005,
+    "roles": [
+     "h1"
+    ],
+    "onScale": true,
+    "proposed": 56
+   },
+   {
+    "px": 40,
+    "share": 0.014,
+    "roles": [
+     "heading (styled)",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 40
+   },
+   {
+    "px": 26,
+    "share": 0.012,
+    "roles": [
+     "h3",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 27
+   },
+   {
+    "px": 20,
+    "share": 0.176,
+    "roles": [
+     "h2",
+     "text",
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 15,
+    "share": 0.151,
+    "roles": [
+     "h2",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 15
+   },
+   {
+    "px": 14,
+    "share": 0.015,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 15
+   },
+   {
+    "px": 13,
+    "share": 0.276,
+    "roles": [
+     "h2",
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 13
+   },
+   {
+    "px": 12,
+    "share": 0.339,
+    "roles": [
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 12
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.78,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 12,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 13,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 15,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 17,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 20,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 22,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 24,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 27,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 31,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 35,
+     "step": 9,
+     "name": "+9"
+    },
+    {
+     "px": 40,
+     "step": 10,
+     "name": "+10"
+    },
+    {
+     "px": 44,
+     "step": 11,
+     "name": "+11"
+    },
+    {
+     "px": 49,
+     "step": 12,
+     "name": "+12"
+    },
+    {
+     "px": 56,
+     "step": 13,
+     "name": "+13"
+    },
+    {
+     "px": 62,
+     "step": 14,
+     "name": "+14"
+    },
+    {
+     "px": 70,
+     "step": 15,
+     "name": "+15"
+    },
+    {
+     "px": 79,
+     "step": 16,
+     "name": "+16"
+    },
+    {
+     "px": 89,
+     "step": 17,
+     "name": "+17"
+    },
+    {
+     "px": 100,
+     "step": 18,
+     "name": "+18"
+    }
+   ],
+   "consolidates": 1
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 56,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 20,
+    "count": 8
+   },
+   {
+    "level": 3,
+    "px": 20,
+    "count": 14
+   }
+  ],
+  "measure": {
+   "median": null,
+   "paragraphs": 0,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-links",
+    "severity": "minor",
+    "measured": true,
+    "title": "Links in text are told apart by colour alone",
+    "evidence": "5 of 5 links inside paragraphs have no underline and less than 3:1 contrast with the text around them (for example “buy a new domain”).",
+    "why": "People who don’t see the colour difference can’t find the links (WCAG 1.4.1).",
+    "fix": "Underline links in running text, or make them at least 3:1 against the text colour and add a non-colour cue on hover and focus.",
+    "alternatives": [
+     "A heavier weight for links"
+    ],
+    "validate": "Measured: links in text without a non-colour cue after the change.",
+    "els": [
+     "3503",
+     "3522",
+     "3532",
+     "3551",
+     "3561"
+    ]
+   }
+  ],
+  "passed": [
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-palette",
+   "cl-near",
+   "cl-states"
+  ],
+  "groups": [
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.724,
+    "text": 0.209,
+    "cta": 5,
+    "members": 1
+   },
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.275,
+    "text": 0.682,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#5a5a5a",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.001,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#898989",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.104,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0072f0",
+    "role": "primary",
+    "why": "the most used saturated colour",
+    "area": 0.001,
+    "text": 0.004,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": null,
+  "states": {
+   "ctas": 6,
+   "hover": 6,
+   "focus": 6,
+   "unreadable": 0
+  },
+  "imageShare": 0.001
+ },
+ "ms": [
+  18,
+  29
+ ],
+ "cp": {
+  "flags": [],
+  "counts": {
+   "navigation": 1,
+   "button": 10,
+   "checkbox": 2,
+   "accordion": 17,
+   "card": 4
+  },
+  "ms": 101
+ }
+}

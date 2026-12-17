@@ -1,0 +1,205 @@
+{
+ "ms": 354,
+ "context": {
+  "pageType": {
+   "value": "pricing",
+   "source": "inferred",
+   "confidence": "high",
+   "evidence": [
+    "the address contains “/plans”",
+    "24 prices or billing periods in the text",
+    "plan names next to prices"
+   ]
+  },
+  "audience": {
+   "value": "businesses",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "29 business terms (team, enterprise, sales…)"
+   ]
+  },
+  "goal": {
+   "value": "purchase",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "the main action says “Buy now”"
+   ]
+  },
+  "objective": {
+   "value": "more sales",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "assumed from the goal; enter the real objective for a sharper judgement"
+   ]
+  }
+ },
+ "decisions": [
+  {
+   "role": "main-action",
+   "label": "Buy now",
+   "status": "fits",
+   "facts": [
+    "“Buy now”, 310×55px at 125, 733",
+    "prominence 100 of 100 (primary tier)",
+    "2nd in the predicted order of attention",
+    "contrast 4.82:1 against its surroundings",
+    "filled #0061fe (primary)"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Lets people buy; taken as the main action because it is the most prominent action in the first screen.",
+    "position:fits:measured: In the first screen (top at 733px), where a pricing page needs its action.",
+    "prominence:fits:predicted: prominence 100 of 100 (primary tier), 2nd in the predicted order of attention. On a pricing page the plans lead; the action should be among the first 8 things seen: it is.",
+    "goal:fits:inferred: Its words (“Buy now”) match the goal: buy.",
+    "business:fits:inferred: It leads towards more sales (objective inferred from the goal).",
+    "load:fits:measured: No other action in the first screen competes with it.",
+    "consistency:fits:measured: One of 4 button styles, 6 uses on the page, filled #0061fe."
+   ],
+   "recs": []
+  },
+  {
+   "role": "headline",
+   "label": "Where your work lives—and gets done",
+   "status": "fits",
+   "facts": [
+    "“Where your work lives—and gets done”",
+    "32px, 6 words",
+    "prominence 94 of 100 (primary tier)",
+    "5th in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Tells people where they are and what they get; taken as the headline because it is the largest heading in the first screen.",
+    "position:fits:measured: Top at 144px, in the upper part of the first screen.",
+    "prominence:fits:predicted: 32px, prominence 94 of 100 (primary tier), 5th in the predicted order of attention.",
+    "load:fits:measured: 6 words.",
+    "goal:not evaluated:inferred: Whether the words promise what visitors came for needs people (a five-second test) or the AI review below.",
+    "business:not evaluated:inferred: Depends on the message, which isn’t judged from measurements.",
+    "consistency:fits:measured: 32px is a step of the page’s type scale."
+   ],
+   "recs": []
+  },
+  {
+   "role": "secondary-action",
+   "label": "Try for free",
+   "status": "fits",
+   "facts": [
+    "“Try for free”",
+    "prominence 100 of 100 (primary tier)",
+    "3rd in the predicted order of attention",
+    "filled #0061fe"
+   ],
+   "answers": [
+    "purpose:fits:inferred: The action of one plan: “Try for free”.",
+    "position:fits:measured: In the first screen, beside the main action.",
+    "prominence:fits:predicted: prominence 100 of 100 (primary tier); the main action has 100.",
+    "consistency:fits:measured: A different style from the main action, as a secondary action should be.",
+    "goal:not evaluated:inferred: Serves a different intent; whether that intent matters is for you to judge.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:fits:measured: Clearly weaker than the main action, so it adds little load."
+   ],
+   "recs": []
+  },
+  {
+   "role": "secondary-action",
+   "label": "Help me choose",
+   "status": "fits",
+   "facts": [
+    "“Help me choose”",
+    "prominence 79 of 100 (secondary tier)",
+    "not among the first in the predicted order of attention",
+    "outlined 1px #b0b4ba"
+   ],
+   "answers": [
+    "purpose:fits:inferred: An alternative path: “Help me choose”.",
+    "position:fits:measured: In the first screen, apart from the main action.",
+    "prominence:fits:predicted: prominence 79 of 100 (secondary tier); the main action has 100.",
+    "consistency:fits:measured: A different style from the main action, as a secondary action should be.",
+    "goal:not evaluated:inferred: Serves a different intent; whether that intent matters is for you to judge.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:fits:measured: Clearly weaker than the main action, so it adds little load."
+   ],
+   "recs": []
+  },
+  {
+   "role": "secondary-action",
+   "label": "or buy now",
+   "status": "fits",
+   "facts": [
+    "“or buy now”",
+    "prominence 57 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention",
+    "text style"
+   ],
+   "answers": [
+    "purpose:fits:inferred: The action of one plan: “or buy now”.",
+    "position:fits:measured: In the first screen, apart from the main action.",
+    "prominence:fits:predicted: prominence 57 of 100 (tertiary tier); the main action has 100.",
+    "consistency:not evaluated:measured: Not drawn as a styled button.",
+    "goal:fits:inferred: It also leads towards the goal.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:fits:measured: Clearly weaker than the main action, so it adds little load."
+   ],
+   "recs": []
+  },
+  {
+   "role": "visual",
+   "label": "Embedded content",
+   "status": "fits",
+   "facts": [
+    "600×216px",
+    "prominence 99 of 100 (primary tier)",
+    "1st in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Shows the product or sets the mood next to the message.",
+    "position:fits:measured: In the first screen, 600×216px.",
+    "prominence:fits:predicted: prominence 99 of 100 (primary tier), 1st in the predicted order of attention.",
+    "goal:not evaluated:inferred: Whether the picture helps people understand the offer needs people to judge.",
+    "business:not evaluated:inferred: Not judged from measurements.",
+    "load:fits:measured: Covers 10% of the first screen.",
+    "consistency:not evaluated:measured: Images aren’t compared for style."
+   ],
+   "recs": []
+  },
+  {
+   "role": "navigation",
+   "label": "Top navigation",
+   "status": "fits",
+   "facts": [
+    "9 visible items",
+    "“”, “Solutions”, “Products”, “Business”, “Pricing”, “Contact sales”"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Lets people move to other parts of the site.",
+    "position:fits:measured: At the top, where people look for it.",
+    "prominence:not evaluated:predicted: Navigation is meant to be findable rather than prominent; see the hierarchy tab for its weight.",
+    "goal:fits:inferred: Supports people who need something else than this page.",
+    "business:not evaluated:inferred: Not judged from measurements.",
+    "load:fits:measured: 9 visible links and buttons (judged many above 9 for a pricing page).",
+    "consistency:not evaluated:measured: Compared with the other pages in Design System, not here."
+   ],
+   "recs": []
+  },
+  {
+   "role": "plans",
+   "label": "4 plan cards",
+   "status": "concern",
+   "facts": [
+    "4 cards with prices",
+    "3 styles"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Compare 4 plans and pick one.",
+    "position:fits:measured: 3 of 4 start in the first screen.",
+    "prominence:fits:measured: 3 different card styles.",
+    "goal:fits:inferred: Side-by-side plans support choosing.",
+    "business:not evaluated:inferred: Which plan the business wants to lead with isn’t known; enter it in the objective.",
+    "load:fits:measured: 4 plans.",
+    "consistency:concern:measured: 3 card styles for one set of plans."
+   ],
+   "recs": []
+  }
+ ]
+}

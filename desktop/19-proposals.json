@@ -1,0 +1,28 @@
+{
+ "ms": 1877,
+ "count": 1,
+ "results": [
+  {
+   "id": "caps",
+   "alt": "Letter spacing 0.06em",
+   "edits": 5,
+   "overall": [
+    96,
+    97
+   ],
+   "moved": [
+    "typography +6"
+   ],
+   "resolved": [
+    "tp-caps"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

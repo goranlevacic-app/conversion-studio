@@ -1,0 +1,138 @@
+{
+ "ms": 31,
+ "counts": {
+  "navigation": 1,
+  "accordion": 15,
+  "button": 3,
+  "input": 2,
+  "card": 4
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 8
+  },
+  {
+   "px": 999,
+   "uses": 1
+  }
+ ],
+ "flags": [],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius"
+ ],
+ "variants": [
+  {
+   "id": "card-1",
+   "type": "card",
+   "count": 1,
+   "sample": "Free 1 project Freelancer 3 projects, 10 GB Pro No",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 535,
+    "fontSize": 13.5,
+    "weight": 400,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-2",
+   "type": "card",
+   "count": 1,
+   "sample": "Message Boards for internal announcements To-dos f",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 0,
+    "padX": 61,
+    "padY": 61,
+    "height": 397,
+    "fontSize": 19,
+    "weight": 400,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-3",
+   "type": "card",
+   "count": 1,
+   "sample": "We’ve been running an upstanding, trustworthy, sus",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 0,
+    "padX": 61,
+    "padY": 61,
+    "height": 412,
+    "fontSize": 19,
+    "weight": 400,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-4",
+   "type": "card",
+   "count": 1,
+   "sample": "Can we upgrade, downgrade, switch packages, or can",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 0,
+    "padX": 61,
+    "padY": 61,
+    "height": 643,
+    "fontSize": 19,
+    "weight": 600,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "input-0",
+   "type": "input",
+   "count": 2,
+   "sample": "Your email address",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 0,
+    "padX": 19,
+    "padY": 12,
+    "height": 50,
+    "fontSize": 17,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  }
+ ]
+}

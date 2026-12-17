@@ -1,0 +1,112 @@
+{
+ "ms": 8988,
+ "count": 4,
+ "results": [
+  {
+   "id": "centred",
+   "alt": "Left-aligned",
+   "edits": 1,
+   "overall": [
+    92,
+    92
+   ],
+   "moved": [
+    "typography +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "tp-centred"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "scale",
+   "alt": "The proposed major second scale",
+   "edits": 31,
+   "overall": [
+    92,
+    93
+   ],
+   "moved": [
+    "hierarchy -6",
+    "composition +6",
+    "typography +6",
+    "system +3",
+    "cognitive +4"
+   ],
+   "resolved": [
+    "tp-scale"
+   ],
+   "added": [
+    "hi-flat"
+   ],
+   "changed": [
+    "2 headings sit as close to the content above as to their own"
+   ],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm"
+   ],
+   "better": [
+    "scale"
+   ]
+  },
+  {
+   "id": "links",
+   "alt": "Underlined",
+   "edits": 6,
+   "overall": [
+    92,
+    93
+   ],
+   "moved": [
+    "typography +6",
+    "colour +3",
+    "system +3",
+    "accessibility +6"
+   ],
+   "resolved": [
+    "tp-scale",
+    "cl-links"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "rhythm",
+    "scale",
+    "findings"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 3,
+   "overall": [
+    92,
+    93
+   ],
+   "moved": [
+    "composition +9",
+    "cognitive +4"
+   ],
+   "resolved": [],
+   "added": [],
+   "changed": [
+    "2 headings sit as close to the content above as to their own"
+   ],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm"
+   ],
+   "better": []
+  }
+ ]
+}

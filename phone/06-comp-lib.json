@@ -1,0 +1,170 @@
+{
+ "ms": 156,
+ "counts": {
+  "navigation": 1,
+  "button": 13,
+  "checkbox": 4,
+  "select": 2,
+  "table": 1,
+  "badge": 2
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 7
+  },
+  {
+   "px": 12,
+   "uses": 2
+  },
+  {
+   "px": 16,
+   "uses": 5
+  },
+  {
+   "px": 999,
+   "uses": 3
+  }
+ ],
+ "flags": [],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding"
+ ],
+ "variants": [
+  {
+   "id": "badge-4",
+   "type": "badge",
+   "count": 1,
+   "sample": "Recommended",
+   "sig": {
+    "bg": "#b4dc19",
+    "fg": "#050505",
+    "border": null,
+    "radius": 999,
+    "padX": 12,
+    "padY": 12,
+    "height": 28,
+    "fontSize": 10,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "badge-5",
+   "type": "badge",
+   "count": 1,
+   "sample": "Best Value",
+   "sig": {
+    "bg": "#b4dc19",
+    "fg": "#1e1919",
+    "border": null,
+    "radius": 999,
+    "padX": 6,
+    "padY": 2,
+    "height": 28,
+    "fontSize": 12,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 5,
+   "sample": "Buy now: Plus",
+   "sig": {
+    "bg": "#0061fe",
+    "fg": "#f7f5f2",
+    "border": "2px #0061fe",
+    "radius": 16,
+    "padX": 24,
+    "padY": 16,
+    "height": 55,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": null
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 2,
+   "sample": "Get Basic",
+   "sig": {
+    "bg": null,
+    "fg": "#1e1919",
+    "border": "2px #1e1919",
+    "radius": 12,
+    "padX": 24,
+    "padY": 8,
+    "height": 39,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": null
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "? Help me choose",
+   "sig": {
+    "bg": null,
+    "fg": "#1e1919",
+    "border": "1px #6d6a6a",
+    "radius": 999,
+    "padX": 14,
+    "padY": 0,
+    "height": 38,
+    "fontSize": 12,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "select-3",
+   "type": "select",
+   "count": 2,
+   "sample": "PlusStandardAdvanced",
+   "sig": {
+    "bg": null,
+    "fg": "#1e1919",
+    "border": "1px #1e1919",
+    "radius": 0,
+    "padX": 32,
+    "padY": 0,
+    "height": 48,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": null
+  }
+ ]
+}

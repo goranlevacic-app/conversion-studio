@@ -1,0 +1,60 @@
+{
+ "ms": 9,
+ "context": {
+  "pageType": {
+   "value": "home",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "the site’s root address"
+   ]
+  },
+  "audience": {
+   "value": "consumers",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "no business or developer language found"
+   ]
+  },
+  "goal": {
+   "value": "signup",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "usual for a home page"
+   ]
+  },
+  "objective": {
+   "value": "more sign-ups and trials",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "assumed from the goal; enter the real objective for a sharper judgement"
+   ]
+  }
+ },
+ "decisions": [
+  {
+   "role": "headline",
+   "label": "We’re working on it.",
+   "status": "fits",
+   "facts": [
+    "“We’re working on it.”",
+    "48px, 4 words",
+    "prominence 100 of 100 (primary tier)",
+    "1st in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Tells people where they are and what they get; taken as the headline because it is the largest heading in the first screen.",
+    "position:fits:measured: Top at 106px, in the upper part of the first screen.",
+    "prominence:fits:predicted: 48px, prominence 100 of 100 (primary tier), 1st in the predicted order of attention.",
+    "load:fits:measured: 4 words.",
+    "goal:not evaluated:inferred: Whether the words promise what visitors came for needs people (a five-second test) or the AI review below.",
+    "business:not evaluated:inferred: Depends on the message, which isn’t judged from measurements.",
+    "consistency:fits:measured: 48px is a step of the page’s type scale."
+   ],
+   "recs": []
+  }
+ ]
+}

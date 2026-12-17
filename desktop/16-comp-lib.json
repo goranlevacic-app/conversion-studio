@@ -1,0 +1,103 @@
+{
+ "ms": 101,
+ "counts": {
+  "navigation": 1,
+  "button": 10,
+  "checkbox": 2,
+  "accordion": 17,
+  "card": 4
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 4
+  },
+  {
+   "px": 4,
+   "uses": 6
+  },
+  {
+   "px": 24,
+   "uses": 4
+  }
+ ],
+ "flags": [],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-focus",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 5,
+   "sample": "GET STARTED →",
+   "sig": {
+    "bg": "#000000",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 28,
+    "padY": 23,
+    "height": 60,
+    "fontSize": 14,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "GET STARTED →",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#000000",
+    "border": null,
+    "radius": 4,
+    "padX": 28,
+    "padY": 23,
+    "height": 60,
+    "fontSize": 14,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "card-2",
+   "type": "card",
+   "count": 4,
+   "sample": "Basic Publish your personal or business website wi",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 24,
+    "padX": 32,
+    "padY": 36,
+    "height": 824,
+    "fontSize": 20,
+    "weight": 500,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  }
+ ]
+}

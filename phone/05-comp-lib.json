@@ -1,0 +1,190 @@
+{
+ "ms": 106,
+ "counts": {
+  "navigation": 2,
+  "button": 86,
+  "accordion": 1,
+  "badge": 4
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 1
+  },
+  {
+   "px": 4,
+   "uses": 85
+  },
+  {
+   "px": 999,
+   "uses": 4
+  }
+ ],
+ "flags": [],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-focus",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-5",
+   "type": "badge",
+   "count": 2,
+   "sample": "50% OFF FOR 3 MONTHS*",
+   "sig": {
+    "bg": "#f9f0ff",
+    "fg": "#000000",
+    "border": "1px #d17dfe",
+    "radius": 999,
+    "padX": 10,
+    "padY": 3,
+    "height": 24,
+    "fontSize": 10,
+    "weight": 600,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "badge-6",
+   "type": "badge",
+   "count": 2,
+   "sample": "FREE",
+   "sig": {
+    "bg": "#e8f5fa",
+    "fg": "#0b4c8c",
+    "border": null,
+    "radius": 999,
+    "padX": 8,
+    "padY": 4,
+    "height": 23,
+    "fontSize": 12,
+    "weight": 700,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 3,
+   "sample": "GET STARTED",
+   "sig": {
+    "bg": null,
+    "fg": "#730394",
+    "border": "1px #730394",
+    "radius": 4,
+    "padX": 16,
+    "padY": 24,
+    "height": 66,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "GET STARTED",
+   "sig": {
+    "bg": "#730394",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 8,
+    "padY": 8,
+    "height": 34,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 1,
+   "sample": "GET STARTED",
+   "sig": {
+    "bg": "#730394",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 16,
+    "padY": 24,
+    "height": 66,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 1,
+   "sample": "GET STARTED",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#730394",
+    "border": null,
+    "radius": 4,
+    "padX": 40,
+    "padY": 20,
+    "height": 57,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-4",
+   "type": "button",
+   "count": 1,
+   "sample": "TALK TO SALES",
+   "sig": {
+    "bg": null,
+    "fg": "#ffffff",
+    "border": "1px #ffffff",
+    "radius": 4,
+    "padX": 40,
+    "padY": 20,
+    "height": 57,
+    "fontSize": 14,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  }
+ ]
+}

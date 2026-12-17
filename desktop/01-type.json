@@ -1,0 +1,383 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-weights",
+    "severity": "minor",
+    "measured": false,
+    "title": "6 font weights in use",
+    "evidence": "400: 28%, 420: 20%, 460: 1%, 500: 4%, 600: 42%, 700: 5%.",
+    "why": "Weight is a strong hierarchy signal only when there are few of them; many close weights read as noise.",
+    "fix": "Use two or three weights: regular for text, one for emphasis and one for headings.",
+    "alternatives": [
+     "A variable font with named instances only"
+    ],
+    "validate": "Measured: the number of weights after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-leading",
+   "tp-measure",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 15,
+   "family": "NotionInter",
+   "lineHeight": 1.33,
+   "weight": 600
+  },
+  "families": [
+   {
+    "name": "NotionInter",
+    "chars": 2996,
+    "share": 0.65,
+    "roles": [
+     "body"
+    ]
+   },
+   {
+    "name": "Die Grotesk",
+    "chars": 1460,
+    "share": 0.317,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   },
+   {
+    "name": "Termoli",
+    "chars": 156,
+    "share": 0.034,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 1303,
+    "share": 0.283
+   },
+   {
+    "weight": 420,
+    "chars": 935,
+    "share": 0.203
+   },
+   {
+    "weight": 460,
+    "chars": 54,
+    "share": 0.012
+   },
+   {
+    "weight": 500,
+    "chars": 163,
+    "share": 0.035
+   },
+   {
+    "weight": 600,
+    "chars": 1931,
+    "share": 0.419
+   },
+   {
+    "weight": 700,
+    "chars": 226,
+    "share": 0.049
+   }
+  ],
+  "sizes": [
+   {
+    "px": 80,
+    "share": 0.006,
+    "roles": [
+     "h1"
+    ],
+    "onScale": true,
+    "proposed": 80
+   },
+   {
+    "px": 54,
+    "share": 0.008,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 54
+   },
+   {
+    "px": 32,
+    "share": 0.038,
+    "roles": [
+     "h2",
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 32
+   },
+   {
+    "px": 22,
+    "share": 0.007,
+    "roles": [
+     "h3",
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 22
+   },
+   {
+    "px": 16,
+    "share": 0.209,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 15
+   },
+   {
+    "px": 15,
+    "share": 0.438,
+    "roles": [
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 15
+   },
+   {
+    "px": 14,
+    "share": 0.057,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 15
+   },
+   {
+    "px": 13,
+    "share": 0.211,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 13
+   },
+   {
+    "px": 12,
+    "share": 0.027,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 13
+   }
+  ],
+  "scale": {
+   "ratio": 1.2,
+   "ratioName": "minor third",
+   "fit": 0.67,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 13,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 15,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 18,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 22,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 26,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 32,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 37,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 45,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 54,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 64,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 80,
+     "step": 9,
+     "name": "+9"
+    }
+   ],
+   "consolidates": 3
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 80,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 54,
+    "count": 4
+   },
+   {
+    "level": 3,
+    "px": 22,
+    "count": 4
+   }
+  ],
+  "measure": {
+   "median": 17,
+   "paragraphs": 4,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 11,
+   "share": 0.002
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-links",
+    "severity": "minor",
+    "measured": true,
+    "title": "Links in text are told apart by colour alone",
+    "evidence": "1 of 6 links inside paragraphs have no underline and less than 3:1 contrast with the text around them (for example “Learn more→”).",
+    "why": "People who don’t see the colour difference can’t find the links (WCAG 1.4.1).",
+    "fix": "Underline links in running text, or make them at least 3:1 against the text colour and add a non-colour cue on hover and focus.",
+    "alternatives": [
+     "A heavier weight for links"
+    ],
+    "validate": "Measured: links in text without a non-colour cue after the change.",
+    "els": [
+     "806"
+    ]
+   },
+   {
+    "id": "cl-near",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 colours appear in several near-identical shades",
+    "evidence": "#ffffff: #ffffff, #f6f5f4; #757575: #757575, #78736f, #696969.",
+    "why": "Shades a few steps apart look like mistakes and make the colour system hard to keep consistent.",
+    "fix": "Use one value for each (the most used, kept in the tokens below).",
+    "alternatives": [
+     "Define the variants on purpose as tints (100–900) and use only those"
+    ],
+    "validate": "Measured: shades per colour after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "cl-states"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.996,
+    "text": 0.004,
+    "cta": 5,
+    "members": 3
+   },
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.004,
+    "text": 0.044,
+    "cta": 4,
+    "members": 3
+   },
+   {
+    "hex": "#1a1a1a",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.908,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#757575",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.043,
+    "cta": 0,
+    "members": 4
+   },
+   {
+    "hex": "#31302e",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": null,
+  "states": {
+   "ctas": 7,
+   "hover": 7,
+   "focus": 7,
+   "unreadable": 0
+  },
+  "imageShare": 0.005
+ },
+ "ms": [
+  19,
+  65
+ ],
+ "cp": {
+  "flags": [
+   "cp-duplicates",
+   "cp-complexity"
+  ],
+  "counts": {
+   "button": 133,
+   "navigation": 2,
+   "accordion": 18,
+   "badge": 2,
+   "card": 1
+  },
+  "ms": 1530
+ }
+}

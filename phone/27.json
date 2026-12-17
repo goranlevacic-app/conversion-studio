@@ -1,0 +1,201 @@
+{
+ "url": "https://supabase.com/pricing",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 0,
+   "left": 16,
+   "width": 358,
+   "explained": 0.30980861244019137,
+   "checked": 418
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.83,
+   "distinct": 46
+  },
+  "balance": {
+   "cx": 165.3546489546416,
+   "cy": 389.50478045041854,
+   "offsetX": -0.1656164862869185,
+   "leftShare": 0.329088912832691,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.1
+  },
+  "density": {
+   "firstScreen": 0.32
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     16,
+     17
+    ],
+    "coverage": 0.15
+   },
+   {
+    "label": "Predictable pricing, designed to scale",
+    "pad": [
+     32,
+     16
+    ],
+    "coverage": 0.43
+   },
+   {
+    "label": "Free",
+    "pad": [
+     25,
+     33
+    ],
+    "coverage": 0.29
+   },
+   {
+    "label": "How compute pricing works",
+    "pad": [
+     64,
+     17
+    ],
+    "coverage": 0.3
+   },
+   {
+    "label": "Advanced disk configurations",
+    "pad": [
+     64,
+     0
+    ],
+    "coverage": 0.2
+   },
+   {
+    "label": "Fine-tune your project",
+    "pad": [
+     64,
+     145
+    ],
+    "coverage": 0.27
+   },
+   {
+    "label": "Free",
+    "pad": [
+     30,
+     78
+    ],
+    "coverage": 0.2
+   },
+   {
+    "label": "Frequently asked questions",
+    "pad": [
+     65,
+     80
+    ],
+    "coverage": 0.25
+   },
+   {
+    "label": "Build in a weekend, scale to millions",
+    "pad": [
+     126,
+     128
+    ],
+    "coverage": 0.19
+   },
+   {
+    "label": "div",
+    "pad": [
+     24,
+     25
+    ],
+    "coverage": 0.28
+   },
+   {
+    "label": "div",
+    "pad": [
+     64,
+     65
+    ],
+    "coverage": 0.24
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "cta",
+   "label": "Start for Free",
+   "prominence": 100,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "$0",
+   "prominence": 98,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Get Started",
+   "prominence": 93,
+   "tier": 1,
+   "order": 10
+  },
+  {
+   "kind": "heading",
+   "label": "$25",
+   "prominence": 92,
+   "tier": 1,
+   "order": 9
+  },
+  {
+   "kind": "heading",
+   "label": "Predictable pricing, designed to scale",
+   "prominence": 90,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "cta",
+   "label": "Get Started",
+   "prominence": 89,
+   "tier": 2,
+   "order": 12
+  },
+  {
+   "kind": "heading",
+   "label": "$599",
+   "prominence": 88,
+   "tier": 2,
+   "order": 11
+  },
+  {
+   "kind": "cta",
+   "label": "Contact us",
+   "prominence": 88,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 474,
+  "primary": 5,
+  "secondary": 16
+ }
+}

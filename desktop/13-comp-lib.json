@@ -1,0 +1,560 @@
+{
+ "ms": 187,
+ "counts": {
+  "navigation": 1,
+  "tabs": 2,
+  "button": 85,
+  "select": 1,
+  "checkbox": 1,
+  "modal": 1,
+  "badge": 6,
+  "card": 15
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 58
+  },
+  {
+   "px": 2,
+   "uses": 3
+  },
+  {
+   "px": 3,
+   "uses": 1
+  },
+  {
+   "px": 4,
+   "uses": 6
+  },
+  {
+   "px": 8,
+   "uses": 5
+  },
+  {
+   "px": 16,
+   "uses": 10
+  },
+  {
+   "px": 999,
+   "uses": 24
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-duplicates",
+   "severity": "minor",
+   "measured": true,
+   "title": "1 near-duplicate component variant",
+   "evidence": "Buttons: “Get started” differs from “Sign up” only by fill #ffffff vs #f3f3f3.",
+   "why": "Variants a few pixels or shades apart aren’t a deliberate choice; they make the interface feel slightly off and double the work of keeping styles in step.",
+   "fix": "Merge each into the more used variant (shown in the component library as “merges into”).",
+   "alternatives": [
+    "Keep the difference, but make it large enough to mean something (a real size or emphasis step)"
+   ],
+   "validate": "Measured: variants per type after the change.",
+   "els": [
+    "3477"
+   ]
+  },
+  {
+   "id": "cp-variants",
+   "severity": "minor",
+   "measured": false,
+   "title": "More component styles than roles",
+   "evidence": "10 buttons styles (judged many above 6), after near-duplicates are merged.",
+   "why": "Each style should mean something (primary, secondary, quiet; small, large). More styles than meanings make people work out which one matters.",
+   "fix": "Define the roles (for buttons: primary, secondary, tertiary, destructive; two or three sizes) and map every instance to one.",
+   "alternatives": [
+    "Keep page-specific styles, but build them from the same tokens"
+   ],
+   "validate": "Measured: styles per type after the change.",
+   "els": []
+  },
+  {
+   "id": "cp-radius",
+   "severity": "minor",
+   "measured": false,
+   "title": "7 different corner radii",
+   "evidence": "Buttons, inputs, badges and cards use 0px (58), 2px (3), 3px (1), 4px (6), 8px (5), 16px (10), pill (24). Judged scattered above 4.",
+   "why": "Corner shape is part of a product’s look; many radii make components look like they come from different kits.",
+   "fix": "Use three radii (for example small for inputs and badges, medium for buttons, large for cards) plus pill if it is part of the brand; the design system below proposes them.",
+   "alternatives": [
+    "One radius everywhere, scaled with component size"
+   ],
+   "validate": "Measured: distinct radii after the change.",
+   "els": []
+  }
+ ],
+ "passed": [
+  "cp-padding",
+  "cp-focus",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-15",
+   "type": "badge",
+   "count": 5,
+   "sample": "PREPAID",
+   "sig": {
+    "bg": "#b5e9ca",
+    "fg": "#004232",
+    "border": null,
+    "radius": 4,
+    "padX": 8,
+    "padY": 4,
+    "height": 27,
+    "fontSize": 11,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "badge-14",
+   "type": "badge",
+   "count": 1,
+   "sample": "Save up to 18%",
+   "sig": {
+    "bg": "#c9fcdb",
+    "fg": "#004232",
+    "border": null,
+    "radius": 2,
+    "padX": 4,
+    "padY": 4,
+    "height": 25,
+    "fontSize": 11,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "button-9",
+   "type": "button",
+   "count": 5,
+   "sample": "Get started",
+   "sig": {
+    "bg": "#0d0d0d",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 24,
+    "padY": 12,
+    "height": 42,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 3,
+   "sample": "Sign up",
+   "sig": {
+    "bg": "#f3f3f3",
+    "fg": "#0d0d0d",
+    "border": null,
+    "radius": 999,
+    "padX": 32,
+    "padY": 16,
+    "height": 58,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-10",
+   "type": "button",
+   "count": 3,
+   "sample": "Learn more",
+   "sig": {
+    "bg": "#f3f3f3",
+    "fg": "#0d0d0d",
+    "border": null,
+    "radius": 999,
+    "padX": 24,
+    "padY": 12,
+    "height": 42,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-4",
+   "type": "button",
+   "count": 2,
+   "sample": "Sign up",
+   "sig": {
+    "bg": "#0d0d0d",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 32,
+    "padY": 16,
+    "height": 58,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-11",
+   "type": "button",
+   "count": 2,
+   "sample": "Learn more",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#0d0d0d",
+    "border": null,
+    "radius": 999,
+    "padX": 32,
+    "padY": 16,
+    "height": 64,
+    "fontSize": 20,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 1,
+   "sample": "Get started",
+   "sig": {
+    "bg": "#0d0d0d",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 16,
+    "padY": 0,
+    "height": 44,
+    "fontSize": 14,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-5",
+   "type": "button",
+   "count": 1,
+   "sample": "Compare all features",
+   "sig": {
+    "bg": "#f6f8f9",
+    "fg": "#0d0d0d",
+    "border": null,
+    "radius": 16,
+    "padX": 24,
+    "padY": 40,
+    "height": 116,
+    "fontSize": 30,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-7",
+   "type": "button",
+   "count": 1,
+   "sample": "AI Teammates",
+   "sig": {
+    "bg": "#ffc9ff",
+    "fg": "#0d0d0d",
+    "border": null,
+    "radius": 999,
+    "padX": 32,
+    "padY": 16,
+    "height": 60,
+    "fontSize": 20,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-8",
+   "type": "button",
+   "count": 1,
+   "sample": "Asana Dash",
+   "sig": {
+    "bg": "#e7e7e7",
+    "fg": "#0d0d0d",
+    "border": null,
+    "radius": 999,
+    "padX": 32,
+    "padY": 16,
+    "height": 60,
+    "fontSize": 20,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-12",
+   "type": "button",
+   "count": 1,
+   "sample": "Get started",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#0d0d0d",
+    "border": null,
+    "radius": 999,
+    "padX": 32,
+    "padY": 16,
+    "height": 58,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": "button-3",
+   "diff": "fill #ffffff vs #f3f3f3",
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-13",
+   "type": "button",
+   "count": 1,
+   "sample": "Contact sales",
+   "sig": {
+    "bg": null,
+    "fg": "#ffffff",
+    "border": "1px #fafafa",
+    "radius": 999,
+    "padX": 32,
+    "padY": 16,
+    "height": 58,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "card-16",
+   "type": "card",
+   "count": 4,
+   "sample": "Personal For one or two people managing personal p",
+   "sig": {
+    "bg": null,
+    "fg": "#0d0d0d",
+    "border": "1px #cfcfcf",
+    "radius": 16,
+    "padX": 32,
+    "padY": 32,
+    "height": 939,
+    "fontSize": 36,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-17",
+   "type": "card",
+   "count": 3,
+   "sample": "No rate cards, no surprises Every AI request is ch",
+   "sig": {
+    "bg": null,
+    "fg": "#0d0d0d",
+    "border": "1px #e7e7e7",
+    "radius": 8,
+    "padX": 24,
+    "padY": 24,
+    "height": 210,
+    "fontSize": 30,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-19",
+   "type": "card",
+   "count": 3,
+   "sample": "ADD-ON Timesheets and Budgets Improve project outc",
+   "sig": {
+    "bg": null,
+    "fg": "#004232",
+    "border": "1px #cfcfcf",
+    "radius": 16,
+    "padX": 32,
+    "padY": 32,
+    "height": 651,
+    "fontSize": 11,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-18",
+   "type": "card",
+   "count": 2,
+   "sample": "PREPAID Usage packs Give your team the capacity th",
+   "sig": {
+    "bg": null,
+    "fg": "#004232",
+    "border": "1px #cfcfcf",
+    "radius": 16,
+    "padX": 32,
+    "padY": 32,
+    "height": 523,
+    "fontSize": 11,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-20",
+   "type": "card",
+   "count": 2,
+   "sample": "Asana Client Management Build lasting client relat",
+   "sig": {
+    "bg": null,
+    "fg": "#ffffff",
+    "border": "1px #565656",
+    "radius": 8,
+    "padX": 24,
+    "padY": 24,
+    "height": 314,
+    "fontSize": 30,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": null
+  },
+  {
+   "id": "select-1",
+   "type": "select",
+   "count": 1,
+   "sample": "Choose your preferred language",
+   "sig": {
+    "bg": null,
+    "fg": "#0d0d0d",
+    "border": null,
+    "radius": 999,
+    "padX": 0,
+    "padY": 0,
+    "height": 44,
+    "fontSize": 13,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "tabs-0",
+   "type": "tabs",
+   "count": 1,
+   "sample": "Products Solutions Learning & support",
+   "sig": {
+    "bg": null,
+    "fg": "#0d0d0d",
+    "border": null,
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 44,
+    "fontSize": 14,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "tabs-6",
+   "type": "tabs",
+   "count": 1,
+   "sample": "Feature tabs",
+   "sig": {
+    "bg": null,
+    "fg": "#0d0d0d",
+    "border": null,
+    "radius": 0,
+    "padX": 48,
+    "padY": 0,
+    "height": 60,
+    "fontSize": 20,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  }
+ ]
+}

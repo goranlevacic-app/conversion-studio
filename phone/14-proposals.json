@@ -1,0 +1,177 @@
+{
+ "ms": 3992,
+ "count": 7,
+ "results": [
+  {
+   "id": "rivals",
+   "alt": "Outline buttons",
+   "edits": 1,
+   "overall": [
+    92,
+    92
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [],
+   "better": [
+    "main"
+   ]
+  },
+  {
+   "id": "headline",
+   "alt": "One step up the scale (26px)",
+   "edits": 1,
+   "overall": [
+    92,
+    93
+   ],
+   "moved": [
+    "hierarchy +6",
+    "conversion +3"
+   ],
+   "resolved": [
+    "hi-competing"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "The headline isn’t among the first things seen",
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [],
+   "better": [
+    "headline",
+    "findings"
+   ]
+  },
+  {
+   "id": "centred",
+   "alt": "Left-aligned",
+   "edits": 1,
+   "overall": [
+    92,
+    93
+   ],
+   "moved": [
+    "typography +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "tp-centred"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "links",
+   "alt": "Underlined",
+   "edits": 9,
+   "overall": [
+    92,
+    93
+   ],
+   "moved": [
+    "colour +3",
+    "accessibility +6"
+   ],
+   "resolved": [
+    "cl-links"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "radius",
+   "alt": "Radii 0px, 6px",
+   "edits": 2,
+   "overall": [
+    92,
+    93
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-radius"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "radii",
+    "findings"
+   ]
+  },
+  {
+   "id": "duplicates",
+   "alt": "Merge into the main styles",
+   "edits": 2,
+   "overall": [
+    92,
+    93
+   ],
+   "moved": [
+    "components +12",
+    "system +6"
+   ],
+   "resolved": [
+    "cp-duplicates",
+    "cp-radius"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "radii",
+    "findings"
+   ]
+  },
+  {
+   "id": "padding",
+   "alt": "The most used padding per size",
+   "edits": 2,
+   "overall": [
+    92,
+    93
+   ],
+   "moved": [
+    "layout +3",
+    "components +12",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-variants",
+    "cp-padding"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [],
+   "better": [
+    "main",
+    "buttons",
+    "findings"
+   ]
+  }
+ ]
+}

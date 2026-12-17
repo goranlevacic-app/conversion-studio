@@ -1,0 +1,165 @@
+{
+ "ms": 2356,
+ "count": 6,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Larger, same style",
+   "edits": 1,
+   "overall": [
+    92,
+    92
+   ],
+   "moved": [
+    "components -6",
+    "system -3"
+   ],
+   "resolved": [],
+   "added": [
+    "cp-variants"
+   ],
+   "changed": [
+    "4 actions compete for first place"
+   ],
+   "decisionsResolved": [
+    "The main action doesn’t lead the page",
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [
+    "buttons",
+    "findings"
+   ],
+   "better": [
+    "main"
+   ]
+  },
+  {
+   "id": "rivals",
+   "alt": "Outline buttons",
+   "edits": 3,
+   "overall": [
+    92,
+    92
+   ],
+   "moved": [
+    "hierarchy +15",
+    "colour -10",
+    "system -6",
+    "conversion -8"
+   ],
+   "resolved": [
+    "hi-competing"
+   ],
+   "added": [
+    "cl-cta-contrast",
+    "cl-near"
+   ],
+   "changed": [],
+   "decisionsResolved": [
+    "The main action doesn’t lead the page",
+    "Several actions compete for the first click",
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [
+    "rhythm",
+    "contrast",
+    "findings"
+   ],
+   "better": [
+    "main",
+    "buttons"
+   ]
+  },
+  {
+   "id": "measure",
+   "alt": "About 65 characters a line",
+   "edits": 4,
+   "overall": [
+    92,
+    93
+   ],
+   "moved": [
+    "typography +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "tp-measure"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "rhythm"
+   ],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "links",
+   "alt": "Underlined",
+   "edits": 8,
+   "overall": [
+    92,
+    93
+   ],
+   "moved": [
+    "colour +3",
+    "accessibility +6"
+   ],
+   "resolved": [
+    "cl-links"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "radius",
+   "alt": "Radii 0px, 3px, 10px, 26px",
+   "edits": 5,
+   "overall": [
+    92,
+    92
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [
+    "5 different corner radii"
+   ],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "radii"
+   ]
+  },
+  {
+   "id": "duplicates",
+   "alt": "Merge into the main styles",
+   "edits": 1,
+   "overall": [
+    92,
+    93
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-duplicates"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

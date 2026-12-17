@@ -1,0 +1,40 @@
+{
+ "ms": 789,
+ "count": 2,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Filled in the primary colour",
+   "edits": 1,
+   "overall": [
+    95,
+    95
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": []
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 2,
+   "overall": [
+    95,
+    95
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [
+    "1 heading sits as close to the content above as to their own"
+   ],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": []
+  }
+ ]
+}

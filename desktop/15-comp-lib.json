@@ -1,0 +1,379 @@
+{
+ "ms": 127,
+ "counts": {
+  "navigation": 6,
+  "button": 32,
+  "input": 1,
+  "notification": 1,
+  "table": 2,
+  "accordion": 9,
+  "modal": 1,
+  "badge": 1,
+  "card": 4
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 16
+  },
+  {
+   "px": 4,
+   "uses": 1
+  },
+  {
+   "px": 6,
+   "uses": 5
+  },
+  {
+   "px": 8,
+   "uses": 3
+  },
+  {
+   "px": 16,
+   "uses": 1
+  },
+  {
+   "px": 999,
+   "uses": 12
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-radius",
+   "severity": "minor",
+   "measured": false,
+   "title": "6 different corner radii",
+   "evidence": "Buttons, inputs, badges and cards use 0px (16), 4px (1), 6px (5), 8px (3), 16px (1), pill (12). Judged scattered above 4.",
+   "why": "Corner shape is part of a product’s look; many radii make components look like they come from different kits.",
+   "fix": "Use three radii (for example small for inputs and badges, medium for buttons, large for cards) plus pill if it is part of the brand; the design system below proposes them.",
+   "alternatives": [
+    "One radius everywhere, scaled with component size"
+   ],
+   "validate": "Measured: distinct radii after the change.",
+   "els": []
+  },
+  {
+   "id": "cp-padding",
+   "severity": "minor",
+   "measured": true,
+   "title": "Components of the same size have different padding",
+   "evidence": "Horizontal padding: buttons 40px high: 12, 24px.",
+   "why": "Same-size components with different insides look misaligned next to each other and suggest a style was copied by hand.",
+   "fix": "Give each component size one padding from the spacing scale (for example 12, 16 and 24px for small, medium and large).",
+   "alternatives": [
+    "Fixed widths for buttons that sit side by side"
+   ],
+   "validate": "Measured: padding per component size after the change.",
+   "els": [
+    "1770",
+    "1865",
+    "2091",
+    "2228",
+    "2385",
+    "1887",
+    "2407",
+    "1594"
+   ]
+  },
+  {
+   "id": "cp-focus",
+   "severity": "major",
+   "measured": true,
+   "title": "Some controls show no change when focused",
+   "evidence": "19 of 37 controls tested look the same focused as unfocused (10 buttons, 9 accordions), for example “Select a language”.",
+   "why": "Keyboard users can’t see where they are (WCAG 2.4.7); a focus style is a missing interaction state of the component.",
+   "fix": "Give each component a focus style, for example a 2px outline in the primary colour with 2px offset on :focus-visible.",
+   "alternatives": [
+    "A ring with box-shadow where outlines clash with the design"
+   ],
+   "validate": "Measured: focus each control and compare its style; then a keyboard walk-through.",
+   "els": [
+    "474",
+    "521",
+    "568",
+    "718",
+    "974",
+    "3903",
+    "3916",
+    "3929",
+    "3942",
+    "3955",
+    "3968",
+    "3981",
+    "3994",
+    "4007",
+    "4049",
+    "4143",
+    "4199",
+    "4255",
+    "4273"
+   ]
+  },
+  {
+   "id": "cp-names",
+   "severity": "minor",
+   "measured": true,
+   "title": "Controls without a proper name",
+   "evidence": "0 controls have no accessible name; 1 input is named only by placeholder text.",
+   "why": "A screen reader announces an unnamed control as just “button” or “edit text” (WCAG 4.1.2); placeholders disappear once people type (WCAG 3.3.2).",
+   "fix": "Give icon buttons an aria-label and inputs a visible label.",
+   "alternatives": [
+    "Visually hidden labels where the design has no room"
+   ],
+   "validate": "Measured: controls without a name after the change; then a screen reader pass.",
+   "els": [
+    "508"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-6",
+   "type": "badge",
+   "count": 1,
+   "sample": "New",
+   "sig": {
+    "bg": "#fbddd2",
+    "fg": "#333333",
+    "border": null,
+    "radius": 999,
+    "padX": 8,
+    "padY": 0,
+    "height": 18,
+    "fontSize": 14,
+    "weight": 600,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-4",
+   "type": "button",
+   "count": 5,
+   "sample": "Get started free",
+   "sig": {
+    "bg": "#ff4800",
+    "fg": "#ffffff",
+    "border": "1px #ff4800",
+    "radius": 999,
+    "padX": 24,
+    "padY": 10,
+    "height": 40,
+    "fontSize": 14,
+    "weight": 600,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-5",
+   "type": "button",
+   "count": 2,
+   "sample": "Talk to Sales",
+   "sig": {
+    "bg": null,
+    "fg": "#ff4800",
+    "border": "1px #ff4800",
+    "radius": 999,
+    "padX": 24,
+    "padY": 10,
+    "height": 40,
+    "fontSize": 14,
+    "weight": 600,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "Get started",
+   "sig": {
+    "bg": "#ff4800",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 8,
+    "padX": 16,
+    "padY": 8,
+    "height": 42,
+    "fontSize": 14,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 1,
+   "sample": "USD ($)",
+   "sig": {
+    "bg": null,
+    "fg": "#333333",
+    "border": null,
+    "radius": 6,
+    "padX": 12,
+    "padY": 10,
+    "height": 40,
+    "fontSize": 14,
+    "weight": 600,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 1,
+   "sample": "Buy Now",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#333333",
+    "border": "1px #8a8a8a",
+    "radius": 999,
+    "padX": 16,
+    "padY": 8,
+    "height": 36,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "card-7",
+   "type": "card",
+   "count": 1,
+   "sample": "WHAT'S INCLUDED Brand visibility scores across ans",
+   "sig": {
+    "bg": "#093436",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 0,
+    "padX": 32,
+    "padY": 32,
+    "height": 454,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-8",
+   "type": "card",
+   "count": 1,
+   "sample": "Simple Pay when work gets done. Credits are used w",
+   "sig": {
+    "bg": "#4d4d4d",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 0,
+    "padX": 56,
+    "padY": 56,
+    "height": 370,
+    "fontSize": 22,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-9",
+   "type": "card",
+   "count": 1,
+   "sample": "Use arrow keys to see other items AI Agents Custom",
+   "sig": {
+    "bg": "#fcece6",
+    "fg": "#333333",
+    "border": null,
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 663,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "card-10",
+   "type": "card",
+   "count": 1,
+   "sample": "Customer Agent Answer customer questions instantly",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#333333",
+    "border": "1px #cccccc",
+    "radius": 16,
+    "padX": 32,
+    "padY": 32,
+    "height": 583,
+    "fontSize": 22,
+    "weight": 500,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "input-0",
+   "type": "input",
+   "count": 1,
+   "sample": "Search HubSpot",
+   "sig": {
+    "bg": null,
+    "fg": "#1f1f1f",
+    "border": null,
+    "radius": 4,
+    "padX": 8,
+    "padY": 3,
+    "height": 34,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  }
+ ]
+}

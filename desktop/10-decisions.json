@@ -1,0 +1,80 @@
+{
+ "ms": 29,
+ "context": {
+  "pageType": {
+   "value": "pricing",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "the address contains “/pricing/”"
+   ]
+  },
+  "audience": {
+   "value": "consumers",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "no business or developer language found"
+   ]
+  },
+  "goal": {
+   "value": "signup",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "usual for a pricing page"
+   ]
+  },
+  "objective": {
+   "value": "more sign-ups and trials",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "assumed from the goal; enter the real objective for a sharper judgement"
+   ]
+  }
+ },
+ "decisions": [
+  {
+   "role": "headline",
+   "label": "We’ll have you designing again soon",
+   "status": "fits",
+   "facts": [
+    "“We’ll have you designing again soon”",
+    "28px, 6 words",
+    "prominence 65 of 100 (secondary tier)",
+    "2nd in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Tells people where they are and what they get; taken as the headline because it is the largest heading in the first screen.",
+    "position:fits:measured: Top at 205px, in the upper part of the first screen.",
+    "prominence:fits:predicted: 28px, prominence 65 of 100 (secondary tier), 2nd in the predicted order of attention.",
+    "load:fits:measured: 6 words.",
+    "goal:not evaluated:inferred: Whether the words promise what visitors came for needs people (a five-second test) or the AI review below.",
+    "business:not evaluated:inferred: Depends on the message, which isn’t judged from measurements.",
+    "consistency:fits:measured: 28px is a step of the page’s type scale."
+   ],
+   "recs": []
+  },
+  {
+   "role": "visual",
+   "label": "Canvas",
+   "status": "concern",
+   "facts": [
+    "1913×900px",
+    "prominence 100 of 100 (primary tier)",
+    "1st in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Shows the product or sets the mood next to the message.",
+    "position:fits:measured: In the first screen, 1913×900px.",
+    "prominence:fits:predicted: prominence 100 of 100 (primary tier), 1st in the predicted order of attention.",
+    "goal:not evaluated:inferred: Whether the picture helps people understand the offer needs people to judge.",
+    "business:not evaluated:inferred: Not judged from measurements.",
+    "load:concern:measured: Covers 133% of the first screen.",
+    "consistency:not evaluated:measured: Images aren’t compared for style."
+   ],
+   "recs": []
+  }
+ ]
+}

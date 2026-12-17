@@ -1,0 +1,86 @@
+{
+ "ms": 540,
+ "context": {
+  "pageType": {
+   "value": "pricing",
+   "source": "inferred",
+   "confidence": "high",
+   "evidence": [
+    "the address contains “/pricing”",
+    "44 prices or billing periods in the text",
+    "plan names next to prices"
+   ]
+  },
+  "audience": {
+   "value": "businesses",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "9 business terms (team, enterprise, sales…)"
+   ]
+  },
+  "goal": {
+   "value": "signup",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "the main action says “Start a free trial”"
+   ]
+  },
+  "objective": {
+   "value": "more sign-ups and trials",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "assumed from the goal; enter the real objective for a sharper judgement"
+   ]
+  }
+ },
+ "decisions": [
+  {
+   "role": "main-action",
+   "label": "Start a free trial",
+   "status": "concern",
+   "facts": [
+    "“Start a free trial”, 140×36px at 49, 1284",
+    "prominence 77 of 100 (secondary tier)",
+    "10th in the predicted order of attention",
+    "contrast 17.93:1 against its surroundings",
+    "filled #171717 (neutral)"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Lets people sign up or start a trial; taken as the main action because it is the most prominent action.",
+    "position:concern:measured: Below the first screen (top at 1284px of a 844px viewport); people who don’t scroll never see it.",
+    "prominence:concern:predicted: prominence 77 of 100 (secondary tier), 10th in the predicted order of attention. On a pricing page the plans lead; the action should be among the first 8 things seen: it isn’t.",
+    "goal:fits:inferred: Its words (“Start a free trial”) match the goal: sign up or start a trial.",
+    "business:fits:inferred: It leads towards more sign-ups and trials (objective inferred from the goal).",
+    "load:fits:measured: No other action in the first screen competes with it.",
+    "consistency:fits:measured: One of 1 button styles, 2 uses on the page, filled #171717."
+   ],
+   "recs": [
+    "main-prominence [High] The main action doesn’t lead the page"
+   ]
+  },
+  {
+   "role": "headline",
+   "label": "Scale your app,control your costs",
+   "status": "fits",
+   "facts": [
+    "“Scale your app,control your costs”",
+    "40px, 5 words",
+    "prominence 100 of 100 (primary tier)",
+    "1st in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Tells people where they are and what they get; taken as the headline because it is the largest heading in the first screen.",
+    "position:fits:measured: Top at 104px, in the upper part of the first screen.",
+    "prominence:fits:predicted: 40px, prominence 100 of 100 (primary tier), 1st in the predicted order of attention.",
+    "load:fits:measured: 5 words.",
+    "goal:not evaluated:inferred: Whether the words promise what visitors came for needs people (a five-second test) or the AI review below.",
+    "business:not evaluated:inferred: Depends on the message, which isn’t judged from measurements.",
+    "consistency:fits:measured: 40px is a step of the page’s type scale."
+   ],
+   "recs": []
+  }
+ ]
+}

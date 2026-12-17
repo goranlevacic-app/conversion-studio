@@ -1,0 +1,137 @@
+{
+ "url": "https://linear.app/pricing",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 14,
+   "left": 16,
+   "width": 358,
+   "explained": 0.0660377358490566,
+   "checked": 106
+  },
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.88,
+   "distinct": 24
+  },
+  "balance": {
+   "cx": 153.2686848617182,
+   "cy": 415.65535988135554,
+   "offsetX": -0.23313583876135077,
+   "leftShare": 0.43277588071514045,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.17
+  },
+  "density": {
+   "firstScreen": 0.17
+  },
+  "sections": [
+   {
+    "label": "Pricing",
+    "pad": [
+     80,
+     40
+    ],
+    "coverage": 0.2
+   },
+   {
+    "label": "Built for the future. Available today.",
+    "pad": [
+     36,
+     96
+    ],
+    "coverage": 0.19
+   },
+   {
+    "label": "Core product",
+    "pad": [
+     65,
+     24
+    ],
+    "coverage": 0.15
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Pricing",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Built for the future. Available today.",
+   "prominence": 81,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Get started",
+   "prominence": 80,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "Free",
+   "prominence": 77,
+   "tier": 2,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "Basic",
+   "prominence": 76,
+   "tier": 2,
+   "order": 4
+  },
+  {
+   "kind": "cta",
+   "label": "Get started",
+   "prominence": 75,
+   "tier": 2,
+   "order": 9
+  },
+  {
+   "kind": "cta",
+   "label": "Get started",
+   "prominence": 73,
+   "tier": 2,
+   "order": 11
+  },
+  {
+   "kind": "heading",
+   "label": "Business",
+   "prominence": 73,
+   "tier": 2,
+   "order": 10
+  }
+ ],
+ "counts": {
+  "elements": 275,
+  "primary": 3,
+  "secondary": 16
+ }
+}

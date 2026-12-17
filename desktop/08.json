@@ -1,0 +1,187 @@
+{
+ "url": "https://www.shopify.com/pricing",
+ "flags": [
+  {
+   "id": "hi-cta-missed",
+   "severity": "minor",
+   "title": "The main action is easy to miss",
+   "evidence": "“Start for free” has prominence 77 (tier 3), 7th in the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "407"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 heading sits as close to the content above as to their own",
+    "evidence": "“Do I get web hosting with Shopify?”: 94px above, 174px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "2949"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 18,
+   "left": 90,
+   "width": 1312,
+   "explained": 0.2042124542124542,
+   "checked": 546
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.83,
+   "distinct": 51
+  },
+  "balance": {
+   "cx": 755.0717788571508,
+   "cy": 508.6512845649587,
+   "offsetX": 0.01382893118468106,
+   "leftShare": 0.543070140842817,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.15
+  },
+  "density": {
+   "firstScreen": 0.6
+  },
+  "sections": [
+   {
+    "label": "header",
+    "pad": [
+     0,
+     0
+    ],
+    "coverage": 0.32
+   },
+   {
+    "label": "You've got plans. Us too.",
+    "pad": [
+     0,
+     192
+    ],
+    "coverage": 0.51
+   },
+   {
+    "label": "Always included",
+    "pad": [
+     64,
+     65
+    ],
+    "coverage": 0.43
+   },
+   {
+    "label": "Compare all features",
+    "pad": [
+     32,
+     145
+    ],
+    "coverage": 0.14
+   },
+   {
+    "label": "FAQs",
+    "pad": [
+     64,
+     128
+    ],
+    "coverage": 0.17
+   },
+   {
+    "label": "Shopify",
+    "pad": [
+     80,
+     80
+    ],
+    "coverage": 0.13
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "You've got plans. Us too.",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "5",
+   "prominence": 97,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "5",
+   "prominence": 97,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "1",
+   "prominence": 97,
+   "tier": 1,
+   "order": 12
+  },
+  {
+   "kind": "heading",
+   "label": "5",
+   "prominence": 96,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "4",
+   "prominence": 96,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "4",
+   "prominence": 96,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "2",
+   "prominence": 96,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 761,
+  "primary": 5,
+  "secondary": 16
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "ms": 2097,
+ "count": 2,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Larger, same style",
+   "edits": 1,
+   "overall": [
+    94,
+    94
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "buttons"
+   ],
+   "better": []
+  },
+  {
+   "id": "caps",
+   "alt": "Letter spacing 0.06em",
+   "edits": 5,
+   "overall": [
+    94,
+    95
+   ],
+   "moved": [
+    "typography +6"
+   ],
+   "resolved": [
+    "tp-caps"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "main",
+    "findings"
+   ]
+  }
+ ]
+}

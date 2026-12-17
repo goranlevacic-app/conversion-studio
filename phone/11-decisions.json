@@ -1,0 +1,125 @@
+{
+ "ms": 184,
+ "context": {
+  "pageType": {
+   "value": "pricing",
+   "source": "inferred",
+   "confidence": "high",
+   "evidence": [
+    "the address contains “/pricing”",
+    "24 prices or billing periods in the text",
+    "plan names next to prices"
+   ]
+  },
+  "audience": {
+   "value": "businesses",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "19 business terms (team, enterprise, sales…)"
+   ]
+  },
+  "goal": {
+   "value": "signup",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "the main action says “Try it free”"
+   ]
+  },
+  "objective": {
+   "value": "more sign-ups and trials",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "assumed from the goal; enter the real objective for a sharper judgement"
+   ]
+  }
+ },
+ "decisions": [
+  {
+   "role": "main-action",
+   "label": "Try it free",
+   "status": "fits",
+   "facts": [
+    "“Try it free”, 293×44px at 41, 787",
+    "prominence 97 of 100 (primary tier)",
+    "3rd in the predicted order of attention",
+    "contrast 17.65:1 against its surroundings",
+    "filled #201515 (neutral)"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Lets people sign up or start a trial; taken as the main action because it is the most prominent action in the first screen.",
+    "position:fits:measured: In the first screen (top at 787px), where a pricing page needs its action.",
+    "prominence:fits:predicted: prominence 97 of 100 (primary tier), 3rd in the predicted order of attention. On a pricing page the plans lead; the action should be among the first 8 things seen: it is.",
+    "goal:fits:inferred: Its words (“Try it free”) match the goal: sign up or start a trial.",
+    "business:fits:inferred: It leads towards more sign-ups and trials (objective inferred from the goal).",
+    "load:fits:measured: No other action in the first screen competes with it.",
+    "consistency:fits:measured: One of 4 button styles, 4 uses on the page, filled #201515."
+   ],
+   "recs": []
+  },
+  {
+   "role": "headline",
+   "label": "Zapier plans and pricing",
+   "status": "fits",
+   "facts": [
+    "“Zapier plans and pricing”",
+    "40px, 4 words",
+    "prominence 100 of 100 (primary tier)",
+    "1st in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Tells people where they are and what they get; taken as the headline because it is the largest heading in the first screen.",
+    "position:fits:measured: Top at 88px, in the upper part of the first screen.",
+    "prominence:fits:predicted: 40px, prominence 100 of 100 (primary tier), 1st in the predicted order of attention.",
+    "load:fits:measured: 4 words.",
+    "goal:not evaluated:inferred: Whether the words promise what visitors came for needs people (a five-second test) or the AI review below.",
+    "business:not evaluated:inferred: Depends on the message, which isn’t judged from measurements.",
+    "consistency:fits:measured: 40px is a step of the page’s type scale."
+   ],
+   "recs": []
+  },
+  {
+   "role": "secondary-action",
+   "label": "Get started",
+   "status": "fits",
+   "facts": [
+    "“Get started”",
+    "prominence 79 of 100 (secondary tier)",
+    "5th in the predicted order of attention",
+    "filled #ff4f00"
+   ],
+   "answers": [
+    "purpose:fits:inferred: An alternative path: “Get started”.",
+    "position:fits:measured: In the first screen, apart from the main action.",
+    "prominence:fits:predicted: prominence 79 of 100 (secondary tier); the main action has 97.",
+    "consistency:fits:measured: A different style from the main action, as a secondary action should be.",
+    "goal:fits:inferred: It also leads towards the goal.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:fits:measured: Clearly weaker than the main action, so it adds little load."
+   ],
+   "recs": []
+  },
+  {
+   "role": "visual",
+   "label": "Embedded content",
+   "status": "fits",
+   "facts": [
+    "356×274px",
+    "prominence 95 of 100 (primary tier)",
+    "2nd in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Shows the product or sets the mood next to the message.",
+    "position:fits:measured: In the first screen, 356×274px.",
+    "prominence:fits:predicted: prominence 95 of 100 (primary tier), 2nd in the predicted order of attention.",
+    "goal:not evaluated:inferred: Whether the picture helps people understand the offer needs people to judge.",
+    "business:not evaluated:inferred: Not judged from measurements.",
+    "load:fits:measured: Covers 30% of the first screen.",
+    "consistency:not evaluated:measured: Images aren’t compared for style."
+   ],
+   "recs": []
+  }
+ ]
+}

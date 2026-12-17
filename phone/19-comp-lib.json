@@ -1,0 +1,103 @@
+{
+ "ms": 282,
+ "counts": {
+  "button": 4,
+  "accordion": 14,
+  "navigation": 1
+ },
+ "radii": [
+  {
+   "px": 4,
+   "uses": 1
+  },
+  {
+   "px": 6,
+   "uses": 1
+  },
+  {
+   "px": 999,
+   "uses": 2
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-focus",
+   "severity": "minor",
+   "measured": true,
+   "title": "Some controls show no change when focused",
+   "evidence": "2 of 18 controls tested look the same focused as unfocused (2 buttons), for example “Start a free trial”.",
+   "why": "Keyboard users can’t see where they are (WCAG 2.4.7); a focus style is a missing interaction state of the component.",
+   "fix": "Give each component a focus style, for example a 2px outline in the primary colour with 2px offset on :focus-visible.",
+   "alternatives": [
+    "A ring with box-shadow where outlines clash with the design"
+   ],
+   "validate": "Measured: focus each control and compare its style; then a keyboard walk-through.",
+   "els": [
+    "577",
+    "6226"
+   ]
+  },
+  {
+   "id": "cp-names",
+   "severity": "major",
+   "measured": true,
+   "title": "Controls without a proper name",
+   "evidence": "15 controls have no accessible name; 0 inputs are named only by placeholder text.",
+   "why": "A screen reader announces an unnamed control as just “button” or “edit text” (WCAG 4.1.2); placeholders disappear once people type (WCAG 3.3.2).",
+   "fix": "Give icon buttons an aria-label and inputs a visible label.",
+   "alternatives": [
+    "Visually hidden labels where the design has no room"
+   ],
+   "validate": "Measured: controls without a name after the change; then a screen reader pass.",
+   "els": [
+    "6024",
+    "6037",
+    "6050",
+    "6063",
+    "6077",
+    "6090",
+    "6103",
+    "6115",
+    "6127",
+    "6140",
+    "6152",
+    "6166",
+    "6185",
+    "6198",
+    "6226"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 2,
+   "sample": "Start a free trial",
+   "sig": {
+    "bg": "#171717",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 12,
+    "padY": 0,
+    "height": 36,
+    "fontSize": 14,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": false
+  }
+ ]
+}

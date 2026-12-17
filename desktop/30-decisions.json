@@ -1,0 +1,153 @@
+{
+ "ms": 88,
+ "context": {
+  "pageType": {
+   "value": "pricing",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "19 prices or billing periods in the text",
+    "plan names next to prices"
+   ]
+  },
+  "audience": {
+   "value": "consumers",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "no business or developer language found"
+   ]
+  },
+  "goal": {
+   "value": "purchase",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "the main action says “SHOP MEN”"
+   ]
+  },
+  "objective": {
+   "value": "more sales",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "assumed from the goal; enter the real objective for a sharper judgement"
+   ]
+  }
+ },
+ "decisions": [
+  {
+   "role": "main-action",
+   "label": "SHOP MEN",
+   "status": "concern",
+   "facts": [
+    "“SHOP MEN”, 122×33px at 1114, 729",
+    "prominence 52 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention",
+    "contrast 13.28:1 against its surroundings",
+    "filled #ffffff (neutral)"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Lets people buy; taken as the main action because it is the most prominent action in the first screen.",
+    "position:fits:measured: In the first screen (top at 729px), where a pricing page needs its action.",
+    "prominence:concern:predicted: prominence 52 of 100 (tertiary tier), not among the first in the predicted order of attention. On a pricing page the plans lead; the action should be among the first 8 things seen: it isn’t.",
+    "goal:fits:inferred: Its words (“SHOP MEN”) match the goal: buy.",
+    "business:fits:inferred: It leads towards more sales (objective inferred from the goal).",
+    "load:fits:measured: One other action is nearly as prominent (“SHOP WOMEN”): a clear pair.",
+    "consistency:fits:measured: One of 2 button styles, 2 uses on the page, filled #ffffff."
+   ],
+   "recs": [
+    "main-prominence [High] The main action doesn’t lead the page"
+   ]
+  },
+  {
+   "role": "headline",
+   "label": "Gifts they'll actually wear.",
+   "status": "concern",
+   "facts": [
+    "“Gifts they'll actually wear.”",
+    "24px, 4 words",
+    "prominence 41 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Tells people where they are and what they get; taken as the headline because it is the largest heading in the first screen.",
+    "position:concern:measured: Top at 673px, low in the first screen: something above it takes the first look.",
+    "prominence:concern:predicted: 24px, prominence 41 of 100 (tertiary tier), not among the first in the predicted order of attention. It should be among the first things seen.",
+    "load:fits:measured: 4 words.",
+    "goal:not evaluated:inferred: Whether the words promise what visitors came for needs people (a five-second test) or the AI review below.",
+    "business:not evaluated:inferred: Depends on the message, which isn’t judged from measurements.",
+    "consistency:fits:measured: 24px is a step of the page’s type scale."
+   ],
+   "recs": [
+    "headline-prominence [Medium] The headline isn’t among the first things seen"
+   ]
+  },
+  {
+   "role": "secondary-action",
+   "label": "SHOP WOMEN",
+   "status": "concern",
+   "facts": [
+    "“SHOP WOMEN”",
+    "prominence 52 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention",
+    "filled #ffffff"
+   ],
+   "answers": [
+    "purpose:fits:inferred: An alternative path: “SHOP WOMEN”.",
+    "position:fits:measured: In the first screen, beside the main action.",
+    "prominence:concern:predicted: prominence 52 of 100 (tertiary tier); the main action has 52. Nearly equal, so it competes rather than supports.",
+    "consistency:concern:measured: It uses exactly the main action’s style, so the two read as equals.",
+    "goal:fits:inferred: It also leads towards the goal.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:concern:measured: Adds an equal choice next to the main action."
+   ],
+   "recs": [
+    "secondary-670 [Medium] A secondary action looks as important as the main one"
+   ]
+  },
+  {
+   "role": "secondary-action",
+   "label": "cta",
+   "status": "fits",
+   "facts": [
+    "“cta”",
+    "prominence 44 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention",
+    "text style"
+   ],
+   "answers": [
+    "purpose:fits:inferred: An alternative path: “cta”.",
+    "position:fits:measured: In the first screen, apart from the main action.",
+    "prominence:fits:predicted: prominence 44 of 100 (tertiary tier); the main action has 52.",
+    "consistency:not evaluated:measured: Not drawn as a styled button.",
+    "goal:not evaluated:inferred: Serves a different intent; whether that intent matters is for you to judge.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:fits:measured: Clearly weaker than the main action, so it adds little load."
+   ],
+   "recs": []
+  },
+  {
+   "role": "visual",
+   "label": "Image",
+   "status": "concern",
+   "facts": [
+    "1420×784px",
+    "prominence 100 of 100 (primary tier)",
+    "1st in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Shows the product or sets the mood next to the message.",
+    "position:fits:measured: In the first screen, 1420×784px.",
+    "prominence:concern:predicted: prominence 100 of 100 (primary tier), 1st in the predicted order of attention. It takes the first look while the main action comes late.",
+    "goal:not evaluated:inferred: Whether the picture helps people understand the offer needs people to judge.",
+    "business:not evaluated:inferred: Not judged from measurements.",
+    "load:concern:measured: Covers 86% of the first screen.",
+    "consistency:not evaluated:measured: Images aren’t compared for style."
+   ],
+   "recs": [
+    "visual-first [Low] The visual takes the first look; the action comes late"
+   ]
+  }
+ ]
+}

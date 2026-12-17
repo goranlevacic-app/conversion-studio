@@ -1,0 +1,261 @@
+{
+ "url": "https://www.airtable.com/pricing",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "major",
+   "title": "4 actions compete for first place",
+   "evidence": "“Sign up for free” (prominence 89), “Try for free” (prominence 82), “Contact Sales” (prominence 82), “Purchase now” (prominence 81) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "831",
+    "926",
+    "935",
+    "932"
+   ]
+  },
+  {
+   "id": "hi-flat",
+   "severity": "minor",
+   "title": "No single focal point in the first screen",
+   "evidence": "The three most prominent elements score 100, 100, 96: “$45”, “$20”, “A plan for every organization's needs”.",
+   "why": "Without one element clearly first, the eye has nowhere to start and scanning takes longer.",
+   "fix": "Make one element (usually the headline or the main action) clearly larger or stronger than the rest.",
+   "alternatives": [
+    "Reduce the size or contrast of the competing elements"
+   ],
+   "els": [
+    "899",
+    "892",
+    "848"
+   ]
+  },
+  {
+   "id": "hi-density",
+   "severity": "minor",
+   "title": "Many elements compete in the first screen",
+   "evidence": "14 elements in the first screen are in the first or second tier.",
+   "why": "The more things look important at once, the more effort it takes to find the one that is.",
+   "fix": "Demote supporting content (smaller, lighter, less contrast) or move it below the first screen.",
+   "alternatives": [
+    "Group related items into one block with one heading"
+   ],
+   "els": [
+    "899",
+    "892",
+    "848",
+    "888",
+    "831",
+    "929",
+    "926",
+    "935",
+    "932",
+    "865",
+    "863",
+    "859",
+    "861",
+    "829"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-cta-missed",
+  "hi-decor",
+  "hi-headline"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-align",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 elements almost line up",
+    "evidence": "“Solutions”: left edge 2px left of the line 7 nearby blocks start on (x=357); “Learn”: left edge 2px left of the line 5 nearby blocks start on (x=876).",
+    "why": "Edges a few pixels off look like mistakes; exact alignment is what makes a layout read as ordered.",
+    "fix": "Move each edge onto the shared line (or give them the same container padding).",
+    "alternatives": [
+     "If the offset is optical (a rounded or icon shape), keep it and note it as intended"
+    ],
+    "validate": "Measured: re-run the analysis after the change; the list should be empty.",
+    "els": [
+     "4075",
+     "4179"
+    ]
+   },
+   {
+    "id": "co-rhythm",
+    "severity": "minor",
+    "measured": true,
+    "title": "Vertical spacing has no consistent rhythm",
+    "evidence": "300 gaps between stacked blocks: 47% are multiples of 8px, with 43 different values (4px×9, 6px×4, 7px×1, 8px×45, 10px×5, 12px×7, 14px×64, 16px×54, 17px×1, 18px×1…).",
+    "why": "Spacing from a small scale makes groups and their separations predictable; many one-off gaps make the page feel uneven.",
+    "fix": "Snap gaps to a scale of 8px steps (for example 8, 16, 24, 32, 48, 64, 96px) and use fewer of them.",
+    "alternatives": [
+     "Define spacing tokens and use them in the components"
+    ],
+    "validate": "Measured: the share of gaps on the scale and the number of distinct values after the change.",
+    "els": [
+     "848",
+     "848",
+     "848",
+     "848",
+     "848",
+     "848",
+     "848",
+     "848",
+     "926",
+     "901",
+     "894",
+     "929",
+     "929",
+     "943",
+     "996",
+     "1050",
+     "1130",
+     "1056",
+     "1002",
+     "961"
+    ]
+   },
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 heading sits as close to the content above as to their own",
+    "evidence": "“Free”: 24px above, 108px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "888"
+    ]
+   }
+  ],
+  "passed": [
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 60,
+   "left": 95,
+   "width": 1313,
+   "explained": 0.1297709923664122,
+   "checked": 524
+  },
+  "rhythm": {
+   "base": 8,
+   "onScale": 0.47,
+   "distinct": 43
+  },
+  "balance": {
+   "cx": 716.4267523679372,
+   "cy": 501.47599754847505,
+   "offsetX": -0.053424596545411755,
+   "leftShare": 0.5630544089969921,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.26
+  },
+  "density": {
+   "firstScreen": 0.25
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     12,
+     12
+    ],
+    "coverage": 0.24
+   },
+   {
+    "label": "A plan for every organization's needs",
+    "pad": [
+     96,
+     61
+    ],
+    "coverage": 0.15
+   },
+   {
+    "label": "div",
+    "pad": [
+     26,
+     20
+    ],
+    "coverage": 0.14
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "$45",
+   "prominence": 100,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "$20",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "A plan for every organization's needs",
+   "prominence": 96,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "Free",
+   "prominence": 93,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "cta",
+   "label": "Sign up for free",
+   "prominence": 89,
+   "tier": 1,
+   "order": 5
+  },
+  {
+   "kind": "cta",
+   "label": "Try for free",
+   "prominence": 87,
+   "tier": 2,
+   "order": 6
+  },
+  {
+   "kind": "cta",
+   "label": "Try for free",
+   "prominence": 82,
+   "tier": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Contact Sales",
+   "prominence": 82,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 650,
+  "primary": 5,
+  "secondary": 16
+ }
+}

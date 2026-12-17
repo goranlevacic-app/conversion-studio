@@ -1,0 +1,338 @@
+{
+ "t": {
+  "flags": [],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-headings"
+  ],
+  "body": {
+   "px": 15,
+   "family": "RoundHog",
+   "lineHeight": 1.71,
+   "weight": 600
+  },
+  "families": [
+   {
+    "name": "RoundHog",
+    "chars": 633,
+    "share": 1,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 150,
+    "share": 0.237
+   },
+   {
+    "weight": 500,
+    "chars": 346,
+    "share": 0.547
+   },
+   {
+    "weight": 600,
+    "chars": 30,
+    "share": 0.047
+   },
+   {
+    "weight": 700,
+    "chars": 107,
+    "share": 0.169
+   }
+  ],
+  "sizes": [
+   {
+    "px": 30,
+    "share": 0.058,
+    "roles": [
+     "h1",
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 30
+   },
+   {
+    "px": 24,
+    "share": 0.054,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 24
+   },
+   {
+    "px": 15,
+    "share": 0.425,
+    "roles": [
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 15
+   },
+   {
+    "px": 14,
+    "share": 0.273,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 13,
+    "share": 0.19,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 14
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.8,
+   "proposed": [
+    {
+     "px": 12,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 14,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 15,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 17,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 19,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 21,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 24,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 27,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 30,
+     "step": 6,
+     "name": "+6"
+    }
+   ],
+   "consolidates": 1
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 30,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 24,
+    "count": 1
+   }
+  ],
+  "measure": {
+   "median": 37,
+   "paragraphs": 2,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 102,
+   "share": 0.161
+  }
+ },
+ "c": {
+  "flags": [],
+  "passed": [
+   "cl-accent",
+   "cl-links",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#bfc1b7",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#eef0e7",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.521,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.227,
+    "text": 0.008,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#d3dac6",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.241,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#b17816",
+    "role": "warning",
+    "why": "amber and used sparingly (judged from hue; check it marks warnings)",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#111111",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.721,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#374151",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0,
+    "text": 0.106,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#65675e",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.101,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#eb9d2a",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.011,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#111827",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.043,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#f54e00",
+    "role": "primary",
+    "why": "the link colour",
+    "area": 0,
+    "text": 0.017,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#23251d",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.003,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#4d7533",
+    "role": "success",
+    "why": "green and used sparingly (judged from hue; check it marks success)",
+    "area": 0,
+    "text": 0.001,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#6aa84f",
+    "role": "success",
+    "why": "green and used sparingly (judged from hue; check it marks success)",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "split complementary",
+   "hues": [
+    217,
+    36,
+    19
+   ]
+  },
+  "states": null,
+  "imageShare": 0.28
+ },
+ "ms": [
+  4,
+  34
+ ],
+ "cp": {
+  "flags": [
+   "cp-duplicates",
+   "cp-focus",
+   "cp-names"
+  ],
+  "counts": {
+   "button": 8,
+   "navigation": 1
+  },
+  "ms": 136
+ }
+}

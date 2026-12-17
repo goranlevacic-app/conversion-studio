@@ -1,0 +1,497 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-weights",
+    "severity": "minor",
+    "measured": false,
+    "title": "6 font weights in use",
+    "evidence": "300: 1%, 330: 2%, 400: 51%, 420: 28%, 450: 17%, 600: 1%.",
+    "why": "Weight is a strong hierarchy signal only when there are few of them; many close weights read as noise.",
+    "fix": "Use two or three weights: regular for text, one for emphasis and one for headings.",
+    "alternatives": [
+     "A variable font with named instances only"
+    ],
+    "validate": "Measured: the number of weights after the change.",
+    "els": []
+   },
+   {
+    "id": "tp-measure",
+    "severity": "minor",
+    "measured": false,
+    "title": "Lines of text are too long to read comfortably",
+    "evidence": "4 of 5 paragraphs run over 90 characters a line (median 126); for example “\"Cashback\" refers to rewards earned as a…” ~155 a line, “Shopify is a tech company, not a bank. W…” ~128 a line, “The Balance earnings rate is a reward pr…” ~126 a line.",
+    "why": "Past about 75 characters, finding the start of the next line gets harder and reading slows.",
+    "fix": "Limit the text column to about 60–75 characters (around 65ch, or 600–720px at 16px).",
+    "alternatives": [
+     "Two columns for long text on wide screens",
+     "A larger body size"
+    ],
+    "validate": "Measured: characters per line after the change.",
+    "els": [
+     "2999",
+     "2990",
+     "2996",
+     "3002"
+    ]
+   },
+   {
+    "id": "tp-headings",
+    "severity": "minor",
+    "measured": true,
+    "title": "Heading levels don’t look like their level",
+    "evidence": "1 h1–h3 set smaller than the 16px body (“Level up your stores with:”).",
+    "why": "When the visual and the document outline disagree, people scanning and people using screen readers get different structures.",
+    "fix": "Make each level at least as large as the next one down, or change the heading level to match how it looks.",
+    "alternatives": [
+     "Style eyebrows and labels as text, not headings"
+    ],
+    "validate": "Measured: heading sizes by level after the change.",
+    "els": [
+     "1219"
+    ]
+   },
+   {
+    "id": "tp-caps",
+    "severity": "minor",
+    "measured": false,
+    "title": "Small capitals are set without letter spacing",
+    "evidence": "6 pieces of text in capitals at 14px or smaller have no added letter spacing (“Add on”, “Add on”, “Add on”).",
+    "why": "Capitals are designed to sit next to lowercase; in small sizes they crowd unless spaced out a little.",
+    "fix": "Add 0.04–0.08em letter spacing to small all-caps text.",
+    "alternatives": [
+     "Use sentence case for labels"
+    ],
+    "validate": "Measured: letter spacing of small capitals after the change.",
+    "els": [
+     "1214",
+     "2422",
+     "2711",
+     "2713",
+     "2715",
+     "2717"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-leading",
+   "tp-centred"
+  ],
+  "body": {
+   "px": 16,
+   "family": "Shopify-Inter",
+   "lineHeight": 1.5,
+   "weight": 450
+  },
+  "families": [
+   {
+    "name": "Shopify-Inter",
+    "chars": 9262,
+    "share": 0.997,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   },
+   {
+    "name": "AiStoryboard Mincho",
+    "chars": 31,
+    "share": 0.003,
+    "roles": [
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 300,
+    "chars": 111,
+    "share": 0.012
+   },
+   {
+    "weight": 330,
+    "chars": 192,
+    "share": 0.021
+   },
+   {
+    "weight": 400,
+    "chars": 4701,
+    "share": 0.506
+   },
+   {
+    "weight": 420,
+    "chars": 2585,
+    "share": 0.278
+   },
+   {
+    "weight": 450,
+    "chars": 1562,
+    "share": 0.168
+   },
+   {
+    "weight": 550,
+    "chars": 44,
+    "share": 0.005
+   },
+   {
+    "weight": 600,
+    "chars": 90,
+    "share": 0.01
+   },
+   {
+    "weight": 700,
+    "chars": 8,
+    "share": 0.001
+   }
+  ],
+  "sizes": [
+   {
+    "px": 96,
+    "share": 0.012,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 96
+   },
+   {
+    "px": 64,
+    "share": 0.003,
+    "roles": [
+     "h1"
+    ],
+    "onScale": false,
+    "proposed": 69
+   },
+   {
+    "px": 56,
+    "share": 0.003,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 56
+   },
+   {
+    "px": 34,
+    "share": 0.015,
+    "roles": [
+     "heading (styled)",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 34
+   },
+   {
+    "px": 24,
+    "share": 0.075,
+    "roles": [
+     "h2",
+     "h3",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 24
+   },
+   {
+    "px": 20,
+    "share": 0.021,
+    "roles": [
+     "text",
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 18,
+    "share": 0.018,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 20
+   },
+   {
+    "px": 16,
+    "share": 0.476,
+    "roles": [
+     "body",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.344,
+    "roles": [
+     "text",
+     "h3",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 14
+   }
+  ],
+  "scale": {
+   "ratio": 1.2,
+   "ratioName": "minor third",
+   "fit": 0.78,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 14,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 16,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 20,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 24,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 28,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 34,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 40,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 48,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 56,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 69,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 83,
+     "step": 9,
+     "name": "+9"
+    },
+    {
+     "px": 96,
+     "step": 10,
+     "name": "+10"
+    }
+   ],
+   "consolidates": 1
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 64,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 24,
+    "count": 10
+   },
+   {
+    "level": 3,
+    "px": 24,
+    "count": 10
+   }
+  ],
+  "measure": {
+   "median": 126,
+   "paragraphs": 5,
+   "tooLong": 4
+  },
+  "lowContrast": {
+   "chars": 68,
+   "share": 0.007
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-near",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 colours appear in several near-identical shades",
+    "evidence": "#141a1a: #141a1a, #121c1e; #02090a: #02090a, #000000.",
+    "why": "Shades a few steps apart look like mistakes and make the colour system hard to keep consistent.",
+    "fix": "Use one value for each (the most used, kept in the tokens below).",
+    "alternatives": [
+     "Define the variants on purpose as tints (100–900) and use only those"
+    ],
+    "validate": "Measured: shades per colour after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-links",
+   "cl-palette"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.559,
+    "text": 0.523,
+    "cta": 2,
+    "members": 2
+   },
+   {
+    "hex": "#141a1a",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.131,
+    "text": 0,
+    "cta": 1,
+    "members": 2
+   },
+   {
+    "hex": "#02090a",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.31,
+    "text": 0.38,
+    "cta": 0,
+    "members": 3
+   },
+   {
+    "hex": "#52525b",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.01,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#a1a1aa",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.036,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#95bf47",
+    "role": "primary",
+    "why": "the most used saturated colour",
+    "area": 0,
+    "text": 0.007,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#b3b3b3",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.017,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#194228",
+    "role": "success",
+    "why": "green and used sparingly (judged from hue; check it marks success)",
+    "area": 0,
+    "text": 0.011,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#303030",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.008,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#fff6eb",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.006,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#e0e0e0",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.001,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#737373",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.001,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": null,
+  "states": null,
+  "imageShare": 0.078
+ },
+ "ms": [
+  35,
+  47
+ ],
+ "cp": {
+  "flags": [
+   "cp-padding"
+  ],
+  "counts": {
+   "navigation": 1,
+   "button": 14,
+   "checkbox": 1,
+   "table": 1,
+   "accordion": 9,
+   "input": 1,
+   "badge": 6,
+   "card": 10
+  },
+  "ms": 120
+ }
+}

@@ -1,0 +1,119 @@
+{
+ "ms": 1406,
+ "count": 4,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Filled in the primary colour",
+   "edits": 1,
+   "overall": [
+    95,
+    96
+   ],
+   "moved": [
+    "hierarchy +6",
+    "conversion +3"
+   ],
+   "resolved": [
+    "hi-cta-missed"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "The main action doesn’t lead the page",
+    "Several actions compete for the first click",
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [
+    "rhythm",
+    "buttons"
+   ],
+   "better": [
+    "main",
+    "findings"
+   ]
+  },
+  {
+   "id": "rivals",
+   "alt": "Outline buttons",
+   "edits": 2,
+   "overall": [
+    95,
+    94
+   ],
+   "moved": [
+    "colour -7",
+    "components +6",
+    "system +3",
+    "conversion -15"
+   ],
+   "resolved": [
+    "cp-duplicates"
+   ],
+   "added": [
+    "cl-cta-contrast"
+   ],
+   "changed": [],
+   "decisionsResolved": [
+    "A secondary action looks as important as the main one"
+   ],
+   "worse": [
+    "buttons"
+   ],
+   "better": [
+    "main"
+   ]
+  },
+  {
+   "id": "decor",
+   "alt": "Smaller",
+   "edits": 2,
+   "overall": [
+    95,
+    96
+   ],
+   "moved": [
+    "hierarchy +6"
+   ],
+   "resolved": [
+    "hi-decor"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "A decorative element outweighs the message"
+   ],
+   "worse": [
+    "rhythm",
+    "scale"
+   ],
+   "better": [
+    "contrast",
+    "findings"
+   ]
+  },
+  {
+   "id": "duplicates",
+   "alt": "Merge into the main styles",
+   "edits": 1,
+   "overall": [
+    95,
+    96
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-duplicates"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

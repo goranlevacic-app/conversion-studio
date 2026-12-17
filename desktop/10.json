@@ -1,0 +1,102 @@
+{
+ "url": "https://www.canva.com/pricing/",
+ "flags": [],
+ "passed": [
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 heading sits as close to the content above as to their own",
+    "evidence": "“We’ll have you designing again soon”: 60px above, 171px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "32"
+    ]
+   }
+  ],
+  "passed": [
+   "co-balance",
+   "co-density"
+  ],
+  "grid": null,
+  "rhythm": {
+   "base": 6,
+   "onScale": 0.75,
+   "distinct": 3
+  },
+  "balance": {
+   "cx": 720.0228843526704,
+   "cy": 437.64949088606033,
+   "offsetX": 0.00008497815903142869,
+   "leftShare": 0.039271673998342256,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 1
+  },
+  "density": {
+   "firstScreen": 0.04
+  },
+  "sections": []
+ },
+ "top": [
+  {
+   "kind": "media",
+   "label": "Canvas",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "We’ll have you designing again soon",
+   "prominence": 65,
+   "tier": 2,
+   "order": 2
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 45,
+   "tier": 3,
+   "order": 3
+  },
+  {
+   "kind": "link",
+   "label": "visit the Help Centre",
+   "prominence": 40,
+   "tier": 3,
+   "order": 5
+  },
+  {
+   "kind": "text",
+   "label": "If you can’t get past this page, to see why this is happening.",
+   "prominence": 40,
+   "tier": 3,
+   "order": 4
+  },
+  {
+   "kind": "text",
+   "label": "RayID: a6b6ce799e03c56b",
+   "prominence": 34,
+   "tier": 3,
+   "order": 6
+  }
+ ],
+ "counts": {
+  "elements": 6,
+  "primary": 1,
+  "secondary": 1
+ }
+}

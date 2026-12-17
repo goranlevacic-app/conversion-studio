@@ -1,0 +1,209 @@
+{
+ "ms": 373,
+ "context": {
+  "pageType": {
+   "value": "pricing",
+   "source": "inferred",
+   "confidence": "high",
+   "evidence": [
+    "the address contains “/pricing”",
+    "10 prices or billing periods in the text",
+    "plan names next to prices"
+   ]
+  },
+  "audience": {
+   "value": "businesses",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "37 business terms (team, enterprise, sales…)"
+   ]
+  },
+  "goal": {
+   "value": "signup",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "the main action says “Sign up”"
+   ]
+  },
+  "objective": {
+   "value": "more sign-ups and trials",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "assumed from the goal; enter the real objective for a sharper judgement"
+   ]
+  }
+ },
+ "decisions": [
+  {
+   "role": "main-action",
+   "label": "Sign up",
+   "status": "fits",
+   "facts": [
+    "“Sign up”, 232×58px at 439, 684",
+    "prominence 95 of 100 (primary tier)",
+    "2nd in the predicted order of attention",
+    "contrast 19.44:1 against its surroundings",
+    "filled #0d0d0d (neutral)"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Lets people sign up or start a trial; taken as the main action because it is the most prominent action in the first screen.",
+    "position:fits:measured: In the first screen (top at 684px), where a pricing page needs its action.",
+    "prominence:fits:predicted: prominence 95 of 100 (primary tier), 2nd in the predicted order of attention. On a pricing page the plans lead; the action should be among the first 8 things seen: it is.",
+    "goal:fits:inferred: Its words (“Sign up”) match the goal: sign up or start a trial.",
+    "business:fits:inferred: It leads towards more sign-ups and trials (objective inferred from the goal).",
+    "load:fits:measured: One other action is nearly as prominent (“Get started”): a clear pair. The same action appears 2 more times (one choice, repeated).",
+    "consistency:fits:measured: One of 10 button styles, 2 uses on the page, filled #0d0d0d."
+   ],
+   "recs": []
+  },
+  {
+   "role": "headline",
+   "label": "Agentic Work Management",
+   "status": "concern",
+   "facts": [
+    "“Agentic Work Management”",
+    "16px, 3 words",
+    "prominence 75 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Tells people where they are and what they get; taken as the headline because it is the largest heading in the first screen.",
+    "position:fits:measured: Top at 128px, in the upper part of the first screen.",
+    "prominence:concern:predicted: 16px, prominence 75 of 100 (tertiary tier), not among the first in the predicted order of attention. It should be among the first things seen.",
+    "load:fits:measured: 3 words.",
+    "goal:not evaluated:inferred: Whether the words promise what visitors came for needs people (a five-second test) or the AI review below.",
+    "business:not evaluated:inferred: Depends on the message, which isn’t judged from measurements.",
+    "consistency:fits:measured: 16px is a step of the page’s type scale."
+   ],
+   "recs": [
+    "headline-prominence [Medium] The headline isn’t among the first things seen"
+   ]
+  },
+  {
+   "role": "secondary-action",
+   "label": "Get started",
+   "status": "concern",
+   "facts": [
+    "“Get started”",
+    "prominence 87 of 100 (primary tier)",
+    "3rd in the predicted order of attention",
+    "filled #0d0d0d"
+   ],
+   "answers": [
+    "purpose:fits:inferred: An alternative path: “Get started”.",
+    "position:fits:measured: In the first screen, apart from the main action.",
+    "prominence:concern:predicted: prominence 87 of 100 (primary tier); the main action has 95. Nearly equal, so it competes rather than supports.",
+    "consistency:fits:measured: A different style from the main action, as a secondary action should be.",
+    "goal:fits:inferred: It also leads towards the goal.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:concern:measured: Adds an equal choice next to the main action."
+   ],
+   "recs": [
+    "secondary-41 [Medium] A secondary action looks as important as the main one"
+   ]
+  },
+  {
+   "role": "secondary-action",
+   "label": "Contact sales",
+   "status": "fits",
+   "facts": [
+    "“Contact sales”",
+    "prominence 81 of 100 (secondary tier)",
+    "not among the first in the predicted order of attention",
+    "filled #f3f3f3"
+   ],
+   "answers": [
+    "purpose:fits:inferred: The action of one plan: “Contact sales”.",
+    "position:fits:measured: In the first screen, beside the main action.",
+    "prominence:fits:predicted: prominence 81 of 100 (secondary tier); the main action has 95.",
+    "consistency:fits:measured: A different style from the main action, as a secondary action should be.",
+    "goal:not evaluated:inferred: Serves a different intent; whether that intent matters is for you to judge.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:fits:measured: Clearly weaker than the main action, so it adds little load."
+   ],
+   "recs": []
+  },
+  {
+   "role": "secondary-action",
+   "label": "Yearly",
+   "status": "fits",
+   "facts": [
+    "“Yearly”",
+    "prominence 57 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention",
+    "text style"
+   ],
+   "answers": [
+    "purpose:fits:inferred: An alternative path: “Yearly”.",
+    "position:fits:measured: In the first screen, apart from the main action.",
+    "prominence:fits:predicted: prominence 57 of 100 (tertiary tier); the main action has 95.",
+    "consistency:not evaluated:measured: Not drawn as a styled button.",
+    "goal:not evaluated:inferred: Serves a different intent; whether that intent matters is for you to judge.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:fits:measured: Clearly weaker than the main action, so it adds little load."
+   ],
+   "recs": []
+  },
+  {
+   "role": "visual",
+   "label": "Graphic",
+   "status": "fits",
+   "facts": [
+    "112×22px",
+    "prominence 52 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Shows the product or sets the mood next to the message.",
+    "position:fits:measured: In the first screen, 112×22px.",
+    "prominence:fits:predicted: prominence 52 of 100 (tertiary tier), not among the first in the predicted order of attention.",
+    "goal:not evaluated:inferred: Whether the picture helps people understand the offer needs people to judge.",
+    "business:not evaluated:inferred: Not judged from measurements.",
+    "load:fits:measured: Covers 0% of the first screen.",
+    "consistency:not evaluated:measured: Images aren’t compared for style."
+   ],
+   "recs": []
+  },
+  {
+   "role": "navigation",
+   "label": "Top navigation",
+   "status": "fits",
+   "facts": [
+    "8 visible items",
+    "“Asana Home”, “Products”, “Solutions”, “Learning & sup…”, “Pricing”, “Choose your pr…”"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Lets people move to other parts of the site.",
+    "position:fits:measured: At the top, where people look for it.",
+    "prominence:not evaluated:predicted: Navigation is meant to be findable rather than prominent; see the hierarchy tab for its weight.",
+    "goal:fits:inferred: Supports people who need something else than this page.",
+    "business:not evaluated:inferred: Not judged from measurements.",
+    "load:fits:measured: 8 visible links and buttons (judged many above 9 for a pricing page).",
+    "consistency:not evaluated:measured: Compared with the other pages in Design System, not here."
+   ],
+   "recs": []
+  },
+  {
+   "role": "plans",
+   "label": "5 plan cards",
+   "status": "concern",
+   "facts": [
+    "5 cards with prices",
+    "2 styles"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Compare 5 plans and pick one.",
+    "position:fits:measured: 3 of 5 start in the first screen.",
+    "prominence:fits:measured: 2 different card styles.",
+    "goal:fits:inferred: Side-by-side plans support choosing.",
+    "business:not evaluated:inferred: Which plan the business wants to lead with isn’t known; enter it in the objective.",
+    "load:concern:measured: 5 plans (judged many above 4: choice overload).",
+    "consistency:fits:measured: Cards share one style (plus a highlight)."
+   ],
+   "recs": []
+  }
+ ]
+}

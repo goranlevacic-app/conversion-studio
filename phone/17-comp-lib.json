@@ -1,0 +1,166 @@
+{
+ "ms": 184,
+ "counts": {
+  "accordion": 20,
+  "navigation": 2,
+  "button": 7,
+  "select": 5,
+  "tabs": 1,
+  "badge": 2
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 5
+  },
+  {
+   "px": 4,
+   "uses": 9
+  }
+ ],
+ "flags": [],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding",
+  "cp-focus",
+  "cp-names",
+  "cp-targets",
+  "cp-complexity"
+ ],
+ "variants": [
+  {
+   "id": "badge-5",
+   "type": "badge",
+   "count": 2,
+   "sample": "NEW",
+   "sig": {
+    "bg": "#080808",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 6,
+    "padY": 3,
+    "height": 21,
+    "fontSize": 13,
+    "weight": 550,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 3,
+   "sample": "Start for free",
+   "sig": {
+    "bg": "#146ef5",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 24,
+    "padY": 16,
+    "height": 51,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 3,
+   "sample": "Open Modal",
+   "sig": {
+    "bg": "#080808",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 4,
+    "padX": 24,
+    "padY": 16,
+    "height": 51,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "button-4",
+   "type": "button",
+   "count": 1,
+   "sample": "For Site plans",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#080808",
+    "border": null,
+    "radius": 4,
+    "padX": 24,
+    "padY": 8,
+    "height": 35,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "select-1",
+   "type": "select",
+   "count": 5,
+   "sample": "bandwidth",
+   "sig": {
+    "bg": null,
+    "fg": "#080808",
+    "border": null,
+    "radius": 0,
+    "padX": 11,
+    "padY": 0,
+    "height": 24,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": true
+  },
+  {
+   "id": "tabs-3",
+   "type": "tabs",
+   "count": 1,
+   "sample": "For Site plans For Enterprise",
+   "sig": {
+    "bg": "#d8d8d8",
+    "fg": "#080808",
+    "border": null,
+    "radius": 8,
+    "padX": 4,
+    "padY": 4,
+    "height": 82,
+    "fontSize": 16,
+    "weight": 500,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  }
+ ]
+}

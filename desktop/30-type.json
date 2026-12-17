@@ -1,0 +1,236 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-headings",
+    "severity": "minor",
+    "measured": true,
+    "title": "Heading levels don’t look like their level",
+    "evidence": "1 h1–h3 set smaller than the 14px body (“New Arrivals”).",
+    "why": "When the visual and the document outline disagree, people scanning and people using screen readers get different structures.",
+    "fix": "Make each level at least as large as the next one down, or change the heading level to match how it looks.",
+    "alternatives": [
+     "Style eyebrows and labels as text, not headings"
+    ],
+    "validate": "Measured: heading sizes by level after the change.",
+    "els": [
+     "701"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 14,
+   "family": "Geograph",
+   "lineHeight": 1.5,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Geograph",
+    "chars": 858,
+    "share": 0.856,
+    "roles": [
+     "links",
+     "headings",
+     "body"
+    ]
+   },
+   {
+    "name": "Akkurat Mono",
+    "chars": 144,
+    "share": 0.144,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 950,
+    "share": 0.948
+   },
+   {
+    "weight": 500,
+    "chars": 52,
+    "share": 0.052
+   }
+  ],
+  "sizes": [
+   {
+    "px": 24,
+    "share": 0.028,
+    "roles": [
+     "h1"
+    ],
+    "onScale": true,
+    "proposed": 24
+   },
+   {
+    "px": 14,
+    "share": 0.44,
+    "roles": [
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 12,
+    "share": 0.532,
+    "roles": [
+     "link",
+     "h3",
+     "text",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 12
+   }
+  ],
+  "scale": {
+   "ratio": 1.2,
+   "ratioName": "minor third",
+   "fit": 1,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 12,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 14,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 17,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 20,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 24,
+     "step": 3,
+     "name": "+3"
+    }
+   ],
+   "consolidates": 0
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 24,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 12,
+    "count": 1
+   }
+  ],
+  "measure": {
+   "median": 52,
+   "paragraphs": 2,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 60,
+   "share": 0.06
+  }
+ },
+ "c": {
+  "flags": [],
+  "passed": [
+   "cl-accent",
+   "cl-links",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.11,
+    "text": 0.486,
+    "cta": 2,
+    "members": 1
+   },
+   {
+    "hex": "#212121",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.495,
+    "text": 0.064,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#ece9e2",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.395,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.442,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#9c0f0f",
+    "role": "primary",
+    "why": "the most used saturated colour",
+    "area": 0,
+    "text": 0.008,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": null,
+  "states": null,
+  "imageShare": 0.929
+ },
+ "ms": [
+  5,
+  21
+ ],
+ "cp": {
+  "flags": [
+   "cp-names"
+  ],
+  "counts": {
+   "button": 19,
+   "input": 1,
+   "select": 1,
+   "card": 4
+  },
+  "ms": 56
+ }
+}

@@ -1,0 +1,289 @@
+{
+ "url": "https://monday.com/pricing",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "minor",
+   "title": "2 actions compete for first place",
+   "evidence": "“Try for free” (prominence 89), “Get Started” (prominence 86) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "578",
+    "64"
+   ]
+  },
+  {
+   "id": "hi-cta-missed",
+   "severity": "minor",
+   "title": "The main action is easy to miss",
+   "evidence": "“Try for free” has prominence 90 (tier 2), not in the first 12 of the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "204"
+   ]
+  },
+  {
+   "id": "hi-flat",
+   "severity": "minor",
+   "title": "No single focal point in the first screen",
+   "evidence": "The three most prominent elements score 100, 100, 99: “12”, “19”, “9”.",
+   "why": "Without one element clearly first, the eye has nowhere to start and scanning takes longer.",
+   "fix": "Make one element (usually the headline or the main action) clearly larger or stronger than the rest.",
+   "alternatives": [
+    "Reduce the size or contrast of the competing elements"
+   ],
+   "els": [
+    "379",
+    "546",
+    "270"
+   ]
+  },
+  {
+   "id": "hi-density",
+   "severity": "minor",
+   "title": "Many elements compete in the first screen",
+   "evidence": "15 elements in the first screen are in the first or second tier.",
+   "why": "The more things look important at once, the more effort it takes to find the one that is.",
+   "fix": "Demote supporting content (smaller, lighter, less contrast) or move it below the first screen.",
+   "alternatives": [
+    "Group related items into one block with one heading"
+   ],
+   "els": [
+    "379",
+    "546",
+    "270",
+    "185",
+    "132",
+    "204",
+    "301",
+    "149",
+    "411",
+    "578",
+    "269",
+    "378",
+    "545",
+    "184",
+    "64"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-decor",
+  "hi-headline"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-sections",
+    "severity": "minor",
+    "measured": false,
+    "title": "2 section boundaries don’t show",
+    "evidence": "Adjacent sections share a background and are separated by no more than 1.5× the page’s typical gap between blocks (17px): Complete features list, Get a personalized quote  from.",
+    "why": "Without a visible break, people can’t tell where one topic ends and the next begins.",
+    "fix": "Add space between the sections, or alternate their backgrounds, or add a divider.",
+    "alternatives": [
+     "Merge them into one section if they are one topic"
+    ],
+    "validate": "Judged: card sorting or a quick “how many sections are there?” question with 5 people.",
+    "els": [
+     "138",
+     "4878"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 3,
+   "gutter": 10,
+   "left": 32,
+   "width": 1430,
+   "explained": 0.06557377049180328,
+   "checked": 61
+  },
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.75,
+   "distinct": 48
+  },
+  "balance": {
+   "cx": 733.2765707287258,
+   "cy": 504.0177843753557,
+   "offsetX": -0.019193607372411468,
+   "leftShare": 0.6539189069357687,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.3
+  },
+  "density": {
+   "firstScreen": 0.26
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     16,
+     11
+    ],
+    "coverage": 0.26
+   },
+   {
+    "label": "Plans for every team, people and agents included.",
+    "pad": [
+     27,
+     0
+    ],
+    "coverage": 0.3
+   },
+   {
+    "label": "Complete features list",
+    "pad": [
+     16,
+     16
+    ],
+    "coverage": 0.21
+   },
+   {
+    "label": "Complete feature list",
+    "pad": [
+     109,
+     109
+    ],
+    "coverage": 0.08
+   },
+   {
+    "label": "250,000+\n customers worldwide rely on \nmonday.com",
+    "pad": [
+     68,
+     24
+    ],
+    "coverage": 0.18
+   },
+   {
+    "label": "div",
+    "pad": [
+     null,
+     null
+    ],
+    "coverage": 0
+   },
+   {
+    "label": "Get a personalized quote  from our sales team",
+    "pad": [
+     0,
+     129
+    ],
+    "coverage": 0.25
+   },
+   {
+    "label": "Our customers achieve more",
+    "pad": [
+     60,
+     60
+    ],
+    "coverage": 0.35
+   },
+   {
+    "label": "Frequently Asked Questions",
+    "pad": [
+     60,
+     30
+    ],
+    "coverage": 0.09
+   },
+   {
+    "label": "Start using monday.com today",
+    "pad": [
+     64,
+     64
+    ],
+    "coverage": 0.13
+   },
+   {
+    "label": "div",
+    "pad": [
+     91,
+     43
+    ],
+    "coverage": 0.17
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "12",
+   "prominence": 100,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "19",
+   "prominence": 100,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "9",
+   "prominence": 99,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "0",
+   "prominence": 99,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Plans for every team, people and included.",
+   "prominence": 96,
+   "tier": 1,
+   "order": 5
+  },
+  {
+   "kind": "cta",
+   "label": "Try for free",
+   "prominence": 90,
+   "tier": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Try for free",
+   "prominence": 90,
+   "tier": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Get Started",
+   "prominence": 90,
+   "tier": 2,
+   "order": 6
+  }
+ ],
+ "counts": {
+  "elements": 387,
+  "primary": 5,
+  "secondary": 16
+ }
+}

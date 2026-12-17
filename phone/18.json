@@ -1,0 +1,147 @@
+{
+ "url": "https://www.wix.com/plans",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "major",
+    "measured": true,
+    "title": "3 headings sit as close to the content above as to their own",
+    "evidence": "“Create your site and scale with the righ”: 19px above, 51px below; “Are there special programs for schools o”: 41px above, 202px below; “Company”: 25px above, 144px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "3232",
+     "3567",
+     "3749"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": null,
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.78,
+   "distinct": 37
+  },
+  "balance": {
+   "cx": 186.522938588586,
+   "cy": 443.57284741205433,
+   "offsetX": -0.304464949620142,
+   "leftShare": 0.8983722409361067,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.17
+  },
+  "density": {
+   "firstScreen": 0.39
+  },
+  "sections": [
+   {
+    "label": "header",
+    "pad": [
+     12,
+     13
+    ],
+    "coverage": 0.34
+   },
+   {
+    "label": "Find the right plan for you",
+    "pad": [
+     9,
+     106
+    ],
+    "coverage": 0.31
+   },
+   {
+    "label": "div",
+    "pad": [
+     48,
+     54
+    ],
+    "coverage": 0.26
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Find the right plan for you",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Start for Free",
+   "prominence": 91,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "0",
+   "prominence": 90,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "heading",
+   "label": "$",
+   "prominence": 90,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "17/",
+   "prominence": 87,
+   "tier": 1,
+   "order": 10
+  },
+  {
+   "kind": "heading",
+   "label": "$",
+   "prominence": 86,
+   "tier": 2,
+   "order": 11
+  },
+  {
+   "kind": "heading",
+   "label": "39/",
+   "prominence": 84,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "29/",
+   "prominence": 83,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 181,
+  "primary": 5,
+  "secondary": 16
+ }
+}

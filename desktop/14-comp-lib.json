@@ -1,0 +1,573 @@
+{
+ "ms": 272,
+ "counts": {
+  "navigation": 2,
+  "button": 33,
+  "table": 1,
+  "input": 7,
+  "notification": 1,
+  "accordion": 14,
+  "select": 1,
+  "card": 7
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 10
+  },
+  {
+   "px": 3,
+   "uses": 1
+  },
+  {
+   "px": 5,
+   "uses": 1
+  },
+  {
+   "px": 6,
+   "uses": 6
+  },
+  {
+   "px": 8,
+   "uses": 3
+  },
+  {
+   "px": 12,
+   "uses": 1
+  },
+  {
+   "px": 15,
+   "uses": 2
+  },
+  {
+   "px": 16,
+   "uses": 4
+  },
+  {
+   "px": 999,
+   "uses": 20
+  }
+ ],
+ "flags": [
+  {
+   "id": "cp-duplicates",
+   "severity": "minor",
+   "measured": true,
+   "title": "2 near-duplicate component variants",
+   "evidence": "Buttons: “Get Started” differs from “Try for free” only by height 40 vs 42px, padding 15 vs 12px, text 13 vs 14px, weight 300 vs 400; Text inputs: “Phone number*” differs from “First name*” only by border 1px #cacaca vs 1px #c5c7d0, radius 5px vs 6px, padding 9 vs 8px, text 13 vs 14px.",
+   "why": "Variants a few pixels or shades apart aren’t a deliberate choice; they make the interface feel slightly off and double the work of keeping styles in step.",
+   "fix": "Merge each into the more used variant (shown in the component library as “merges into”).",
+   "alternatives": [
+    "Keep the difference, but make it large enough to mean something (a real size or emphasis step)"
+   ],
+   "validate": "Measured: variants per type after the change.",
+   "els": [
+    "64",
+    "4980"
+   ]
+  },
+  {
+   "id": "cp-variants",
+   "severity": "minor",
+   "measured": false,
+   "title": "More component styles than roles",
+   "evidence": "10 buttons styles (judged many above 6), after near-duplicates are merged.",
+   "why": "Each style should mean something (primary, secondary, quiet; small, large). More styles than meanings make people work out which one matters.",
+   "fix": "Define the roles (for buttons: primary, secondary, tertiary, destructive; two or three sizes) and map every instance to one.",
+   "alternatives": [
+    "Keep page-specific styles, but build them from the same tokens"
+   ],
+   "validate": "Measured: styles per type after the change.",
+   "els": []
+  },
+  {
+   "id": "cp-radius",
+   "severity": "minor",
+   "measured": false,
+   "title": "9 different corner radii",
+   "evidence": "Buttons, inputs, badges and cards use 0px (10), 3px (1), 5px (1), 6px (6), 8px (3), 12px (1), 15px (2), 16px (4), pill (20). Judged scattered above 4.",
+   "why": "Corner shape is part of a product’s look; many radii make components look like they come from different kits.",
+   "fix": "Use three radii (for example small for inputs and badges, medium for buttons, large for cards) plus pill if it is part of the brand; the design system below proposes them.",
+   "alternatives": [
+    "One radius everywhere, scaled with component size"
+   ],
+   "validate": "Measured: distinct radii after the change.",
+   "els": []
+  },
+  {
+   "id": "cp-padding",
+   "severity": "minor",
+   "measured": true,
+   "title": "Components of the same size have different padding",
+   "evidence": "Horizontal padding: buttons 49px high: 19, 26, 32px.",
+   "why": "Same-size components with different insides look misaligned next to each other and suggest a style was copied by hand.",
+   "fix": "Give each component size one padding from the spacing scale (for example 12, 16 and 24px for small, medium and large).",
+   "alternatives": [
+    "Fixed widths for buttons that sit side by side"
+   ],
+   "validate": "Measured: padding per component size after the change.",
+   "els": [
+    "5038",
+    "5059",
+    "149",
+    "5334"
+   ]
+  },
+  {
+   "id": "cp-focus",
+   "severity": "minor",
+   "measured": true,
+   "title": "Some controls show no change when focused",
+   "evidence": "1 of 54 controls tested look the same focused as unfocused (1 buttons), for example “Your privacy choices”.",
+   "why": "Keyboard users can’t see where they are (WCAG 2.4.7); a focus style is a missing interaction state of the component.",
+   "fix": "Give each component a focus style, for example a 2px outline in the primary colour with 2px offset on :focus-visible.",
+   "alternatives": [
+    "A ring with box-shadow where outlines clash with the design"
+   ],
+   "validate": "Measured: focus each control and compare its style; then a keyboard walk-through.",
+   "els": [
+    "5689"
+   ]
+  },
+  {
+   "id": "cp-complexity",
+   "severity": "minor",
+   "measured": false,
+   "title": "Simple components built from many elements",
+   "evidence": "“Enterprise AI 6 tools · ”: 59 elements, 10 levels deep. Judged complex above 25.",
+   "why": "Deep markup for a button or tag is harder to style consistently, slower to render, and often hides the real control from assistive technology.",
+   "fix": "Rebuild it from the shared component: one element, an icon and a label.",
+   "alternatives": [
+    "Flatten wrappers that only add spacing"
+   ],
+   "validate": "Measured: elements per component after the change.",
+   "els": [
+    "764"
+   ]
+  }
+ ],
+ "passed": [
+  "cp-names",
+  "cp-targets"
+ ],
+ "variants": [
+  {
+   "id": "button-10",
+   "type": "button",
+   "count": 6,
+   "sample": "Go to story 2",
+   "sig": {
+    "bg": "#d0d4e4",
+    "fg": "#000000",
+    "border": null,
+    "radius": 999,
+    "padX": 0,
+    "padY": 0,
+    "height": 8,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": true
+  },
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 4,
+   "sample": "Try for free",
+   "sig": {
+    "bg": "#6161ff",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 12,
+    "padY": 12,
+    "height": 42,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-8",
+   "type": "button",
+   "count": 2,
+   "sample": "Submit",
+   "sig": {
+    "bg": "#6161ff",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 32,
+    "padY": 16,
+    "height": 49,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "Contact sales",
+   "sig": {
+    "bg": null,
+    "fg": "#6161ff",
+    "border": "1px #6161ff",
+    "radius": 999,
+    "padX": 16,
+    "padY": 8,
+    "height": 40,
+    "fontSize": 13,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "Get Started",
+   "sig": {
+    "bg": "#6161ff",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 15,
+    "padY": 8,
+    "height": 40,
+    "fontSize": 13,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": "button-3",
+   "diff": "height 40 vs 42px, padding 15 vs 12px, text 13 vs 14px, weight 300 vs 400",
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 1,
+   "sample": "Get Started",
+   "sig": {
+    "bg": "#6161ff",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 19,
+    "padY": 16,
+    "height": 49,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-4",
+   "type": "button",
+   "count": 1,
+   "sample": "Get a quote",
+   "sig": {
+    "bg": null,
+    "fg": "#3335c7",
+    "border": "1px #3335c7",
+    "radius": 999,
+    "padX": 12,
+    "padY": 12,
+    "height": 43,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-9",
+   "type": "button",
+   "count": 1,
+   "sample": "Go to story 1",
+   "sig": {
+    "bg": "#323338",
+    "fg": "#000000",
+    "border": null,
+    "radius": 999,
+    "padX": 0,
+    "padY": 0,
+    "height": 8,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": true
+  },
+  {
+   "id": "button-11",
+   "type": "button",
+   "count": 1,
+   "sample": "Previous story",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#c5c7d0",
+    "border": "1px #ebecf2",
+    "radius": 999,
+    "padX": 0,
+    "padY": 0,
+    "height": 40,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "button-12",
+   "type": "button",
+   "count": 1,
+   "sample": "Next story",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#323338",
+    "border": "1px #d0d4e4",
+    "radius": 999,
+    "padX": 0,
+    "padY": 0,
+    "height": 40,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "button-13",
+   "type": "button",
+   "count": 1,
+   "sample": "Get Started",
+   "sig": {
+    "bg": "#6161ff",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 26,
+    "padY": 16,
+    "height": 49,
+    "fontSize": 16,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": true,
+   "focus": true
+  },
+  {
+   "id": "card-15",
+   "type": "card",
+   "count": 4,
+   "sample": "Free $ 0 free forever Up to 2 seats Try for free A",
+   "sig": {
+    "bg": null,
+    "fg": "#333333",
+    "border": "1px #d5d5d5",
+    "radius": 16,
+    "padX": 20,
+    "padY": 20,
+    "height": 1082,
+    "fontSize": 20,
+    "weight": 700,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-16",
+   "type": "card",
+   "count": 1,
+   "sample": "Request a quote from the sales team First name* La",
+   "sig": {
+    "bg": null,
+    "fg": "#333333",
+    "border": "1px #dcdfec",
+    "radius": 12,
+    "padX": 32,
+    "padY": 32,
+    "height": 796,
+    "fontSize": 16,
+    "weight": 600,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-17",
+   "type": "card",
+   "count": 1,
+   "sample": "We replaced a 15-minute screening call with an AI ",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#323338",
+    "border": null,
+    "radius": 15,
+    "padX": 10,
+    "padY": 9,
+    "height": 298,
+    "fontSize": 20,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "card-18",
+   "type": "card",
+   "count": 1,
+   "sample": "Technology 40% Faster production time Read the cas",
+   "sig": {
+    "bg": "#ffffff",
+    "fg": "#000000",
+    "border": null,
+    "radius": 15,
+    "padX": 10,
+    "padY": 9,
+    "height": 298,
+    "fontSize": 14,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": null
+  },
+  {
+   "id": "input-5",
+   "type": "input",
+   "count": 5,
+   "sample": "First name*",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": "1px #c5c7d0",
+    "radius": 6,
+    "padX": 8,
+    "padY": 8,
+    "height": 46,
+    "fontSize": 14,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": true
+  },
+  {
+   "id": "input-6",
+   "type": "input",
+   "count": 1,
+   "sample": "Phone number*",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": "1px #cacaca",
+    "radius": 5,
+    "padX": 9,
+    "padY": 1,
+    "height": 46,
+    "fontSize": 13,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": "input-5",
+   "diff": "border 1px #cacaca vs 1px #c5c7d0, radius 5px vs 6px, padding 9 vs 8px, text 13 vs 14px",
+   "hover": false,
+   "focus": true
+  },
+  {
+   "id": "input-7",
+   "type": "input",
+   "count": 1,
+   "sample": "Describe your business needs",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": "1px #c5c7d0",
+    "radius": 6,
+    "padX": 8,
+    "padY": 12,
+    "height": 80,
+    "fontSize": 14,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": true
+  },
+  {
+   "id": "select-14",
+   "type": "select",
+   "count": 1,
+   "sample": "choose language",
+   "sig": {
+    "bg": null,
+    "fg": "#535768",
+    "border": null,
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 32,
+    "fontSize": 14,
+    "weight": 300,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": false,
+   "focus": true
+  }
+ ]
+}

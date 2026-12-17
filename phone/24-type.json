@@ -1,0 +1,345 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-scale",
+    "severity": "minor",
+    "measured": true,
+    "title": "Text sizes don’t follow a scale",
+    "evidence": "11 sizes set the text; the closest scale (major second, ×1.125 from the 12.5px body) explains 55% of them. Off the scale: 15px, 12px, 11.3px, 10.9px, 10px.",
+    "why": "Sizes from one ratio make the levels of the hierarchy distinct and predictable; sizes a pixel or two apart look like mistakes and blur levels together.",
+    "fix": "Use the proposed major second scale (8.8, 12.5, 14, 16.4, 17.2, 20, 23, 25, 27.5px); 4 sizes merge into a neighbour.",
+    "alternatives": [
+     "A larger ratio (1.333 or more) for marketing pages with few levels",
+     "Fluid sizes (clamp) between a phone and a desktop scale"
+    ],
+    "validate": "Measured: re-run; the share of sizes on the scale should reach 60% or more, with fewer sizes.",
+    "els": [
+     "52",
+     "54",
+     "51",
+     "694",
+     "693",
+     "219",
+     "216",
+     "230",
+     "226",
+     "222",
+     "323",
+     "343",
+     "329",
+     "350",
+     "357",
+     "336",
+     "560",
+     "369",
+     "363",
+     "335",
+     "377",
+     "375",
+     "376",
+     "378",
+     "803",
+     "794",
+     "815",
+     "760",
+     "714",
+     "776"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 12.5,
+   "family": "Graphik",
+   "lineHeight": 1.5,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Graphik",
+    "chars": 4197,
+    "share": 1,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 1979,
+    "share": 0.472
+   },
+   {
+    "weight": 500,
+    "chars": 805,
+    "share": 0.192
+   },
+   {
+    "weight": 600,
+    "chars": 1093,
+    "share": 0.26
+   },
+   {
+    "weight": 800,
+    "chars": 320,
+    "share": 0.076
+   }
+  ],
+  "sizes": [
+   {
+    "px": 27.5,
+    "share": 0.01,
+    "roles": [
+     "h1"
+    ],
+    "onScale": true,
+    "proposed": 27.5
+   },
+   {
+    "px": 25,
+    "share": 0.036,
+    "roles": [
+     "h2",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 25
+   },
+   {
+    "px": 17.2,
+    "share": 0.031,
+    "roles": [
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 17.2
+   },
+   {
+    "px": 16.4,
+    "share": 0.002,
+    "roles": [
+     "h2",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 16.4
+   },
+   {
+    "px": 15,
+    "share": 0.054,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 14
+   },
+   {
+    "px": 12.5,
+    "share": 0.503,
+    "roles": [
+     "body",
+     "h3",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 12.5
+   },
+   {
+    "px": 12,
+    "share": 0.019,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 12.5
+   },
+   {
+    "px": 11.3,
+    "share": 0.264,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": false,
+    "proposed": 12.5
+   },
+   {
+    "px": 10.9,
+    "share": 0.042,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 12.5
+   },
+   {
+    "px": 10,
+    "share": 0.021,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": false,
+    "proposed": 8.8
+   },
+   {
+    "px": 8.8,
+    "share": 0.018,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 8.8
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.55,
+   "proposed": [
+    {
+     "px": 8.8,
+     "step": -3,
+     "name": "-3"
+    },
+    {
+     "px": 12.5,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 14,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 16.4,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 17.2,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 20,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 23,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 25,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 27.5,
+     "step": 7,
+     "name": "+7"
+    }
+   ],
+   "consolidates": 4
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 27.5,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 25,
+    "count": 4
+   },
+   {
+    "level": 3,
+    "px": 12.5,
+    "count": 11
+   }
+  ],
+  "measure": {
+   "median": 49,
+   "paragraphs": 5,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-states",
+    "severity": "minor",
+    "measured": true,
+    "title": "Some actions change on hover and others don’t",
+    "evidence": "1 of 2 prominent buttons have a hover style in the page’s stylesheets; 1 have none (for example “”). Styles set by scripts aren’t seen.",
+    "why": "Consistent feedback tells people what is clickable; an action that doesn’t respond looks broken or disabled.",
+    "fix": "Give every button the same hover and focus treatment (for example a darker fill and a focus ring).",
+    "alternatives": [
+     "Shared button component with built-in states"
+    ],
+    "validate": "Measured: buttons with hover and focus styles after the change.",
+    "els": [
+     "555"
+    ]
+   }
+  ],
+  "passed": [
+   "cl-links",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 1,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": null,
+  "states": {
+   "ctas": 2,
+   "hover": 1,
+   "focus": 1,
+   "unreadable": 0
+  },
+  "imageShare": 0.089
+ },
+ "ms": [
+  10,
+  19
+ ],
+ "cp": {
+  "flags": [],
+  "counts": {
+   "navigation": 1,
+   "button": 3,
+   "accordion": 15,
+   "input": 2
+  },
+  "ms": 24
+ }
+}

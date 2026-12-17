@@ -1,0 +1,452 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-headings",
+    "severity": "minor",
+    "measured": true,
+    "title": "Heading levels don’t look like their level",
+    "evidence": "In the content (navigation and footers left out), lower-level headings are larger: h1 32px, h2 24px, h3 32px.",
+    "why": "When the visual and the document outline disagree, people scanning and people using screen readers get different structures.",
+    "fix": "Make each level at least as large as the next one down, or change the heading level to match how it looks.",
+    "alternatives": [
+     "Style eyebrows and labels as text, not headings"
+    ],
+    "validate": "Measured: heading sizes by level after the change.",
+    "els": [
+     "4805",
+     "3043",
+     "4798",
+     "4772",
+     "4735"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 14,
+   "family": "Salesforce-Sans",
+   "lineHeight": 1.43,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Salesforce-Sans",
+    "chars": 3889,
+    "share": 0.925,
+    "roles": [
+     "body",
+     "links"
+    ]
+   },
+   {
+    "name": "Salesforce-Avant-Garde",
+    "chars": 314,
+    "share": 0.075,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 2971,
+    "share": 0.707
+   },
+   {
+    "weight": 600,
+    "chars": 91,
+    "share": 0.022
+   },
+   {
+    "weight": 700,
+    "chars": 1141,
+    "share": 0.271
+   }
+  ],
+  "sizes": [
+   {
+    "px": 40,
+    "share": 0.002,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 40
+   },
+   {
+    "px": 32,
+    "share": 0.02,
+    "roles": [
+     "h1",
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 32
+   },
+   {
+    "px": 28,
+    "share": 0.013,
+    "roles": [
+     "h2",
+     "text",
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 28
+   },
+   {
+    "px": 24,
+    "share": 0.027,
+    "roles": [
+     "h2"
+    ],
+    "onScale": false,
+    "proposed": 25
+   },
+   {
+    "px": 18,
+    "share": 0.217,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 18
+   },
+   {
+    "px": 16,
+    "share": 0.098,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.556,
+    "roles": [
+     "body",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 12,
+    "share": 0.051,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 12
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.88,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 12,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 14,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 16,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 18,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 20,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 22,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 25,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 28,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 32,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 36,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 40,
+     "step": 9,
+     "name": "+9"
+    }
+   ],
+   "consolidates": 0
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 32,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 24,
+    "count": 5
+   },
+   {
+    "level": 3,
+    "px": 32,
+    "count": 1
+   }
+  ],
+  "measure": {
+   "median": 27,
+   "paragraphs": 8,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 514,
+   "share": 0.122
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-near",
+    "severity": "minor",
+    "measured": true,
+    "title": "3 colours appear in several near-identical shades",
+    "evidence": "#ffffff: #ffffff, #f3f3f3; #e5e5e5: #e5e5e5, #edeaed; #181818: #181818, #1d1d1d.",
+    "why": "Shades a few steps apart look like mistakes and make the colour system hard to keep consistent.",
+    "fix": "Use one value for each (the most used, kept in the tokens below).",
+    "alternatives": [
+     "Define the variants on purpose as tints (100–900) and use only those"
+    ],
+    "validate": "Measured: shades per colour after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "cl-cta",
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-links",
+   "cl-palette"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.884,
+    "text": 0.021,
+    "cta": 4,
+    "members": 2
+   },
+   {
+    "hex": "#730394",
+    "role": "primary",
+    "why": "fills 2 of the 9 buttons",
+    "area": 0.007,
+    "text": 0.02,
+    "cta": 2,
+    "members": 1
+   },
+   {
+    "hex": "#c9c9c9",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#e5e5e5",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#a350af",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.005,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.666,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#f9f0ff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.065,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#481a54",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.036,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#b5b5ba",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.12,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#d17dfe",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#5c5c5c",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.078,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#181818",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.062,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#0b5cab",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.029,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#e8f5fa",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.002,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#747474",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.002,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0b4c8c",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.003,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "analogous (neighbouring hues)",
+   "hues": [
+    286,
+    292,
+    288,
+    279
+   ]
+  },
+  "states": {
+   "ctas": 7,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 1
+  },
+  "imageShare": 0.036
+ },
+ "ms": [
+  18,
+  59
+ ],
+ "cp": {
+  "flags": [],
+  "counts": {
+   "navigation": 2,
+   "button": 86,
+   "accordion": 1,
+   "badge": 4
+  },
+  "ms": 106
+ }
+}

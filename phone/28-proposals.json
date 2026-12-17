@@ -1,0 +1,54 @@
+{
+ "ms": 3617,
+ "count": 2,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Filled in the primary colour",
+   "edits": 1,
+   "overall": [
+    98,
+    96
+   ],
+   "moved": [
+    "colour -7",
+    "conversion -15"
+   ],
+   "resolved": [],
+   "added": [
+    "cl-cta-contrast"
+   ],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "main",
+    "buttons",
+    "findings"
+   ],
+   "better": []
+  },
+  {
+   "id": "centred",
+   "alt": "Left-aligned",
+   "edits": 4,
+   "overall": [
+    98,
+    99
+   ],
+   "moved": [
+    "typography +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "tp-centred"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,199 @@
+{
+ "url": "https://www.squarespace.com/pricing",
+ "flags": [
+  {
+   "id": "hi-flat",
+   "severity": "minor",
+   "title": "No single focal point in the first screen",
+   "evidence": "The three most prominent elements score 100, 100, 100: “GET STARTED\n→”, “GET STARTED\n→”, “GET STARTED\n→”.",
+   "why": "Without one element clearly first, the eye has nowhere to start and scanning takes longer.",
+   "fix": "Make one element (usually the headline or the main action) clearly larger or stronger than the rest.",
+   "alternatives": [
+    "Reduce the size or contrast of the competing elements"
+   ],
+   "els": [
+    "1360",
+    "1424",
+    "1506"
+   ]
+  },
+  {
+   "id": "hi-density",
+   "severity": "minor",
+   "title": "Many elements compete in the first screen",
+   "evidence": "17 elements in the first screen are in the first or second tier.",
+   "why": "The more things look important at once, the more effort it takes to find the one that is.",
+   "fix": "Demote supporting content (smaller, lighter, less contrast) or move it below the first screen.",
+   "alternatives": [
+    "Group related items into one block with one heading"
+   ],
+   "els": [
+    "1360",
+    "1424",
+    "1506",
+    "1593",
+    "651",
+    "1294",
+    "1352",
+    "1498",
+    "1416",
+    "1585",
+    "1488",
+    "1342",
+    "1575",
+    "1404",
+    "1353",
+    "1417",
+    "1499"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-decor",
+  "hi-headline"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 heading sits as close to the content above as to their own",
+    "evidence": "“What payment options can I use to purcha”: 64px above, 152px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "3564"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 6,
+   "gutter": 14,
+   "left": 40,
+   "width": 1360,
+   "explained": 0.5853658536585366,
+   "checked": 410
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.82,
+   "distinct": 21
+  },
+  "balance": {
+   "cx": 725.5768789678901,
+   "cy": 527.584057075892,
+   "offsetX": 0.008201292599838438,
+   "leftShare": 0.5041982294466506,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.37
+  },
+  "density": {
+   "firstScreen": 0.21
+  },
+  "sections": [
+   {
+    "label": "header",
+    "pad": [
+     10,
+     10
+    ],
+    "coverage": 0.2
+   },
+   {
+    "label": "Beautiful websites",
+    "pad": [
+     10,
+     120
+    ],
+    "coverage": 0.14
+   },
+   {
+    "label": "Products",
+    "pad": [
+     40,
+     32
+    ],
+    "coverage": 0.16
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "cta",
+   "label": "GET STARTED\n→",
+   "prominence": 100,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED\n→",
+   "prominence": 100,
+   "tier": 1,
+   "order": 4
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED\n→",
+   "prominence": 100,
+   "tier": 1,
+   "order": 5
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED\n→",
+   "prominence": 100,
+   "tier": 1,
+   "order": 6
+  },
+  {
+   "kind": "cta",
+   "label": "GET STARTED\n→",
+   "prominence": 99,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Start your free website trial today",
+   "prominence": 98,
+   "tier": 2,
+   "order": 11
+  },
+  {
+   "kind": "heading",
+   "label": "Beautiful websites",
+   "prominence": 98,
+   "tier": 2,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "$19",
+   "prominence": 91,
+   "tier": 2,
+   "order": 7
+  }
+ ],
+ "counts": {
+  "elements": 254,
+  "primary": 5,
+  "secondary": 16
+ }
+}

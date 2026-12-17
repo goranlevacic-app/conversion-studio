@@ -1,0 +1,569 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-weights",
+    "severity": "minor",
+    "measured": false,
+    "title": "5 font weights in use",
+    "evidence": "300: 48%, 400: 40%, 500: 2%, 600: 9%, 700: 2%.",
+    "why": "Weight is a strong hierarchy signal only when there are few of them; many close weights read as noise.",
+    "fix": "Use two or three weights: regular for text, one for emphasis and one for headings.",
+    "alternatives": [
+     "A variable font with named instances only"
+    ],
+    "validate": "Measured: the number of weights after the change.",
+    "els": []
+   },
+   {
+    "id": "tp-centred",
+    "severity": "minor",
+    "measured": false,
+    "title": "1 long paragraph is centred",
+    "evidence": "“By submitting this form, I accept monday…”: 5 lines.",
+    "why": "Each centred line starts somewhere different, so the eye has to search for it; centring suits short headings and captions.",
+    "fix": "Left-align paragraphs of more than three lines.",
+    "alternatives": [
+     "Shorten the text so it fits in two or three lines"
+    ],
+    "validate": "Measured: centred paragraphs of four lines or more after the change.",
+    "els": [
+     "5042"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-leading",
+   "tp-measure"
+  ],
+  "body": {
+   "px": 18,
+   "family": "Poppins",
+   "lineHeight": 1.78,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Poppins",
+    "chars": 2807,
+    "share": 1,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 100,
+    "chars": 1,
+    "share": 0
+   },
+   {
+    "weight": 300,
+    "chars": 1350,
+    "share": 0.481
+   },
+   {
+    "weight": 400,
+    "chars": 1128,
+    "share": 0.402
+   },
+   {
+    "weight": 500,
+    "chars": 42,
+    "share": 0.015
+   },
+   {
+    "weight": 600,
+    "chars": 242,
+    "share": 0.086
+   },
+   {
+    "weight": 700,
+    "chars": 44,
+    "share": 0.016
+   }
+  ],
+  "sizes": [
+   {
+    "px": 48,
+    "share": 0.001,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 46
+   },
+   {
+    "px": 36,
+    "share": 0.02,
+    "roles": [
+     "h2",
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 36
+   },
+   {
+    "px": 28,
+    "share": 0.043,
+    "roles": [
+     "text",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 28
+   },
+   {
+    "px": 24,
+    "share": 0.028,
+    "roles": [
+     "h2"
+    ],
+    "onScale": false,
+    "proposed": 26
+   },
+   {
+    "px": 22,
+    "share": 0.012,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 22
+   },
+   {
+    "px": 20,
+    "share": 0.021,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 18,
+    "share": 0.197,
+    "roles": [
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 18
+   },
+   {
+    "px": 16,
+    "share": 0.072,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.192,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 13.5,
+    "share": 0.064,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 14
+   },
+   {
+    "px": 13,
+    "share": 0.138,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 13
+   },
+   {
+    "px": 12,
+    "share": 0.21,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 13
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.67,
+   "proposed": [
+    {
+     "px": 13,
+     "step": -3,
+     "name": "-3"
+    },
+    {
+     "px": 14,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 16,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 18,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 20,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 22,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 26,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 28,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 32,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 36,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 41,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 46,
+     "step": 8,
+     "name": "+8"
+    }
+   ],
+   "consolidates": 2
+  },
+  "headings": [
+   {
+    "level": 2,
+    "px": 28,
+    "count": 7
+   }
+  ],
+  "measure": {
+   "median": 27,
+   "paragraphs": 5,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 200,
+   "share": 0.071
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-links",
+    "severity": "minor",
+    "measured": true,
+    "title": "Links in text are told apart by colour alone",
+    "evidence": "9 of 9 links inside paragraphs have no underline and less than 3:1 contrast with the text around them (for example “Learn more about credits”).",
+    "why": "People who don’t see the colour difference can’t find the links (WCAG 1.4.1).",
+    "fix": "Underline links in running text, or make them at least 3:1 against the text colour and add a non-colour cue on hover and focus.",
+    "alternatives": [
+     "A heavier weight for links"
+    ],
+    "validate": "Measured: links in text without a non-colour cue after the change.",
+    "els": [
+     "5185",
+     "5204",
+     "5223",
+     "5224",
+     "5243",
+     "5262",
+     "5272",
+     "5301",
+     "5311"
+    ]
+   },
+   {
+    "id": "cl-near",
+    "severity": "minor",
+    "measured": true,
+    "title": "3 colours appear in several near-identical shades",
+    "evidence": "#d0d4e4: #d0d4e4, #c5c7d0, #dcdfec; #d5d5d5: #d5d5d5, #cccccc; #323338: #323338, #333333.",
+    "why": "Shades a few steps apart look like mistakes and make the colour system hard to keep consistent.",
+    "fix": "Use one value for each (the most used, kept in the tokens below).",
+    "alternatives": [
+     "Define the variants on purpose as tints (100–900) and use only those"
+    ],
+    "validate": "Measured: shades per colour after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "cl-cta",
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-palette",
+   "cl-states"
+  ],
+  "groups": [
+   {
+    "hex": "#d0d4e4",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.001,
+    "text": 0,
+    "cta": 6,
+    "members": 3
+   },
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.961,
+    "text": 0.02,
+    "cta": 2,
+    "members": 3
+   },
+   {
+    "hex": "#6161ff",
+    "role": "primary",
+    "why": "fills 5 of the 19 buttons",
+    "area": 0.016,
+    "text": 0.004,
+    "cta": 5,
+    "members": 1
+   },
+   {
+    "hex": "#d5d5d5",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 3
+   },
+   {
+    "hex": "#323338",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.627,
+    "cta": 1,
+    "members": 2
+   },
+   {
+    "hex": "#0074fd",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.004,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#676879",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.124,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#9e9ea0",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.097,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.078,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#3335c7",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#7c7b7b",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#181b34",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.012,
+    "text": 0.002,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#ebecf2",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0073ea",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.004,
+    "text": 0.005,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0000ee",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0,
+    "text": 0.018,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#00854d",
+    "role": "success",
+    "why": "green and used sparingly (judged from hue; check it marks success)",
+    "area": 0.002,
+    "text": 0.002,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#535768",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.012,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0f9b63",
+    "role": "success",
+    "why": "green and used sparingly (judged from hue; check it marks success)",
+    "area": 0,
+    "text": 0.011,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#555555",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#b1b1b3",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.001,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#ded4fc",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "analogous (neighbouring hues)",
+   "hues": [
+    240,
+    212,
+    239,
+    234
+   ]
+  },
+  "states": {
+   "ctas": 5,
+   "hover": 5,
+   "focus": 0,
+   "unreadable": 0
+  },
+  "imageShare": 0.062
+ },
+ "ms": [
+  20,
+  139
+ ],
+ "cp": {
+  "flags": [
+   "cp-duplicates",
+   "cp-variants",
+   "cp-radius",
+   "cp-padding"
+  ],
+  "counts": {
+   "navigation": 1,
+   "button": 25,
+   "input": 7,
+   "notification": 1,
+   "accordion": 14,
+   "select": 1
+  },
+  "ms": 237
+ }
+}

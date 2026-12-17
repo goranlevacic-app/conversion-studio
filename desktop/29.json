@@ -1,0 +1,167 @@
+{
+ "url": "https://www.spotify.com/us/premium/",
+ "flags": [
+  {
+   "id": "hi-cta-missed",
+   "severity": "minor",
+   "title": "The main action is easy to miss",
+   "evidence": "“Try 3 months for $0” has prominence 72 (tier 3), 5th in the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "93"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-align",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 elements almost line up",
+    "evidence": "“Privacy Policy”: left edge 2px right of the line 4 nearby blocks start on (x=365); “About Ads”: left edge 3px right of the line 8 nearby blocks start on (x=530).",
+    "why": "Edges a few pixels off look like mistakes; exact alignment is what makes a layout read as ordered.",
+    "fix": "Move each edge onto the shared line (or give them the same container padding).",
+    "alternatives": [
+     "If the offset is optical (a rounded or icon shape), keep it and note it as intended"
+    ],
+    "validate": "Measured: re-run the analysis after the change; the list should be empty.",
+    "els": [
+     "708",
+     "714"
+    ]
+   }
+  ],
+  "passed": [
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 3,
+   "gutter": 54,
+   "left": 0,
+   "width": 1440,
+   "explained": 0.05714285714285714,
+   "checked": 35
+  },
+  "rhythm": {
+   "base": 5,
+   "onScale": 0.73,
+   "distinct": 21
+  },
+  "balance": {
+   "cx": 689.9852716853468,
+   "cy": 461.24489638870597,
+   "offsetX": -0.04168712265924057,
+   "leftShare": 0.3499661180796404,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.29
+  },
+  "density": {
+   "firstScreen": 0.35
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     15,
+     0
+    ],
+    "coverage": 0.16
+   },
+   {
+    "label": "The ultimate home formusicartistsfanslive eventsvi",
+    "pad": [
+     101,
+     754
+    ],
+    "coverage": 0.17
+   },
+   {
+    "label": "Company",
+    "pad": [
+     80,
+     50
+    ],
+    "coverage": 0.11
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "The ultimate home for",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "artists",
+   "prominence": 97,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "media",
+   "label": "Video",
+   "prominence": 89,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "media",
+   "label": "Video",
+   "prominence": 77,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "Introducing",
+   "prominence": 75,
+   "tier": 2,
+   "order": 9
+  },
+  {
+   "kind": "heading",
+   "label": "Reserved",
+   "prominence": 75,
+   "tier": 2,
+   "order": 10
+  },
+  {
+   "kind": "heading",
+   "label": "Listen to Spotify anywhere",
+   "prominence": 75,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "Everything",
+   "prominence": 74,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 184,
+  "primary": 3,
+  "secondary": 16
+ }
+}

@@ -1,0 +1,428 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-scale",
+    "severity": "minor",
+    "measured": true,
+    "title": "Text sizes don’t follow a scale",
+    "evidence": "9 sizes set the text; the closest scale (minor third, ×1.2 from the 16px body) explains 56% of them. Off the scale: 44.8px, 19.2px, 17px, 12.8px.",
+    "why": "Sizes from one ratio make the levels of the hierarchy distinct and predictable; sizes a pixel or two apart look like mistakes and blur levels together.",
+    "fix": "Use the proposed minor third scale (11, 14, 16, 20, 23, 28, 33, 40, 48px); 3 sizes merge into a neighbour.",
+    "alternatives": [
+     "A larger ratio (1.333 or more) for marketing pages with few levels",
+     "Fluid sizes (clamp) between a phone and a desktop scale"
+    ],
+    "validate": "Measured: re-run; the share of sizes on the scale should reach 60% or more, with fewer sizes.",
+    "els": [
+     "848",
+     "1211",
+     "1268",
+     "1337",
+     "3862",
+     "3866",
+     "3868",
+     "3935",
+     "3887",
+     "3878",
+     "3926",
+     "3906",
+     "3916",
+     "3897",
+     "3861",
+     "3864",
+     "3870"
+    ]
+   },
+   {
+    "id": "tp-leading",
+    "severity": "minor",
+    "measured": false,
+    "title": "Lines of text are set tight",
+    "evidence": "The median line height of 20 multi-line text blocks is 1.25× the size (judged cramped below 1.3×); for example “For individuals or very small teams just…” 16px on 1.25×, “500 AI credits per editor each month.” 16px on 1.25×, “Trusted by 500,000+ forward-thinking com…” 20px on 1.25×.",
+    "why": "Tight lines make the eye lose its place moving to the next line; WCAG 1.4.12 expects text to survive 1.5× without loss.",
+    "fix": "Set running text at 1.4–1.6× its size; headings can stay tighter (1.1–1.3×).",
+    "alternatives": [
+     "Shorter lines, if the leading must stay"
+    ],
+    "validate": "Measured: the median line height after the change.",
+    "els": [
+     "1209",
+     "1223",
+     "1516",
+     "1266",
+     "1269",
+     "1281",
+     "1317",
+     "1335",
+     "1325",
+     "1338",
+     "1350",
+     "1424",
+     "1439",
+     "1414",
+     "1480",
+     "1490",
+     "1401"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-families",
+   "tp-weights",
+   "tp-measure",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 16,
+   "family": "Inter Display",
+   "lineHeight": 1.25,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Inter Display",
+    "chars": 2183,
+    "share": 0.889,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   },
+   {
+    "name": "Haas",
+    "chars": 216,
+    "share": 0.088,
+    "roles": [
+     "body"
+    ]
+   },
+   {
+    "name": "GT Eesti Display",
+    "chars": 56,
+    "share": 0.023,
+    "roles": [
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 1592,
+    "share": 0.648
+   },
+   {
+    "weight": 475,
+    "chars": 368,
+    "share": 0.15
+   },
+   {
+    "weight": 500,
+    "chars": 179,
+    "share": 0.073
+   },
+   {
+    "weight": 575,
+    "chars": 316,
+    "share": 0.129
+   }
+  ],
+  "sizes": [
+   {
+    "px": 44.8,
+    "share": 0.019,
+    "roles": [
+     "h1",
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 48
+   },
+   {
+    "px": 28,
+    "share": 0.021,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 28
+   },
+   {
+    "px": 20,
+    "share": 0.036,
+    "roles": [
+     "h3",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 19.2,
+    "share": 0.012,
+    "roles": [
+     "link"
+    ],
+    "onScale": false,
+    "proposed": 20
+   },
+   {
+    "px": 17,
+    "share": 0.129,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 16
+   },
+   {
+    "px": 16,
+    "share": 0.687,
+    "roles": [
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.051,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 12.8,
+    "share": 0.02,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 14
+   },
+   {
+    "px": 11,
+    "share": 0.02,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 11
+   }
+  ],
+  "scale": {
+   "ratio": 1.2,
+   "ratioName": "minor third",
+   "fit": 0.56,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 14,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 16,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 20,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 23,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 28,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 33,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 40,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 48,
+     "step": 6,
+     "name": "+6"
+    }
+   ],
+   "consolidates": 3
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 44.8,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 28,
+    "count": 2
+   },
+   {
+    "level": 3,
+    "px": 20,
+    "count": 4
+   }
+  ],
+  "measure": {
+   "median": 33,
+   "paragraphs": 3,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [],
+  "passed": [
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.975,
+    "text": 0.012,
+    "cta": 3,
+    "members": 2
+   },
+   {
+    "hex": "#1d1f25",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.003,
+    "text": 0.897,
+    "cta": 1,
+    "members": 2
+   },
+   {
+    "hex": "#166ee1",
+    "role": "primary",
+    "why": "fills 1 of the 10 buttons",
+    "area": 0.004,
+    "text": 0.031,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#c4c7cd",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0d52ac",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.007,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#f0f6ff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.012,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#41454d",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.029,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.014,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#31363e",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.014,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#1b61c9",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.004,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "analogous (neighbouring hues)",
+   "hues": [
+    214,
+    214,
+    216
+   ]
+  },
+  "states": {
+   "ctas": 5,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 4
+  },
+  "imageShare": 0.016
+ },
+ "ms": [
+  11,
+  37
+ ],
+ "cp": {
+  "flags": [
+   "cp-padding"
+  ],
+  "counts": {
+   "navigation": 2,
+   "button": 16
+  },
+  "ms": 62
+ }
+}

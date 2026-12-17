@@ -1,0 +1,475 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-weights",
+    "severity": "minor",
+    "measured": false,
+    "title": "5 font weights in use",
+    "evidence": "300: 27%, 400: 46%, 500: 12%, 600: 7%, 700: 9%.",
+    "why": "Weight is a strong hierarchy signal only when there are few of them; many close weights read as noise.",
+    "fix": "Use two or three weights: regular for text, one for emphasis and one for headings.",
+    "alternatives": [
+     "A variable font with named instances only"
+    ],
+    "validate": "Measured: the number of weights after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-headings"
+  ],
+  "body": {
+   "px": 14,
+   "family": "Lexend Deca",
+   "lineHeight": 1.71,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "Lexend Deca",
+    "chars": 1126,
+    "share": 0.647,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   },
+   {
+    "name": "HubSpot Sans",
+    "chars": 615,
+    "share": 0.353,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 300,
+    "chars": 461,
+    "share": 0.265
+   },
+   {
+    "weight": 400,
+    "chars": 795,
+    "share": 0.457
+   },
+   {
+    "weight": 500,
+    "chars": 213,
+    "share": 0.122
+   },
+   {
+    "weight": 600,
+    "chars": 123,
+    "share": 0.071
+   },
+   {
+    "weight": 700,
+    "chars": 149,
+    "share": 0.086
+   }
+  ],
+  "sizes": [
+   {
+    "px": 36,
+    "share": 0.002,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 36
+   },
+   {
+    "px": 24,
+    "share": 0.021,
+    "roles": [
+     "h2",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 25
+   },
+   {
+    "px": 22,
+    "share": 0.02,
+    "roles": [
+     "text",
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 22
+   },
+   {
+    "px": 20,
+    "share": 0.02,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 16,
+    "share": 0.076,
+    "roles": [
+     "h5",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14.4,
+    "share": 0.265,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": false,
+    "proposed": 14
+   },
+   {
+    "px": 14,
+    "share": 0.58,
+    "roles": [
+     "body",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 12,
+    "share": 0.017,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 12
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.75,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 12,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 14,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 16,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 18,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 20,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 22,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 25,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 28,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 32,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 36,
+     "step": 8,
+     "name": "+8"
+    }
+   ],
+   "consolidates": 1
+  },
+  "headings": [
+   {
+    "level": 2,
+    "px": 24,
+    "count": 1
+   },
+   {
+    "level": 3,
+    "px": 22,
+    "count": 2
+   },
+   {
+    "level": 5,
+    "px": 16,
+    "count": 1
+   }
+  ],
+  "measure": {
+   "median": 42,
+   "paragraphs": 6,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-palette",
+    "severity": "minor",
+    "measured": false,
+    "title": "7 distinct saturated colours",
+    "evidence": "#ff4800 (primary), #042729 (secondary), #e1f2fb (accent), #124548 (accent), #006162 (accent), #fbddd2 (accent), #fcc6b1 (accent). Judged busy above 5.",
+    "why": "Each extra colour competes for attention and weakens what colour means on the page.",
+    "fix": "Keep the primary (#ff4800) and one or two accents; map the rest to tints of those or to neutrals.",
+    "alternatives": [
+     "Keep illustrative colours inside illustrations only"
+    ],
+    "validate": "Measured: the number of saturated colours after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "cl-cta",
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-links",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.659,
+    "text": 0.311,
+    "cta": 5,
+    "members": 3
+   },
+   {
+    "hex": "#ff4800",
+    "role": "primary",
+    "why": "fills 3 of the 12 buttons",
+    "area": 0.01,
+    "text": 0.006,
+    "cta": 3,
+    "members": 1
+   },
+   {
+    "hex": "#cccccc",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.001,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#333333",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.582,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#1f1f1f",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.161,
+    "text": 0.005,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#042729",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.072,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#4d4d4d",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.069,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#016de1",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#8a8a8a",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#666666",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.048,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#fcece6",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.01,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#e1f2fb",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.007,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#124548",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.007,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#006162",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.025,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#fbddd2",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.004,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#fcc6b1",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.015,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#aaaaaa",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.008,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.001,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "split complementary",
+   "hues": [
+    17,
+    183,
+    211,
+    201
+   ]
+  },
+  "states": {
+   "ctas": 5,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 2
+  },
+  "imageShare": 0.087
+ },
+ "ms": [
+  8,
+  58
+ ],
+ "cp": {
+  "flags": [
+   "cp-padding",
+   "cp-focus"
+  ],
+  "counts": {
+   "navigation": 3,
+   "button": 22,
+   "notification": 1,
+   "accordion": 13,
+   "modal": 1,
+   "badge": 2
+  },
+  "ms": 96
+ }
+}

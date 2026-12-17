@@ -1,0 +1,29 @@
+{
+ "ms": 970,
+ "count": 1,
+ "results": [
+  {
+   "id": "links",
+   "alt": "Underlined",
+   "edits": 6,
+   "overall": [
+    99,
+    100
+   ],
+   "moved": [
+    "colour +3",
+    "accessibility +6"
+   ],
+   "resolved": [
+    "cl-links"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

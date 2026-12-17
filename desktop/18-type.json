@@ -1,0 +1,718 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-scale",
+    "severity": "minor",
+    "measured": true,
+    "title": "Text sizes don’t follow a scale",
+    "evidence": "19 sizes set the text; the closest scale (major second, ×1.125 from the 12px body) explains 58% of them. Off the scale: 60px, 36px, 19.5px, 18.3px, 18px, 16px….",
+    "why": "Sizes from one ratio make the levels of the hierarchy distinct and predictable; sizes a pixel or two apart look like mistakes and blur levels together.",
+    "fix": "Use the proposed major second scale (11, 12, 14, 15, 16.5, 20, 21, 24, 27, 30, 33.8, 39, 44, 48, 55, 62, 70, 79, 90px); 7 sizes merge into a neighbour.",
+    "alternatives": [
+     "A larger ratio (1.333 or more) for marketing pages with few levels",
+     "Fluid sizes (clamp) between a phone and a desktop scale"
+    ],
+    "validate": "Measured: re-run; the share of sizes on the scale should reach 60% or more, with fewer sizes.",
+    "els": [
+     "313",
+     "3424",
+     "3391",
+     "775",
+     "503",
+     "614",
+     "929",
+     "3791",
+     "3907",
+     "3850",
+     "3879",
+     "3739",
+     "3634",
+     "3712",
+     "3822",
+     "3660",
+     "3765",
+     "3686",
+     "3606",
+     "300",
+     "255",
+     "246",
+     "253",
+     "266",
+     "248",
+     "4015",
+     "4042",
+     "4057",
+     "3988",
+     "4068"
+    ]
+   },
+   {
+    "id": "tp-families",
+    "severity": "minor",
+    "measured": false,
+    "title": "6 font families set the text",
+    "evidence": "madefor-text 56% (headings, body); Madefor-Text 22% (body, links); madefor-display 11% (headings, body); madefor-text-bold 4% (body); wix-madefor-text-v2 3% (body); madefor-text-mediumbold 2% (headings).",
+    "why": "Each family adds a voice and a download; more than two or three rarely add contrast that size and weight can’t give.",
+    "fix": "Keep madefor-text and Madefor-Text; set the rest in one of them.",
+    "alternatives": [
+     "One family for headings and one for body, with weights for the rest"
+    ],
+    "validate": "Measured: the number of families after the change.",
+    "els": [
+     "1077",
+     "385",
+     "3578",
+     "3403",
+     "3503",
+     "3559",
+     "3531",
+     "3434",
+     "651",
+     "751",
+     "675",
+     "662",
+     "978",
+     "722",
+     "686",
+     "848",
+     "824",
+     "698",
+     "663",
+     "1002",
+     "733",
+     "543",
+     "871",
+     "567",
+     "687",
+     "1025",
+     "709",
+     "710",
+     "1048",
+     "1060"
+    ]
+   },
+   {
+    "id": "tp-measure",
+    "severity": "minor",
+    "measured": false,
+    "title": "Lines of text are too long to read comfortably",
+    "evidence": "1 of 3 paragraphs run over 90 characters a line (median 70); for example “Displayed prices are for yearly subscrip…” ~102 a line.",
+    "why": "Past about 75 characters, finding the start of the next line gets harder and reading slows.",
+    "fix": "Limit the text column to about 60–75 characters (around 65ch, or 600–720px at 16px).",
+    "alternatives": [
+     "Two columns for long text on wide screens",
+     "A larger body size"
+    ],
+    "validate": "Measured: characters per line after the change.",
+    "els": [
+     "1084"
+    ]
+   },
+   {
+    "id": "tp-headings",
+    "severity": "minor",
+    "measured": true,
+    "title": "Heading levels don’t look like their level",
+    "evidence": "In the content (navigation and footers left out), lower-level headings are larger: h1 60px, h2 21px, h3 24px.",
+    "why": "When the visual and the document outline disagree, people scanning and people using screen readers get different structures.",
+    "fix": "Make each level at least as large as the next one down, or change the heading level to match how it looks.",
+    "alternatives": [
+     "Style eyebrows and labels as text, not headings"
+    ],
+    "validate": "Measured: heading sizes by level after the change.",
+    "els": [
+     "3572",
+     "911",
+     "485",
+     "596",
+     "398",
+     "755",
+     "3181"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-weights",
+   "tp-leading",
+   "tp-centred",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 12,
+   "family": "madefor-text",
+   "lineHeight": 1.5,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "madefor-text",
+    "chars": 3054,
+    "share": 0.559,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   },
+   {
+    "name": "Madefor-Text",
+    "chars": 1226,
+    "share": 0.224,
+    "roles": [
+     "body",
+     "links"
+    ]
+   },
+   {
+    "name": "madefor-display",
+    "chars": 608,
+    "share": 0.111,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   },
+   {
+    "name": "madefor-text-bold",
+    "chars": 226,
+    "share": 0.041,
+    "roles": [
+     "body"
+    ]
+   },
+   {
+    "name": "wix-madefor-text-v2",
+    "chars": 134,
+    "share": 0.025,
+    "roles": [
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 5409,
+    "share": 0.99
+   },
+   {
+    "weight": 500,
+    "chars": 54,
+    "share": 0.01
+   }
+  ],
+  "sizes": [
+   {
+    "px": 90,
+    "share": 0.009,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 90
+   },
+   {
+    "px": 60,
+    "share": 0.005,
+    "roles": [
+     "h1"
+    ],
+    "onScale": false,
+    "proposed": 62
+   },
+   {
+    "px": 48,
+    "share": 0.027,
+    "roles": [
+     "heading (styled)",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 48
+   },
+   {
+    "px": 36,
+    "share": 0.006,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 33.8
+   },
+   {
+    "px": 33.8,
+    "share": 0.003,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 33.8
+   },
+   {
+    "px": 30,
+    "share": 0.006,
+    "roles": [
+     "heading (styled)",
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 30
+   },
+   {
+    "px": 24,
+    "share": 0.023,
+    "roles": [
+     "heading (styled)",
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 24
+   },
+   {
+    "px": 21,
+    "share": 0.006,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 21
+   },
+   {
+    "px": 20,
+    "share": 0.02,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 19.5,
+    "share": 0.001,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 20
+   },
+   {
+    "px": 18.3,
+    "share": 0.092,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 20
+   },
+   {
+    "px": 18,
+    "share": 0.005,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 16.5
+   },
+   {
+    "px": 16.5,
+    "share": 0.011,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 16.5
+   },
+   {
+    "px": 16,
+    "share": 0.014,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 16.5
+   },
+   {
+    "px": 15,
+    "share": 0.115,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 15
+   },
+   {
+    "px": 14.9,
+    "share": 0.064,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 15
+   },
+   {
+    "px": 14,
+    "share": 0.227,
+    "roles": [
+     "text",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 13.5,
+    "share": 0.15,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 14
+   },
+   {
+    "px": 12,
+    "share": 0.215,
+    "roles": [
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 12
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.58,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 12,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 14,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 15,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 16.5,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 20,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 21,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 24,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 27,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 30,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 33.8,
+     "step": 9,
+     "name": "+9"
+    },
+    {
+     "px": 39,
+     "step": 10,
+     "name": "+10"
+    },
+    {
+     "px": 44,
+     "step": 11,
+     "name": "+11"
+    },
+    {
+     "px": 48,
+     "step": 12,
+     "name": "+12"
+    },
+    {
+     "px": 55,
+     "step": 13,
+     "name": "+13"
+    },
+    {
+     "px": 62,
+     "step": 14,
+     "name": "+14"
+    },
+    {
+     "px": 70,
+     "step": 15,
+     "name": "+15"
+    },
+    {
+     "px": 79,
+     "step": 16,
+     "name": "+16"
+    },
+    {
+     "px": 90,
+     "step": 17,
+     "name": "+17"
+    }
+   ],
+   "consolidates": 7
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 60,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 21,
+    "count": 7
+   },
+   {
+    "level": 3,
+    "px": 24,
+    "count": 7
+   }
+  ],
+  "measure": {
+   "median": 70,
+   "paragraphs": 3,
+   "tooLong": 1
+  },
+  "lowContrast": {
+   "chars": 116,
+   "share": 0.021
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-links",
+    "severity": "minor",
+    "measured": true,
+    "title": "Links in text are told apart by colour alone",
+    "evidence": "6 of 6 links inside paragraphs have no underline and less than 3:1 contrast with the text around them (for example “Creating your own website”).",
+    "why": "People who don’t see the colour difference can’t find the links (WCAG 1.4.1).",
+    "fix": "Underline links in running text, or make them at least 3:1 against the text colour and add a non-colour cue on hover and focus.",
+    "alternatives": [
+     "A heavier weight for links"
+    ],
+    "validate": "Measured: links in text without a non-colour cue after the change.",
+    "els": [
+     "3625",
+     "3731",
+     "3813",
+     "3841",
+     "3898",
+     "3926"
+    ]
+   },
+   {
+    "id": "cl-palette",
+    "severity": "minor",
+    "measured": false,
+    "title": "8 distinct saturated colours",
+    "evidence": "#166aea (primary), #101585 (secondary), #000624 (accent), #d1f0b1 (accent), #00524e (accent), #c7d1ff (accent), #dff994 (accent), #e2d8ff (accent). Judged busy above 5.",
+    "why": "Each extra colour competes for attention and weakens what colour means on the page.",
+    "fix": "Keep the primary (#166aea) and one or two accents; map the rest to tints of those or to neutrals.",
+    "alternatives": [
+     "Keep illustrative colours inside illustrations only"
+    ],
+    "validate": "Measured: the number of saturated colours after the change.",
+    "els": []
+   },
+   {
+    "id": "cl-near",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 colours appear in several near-identical shades",
+    "evidence": "#ffffff: #ffffff, #f1f5f9; #e6eef7: #e6eef7, #e2efff.",
+    "why": "Shades a few steps apart look like mistakes and make the colour system hard to keep consistent.",
+    "fix": "Use one value for each (the most used, kept in the tokens below).",
+    "alternatives": [
+     "Define the variants on purpose as tints (100–900) and use only those"
+    ],
+    "validate": "Measured: shades per colour after the change.",
+    "els": []
+   }
+  ],
+  "passed": [
+   "cl-cta-contrast",
+   "cl-accent"
+  ],
+  "groups": [
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.003,
+    "text": 0.376,
+    "cta": 3,
+    "members": 1
+   },
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.52,
+    "text": 0.013,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#166aea",
+    "role": "primary",
+    "why": "fills 1 of the 9 buttons",
+    "area": 0.001,
+    "text": 0,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#101585",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.17,
+    "text": 0.246,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#e6eef7",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.194,
+    "text": 0,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#000624",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.279,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#d1f0b1",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.053,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#00524e",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.048,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#2f2f30",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.065,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#c7d1ff",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.008,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#dff994",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.002,
+    "text": 0.008,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#e2d8ff",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.012,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#b9b9bd",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "mixed",
+   "hues": [
+    216,
+    237,
+    230,
+    90
+   ]
+  },
+  "states": {
+   "ctas": 4,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 3
+  },
+  "imageShare": 0.069
+ },
+ "ms": [
+  23,
+  46
+ ],
+ "cp": {
+  "flags": [
+   "cp-padding"
+  ],
+  "counts": {
+   "navigation": 2,
+   "button": 22
+  },
+  "ms": 1172
+ }
+}

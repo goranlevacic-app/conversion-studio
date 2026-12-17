@@ -1,0 +1,126 @@
+{
+ "url": "https://www.patagonia.com/",
+ "flags": [],
+ "passed": [
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 2,
+   "gutter": 2,
+   "left": 16,
+   "width": 358,
+   "explained": 0.1,
+   "checked": 5
+  },
+  "rhythm": {
+   "base": 8,
+   "onScale": 0.86,
+   "distinct": 2
+  },
+  "balance": {
+   "cx": 192.9176947007613,
+   "cy": 244.6549559538283,
+   "offsetX": -0.01163299049854021,
+   "leftShare": 0.08619433599180278,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 1
+  },
+  "density": {
+   "firstScreen": 0.28
+  },
+  "sections": [
+   {
+    "label": "We’re working on it.",
+    "pad": [
+     0,
+     16
+    ],
+    "coverage": 0.46
+   },
+   {
+    "label": "div",
+    "pad": [
+     64,
+     16
+    ],
+    "coverage": 0.4
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "We’re working on it.",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "link",
+   "label": "Help Center",
+   "prominence": 64,
+   "tier": 2,
+   "order": 3
+  },
+  {
+   "kind": "text",
+   "label": "U.S. & Canada",
+   "prominence": 63,
+   "tier": 2,
+   "order": 2
+  },
+  {
+   "kind": "text",
+   "label": "Europe",
+   "prominence": 62,
+   "tier": 2,
+   "order": 5
+  },
+  {
+   "kind": "text",
+   "label": "Japan",
+   "prominence": 62,
+   "tier": 2,
+   "order": 6
+  },
+  {
+   "kind": "text",
+   "label": "If you live in the United States or Canada and need to contact us immediately, p",
+   "prominence": 60,
+   "tier": 2,
+   "order": 7
+  },
+  {
+   "kind": "text",
+   "label": "We’ve got our hands full at the moment, but we should be up and moving shortly. ",
+   "prominence": 59,
+   "tier": 2,
+   "order": 4
+  },
+  {
+   "kind": "text",
+   "label": "System maintenance is in progress.",
+   "prominence": 57,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 9,
+  "primary": 1,
+  "secondary": 7
+ }
+}

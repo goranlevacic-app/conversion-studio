@@ -1,0 +1,201 @@
+{
+ "url": "https://webflow.com/pricing",
+ "flags": [
+  {
+   "id": "hi-competing",
+   "severity": "minor",
+   "title": "2 actions compete for first place",
+   "evidence": "“Start for free” (prominence 74), “Add plan” (prominence 76) are within 12% of each other in the first screen.",
+   "why": "When actions look equally important, people hesitate or pick the one you wanted less.",
+   "fix": "Keep one action filled and prominent; make the others secondary (outlined or text) or move them later.",
+   "alternatives": [
+    "Merge the actions into one with a choice on the next step",
+    "Show the second action only to returning visitors"
+   ],
+   "els": [
+    "591",
+    "840"
+   ]
+  },
+  {
+   "id": "hi-cta-missed",
+   "severity": "minor",
+   "title": "The main action is easy to miss",
+   "evidence": "“Start for free” has prominence 77 (tier 2), not in the first 12 of the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "662"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 12,
+   "gutter": 6,
+   "left": -62.105621337890625,
+   "width": 1580.0000305175781,
+   "explained": 0.1574074074074074,
+   "checked": 54
+  },
+  "rhythm": {
+   "base": 8,
+   "onScale": 0.82,
+   "distinct": 33
+  },
+  "balance": {
+   "cx": 655.8319603749197,
+   "cy": 498.49514649998304,
+   "offsetX": -0.09121826854949162,
+   "leftShare": 0.6376952758806738,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.25
+  },
+  "density": {
+   "firstScreen": 0.19
+  },
+  "sections": [
+   {
+    "label": "Primary",
+    "pad": [
+     0,
+     1
+    ],
+    "coverage": 0.3
+   },
+   {
+    "label": "Our pricing",
+    "pad": [
+     80,
+     80
+    ],
+    "coverage": 0.11
+   },
+   {
+    "label": "Site plans",
+    "pad": [
+     21,
+     105
+    ],
+    "coverage": 0.16
+   },
+   {
+    "label": "Frequently asked questions",
+    "pad": [
+     80,
+     105
+    ],
+    "coverage": 0.1
+   },
+   {
+    "label": "Ask AI about us",
+    "pad": [
+     128,
+     142
+    ],
+    "coverage": 0.13
+   },
+   {
+    "label": "Get started for free",
+    "pad": [
+     285,
+     160
+    ],
+    "coverage": 0.17
+   },
+   {
+    "label": "Source by Webflow",
+    "pad": [
+     0,
+     159
+    ],
+    "coverage": 0.12
+   },
+   {
+    "label": "div",
+    "pad": [
+     41,
+     9
+    ],
+    "coverage": 0.14
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Our pricing",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Get started for free",
+   "prominence": 88,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Ask AI about us",
+   "prominence": 88,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Ecommerce plans",
+   "prominence": 83,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Workspace plans",
+   "prominence": 83,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Frequently asked questions",
+   "prominence": 81,
+   "tier": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Start for free",
+   "prominence": 77,
+   "tier": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Add plan",
+   "prominence": 76,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 373,
+  "primary": 5,
+  "secondary": 16
+ }
+}

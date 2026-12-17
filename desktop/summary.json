@@ -1,0 +1,1581 @@
+[
+ {
+  "url": "https://stripe.com/pricing",
+  "error": "page.addScriptTag: Executing inline script violates the following Content Security Policy directive 'script-src https://b.stripecdn.com https://js.stripe.com 'self' 'sha256-3aWvb9tRBjmz1OjR3n7mwiTm94+s4iki4mMZF82asmc=' 'sha256-5LtzXhT7UFn+GqP5pKEMGL08UNZsrzANHFEBW/mQHGw=' 'sha256-beLzNcen8LrazzSCRjAapoIMTgJI0osPWGNSX7aK6lc=' 'sha256-cCM0Z4lzGkzQnmbdVw+ouz0JRawyaKcZ4yiqzqYS7ek=' 'sha256-vTifGUJH6hJYTvstw4xJ4xfr/vE0ELkOV4GpCumyqfg=' 'sha256-KxhSaxKB5RFTQsqfRwp+zG7iLjvMrTAySqnSvWlqct0=' 'sha256-tMuJ8c00j54yuxogrdIJeGhNVB350dc56i969XRz/Mc=' 'sha256-aEFSvCaVnb2wNwuO3IzA8J44RdTKt6vms9beA7BcCYg=' 'sha256-0SWEc2BfR2o77i2vUiNNIrFKQkjc2Ujsr2hlfZ6oUek=' 'sha256-++XO0UzhS9XkPcAXD939+/NfpH8YUO8EoIgEQerdgxY=' 'report-sample''. Either the 'unsafe-inline' keyword, a hash ('sha256-PfWzxuwoTRdOpITyHlnIZnUZSJg4ItR1kZIWc42QEts='), or a nonce ('nonce-...') is required to enable inline execution. The action has been blocked."
+ },
+ {
+  "i": "01",
+  "url": "https://www.notion.com/pricing",
+  "flags": [
+   "hi-density"
+  ],
+  "comp": [
+   "co-rhythm"
+  ],
+  "type": [
+   "tp-weights"
+  ],
+  "colour": [
+   "cl-links",
+   "cl-near"
+  ],
+  "components": [
+   "cp-duplicates",
+   "cp-complexity"
+  ],
+  "componentCounts": {
+   "button": 133,
+   "navigation": 2,
+   "accordion": 18,
+   "badge": 2,
+   "card": 1
+  },
+  "componentMs": 1530,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:fits:0",
+   "headline:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "visual:fits:0",
+   "navigation:fits:0"
+  ],
+  "proposals": [
+   "links:94→95",
+   "duplicates:94→95"
+  ],
+  "proposalMs": 1037,
+  "scale": "minor third 67%",
+  "ms": [
+   19,
+   65
+  ],
+  "grid": "12col/46px 34%",
+  "primary": [
+   "heading:One tool to run your company.",
+   "heading:Essentials for staying organiz",
+   "heading:The AI workspace for work that",
+   "heading:Plans and features"
+  ]
+ },
+ {
+  "i": "02",
+  "url": "https://linear.app/pricing",
+  "flags": [
+   "hi-competing"
+  ],
+  "comp": [],
+  "type": [
+   "tp-headings"
+  ],
+  "colour": [],
+  "components": [],
+  "componentCounts": {
+   "navigation": 1,
+   "button": 6,
+   "table": 1
+  },
+  "componentMs": 92,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:concern:1",
+   "headline:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:concern:1",
+   "navigation:fits:0"
+  ],
+  "proposals": [
+   "rivals:97→97"
+  ],
+  "proposalMs": 595,
+  "scale": "major second 67%",
+  "primaryColour": "#5e6ad2",
+  "ms": [
+   14,
+   57
+  ],
+  "grid": "6col/0px 94%",
+  "primary": [
+   "heading:Pricing",
+   "heading:Built for the future. Availabl",
+   "heading:Business",
+   "heading:Basic",
+   "heading:Enterprise"
+  ]
+ },
+ {
+  "url": "https://www.figma.com/pricing/",
+  "error": "page.addScriptTag: Executing inline script violates the following Content Security Policy directive 'script-src 'self' 'unsafe-eval' https://platform.twitter.com/js/ https://platform.twitter.com/widgets.js https://player.vimeo.com/api/player.js https://www.youtube.com/iframe_api https://www.youtube.com/s/player/ https://accounts.google.com/gsi/client https://adora-cdn.com/adora-start.js https://decagon.ai'. Either the 'unsafe-inline' keyword, a hash ('sha256-PfWzxuwoTRdOpITyHlnIZnUZSJg4ItR1kZIWc42QEts='), or a nonce ('nonce-...') is required to enable inline execution. The action has been blocked."
+ },
+ {
+  "url": "https://github.com/pricing",
+  "error": "page.addScriptTag: Executing inline script violates the following Content Security Policy directive 'script-src github.githubassets.com 'sha256-QdOnYJzTY0VqH+PD+v5DFag1G4/RxFq5pgeWHSOSdGI=''. Either the 'unsafe-inline' keyword, a hash ('sha256-PfWzxuwoTRdOpITyHlnIZnUZSJg4ItR1kZIWc42QEts='), or a nonce ('nonce-...') is required to enable inline execution. The action has been blocked."
+ },
+ {
+  "i": "05",
+  "url": "https://slack.com/pricing",
+  "flags": [],
+  "comp": [
+   "co-sections"
+  ],
+  "type": [
+   "tp-headings"
+  ],
+  "colour": [],
+  "components": [
+   "cp-duplicates"
+  ],
+  "componentCounts": {
+   "navigation": 3,
+   "button": 130,
+   "accordion": 1,
+   "table": 1,
+   "badge": 5,
+   "card": 3
+  },
+  "componentMs": 251,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:fits:0",
+   "headline:fits:0",
+   "secondary-action:fits:0",
+   "visual:fits:0",
+   "navigation:concern:1",
+   "plans:concern:0"
+  ],
+  "proposals": [
+   "duplicates:98→98"
+  ],
+  "proposalMs": 969,
+  "scale": "major second 100%",
+  "primaryColour": "#730394",
+  "ms": [
+   31,
+   91
+  ],
+  "grid": "4col/0px 29%",
+  "primary": [
+   "heading:Choose a paid plan built for b",
+   "cta:GET STARTED",
+   "heading:$4.38",
+   "heading:$9",
+   "heading:Whatever work you do, you can "
+  ]
+ },
+ {
+  "i": "06",
+  "url": "https://www.dropbox.com/plans",
+  "flags": [
+   "hi-competing",
+   "hi-flat",
+   "hi-density"
+  ],
+  "comp": [
+   "co-proximity",
+   "co-sections"
+  ],
+  "type": [
+   "tp-leading"
+  ],
+  "colour": [
+   "cl-near",
+   "cl-states"
+  ],
+  "components": [],
+  "componentCounts": {
+   "navigation": 1,
+   "button": 18,
+   "checkbox": 4,
+   "table": 1,
+   "badge": 2,
+   "card": 5
+  },
+  "componentMs": 234,
+  "pageType": "pricing high",
+  "goal": "purchase",
+  "decisions": [
+   "main-action:fits:0",
+   "headline:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "visual:fits:0",
+   "navigation:fits:0",
+   "plans:concern:0"
+  ],
+  "proposals": [
+   "leading:93→94",
+   "proximity:93→94"
+  ],
+  "proposalMs": 1476,
+  "scale": "major second 80%",
+  "primaryColour": "#0061fe",
+  "ms": [
+   23,
+   96
+  ],
+  "grid": "3col/0px 16%",
+  "primary": [
+   "cta:Buy now",
+   "cta:Try for free",
+   "cta:Try for free",
+   "media:Embedded content",
+   "heading:Where your work lives—and gets"
+  ]
+ },
+ {
+  "i": "07",
+  "url": "https://mailchimp.com/pricing/",
+  "flags": [
+   "hi-competing",
+   "hi-flat"
+  ],
+  "comp": [
+   "co-rhythm"
+  ],
+  "type": [
+   "tp-measure"
+  ],
+  "colour": [
+   "cl-links"
+  ],
+  "components": [
+   "cp-duplicates",
+   "cp-radius"
+  ],
+  "componentCounts": {
+   "navigation": 2,
+   "button": 19,
+   "accordion": 13,
+   "select": 4,
+   "checkbox": 6,
+   "table": 1,
+   "input": 1,
+   "modal": 2,
+   "badge": 2,
+   "card": 3
+  },
+  "componentMs": 84,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:concern:2",
+   "headline:fits:0",
+   "secondary-action:concern:1",
+   "secondary-action:concern:1",
+   "secondary-action:concern:1",
+   "visual:fits:0",
+   "navigation:concern:1",
+   "plans:fits:0"
+  ],
+  "proposals": [
+   "main-action:92→92",
+   "rivals:92→92",
+   "measure:92→93",
+   "links:92→93",
+   "radius:92→92",
+   "duplicates:92→93"
+  ],
+  "proposalMs": 2356,
+  "scale": "minor third 70%",
+  "primaryColour": "#ffe01b",
+  "ms": [
+   35,
+   61
+  ],
+  "grid": "2col/0px 6%",
+  "primary": [
+   "heading:Try our Standard plan for !",
+   "heading:free",
+   "cta:I Understand",
+   "heading:Standard",
+   "cta:Email Marketing"
+  ]
+ },
+ {
+  "i": "08",
+  "url": "https://www.shopify.com/pricing",
+  "flags": [
+   "hi-cta-missed"
+  ],
+  "comp": [
+   "co-proximity"
+  ],
+  "type": [
+   "tp-weights",
+   "tp-measure",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "colour": [
+   "cl-near"
+  ],
+  "components": [
+   "cp-padding"
+  ],
+  "componentCounts": {
+   "navigation": 1,
+   "button": 14,
+   "checkbox": 1,
+   "table": 1,
+   "accordion": 9,
+   "input": 1,
+   "badge": 6,
+   "card": 10
+  },
+  "componentMs": 120,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:concern:1",
+   "headline:fits:0",
+   "secondary-action:fits:0",
+   "visual:fits:0",
+   "navigation:fits:0",
+   "plans:concern:0"
+  ],
+  "proposals": [
+   "main-action:93→93",
+   "measure:93→94",
+   "caps:93→94",
+   "padding:93→94",
+   "proximity:93→93"
+  ],
+  "proposalMs": 2431,
+  "scale": "minor third 78%",
+  "primaryColour": "#95bf47",
+  "ms": [
+   35,
+   47
+  ],
+  "grid": "2col/18px 20%",
+  "primary": [
+   "heading:You've got plans. Us too.",
+   "heading:5",
+   "heading:5",
+   "heading:1",
+   "heading:5"
+  ]
+ },
+ {
+  "i": "09",
+  "url": "https://www.airtable.com/pricing",
+  "flags": [
+   "hi-competing",
+   "hi-flat",
+   "hi-density"
+  ],
+  "comp": [
+   "co-align",
+   "co-rhythm",
+   "co-proximity"
+  ],
+  "type": [
+   "tp-scale",
+   "tp-leading"
+  ],
+  "colour": [],
+  "components": [
+   "cp-padding"
+  ],
+  "componentCounts": {
+   "navigation": 2,
+   "button": 19,
+   "badge": 20
+  },
+  "componentMs": 98,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:concern:1",
+   "headline:concern:0",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "navigation:concern:1"
+  ],
+  "proposals": [
+   "leading:91→92",
+   "scale:91→92",
+   "padding:91→92",
+   "align:91→92",
+   "proximity:91→91"
+  ],
+  "proposalMs": 2293,
+  "scale": "minor third 55%",
+  "primaryColour": "#166ee1",
+  "ms": [
+   34,
+   46
+  ],
+  "grid": "2col/60px 13%",
+  "primary": [
+   "heading:$45",
+   "heading:$20",
+   "heading:A plan for every organization'",
+   "heading:Free",
+   "cta:Sign up for free"
+  ]
+ },
+ {
+  "i": "10",
+  "url": "https://www.canva.com/pricing/",
+  "flags": [],
+  "comp": [
+   "co-proximity"
+  ],
+  "type": [],
+  "colour": [],
+  "components": [],
+  "componentCounts": {},
+  "componentMs": 19,
+  "pageType": "pricing medium",
+  "goal": "signup",
+  "decisions": [
+   "headline:fits:0",
+   "visual:concern:0"
+  ],
+  "proposals": [
+   "proximity:99→100"
+  ],
+  "proposalMs": 56,
+  "scale": "augmented fourth 100%",
+  "primaryColour": "#a370fc",
+  "ms": [
+   4,
+   4
+  ],
+  "grid": null,
+  "primary": [
+   "media:Canvas"
+  ]
+ },
+ {
+  "i": "11",
+  "url": "https://zapier.com/pricing",
+  "flags": [
+   "hi-competing",
+   "hi-density"
+  ],
+  "comp": [
+   "co-proximity"
+  ],
+  "type": [],
+  "colour": [],
+  "components": [
+   "cp-duplicates",
+   "cp-radius",
+   "cp-focus"
+  ],
+  "componentCounts": {
+   "navigation": 4,
+   "button": 29,
+   "checkbox": 2,
+   "accordion": 28,
+   "badge": 10,
+   "card": 3
+  },
+  "componentMs": 92,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:fits:0",
+   "headline:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "visual:fits:0",
+   "navigation:fits:0"
+  ],
+  "proposals": [
+   "radius:96→96",
+   "duplicates:96→96",
+   "proximity:96→96"
+  ],
+  "proposalMs": 1020,
+  "scale": "minor third 67%",
+  "primaryColour": "#ff4f00",
+  "ms": [
+   15,
+   51
+  ],
+  "grid": "2col/0px 2%",
+  "primary": [
+   "heading:Zapier plans and pricing",
+   "heading:Meet the platform",
+   "cta:Try it free",
+   "cta:Try it free",
+   "cta:Try it free"
+  ]
+ },
+ {
+  "i": "12",
+  "url": "https://www.atlassian.com/software/jira/pricing",
+  "flags": [
+   "hi-competing",
+   "hi-cta-missed",
+   "hi-density"
+  ],
+  "comp": [],
+  "type": [
+   "tp-caps"
+  ],
+  "colour": [
+   "cl-palette",
+   "cl-near"
+  ],
+  "components": [
+   "cp-duplicates",
+   "cp-radius",
+   "cp-focus"
+  ],
+  "componentCounts": {
+   "navigation": 1,
+   "button": 115,
+   "input": 1,
+   "checkbox": 2,
+   "table": 1,
+   "select": 1,
+   "modal": 1,
+   "badge": 189,
+   "card": 9
+  },
+  "componentMs": 179,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:concern:1",
+   "headline:fits:0",
+   "secondary-action:concern:1",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "navigation:concern:1",
+   "plans:concern:0"
+  ],
+  "proposals": [
+   "main-action:92→93",
+   "rivals:92→93",
+   "caps:92→94",
+   "radius:92→93",
+   "duplicates:92→93"
+  ],
+  "proposalMs": 2533,
+  "scale": "major second 63%",
+  "primaryColour": "#1868db",
+  "ms": [
+   28,
+   68
+  ],
+  "grid": "2col/0px 0%",
+  "primary": [
+   "heading:Transparent pricing for every ",
+   "heading:$15.56",
+   "heading:$0",
+   "heading:$8.48",
+   "heading:Compare features"
+  ]
+ },
+ {
+  "i": "13",
+  "url": "https://asana.com/pricing",
+  "flags": [
+   "hi-competing",
+   "hi-density"
+  ],
+  "comp": [],
+  "type": [
+   "tp-headings",
+   "tp-caps"
+  ],
+  "colour": [],
+  "components": [
+   "cp-duplicates",
+   "cp-variants",
+   "cp-radius"
+  ],
+  "componentCounts": {
+   "navigation": 1,
+   "tabs": 2,
+   "button": 85,
+   "select": 1,
+   "checkbox": 1,
+   "modal": 1,
+   "badge": 6,
+   "card": 15
+  },
+  "componentMs": 187,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:fits:0",
+   "headline:concern:1",
+   "secondary-action:concern:1",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "visual:fits:0",
+   "navigation:fits:0",
+   "plans:concern:0"
+  ],
+  "proposals": [
+   "rivals:95→95",
+   "headline:95→95",
+   "caps:95→95",
+   "radius:95→95",
+   "duplicates:95→95"
+  ],
+  "proposalMs": 2496,
+  "scale": "major second 67%",
+  "primaryColour": "#ffc9ff",
+  "ms": [
+   29,
+   118
+  ],
+  "grid": "4col/0px 5%",
+  "primary": [
+   "heading:Power every team with AI",
+   "cta:Sign up",
+   "image:Asana UI showing the AI teamma",
+   "cta:Get started",
+   "image:Abstract workflow line showing"
+  ]
+ },
+ {
+  "i": "14",
+  "url": "https://monday.com/pricing",
+  "flags": [
+   "hi-competing",
+   "hi-cta-missed",
+   "hi-flat",
+   "hi-density"
+  ],
+  "comp": [
+   "co-sections"
+  ],
+  "type": [
+   "tp-weights",
+   "tp-centred"
+  ],
+  "colour": [
+   "cl-links",
+   "cl-near"
+  ],
+  "components": [
+   "cp-duplicates",
+   "cp-variants",
+   "cp-radius",
+   "cp-padding",
+   "cp-focus",
+   "cp-complexity"
+  ],
+  "componentCounts": {
+   "navigation": 2,
+   "button": 33,
+   "table": 1,
+   "input": 7,
+   "notification": 1,
+   "accordion": 14,
+   "select": 1,
+   "card": 7
+  },
+  "componentMs": 272,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:concern:1",
+   "headline:fits:0",
+   "secondary-action:concern:1",
+   "secondary-action:fits:0",
+   "visual:fits:0",
+   "navigation:fits:0",
+   "plans:concern:1"
+  ],
+  "proposals": [
+   "main-action:89→89",
+   "rivals:89→89",
+   "centred:89→89",
+   "links:89→89",
+   "radius:89→89",
+   "duplicates:89→89",
+   "padding:89→90"
+  ],
+  "proposalMs": 4692,
+  "scale": "major second 67%",
+  "primaryColour": "#6161ff",
+  "ms": [
+   27,
+   158
+  ],
+  "grid": "3col/10px 7%",
+  "primary": [
+   "heading:12",
+   "heading:19",
+   "heading:9",
+   "heading:0",
+   "heading:Plans for every team, people a"
+  ]
+ },
+ {
+  "i": "15",
+  "url": "https://www.hubspot.com/pricing/marketing",
+  "flags": [
+   "hi-competing",
+   "hi-flat",
+   "hi-density"
+  ],
+  "comp": [
+   "co-sections"
+  ],
+  "type": [
+   "tp-weights",
+   "tp-centred"
+  ],
+  "colour": [],
+  "components": [
+   "cp-radius",
+   "cp-padding",
+   "cp-focus",
+   "cp-names"
+  ],
+  "componentCounts": {
+   "navigation": 6,
+   "button": 32,
+   "input": 1,
+   "notification": 1,
+   "table": 2,
+   "accordion": 9,
+   "modal": 1,
+   "badge": 1,
+   "card": 4
+  },
+  "componentMs": 127,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:fits:0",
+   "headline:concern:1",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:concern:1",
+   "visual:fits:0",
+   "navigation:fits:0"
+  ],
+  "proposals": [
+   "rivals:92→92",
+   "headline:92→92",
+   "centred:92→92",
+   "radius:92→92",
+   "padding:92→92"
+  ],
+  "proposalMs": 2237,
+  "scale": "major second 75%",
+  "primaryColour": "#ff4800",
+  "ms": [
+   32,
+   71
+  ],
+  "grid": "12col/26px 16%",
+  "primary": [
+   "heading:$0",
+   "heading:$3,600",
+   "media:Embedded content",
+   "heading:$800",
+   "cta:Get started free"
+  ]
+ },
+ {
+  "i": "16",
+  "url": "https://www.squarespace.com/pricing",
+  "flags": [
+   "hi-flat",
+   "hi-density"
+  ],
+  "comp": [
+   "co-proximity"
+  ],
+  "type": [
+   "tp-caps"
+  ],
+  "colour": [
+   "cl-links"
+  ],
+  "components": [],
+  "componentCounts": {
+   "navigation": 1,
+   "button": 10,
+   "checkbox": 2,
+   "accordion": 17,
+   "card": 4
+  },
+  "componentMs": 101,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:fits:0",
+   "headline:concern:1",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "visual:fits:0",
+   "navigation:fits:0",
+   "plans:concern:1"
+  ],
+  "proposals": [
+   "headline:95→95",
+   "caps:95→96",
+   "links:95→96",
+   "proximity:95→95"
+  ],
+  "proposalMs": 1320,
+  "scale": "major second 78%",
+  "primaryColour": "#0072f0",
+  "ms": [
+   18,
+   29
+  ],
+  "grid": "6col/14px 59%",
+  "primary": [
+   "cta:GET STARTED\n→",
+   "cta:GET STARTED\n→",
+   "cta:GET STARTED\n→",
+   "cta:GET STARTED\n→",
+   "cta:GET STARTED\n→"
+  ]
+ },
+ {
+  "i": "17",
+  "url": "https://webflow.com/pricing",
+  "flags": [
+   "hi-competing",
+   "hi-cta-missed"
+  ],
+  "comp": [],
+  "type": [],
+  "colour": [
+   "cl-links"
+  ],
+  "components": [],
+  "componentCounts": {
+   "navigation": 3,
+   "button": 11,
+   "select": 5,
+   "tabs": 1,
+   "accordion": 19,
+   "badge": 2,
+   "card": 3
+  },
+  "componentMs": 187,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:fits:0",
+   "visual:fits:0",
+   "navigation:fits:0"
+  ],
+  "proposals": [
+   "links:99→100"
+  ],
+  "proposalMs": 1151,
+  "scale": "minor third 100%",
+  "primaryColour": "#146ef5",
+  "ms": [
+   37,
+   159
+  ],
+  "grid": "12col/6px 16%",
+  "primary": [
+   "heading:Our pricing",
+   "heading:Get started for free",
+   "heading:Ask AI about us",
+   "heading:Ecommerce plans",
+   "heading:Workspace plans"
+  ]
+ },
+ {
+  "i": "18",
+  "url": "https://www.wix.com/plans",
+  "flags": [
+   "hi-cta-missed"
+  ],
+  "comp": [
+   "co-proximity"
+  ],
+  "type": [
+   "tp-scale",
+   "tp-families",
+   "tp-measure",
+   "tp-headings"
+  ],
+  "colour": [
+   "cl-links",
+   "cl-palette",
+   "cl-near"
+  ],
+  "components": [
+   "cp-padding"
+  ],
+  "componentCounts": {
+   "navigation": 2,
+   "button": 22
+  },
+  "componentMs": 1172,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:fits:0",
+   "headline:concern:0",
+   "secondary-action:fits:0",
+   "navigation:fits:0"
+  ],
+  "proposals": [
+   "main-action:88→91",
+   "measure:88→88",
+   "scale:88→92",
+   "links:88→89",
+   "padding:88→89",
+   "proximity:88→90"
+  ],
+  "proposalMs": 9729,
+  "scale": "major second 58%",
+  "primaryColour": "#166aea",
+  "ms": [
+   23,
+   46
+  ],
+  "grid": "8col/22px 9%",
+  "primary": [
+   "heading:Find the right plan for you",
+   "heading:Create your site and scale wit",
+   "cta:Start for Free",
+   "heading:Get a strong foundation with e",
+   "cta:Start for free"
+  ]
+ },
+ {
+  "i": "19",
+  "url": "https://vercel.com/pricing",
+  "flags": [],
+  "comp": [
+   "co-sections"
+  ],
+  "type": [
+   "tp-caps"
+  ],
+  "colour": [],
+  "components": [
+   "cp-focus",
+   "cp-names"
+  ],
+  "componentCounts": {
+   "navigation": 2,
+   "button": 6,
+   "input": 1,
+   "accordion": 14
+  },
+  "componentMs": 359,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:fits:0",
+   "headline:fits:0",
+   "navigation:fits:0"
+  ],
+  "proposals": [
+   "caps:96→97"
+  ],
+  "proposalMs": 1877,
+  "scale": "major second 75%",
+  "ms": [
+   77,
+   156
+  ],
+  "grid": "4col/0px 83%",
+  "primary": [
+   "heading:Scale your app,control your co",
+   "heading:Custom",
+   "heading:$20",
+   "heading:$0",
+   "heading:Frequently asked questions"
+  ]
+ },
+ {
+  "i": "20",
+  "url": "https://www.netlify.com/pricing/",
+  "flags": [
+   "hi-cta-missed"
+  ],
+  "comp": [
+   "co-proximity"
+  ],
+  "type": [],
+  "colour": [
+   "cl-cta-contrast"
+  ],
+  "components": [
+   "cp-variants",
+   "cp-radius",
+   "cp-focus"
+  ],
+  "componentCounts": {
+   "navigation": 3,
+   "accordion": 76,
+   "button": 18,
+   "table": 6,
+   "input": 1,
+   "modal": 1,
+   "badge": 1,
+   "card": 16
+  },
+  "componentMs": 185,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:concern:2",
+   "headline:fits:0",
+   "secondary-action:concern:1",
+   "secondary-action:concern:1",
+   "secondary-action:fits:0",
+   "visual:concern:1",
+   "navigation:fits:0",
+   "plans:concern:0"
+  ],
+  "proposals": [
+   "main-action:92→92",
+   "rivals:92→92",
+   "decor:92→92",
+   "cta-contrast:92→94",
+   "radius:92→92",
+   "proximity:92→92"
+  ],
+  "proposalMs": 2703,
+  "scale": "major second 63%",
+  "primaryColour": "#01d4e5",
+  "ms": [
+   38,
+   72
+  ],
+  "grid": null,
+  "primary": [
+   "image:Graphic",
+   "heading:Start free. Pay for what your ",
+   "heading:Every difference, side by side"
+  ]
+ },
+ {
+  "i": "21",
+  "url": "https://www.grammarly.com/plans",
+  "flags": [
+   "hi-flat"
+  ],
+  "comp": [],
+  "type": [],
+  "colour": [
+   "cl-cta",
+   "cl-links"
+  ],
+  "components": [
+   "cp-duplicates",
+   "cp-focus"
+  ],
+  "componentCounts": {
+   "navigation": 2,
+   "button": 12,
+   "table": 4,
+   "accordion": 38,
+   "badge": 1,
+   "card": 2
+  },
+  "componentMs": 69,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:fits:0",
+   "headline:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "visual:fits:0",
+   "navigation:fits:0",
+   "plans:fits:0"
+  ],
+  "proposals": [
+   "links:96→97",
+   "duplicates:96→97"
+  ],
+  "proposalMs": 649,
+  "scale": "major second 100%",
+  "primaryColour": "#027e6f",
+  "ms": [
+   10,
+   52
+  ],
+  "grid": "8col/0px 18%",
+  "primary": [
+   "heading:Try Pro for $0 today",
+   "heading:Pro",
+   "cta:Try for $0.00",
+   "heading:$12",
+   "heading:$0"
+  ]
+ },
+ {
+  "url": "https://1password.com/pricing",
+  "error": "page.addScriptTag: Executing inline script violates the following Content Security Policy directive 'script-src-elem 'self' 'nonce-52500051-15f7-4f1d-830b-1bb46fec5024' https://transcend-cdn.com/cm/fa619274-3c15-4155-bbec-c0cb75733259/airgap.js https://transcend-cdn.com/cm/fa619274-3c15-4155-bbec-c0cb75733259/ui.js https://transcend-cdn.com/cm/fa619274-3c15-4155-bbec-c0cb75733259/xdi.js 'unsafe-hashes' 'sha256-cdFvGnPvdeavqCupE0X1iKxDb2jmBXXTGmE6AcHOk+c=' 'sha256-ep0lyBO1i+WpsX2W3CxFRXjI+Hxg1zdLj+K4nN4Yzdk=' 'sha256-4oZHWXlD1CxPvT8wgkm3WHUpJ/ywMPHPB88gaPqIWak=' 'sha256-013vXU/GPsW1pY4eYpRTI4yOUa7i0F3+gAeV8YiJeI8=' 'sha256-L+uPL9EFQ001JTBerq6Emgr+dGNFjYmEKsAiLjmZ8iU=' 'sha256-TS3QDaf5hBbxZ5c2CUOFJTHeI5BshT2SVba8ez1r6Rc=' 'sha256-wSGTrzhz6pfHVymBKpslj6dh0Yfw6FLQSU1tkScIdak=' 'sha256-3agOF3/I/7CaPjXEqJheniTCkodaNAEt911iyC/LtT0=''. Either the 'unsafe-inline' keyword, a hash ('sha256-PfWzxuwoTRdOpITyHlnIZnUZSJg4ItR1kZIWc42QEts='), or a nonce ('nonce-...') is required to enable inline execution. The action has been blocked."
+ },
+ {
+  "i": "23",
+  "url": "https://www.headspace.com/subscriptions",
+  "flags": [],
+  "comp": [
+   "co-proximity"
+  ],
+  "type": [],
+  "colour": [
+   "cl-palette",
+   "cl-near"
+  ],
+  "components": [
+   "cp-variants",
+   "cp-padding",
+   "cp-focus"
+  ],
+  "componentCounts": {
+   "button": 27,
+   "input": 1,
+   "modal": 1,
+   "card": 8
+  },
+  "componentMs": 76,
+  "pageType": "pricing medium",
+  "goal": "signup",
+  "decisions": [
+   "main-action:fits:0",
+   "headline:fits:0",
+   "visual:concern:0"
+  ],
+  "proposals": [
+   "padding:96→97",
+   "proximity:96→96"
+  ],
+  "proposalMs": 345,
+  "scale": "major second 70%",
+  "primaryColour": "#0061ef",
+  "ms": [
+   9,
+   31
+  ],
+  "grid": "4col/28px 7%",
+  "primary": [
+   "image:Curved Line Background White",
+   "heading:Be kind to your mind",
+   "image:hero background",
+   "cta:Start your free trial",
+   "heading:Unlock everything"
+  ]
+ },
+ {
+  "i": "24",
+  "url": "https://basecamp.com/pricing",
+  "flags": [
+   "hi-cta-missed"
+  ],
+  "comp": [],
+  "type": [],
+  "colour": [
+   "cl-states"
+  ],
+  "components": [],
+  "componentCounts": {
+   "navigation": 1,
+   "accordion": 15,
+   "button": 3,
+   "input": 2,
+   "card": 4
+  },
+  "componentMs": 31,
+  "pageType": "pricing high",
+  "goal": "subscribe",
+  "decisions": [
+   "main-action:concern:1",
+   "headline:fits:0",
+   "secondary-action:fits:0",
+   "navigation:fits:0",
+   "form:concern:1",
+   "plans:concern:0"
+  ],
+  "proposals": [
+   "main-action:98→98"
+  ],
+  "proposalMs": 157,
+  "scale": "major second 75%",
+  "ms": [
+   10,
+   23
+  ],
+  "grid": "6col/44px 5%",
+  "primary": [
+   "cta:Take a minute to meet some of ",
+   "image:Background image",
+   "heading:Trying is believing. Sign up f",
+   "image:Background image",
+   "image:Background image"
+  ]
+ },
+ {
+  "i": "25",
+  "url": "https://www.typeform.com/pricing/",
+  "flags": [
+   "hi-competing",
+   "hi-density"
+  ],
+  "comp": [
+   "co-proximity",
+   "co-sections"
+  ],
+  "type": [
+   "tp-families",
+   "tp-measure"
+  ],
+  "colour": [
+   "cl-links",
+   "cl-near"
+  ],
+  "components": [
+   "cp-variants",
+   "cp-radius",
+   "cp-focus"
+  ],
+  "componentCounts": {
+   "button": 121,
+   "navigation": 1,
+   "accordion": 22,
+   "modal": 1,
+   "badge": 4,
+   "card": 14
+  },
+  "componentMs": 547,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:concern:1",
+   "headline:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "navigation:fits:0",
+   "plans:concern:0"
+  ],
+  "proposals": [
+   "measure:90→91",
+   "links:90→91",
+   "radius:90→91",
+   "proximity:90→90"
+  ],
+  "proposalMs": 3554,
+  "scale": "minor third 78%",
+  "primaryColour": "#a25fba",
+  "ms": [
+   34,
+   60
+  ],
+  "grid": "4col/2px 41%",
+  "primary": [
+   "heading:Get started with AI forms",
+   "heading:Compare all plans",
+   "heading:The form is just the beginning",
+   "heading:Frequently asked questions"
+  ]
+ },
+ {
+  "i": "26",
+  "url": "https://posthog.com/pricing",
+  "flags": [
+   "hi-cta-missed"
+  ],
+  "comp": [],
+  "type": [],
+  "colour": [],
+  "components": [
+   "cp-duplicates",
+   "cp-focus",
+   "cp-names"
+  ],
+  "componentCounts": {
+   "button": 13,
+   "navigation": 1,
+   "card": 1
+  },
+  "componentMs": 181,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:concern:2",
+   "headline:fits:0",
+   "secondary-action:concern:1",
+   "secondary-action:concern:1",
+   "visual:concern:1",
+   "navigation:fits:0",
+   "prominent:concern:1"
+  ],
+  "proposals": [
+   "main-action:95→96",
+   "rivals:95→94",
+   "decor:95→96",
+   "duplicates:95→96"
+  ],
+  "proposalMs": 1406,
+  "scale": "perfect fourth 50%",
+  "primaryColour": "#f54e00",
+  "ms": [
+   7,
+   41
+  ],
+  "grid": "3col/46px 13%",
+  "primary": [
+   "image:Background image",
+   "heading:97% of companies use PostHog",
+   "image:Image",
+   "heading:for free."
+  ]
+ },
+ {
+  "i": "27",
+  "url": "https://supabase.com/pricing",
+  "flags": [
+   "hi-competing",
+   "hi-flat",
+   "hi-density"
+  ],
+  "comp": [
+   "co-proximity"
+  ],
+  "type": [],
+  "colour": [],
+  "components": [
+   "cp-names"
+  ],
+  "componentCounts": {
+   "navigation": 2,
+   "button": 47,
+   "checkbox": 3,
+   "notification": 1,
+   "table": 3,
+   "accordion": 12,
+   "input": 1,
+   "card": 3
+  },
+  "componentMs": 228,
+  "pageType": "pricing high",
+  "goal": "signup",
+  "decisions": [
+   "main-action:fits:0",
+   "headline:concern:1",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "visual:fits:0",
+   "navigation:fits:0",
+   "plans:fits:0"
+  ],
+  "proposals": [
+   "headline:94→94",
+   "proximity:94→94"
+  ],
+  "proposalMs": 1488,
+  "scale": "major second 60%",
+  "primaryColour": "#b7d9f8",
+  "ms": [
+   42,
+   72
+  ],
+  "grid": "4col/60px 6%",
+  "primary": [
+   "heading:$599",
+   "heading:$25",
+   "heading:$0",
+   "cta:Get Started",
+   "cta:Contact us"
+  ]
+ },
+ {
+  "i": "28",
+  "url": "https://www.duolingo.com/",
+  "flags": [],
+  "comp": [],
+  "type": [],
+  "colour": [
+   "cl-accent"
+  ],
+  "components": [
+   "cp-focus"
+  ],
+  "componentCounts": {
+   "navigation": 2,
+   "button": 6
+  },
+  "componentMs": 778,
+  "pageType": "home medium",
+  "goal": "signup",
+  "decisions": [
+   "main-action:concern:1",
+   "headline:fits:0",
+   "secondary-action:fits:0",
+   "visual:concern:1",
+   "navigation:fits:0"
+  ],
+  "proposals": [
+   "main-action:99→97",
+   "decor:99→99"
+  ],
+  "proposalMs": 3870,
+  "scale": "major second 86%",
+  "primaryColour": "#a5ed6e",
+  "ms": [
+   69,
+   126
+  ],
+  "grid": "4col/32px 5%",
+  "primary": [
+   "image:Graphic",
+   "image:Graphic",
+   "heading:learn anytime, anywhere",
+   "image:Graphic",
+   "image:Graphic"
+  ]
+ },
+ {
+  "i": "29",
+  "url": "https://www.spotify.com/us/premium/",
+  "flags": [
+   "hi-cta-missed"
+  ],
+  "comp": [
+   "co-align"
+  ],
+  "type": [
+   "tp-centred"
+  ],
+  "colour": [
+   "cl-palette",
+   "cl-near"
+  ],
+  "components": [
+   "cp-focus"
+  ],
+  "componentCounts": {
+   "button": 11,
+   "navigation": 2,
+   "badge": 2,
+   "card": 7
+  },
+  "componentMs": 48,
+  "pageType": "pricing medium",
+  "goal": "signup",
+  "decisions": [
+   "main-action:concern:1",
+   "headline:fits:0",
+   "secondary-action:fits:0",
+   "secondary-action:fits:0",
+   "visual:concern:0",
+   "navigation:fits:0",
+   "plans:concern:0"
+  ],
+  "proposals": [
+   "main-action:96→96",
+   "centred:96→96",
+   "align:96→96"
+  ],
+  "proposalMs": 435,
+  "scale": "minor third 67%",
+  "primaryColour": "#1ed760",
+  "ms": [
+   10,
+   28
+  ],
+  "grid": "3col/54px 6%",
+  "primary": [
+   "heading:The ultimate home for",
+   "heading:artists",
+   "media:Video"
+  ]
+ },
+ {
+  "i": "30",
+  "url": "https://www.allbirds.com/",
+  "flags": [
+   "hi-cta-missed",
+   "hi-headline"
+  ],
+  "comp": [
+   "co-sections"
+  ],
+  "type": [
+   "tp-headings"
+  ],
+  "colour": [],
+  "components": [
+   "cp-names"
+  ],
+  "componentCounts": {
+   "button": 19,
+   "input": 1,
+   "select": 1,
+   "card": 4
+  },
+  "componentMs": 56,
+  "pageType": "pricing medium",
+  "goal": "purchase",
+  "decisions": [
+   "main-action:concern:1",
+   "headline:concern:1",
+   "secondary-action:concern:1",
+   "secondary-action:fits:0",
+   "visual:concern:1"
+  ],
+  "proposals": [
+   "main-action:94→94",
+   "rivals:94→95",
+   "headline:94→94",
+   "decor:94→95"
+  ],
+  "proposalMs": 479,
+  "scale": "minor third 100%",
+  "primaryColour": "#9c0f0f",
+  "ms": [
+   5,
+   21
+  ],
+  "grid": "12col/6px 18%",
+  "primary": [
+   "media:Embedded content",
+   "image:Image"
+  ]
+ },
+ {
+  "i": "31",
+  "url": "https://www.patagonia.com/",
+  "flags": [],
+  "comp": [],
+  "type": [],
+  "colour": [],
+  "components": [],
+  "componentCounts": {},
+  "componentMs": 3,
+  "pageType": "home medium",
+  "goal": "signup",
+  "decisions": [
+   "headline:fits:0"
+  ],
+  "proposals": [],
+  "proposalMs": 9,
+  "scale": "minor third 100%",
+  "ms": [
+   2,
+   5
+  ],
+  "grid": "2col/8px 8%",
+  "primary": [
+   "heading:We’re working on it."
+  ]
+ }
+]

@@ -1,0 +1,88 @@
+{
+ "ms": 344,
+ "count": 4,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Larger, same style",
+   "edits": 1,
+   "overall": [
+    95,
+    95
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": []
+  },
+  {
+   "id": "scale",
+   "alt": "The proposed major second scale",
+   "edits": 67,
+   "overall": [
+    95,
+    96
+   ],
+   "moved": [
+    "typography +6",
+    "system +3"
+   ],
+   "resolved": [
+    "tp-scale"
+   ],
+   "added": [],
+   "changed": [
+    "1 element almost line up"
+   ],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "rhythm",
+    "scale",
+    "findings"
+   ]
+  },
+  {
+   "id": "align",
+   "alt": "Snap to the line",
+   "edits": 2,
+   "overall": [
+    95,
+    96
+   ],
+   "moved": [
+    "composition +6",
+    "layout +3"
+   ],
+   "resolved": [
+    "co-align"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 1,
+   "overall": [
+    95,
+    95
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": []
+  }
+ ]
+}

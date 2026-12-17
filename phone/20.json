@@ -1,0 +1,201 @@
+{
+ "url": "https://www.netlify.com/pricing/",
+ "flags": [
+  {
+   "id": "hi-cta-missed",
+   "severity": "major",
+   "title": "The main action is easy to miss",
+   "evidence": "“Drop a site folder or zip here to deploy it, or press Enter to browse for files” has prominence 83 (tier 1), below the first screen, not in the first 12 of the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "2597"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "major",
+    "measured": true,
+    "title": "4 headings sit as close to the content above as to their own",
+    "evidence": "“Are new projects public as soon as I dep”: 56px above, 100px below; “How do the Pro plan monthly credit tiers”: 56px above, 100px below; “Do you offer discounts for open source p”: 56px above, 100px below; “I have a legacy pricing plan — where did”: 56px above, 164px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "2473",
+     "2500",
+     "2538",
+     "2560"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": null,
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.89,
+   "distinct": 49
+  },
+  "balance": {
+   "cx": 199.48576662979988,
+   "cy": 622.1508540965735,
+   "offsetX": 0.01579508797513072,
+   "leftShare": 0.1166604550419954,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.22
+  },
+  "density": {
+   "firstScreen": 0.46
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     16,
+     17
+    ],
+    "coverage": 0.12
+   },
+   {
+    "label": "Pricing",
+    "pad": [
+     0,
+     1
+    ],
+    "coverage": 0.39
+   },
+   {
+    "label": "Start free.\nPay for what your app actually uses.",
+    "pad": [
+     96,
+     120
+    ],
+    "coverage": 0.55
+   },
+   {
+    "label": "Every difference, side by side.",
+    "pad": [
+     96,
+     96
+    ],
+    "coverage": 0.19
+   },
+   {
+    "label": "Frequently asked questions",
+    "pad": [
+     96,
+     132
+    ],
+    "coverage": 0.24
+   },
+   {
+    "label": "Turn your imagination into reality",
+    "pad": [
+     32,
+     49
+    ],
+    "coverage": 0.63
+   },
+   {
+    "label": "Resources",
+    "pad": [
+     96,
+     0
+    ],
+    "coverage": 0.19
+   },
+   {
+    "label": "div",
+    "pad": [
+     16,
+     16
+    ],
+    "coverage": 0.46
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Start free. Pay for what your app actually uses.",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "image",
+   "label": "Graphic",
+   "prominence": 98,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "cta",
+   "label": "Drop a site folder or zip here to deploy it, or press Enter to browse for files",
+   "prominence": 83,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Every difference, side by side.",
+   "prominence": 82,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Turn your imagination into reality",
+   "prominence": 82,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "$0",
+   "prominence": 82,
+   "tier": 2,
+   "order": 10
+  },
+  {
+   "kind": "heading",
+   "label": "Frequently asked questions",
+   "prominence": 82,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "9",
+   "prominence": 80,
+   "tier": 2,
+   "order": 12
+  }
+ ],
+ "counts": {
+  "elements": 303,
+  "primary": 5,
+  "secondary": 16
+ }
+}

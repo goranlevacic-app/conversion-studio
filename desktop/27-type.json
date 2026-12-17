@@ -1,0 +1,335 @@
+{
+ "t": {
+  "flags": [],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 12,
+   "family": "Inter",
+   "lineHeight": 1.33,
+   "weight": 450
+  },
+  "families": [
+   {
+    "name": "Inter",
+    "chars": 8382,
+    "share": 0.94,
+    "roles": [
+     "body",
+     "links"
+    ]
+   },
+   {
+    "name": "Manrope",
+    "chars": 465,
+    "share": 0.052,
+    "roles": [
+     "headings"
+    ]
+   },
+   {
+    "name": "Source Code Pro",
+    "chars": 74,
+    "share": 0.008,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 450,
+    "chars": 7820,
+    "share": 0.877
+   },
+   {
+    "weight": 500,
+    "chars": 763,
+    "share": 0.086
+   },
+   {
+    "weight": 600,
+    "chars": 335,
+    "share": 0.038
+   },
+   {
+    "weight": 700,
+    "chars": 3,
+    "share": 0
+   }
+  ],
+  "sizes": [
+   {
+    "px": 46,
+    "share": 0.001,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 44
+   },
+   {
+    "px": 34,
+    "share": 0.009,
+    "roles": [
+     "h1",
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 34
+   },
+   {
+    "px": 28,
+    "share": 0.008,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 28
+   },
+   {
+    "px": 22,
+    "share": 0.012,
+    "roles": [
+     "h3",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 22
+   },
+   {
+    "px": 18,
+    "share": 0.003,
+    "roles": [
+     "h3",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 19
+   },
+   {
+    "px": 16,
+    "share": 0.098,
+    "roles": [
+     "text",
+     "h3",
+     "link"
+    ],
+    "onScale": false,
+    "proposed": 17
+   },
+   {
+    "px": 15,
+    "share": 0.019,
+    "roles": [
+     "h6",
+     "h4",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 15
+   },
+   {
+    "px": 14,
+    "share": 0.171,
+    "roles": [
+     "text",
+     "h3",
+     "link"
+    ],
+    "onScale": false,
+    "proposed": 15
+   },
+   {
+    "px": 13,
+    "share": 0.193,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 13
+   },
+   {
+    "px": 12,
+    "share": 0.485,
+    "roles": [
+     "body",
+     "link"
+    ],
+    "onScale": true,
+    "proposed": 12
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.6,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 12,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 13,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 15,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 17,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 19,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 22,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 24,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 28,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 31,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 34,
+     "step": 9,
+     "name": "+9"
+    },
+    {
+     "px": 39,
+     "step": 10,
+     "name": "+10"
+    },
+    {
+     "px": 44,
+     "step": 11,
+     "name": "+11"
+    }
+   ],
+   "consolidates": 1
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 34,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 28,
+    "count": 4
+   },
+   {
+    "level": 3,
+    "px": 18,
+    "count": 15
+   },
+   {
+    "level": 4,
+    "px": 15,
+    "count": 8
+   }
+  ],
+  "measure": {
+   "median": 22,
+   "paragraphs": 5,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [],
+  "passed": [
+   "cl-accent",
+   "cl-links",
+   "cl-palette",
+   "cl-near",
+   "cl-states"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 1,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#b7d9f8",
+    "role": "primary",
+    "why": "the most used saturated colour",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": null,
+  "states": {
+   "ctas": 8,
+   "hover": 8,
+   "focus": 8,
+   "unreadable": 0
+  },
+  "imageShare": 0.017
+ },
+ "ms": [
+  42,
+  72
+ ],
+ "cp": {
+  "flags": [
+   "cp-names"
+  ],
+  "counts": {
+   "navigation": 2,
+   "button": 47,
+   "checkbox": 3,
+   "notification": 1,
+   "table": 3,
+   "accordion": 12,
+   "input": 1,
+   "card": 3
+  },
+  "ms": 228
+ }
+}

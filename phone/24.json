@@ -1,0 +1,180 @@
+{
+ "url": "https://basecamp.com/pricing",
+ "flags": [
+  {
+   "id": "hi-cta-missed",
+   "severity": "major",
+   "title": "The main action is easy to miss",
+   "evidence": "“Take a minute to meet some of our customers” has prominence 100 (tier 1), below the first screen, 9th in the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "555"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-align",
+    "severity": "minor",
+    "measured": true,
+    "title": "2 elements almost line up",
+    "evidence": "“Basecamp accessibility”: left edge 3px left of the line 3 nearby blocks start on (x=68); “Learn Basecamp”: left edge 2px right of the line 3 nearby blocks start on (x=20).",
+    "why": "Edges a few pixels off look like mistakes; exact alignment is what makes a layout read as ordered.",
+    "fix": "Move each edge onto the shared line (or give them the same container padding).",
+    "alternatives": [
+     "If the offset is optical (a rounded or icon shape), keep it and note it as intended"
+    ],
+    "validate": "Measured: re-run the analysis after the change; the list should be empty.",
+    "els": [
+     "770",
+     "738"
+    ]
+   },
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 heading sits as close to the content above as to their own",
+    "evidence": "“On the free one project package, can I d”: 28px above, 161px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "680"
+    ]
+   }
+  ],
+  "passed": [
+   "co-rhythm",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 4,
+   "gutter": 0,
+   "left": 20,
+   "width": 351,
+   "explained": 0.125,
+   "checked": 24
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.8,
+   "distinct": 24
+  },
+  "balance": {
+   "cx": 185.22181432495196,
+   "cy": 415.36176547060114,
+   "offsetX": -0.05856516054158425,
+   "leftShare": 0.7286722771325194,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.22
+  },
+  "density": {
+   "firstScreen": 0.28
+  },
+  "sections": [
+   {
+    "label": "nav",
+    "pad": [
+     null,
+     null
+    ],
+    "coverage": 0
+   },
+   {
+    "label": "Trying is believing. Sign up free, today.",
+    "pad": [
+     54,
+     88
+    ],
+    "coverage": 0.46
+   },
+   {
+    "label": "Have a top-notch day!",
+    "pad": [
+     34,
+     16
+    ],
+    "coverage": 0.51
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "cta",
+   "label": "Take a minute to meet some of our customers",
+   "prominence": 100,
+   "tier": 1,
+   "order": 9
+  },
+  {
+   "kind": "heading",
+   "label": "Trying is believing. Sign up free, today.",
+   "prominence": 90,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "image",
+   "label": "Background image",
+   "prominence": 81,
+   "tier": 1,
+   "order": 11
+  },
+  {
+   "kind": "image",
+   "label": "Background image",
+   "prominence": 79,
+   "tier": 1
+  },
+  {
+   "kind": "heading",
+   "label": "The same core features are included with every package",
+   "prominence": 79,
+   "tier": 1,
+   "order": 12
+  },
+  {
+   "kind": "heading",
+   "label": "A stable, well-run company is part of the deal, too",
+   "prominence": 76,
+   "tier": 2
+  },
+  {
+   "kind": "image",
+   "label": "Background image",
+   "prominence": 76,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "I have pricing questions…",
+   "prominence": 73,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 160,
+  "primary": 5,
+  "secondary": 15
+ }
+}

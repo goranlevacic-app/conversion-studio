@@ -1,0 +1,52 @@
+{
+ "ms": 752,
+ "count": 2,
+ "results": [
+  {
+   "id": "leading",
+   "alt": "Line height 1.5",
+   "edits": 16,
+   "overall": [
+    97,
+    98
+   ],
+   "moved": [
+    "typography +6",
+    "accessibility +3"
+   ],
+   "resolved": [
+    "tp-leading"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "duplicates",
+   "alt": "Merge into the main styles",
+   "edits": 1,
+   "overall": [
+    97,
+    98
+   ],
+   "moved": [
+    "components +6",
+    "system +3"
+   ],
+   "resolved": [
+    "cp-duplicates"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,158 @@
+{
+ "ms": 1058,
+ "counts": {
+  "button": 30,
+  "navigation": 1
+ },
+ "radii": [
+  {
+   "px": 0,
+   "uses": 24
+  },
+  {
+   "px": 999,
+   "uses": 6
+  }
+ ],
+ "flags": [],
+ "passed": [
+  "cp-duplicates",
+  "cp-variants",
+  "cp-radius",
+  "cp-padding"
+ ],
+ "variants": [
+  {
+   "id": "button-3",
+   "type": "button",
+   "count": 5,
+   "sample": "Show Features",
+   "sig": {
+    "bg": null,
+    "fg": "#616161",
+    "border": "1px #d0d0d0",
+    "radius": 0,
+    "padX": 4,
+    "padY": 0,
+    "height": 54,
+    "fontSize": 16,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-4",
+   "type": "button",
+   "count": 3,
+   "sample": "Start for Free",
+   "sig": {
+    "bg": "#000000",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 23,
+    "padY": 0,
+    "height": 42,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-0",
+   "type": "button",
+   "count": 1,
+   "sample": "Start for free",
+   "sig": {
+    "bg": "#166aea",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 15,
+    "padY": 6,
+    "height": 30,
+    "fontSize": 12,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-1",
+   "type": "button",
+   "count": 1,
+   "sample": "open navigation",
+   "sig": {
+    "bg": null,
+    "fg": "#000000",
+    "border": null,
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "height": 24,
+    "fontSize": 10,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-2",
+   "type": "button",
+   "count": 1,
+   "sample": "Start for Free",
+   "sig": {
+    "bg": "#101585",
+    "fg": "#ffffff",
+    "border": null,
+    "radius": 999,
+    "padX": 25,
+    "padY": 0,
+    "height": 54,
+    "fontSize": 20,
+    "weight": 400,
+    "shadow": true
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  },
+  {
+   "id": "button-5",
+   "type": "button",
+   "count": 1,
+   "sample": "Explore Sites",
+   "sig": {
+    "bg": "#e2d8ff",
+    "fg": "#00524e",
+    "border": null,
+    "radius": 999,
+    "padX": 23,
+    "padY": 0,
+    "height": 42,
+    "fontSize": 14,
+    "weight": 400,
+    "shadow": false
+   },
+   "merge": null,
+   "diff": null,
+   "hover": null,
+   "focus": null
+  }
+ ]
+}

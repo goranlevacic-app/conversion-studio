@@ -1,0 +1,526 @@
+{
+ "t": {
+  "flags": [
+   {
+    "id": "tp-scale",
+    "severity": "minor",
+    "measured": true,
+    "title": "Text sizes don’t follow a scale",
+    "evidence": "11 sizes set the text; the closest scale (minor third, ×1.2 from the 12px body) explains 55% of them. Off the scale: 32px, 28px, 26px, 16px, 13px.",
+    "why": "Sizes from one ratio make the levels of the hierarchy distinct and predictable; sizes a pixel or two apart look like mistakes and blur levels together.",
+    "fix": "Use the proposed minor third scale (11, 12, 14, 18, 20, 24, 30, 36px); 4 sizes merge into a neighbour.",
+    "alternatives": [
+     "A larger ratio (1.333 or more) for marketing pages with few levels",
+     "Fluid sizes (clamp) between a phone and a desktop scale"
+    ],
+    "validate": "Measured: re-run; the share of sizes on the scale should reach 60% or more, with fewer sizes.",
+    "els": [
+     "372",
+     "360",
+     "373",
+     "348",
+     "361",
+     "349",
+     "75",
+     "94",
+     "422",
+     "393",
+     "384",
+     "402",
+     "480",
+     "600",
+     "634",
+     "684",
+     "704",
+     "730",
+     "489",
+     "882",
+     "881",
+     "880"
+    ]
+   },
+   {
+    "id": "tp-centred",
+    "severity": "minor",
+    "measured": false,
+    "title": "1 long paragraph is centred",
+    "evidence": "“After your free trial, the annual subscr…”: 4 lines.",
+    "why": "Each centred line starts somewhere different, so the eye has to search for it; centring suits short headings and captions.",
+    "fix": "Left-align paragraphs of more than three lines.",
+    "alternatives": [
+     "Shorten the text so it fits in two or three lines"
+    ],
+    "validate": "Measured: centred paragraphs of four lines or more after the change.",
+    "els": [
+     "459"
+    ]
+   }
+  ],
+  "passed": [
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-headings"
+  ],
+  "body": {
+   "px": 12,
+   "family": "Headspace Apercu",
+   "lineHeight": 1.33,
+   "weight": 500
+  },
+  "families": [
+   {
+    "name": "Headspace Apercu",
+    "chars": 2457,
+    "share": 1,
+    "roles": [
+     "headings",
+     "body",
+     "links"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 382,
+    "share": 0.155
+   },
+   {
+    "weight": 500,
+    "chars": 1612,
+    "share": 0.656
+   },
+   {
+    "weight": 600,
+    "chars": 44,
+    "share": 0.018
+   },
+   {
+    "weight": 700,
+    "chars": 396,
+    "share": 0.161
+   },
+   {
+    "weight": 900,
+    "chars": 23,
+    "share": 0.009
+   }
+  ],
+  "sizes": [
+   {
+    "px": 36,
+    "share": 0.04,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 36
+   },
+   {
+    "px": 32,
+    "share": 0.014,
+    "roles": [
+     "h3",
+     "heading (styled)"
+    ],
+    "onScale": false,
+    "proposed": 30
+   },
+   {
+    "px": 28,
+    "share": 0.042,
+    "roles": [
+     "h3"
+    ],
+    "onScale": false,
+    "proposed": 30
+   },
+   {
+    "px": 26,
+    "share": 0.099,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 24
+   },
+   {
+    "px": 24,
+    "share": 0.031,
+    "roles": [
+     "h4",
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 24
+   },
+   {
+    "px": 20,
+    "share": 0.012,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 20
+   },
+   {
+    "px": 18,
+    "share": 0.222,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 18
+   },
+   {
+    "px": 16,
+    "share": 0.059,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 18
+   },
+   {
+    "px": 14,
+    "share": 0.024,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 14
+   },
+   {
+    "px": 13,
+    "share": 0.14,
+    "roles": [
+     "link",
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 14
+   },
+   {
+    "px": 12,
+    "share": 0.317,
+    "roles": [
+     "body",
+     "link",
+     "h4"
+    ],
+    "onScale": true,
+    "proposed": 12
+   }
+  ],
+  "scale": {
+   "ratio": 1.2,
+   "ratioName": "minor third",
+   "fit": 0.55,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 12,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 14,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 18,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 20,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 24,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 30,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 36,
+     "step": 6,
+     "name": "+6"
+    }
+   ],
+   "consolidates": 4
+  },
+  "headings": [
+   {
+    "level": 2,
+    "px": 36,
+    "count": 4
+   },
+   {
+    "level": 3,
+    "px": 32,
+    "count": 6
+   },
+   {
+    "level": 4,
+    "px": 12,
+    "count": 5
+   }
+  ],
+  "measure": {
+   "median": 36,
+   "paragraphs": 8,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 123,
+   "share": 0.05
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-palette",
+    "severity": "minor",
+    "measured": false,
+    "title": "7 distinct saturated colours",
+    "evidence": "#0061ef (primary), #ffa500 (accent), #ff7300 (accent), #ff7e1d (secondary), #ffce00 (accent), #fc5500 (accent), #3860be (accent). Judged busy above 5.",
+    "why": "Each extra colour competes for attention and weakens what colour means on the page.",
+    "fix": "Keep the primary (#0061ef) and one or two accents; map the rest to tints of those or to neutrals.",
+    "alternatives": [
+     "Keep illustrative colours inside illustrations only"
+    ],
+    "validate": "Measured: the number of saturated colours after the change.",
+    "els": []
+   },
+   {
+    "id": "cl-near",
+    "severity": "minor",
+    "measured": true,
+    "title": "3 colours appear in several near-identical shades",
+    "evidence": "#f9f4f2: #f9f4f2, #ffffff, #f5f2ed; #44423f: #44423f, #4b4c4d; #000000: #000000, #141313.",
+    "why": "Shades a few steps apart look like mistakes and make the colour system hard to keep consistent.",
+    "fix": "Use one value for each (the most used, kept in the tokens below).",
+    "alternatives": [
+     "Define the variants on purpose as tints (100–900) and use only those"
+    ],
+    "validate": "Measured: shades per colour after the change.",
+    "els": []
+   },
+   {
+    "id": "cl-states",
+    "severity": "minor",
+    "measured": true,
+    "title": "Some actions change on hover and others don’t",
+    "evidence": "5 of 6 prominent buttons have a hover style in the page’s stylesheets; 1 have none (for example “Monthly7 days free$12.99 USD/m”). Styles set by scripts aren’t seen.",
+    "why": "Consistent feedback tells people what is clickable; an action that doesn’t respond looks broken or disabled.",
+    "fix": "Give every button the same hover and focus treatment (for example a darker fill and a focus ring).",
+    "alternatives": [
+     "Shared button component with built-in states"
+    ],
+    "validate": "Measured: buttons with hover and focus styles after the change.",
+    "els": [
+     "445"
+    ]
+   }
+  ],
+  "passed": [
+   "cl-cta",
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-links"
+  ],
+  "groups": [
+   {
+    "hex": "#0061ef",
+    "role": "primary",
+    "why": "fills 8 of the 22 buttons",
+    "area": 0.037,
+    "text": 0.006,
+    "cta": 8,
+    "members": 1
+   },
+   {
+    "hex": "#f9f4f2",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.902,
+    "text": 0.059,
+    "cta": 5,
+    "members": 3
+   },
+   {
+    "hex": "#ffa500",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.004,
+    "text": 0,
+    "cta": 4,
+    "members": 1
+   },
+   {
+    "hex": "#ff7300",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.003,
+    "text": 0,
+    "cta": 2,
+    "members": 1
+   },
+   {
+    "hex": "#2d2c2b",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.004,
+    "text": 0.141,
+    "cta": 1,
+    "members": 1
+   },
+   {
+    "hex": "#44423f",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.015,
+    "text": 0.7,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#ff7e1d",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.019,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#ffce00",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.014,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#d2d5de",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#000000",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.036,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#fc5500",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.019,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#63605d",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.014,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#3860be",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.011,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#413d45",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.01,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0c6ff9",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0.001,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0000ff",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.004,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "split complementary",
+   "hues": [
+    216,
+    39,
+    27,
+    26
+   ]
+  },
+  "states": {
+   "ctas": 6,
+   "hover": 5,
+   "focus": 5,
+   "unreadable": 0
+  },
+  "imageShare": 0.214
+ },
+ "ms": [
+  6,
+  34
+ ],
+ "cp": {
+  "flags": [
+   "cp-variants",
+   "cp-padding",
+   "cp-focus"
+  ],
+  "counts": {
+   "button": 25,
+   "input": 1,
+   "accordion": 5,
+   "modal": 1
+  },
+  "ms": 69
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "ms": 3870,
+ "count": 2,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Filled in the primary colour",
+   "edits": 1,
+   "overall": [
+    99,
+    97
+   ],
+   "moved": [
+    "colour -7",
+    "conversion -15"
+   ],
+   "resolved": [],
+   "added": [
+    "cl-cta-contrast"
+   ],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [
+    "main",
+    "buttons",
+    "findings"
+   ],
+   "better": []
+  },
+  {
+   "id": "decor",
+   "alt": "Smaller",
+   "edits": 1,
+   "overall": [
+    99,
+    99
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "The visual takes the first look; the action comes late"
+   ],
+   "worse": [],
+   "better": [
+    "headline",
+    "rhythm"
+   ]
+  }
+ ]
+}

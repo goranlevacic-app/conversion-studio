@@ -1,0 +1,334 @@
+{
+ "t": {
+  "flags": [],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-headings"
+  ],
+  "body": {
+   "px": 28,
+   "family": "matter",
+   "lineHeight": null,
+   "weight": 570
+  },
+  "families": [
+   {
+    "name": "matter",
+    "chars": 173,
+    "share": 1,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 570,
+    "chars": 6,
+    "share": 0.035
+   },
+   {
+    "weight": 670,
+    "chars": 167,
+    "share": 0.965
+   }
+  ],
+  "sizes": [
+   {
+    "px": 46,
+    "share": 0.809,
+    "roles": [
+     "h1",
+     "h2",
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 46
+   },
+   {
+    "px": 36,
+    "share": 0.156,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 36
+   },
+   {
+    "px": 28,
+    "share": 0.035,
+    "roles": [
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 28
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 1,
+   "proposed": [
+    {
+     "px": 22,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 25,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 28,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 32,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 36,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 40,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 46,
+     "step": 4,
+     "name": "+4"
+    }
+   ],
+   "consolidates": 0
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 46,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 46,
+    "count": 7
+   }
+  ],
+  "measure": {
+   "median": null,
+   "paragraphs": 0,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-cta",
+    "severity": "minor",
+    "measured": true,
+    "title": "The main action’s colour is also used on things that aren’t actions",
+    "evidence": "“Try for $0.00” is filled #027e6f; 3 non-interactive blocks at least as large use the same colour.",
+    "why": "An action stands out when its colour is reserved for actions; shared with banners or cards, it stops signalling “click here”.",
+    "fix": "Keep #027e6f for actions; give the other blocks a tint of it or a neutral.",
+    "alternatives": [
+     "Keep the colour on the blocks, but give actions a distinct shape and contrast"
+    ],
+    "validate": "Measured: non-interactive blocks in the action colour after the change; then an A/B test of clicks on the main action.",
+    "els": [
+     "630",
+     "679",
+     "753"
+    ]
+   },
+   {
+    "id": "cl-links",
+    "severity": "minor",
+    "measured": true,
+    "title": "Links in text are told apart by colour alone",
+    "evidence": "2 of 2 links inside paragraphs have no underline and less than 3:1 contrast with the text around them (for example “Learn more”).",
+    "why": "People who don’t see the colour difference can’t find the links (WCAG 1.4.1).",
+    "fix": "Underline links in running text, or make them at least 3:1 against the text colour and add a non-colour cue on hover and focus.",
+    "alternatives": [
+     "A heavier weight for links"
+    ],
+    "validate": "Measured: links in text without a non-colour cue after the change.",
+    "els": [
+     "1718",
+     "1735"
+    ]
+   }
+  ],
+  "passed": [
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.824,
+    "text": 0.166,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#027e6f",
+    "role": "primary",
+    "why": "fills 2 of the 8 buttons",
+    "area": 0.005,
+    "text": 0.01,
+    "cta": 2,
+    "members": 1
+   },
+   {
+    "hex": "#1c1c1c",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.365,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#00231f",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.088,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#eafaf9",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.083,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0e101a",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.306,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#e7e9f5",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#cdd1dc",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#27282e",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.109,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0d8065",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#545454",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.025,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#016a5e",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.02,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#73e1d4",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "analogous (neighbouring hues)",
+   "hues": [
+    173,
+    173,
+    166,
+    173
+   ]
+  },
+  "states": {
+   "ctas": 5,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 6
+  },
+  "imageShare": 0.011
+ },
+ "ms": [
+  10,
+  52
+ ],
+ "cp": {
+  "flags": [
+   "cp-duplicates",
+   "cp-focus"
+  ],
+  "counts": {
+   "navigation": 2,
+   "button": 12,
+   "table": 4,
+   "accordion": 38,
+   "badge": 1,
+   "card": 2
+  },
+  "ms": 69
+ }
+}

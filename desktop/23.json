@@ -1,0 +1,175 @@
+{
+ "url": "https://www.headspace.com/subscriptions",
+ "flags": [],
+ "passed": [
+  "hi-competing",
+  "hi-cta-missed",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "minor",
+    "measured": true,
+    "title": "1 heading sits as close to the content above as to their own",
+    "evidence": "“On iOS and Google Play”: 12px above, 106px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "362"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 4,
+   "gutter": 28,
+   "left": -231,
+   "width": 1902,
+   "explained": 0.07142857142857142,
+   "checked": 7
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.9,
+   "distinct": 32
+  },
+  "balance": {
+   "cx": 722.4411831363979,
+   "cy": 697.3911847184056,
+   "offsetX": 0.0025669643915855454,
+   "leftShare": 0.16025686053461613,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.25
+  },
+  "density": {
+   "firstScreen": 0.16
+  },
+  "sections": [
+   {
+    "label": "div",
+    "pad": [
+     16,
+     16
+    ],
+    "coverage": 0.06
+   },
+   {
+    "label": "Be kind to your mind",
+    "pad": [
+     112,
+     160
+    ],
+    "coverage": 0.12
+   },
+   {
+    "label": "Check out our student and family plans, too.",
+    "pad": [
+     0,
+     0
+    ],
+    "coverage": 1
+   },
+   {
+    "label": "Get a coach that gets it",
+    "pad": [
+     80,
+     128
+    ],
+    "coverage": 0.35
+   },
+   {
+    "label": "Join millions meditating with Headspace",
+    "pad": [
+     78,
+     131
+    ],
+    "coverage": 0.18
+   },
+   {
+    "label": "div",
+    "pad": [
+     120,
+     24
+    ],
+    "coverage": 0.2
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "image",
+   "label": "Curved Line Background White",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Be kind to your mind",
+   "prominence": 95,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "image",
+   "label": "hero background",
+   "prominence": 88,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Start your free trial",
+   "prominence": 85,
+   "tier": 1,
+   "order": 3
+  },
+  {
+   "kind": "heading",
+   "label": "Unlock everything",
+   "prominence": 85,
+   "tier": 1,
+   "order": 12
+  },
+  {
+   "kind": "heading",
+   "label": "Join millions meditating with Headspace",
+   "prominence": 85,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "What members are saying",
+   "prominence": 84,
+   "tier": 2
+  },
+  {
+   "kind": "image",
+   "label": "Homepage-Module-V1",
+   "prominence": 80,
+   "tier": 2,
+   "order": 10
+  }
+ ],
+ "counts": {
+  "elements": 174,
+  "primary": 5,
+  "secondary": 16
+ }
+}

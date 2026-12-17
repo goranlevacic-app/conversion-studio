@@ -1,0 +1,168 @@
+{
+ "url": "https://www.wix.com/plans",
+ "flags": [
+  {
+   "id": "hi-cta-missed",
+   "severity": "major",
+   "title": "The main action is easy to miss",
+   "evidence": "“Start for Free” has prominence 84 (tier 1), below the first screen, 10th in the predicted order.",
+   "why": "An action that isn’t seen early is clicked less, whatever its label says.",
+   "fix": "Raise its contrast or size, give it more space, or move it higher; keep it the only filled button nearby.",
+   "alternatives": [
+    "Repeat the action after the first section",
+    "A sticky action bar on phones"
+   ],
+   "els": [
+    "3077"
+   ]
+  }
+ ],
+ "passed": [
+  "hi-competing",
+  "hi-flat",
+  "hi-decor",
+  "hi-headline",
+  "hi-density"
+ ],
+ "composition": {
+  "flags": [
+   {
+    "id": "co-proximity",
+    "severity": "major",
+    "measured": true,
+    "title": "3 headings sit as close to the content above as to their own",
+    "evidence": "“14-day money-back guarantee”: 43px above, 84px below; “Explore Wix Studio”: 21px above, 125px below; “Are there special programs for schools o”: 64px above, 229px below.",
+    "why": "People group what is close together (Gestalt proximity); a heading that isn’t closer to its own content reads as belonging to the block above.",
+    "fix": "Make the space above each heading clearly larger than the space below it (for example 2–3 times).",
+    "alternatives": [
+     "Separate the groups with a divider or a background change"
+    ],
+    "validate": "Measured: space above vs below each heading after the change.",
+    "els": [
+     "300",
+     "3403",
+     "3907"
+    ]
+   }
+  ],
+  "passed": [
+   "co-align",
+   "co-rhythm",
+   "co-balance",
+   "co-sections",
+   "co-floor",
+   "co-density"
+  ],
+  "grid": {
+   "columns": 8,
+   "gutter": 22,
+   "left": 0,
+   "width": 1473.09375,
+   "explained": 0.08620689655172414,
+   "checked": 58
+  },
+  "rhythm": {
+   "base": 4,
+   "onScale": 0.78,
+   "distinct": 37
+  },
+  "balance": {
+   "cx": 643.2748864491558,
+   "cy": 505.4096464074555,
+   "offsetX": -0.12663415149354096,
+   "leftShare": 0.7295258319821092,
+   "cols": 12,
+   "rows": 8,
+   "aboveFoldShare": 0.31
+  },
+  "density": {
+   "firstScreen": 0.26
+  },
+  "sections": [
+   {
+    "label": "header",
+    "pad": [
+     0,
+     1
+    ],
+    "coverage": 0.45
+   },
+   {
+    "label": "Find the right plan for you",
+    "pad": [
+     42,
+     175
+    ],
+    "coverage": 0.21
+   },
+   {
+    "label": "div",
+    "pad": [
+     54,
+     38
+    ],
+    "coverage": 0.23
+   }
+  ]
+ },
+ "top": [
+  {
+   "kind": "heading",
+   "label": "Find the right plan for you",
+   "prominence": 100,
+   "tier": 1,
+   "order": 1
+  },
+  {
+   "kind": "heading",
+   "label": "Create your site and scale with the right plan.",
+   "prominence": 86,
+   "tier": 1
+  },
+  {
+   "kind": "cta",
+   "label": "Start for Free",
+   "prominence": 84,
+   "tier": 1,
+   "order": 10
+  },
+  {
+   "kind": "heading",
+   "label": "Get a strong foundation with every plan",
+   "prominence": 83,
+   "tier": 1,
+   "order": 9
+  },
+  {
+   "kind": "cta",
+   "label": "Start for free",
+   "prominence": 82,
+   "tier": 1,
+   "order": 2
+  },
+  {
+   "kind": "heading",
+   "label": "159",
+   "prominence": 80,
+   "tier": 2,
+   "order": 6
+  },
+  {
+   "kind": "heading",
+   "label": "17",
+   "prominence": 80,
+   "tier": 2
+  },
+  {
+   "kind": "heading",
+   "label": "29",
+   "prominence": 80,
+   "tier": 2
+  }
+ ],
+ "counts": {
+  "elements": 286,
+  "primary": 5,
+  "secondary": 16
+ }
+}

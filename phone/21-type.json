@@ -1,0 +1,288 @@
+{
+ "t": {
+  "flags": [],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-headings"
+  ],
+  "body": {
+   "px": 28,
+   "family": "matter",
+   "lineHeight": null,
+   "weight": 570
+  },
+  "families": [
+   {
+    "name": "matter",
+    "chars": 160,
+    "share": 1,
+    "roles": [
+     "headings",
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 570,
+    "chars": 6,
+    "share": 0.038
+   },
+   {
+    "weight": 670,
+    "chars": 154,
+    "share": 0.963
+   }
+  ],
+  "sizes": [
+   {
+    "px": 30,
+    "share": 0.875,
+    "roles": [
+     "h1",
+     "heading (styled)",
+     "h2"
+    ],
+    "onScale": false,
+    "proposed": 28
+   },
+   {
+    "px": 28,
+    "share": 0.125,
+    "roles": [
+     "h2",
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 28
+   }
+  ],
+  "scale": {
+   "ratio": 1.618,
+   "ratioName": "golden ratio",
+   "fit": 0.5,
+   "proposed": [
+    {
+     "px": 11,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 17,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 28,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 45,
+     "step": 1,
+     "name": "+1"
+    }
+   ],
+   "consolidates": 1
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 30,
+    "count": 1
+   },
+   {
+    "level": 2,
+    "px": 30,
+    "count": 6
+   }
+  ],
+  "measure": {
+   "median": null,
+   "paragraphs": 0,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 0,
+   "share": 0
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-links",
+    "severity": "minor",
+    "measured": true,
+    "title": "Links in text are told apart by colour alone",
+    "evidence": "2 of 2 links inside paragraphs have no underline and less than 3:1 contrast with the text around them (for example “Learn more”).",
+    "why": "People who don’t see the colour difference can’t find the links (WCAG 1.4.1).",
+    "fix": "Underline links in running text, or make them at least 3:1 against the text colour and add a non-colour cue on hover and focus.",
+    "alternatives": [
+     "A heavier weight for links"
+    ],
+    "validate": "Measured: links in text without a non-colour cue after the change.",
+    "els": [
+     "1718",
+     "1735"
+    ]
+   }
+  ],
+  "passed": [
+   "cl-cta",
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.756,
+    "text": 0.221,
+    "cta": 0,
+    "members": 2
+   },
+   {
+    "hex": "#027e6f",
+    "role": "primary",
+    "why": "fills 2 of the 5 buttons",
+    "area": 0.016,
+    "text": 0.013,
+    "cta": 2,
+    "members": 1
+   },
+   {
+    "hex": "#00231f",
+    "role": "secondary",
+    "why": "the saturated colour covering the most of the page after the primary",
+    "area": 0.142,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#cdd1dc",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#1c1c1c",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.468,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#e7e9f5",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#eafaf9",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.087,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0d8065",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#27282e",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.145,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#0e101a",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.094,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#545454",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.033,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#016a5e",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0.027,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#73e1d4",
+    "role": "accent",
+    "why": "another saturated colour, used less",
+    "area": 0,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": {
+   "kind": "analogous (neighbouring hues)",
+   "hues": [
+    173,
+    173,
+    166,
+    173
+   ]
+  },
+  "states": {
+   "ctas": 5,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 6
+  },
+  "imageShare": 0.034
+ },
+ "ms": [
+  8,
+  48
+ ],
+ "cp": {
+  "flags": [],
+  "counts": {
+   "button": 6,
+   "navigation": 1,
+   "badge": 1
+  },
+  "ms": 38
+ }
+}

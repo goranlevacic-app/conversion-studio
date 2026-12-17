@@ -1,0 +1,111 @@
+{
+ "ms": 1072,
+ "count": 4,
+ "results": [
+  {
+   "id": "main-action",
+   "alt": "Filled in the primary colour",
+   "edits": 1,
+   "overall": [
+    95,
+    95
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "main"
+   ]
+  },
+  {
+   "id": "headline",
+   "alt": "One step up the scale (18px)",
+   "edits": 1,
+   "overall": [
+    95,
+    95
+   ],
+   "moved": [
+    "hierarchy +21",
+    "composition +3",
+    "colour -10",
+    "system -6",
+    "conversion -8"
+   ],
+   "resolved": [
+    "hi-cta-missed",
+    "hi-flat"
+   ],
+   "added": [
+    "cl-cta-contrast",
+    "cl-near"
+   ],
+   "changed": [],
+   "decisionsResolved": [
+    "The visual takes the first look; the action comes late"
+   ],
+   "worse": [
+    "rhythm"
+   ],
+   "better": [
+    "main",
+    "scale"
+   ]
+  },
+  {
+   "id": "decor",
+   "alt": "Smaller",
+   "edits": 1,
+   "overall": [
+    95,
+    96
+   ],
+   "moved": [
+    "hierarchy +6",
+    "composition +3"
+   ],
+   "resolved": [
+    "hi-flat"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [
+    "The visual takes the first look; the action comes late"
+   ],
+   "worse": [
+    "rhythm"
+   ],
+   "better": [
+    "main",
+    "headline",
+    "findings"
+   ]
+  },
+  {
+   "id": "padding",
+   "alt": "The most used padding per size",
+   "edits": 1,
+   "overall": [
+    95,
+    96
+   ],
+   "moved": [
+    "layout +3",
+    "components +6"
+   ],
+   "resolved": [
+    "cp-padding"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  }
+ ]
+}

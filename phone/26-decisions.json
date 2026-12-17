@@ -1,0 +1,176 @@
+{
+ "ms": 213,
+ "context": {
+  "pageType": {
+   "value": "pricing",
+   "source": "inferred",
+   "confidence": "high",
+   "evidence": [
+    "the address contains “/pricing”",
+    "28 prices or billing periods in the text",
+    "plan names next to prices"
+   ]
+  },
+  "audience": {
+   "value": "businesses",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "23 business terms (team, enterprise, sales…)"
+   ]
+  },
+  "goal": {
+   "value": "signup",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "usual for a pricing page"
+   ]
+  },
+  "objective": {
+   "value": "more sign-ups and trials",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "assumed from the goal; enter the real objective for a sharper judgement"
+   ]
+  }
+ },
+ "decisions": [
+  {
+   "role": "main-action",
+   "label": "cta",
+   "status": "concern",
+   "facts": [
+    "“cta”, 26×26px at 358, 46",
+    "prominence 40 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention",
+    "contrast 10.79:1 against its surroundings",
+    "no fill"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Lets people act on “cta”; taken as the main action because it is the most prominent action in the first screen.",
+    "position:fits:measured: In the first screen (top at 46px), where a pricing page needs its action.",
+    "prominence:concern:predicted: prominence 40 of 100 (tertiary tier), not among the first in the predicted order of attention. On a pricing page the plans lead; the action should be among the first 8 things seen: it isn’t.",
+    "goal:not evaluated:inferred: Its words (“cta”) don’t name a common goal, and the goal is only a guess: set the goal above to check the label.",
+    "business:not evaluated:inferred: Not evaluated: enter the business objective above.",
+    "load:concern:measured: 2 other actions in the first screen are nearly as prominent (“Copy this page as …”, “More Markdown acti…”), so people have to choose before they act.",
+    "consistency:fits:measured: One of 4 button styles, 1 use on the page."
+   ],
+   "recs": [
+    "main-prominence [High] The main action doesn’t lead the page",
+    "main-rivals [Medium] Several actions compete for the first click"
+   ]
+  },
+  {
+   "role": "headline",
+   "label": "for free.",
+   "status": "concern",
+   "facts": [
+    "“for free.”",
+    "30px, 2 words",
+    "prominence 67 of 100 (secondary tier)",
+    "5th in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Tells people where they are and what they get; taken as the headline because it is the largest heading in the first screen.",
+    "position:fits:measured: Top at 406px, in the upper part of the first screen.",
+    "prominence:concern:predicted: 30px, prominence 67 of 100 (secondary tier), 5th in the predicted order of attention. It should be among the first things seen.",
+    "load:fits:measured: 2 words.",
+    "goal:not evaluated:inferred: Whether the words promise what visitors came for needs people (a five-second test) or the AI review below.",
+    "business:not evaluated:inferred: Depends on the message, which isn’t judged from measurements.",
+    "consistency:fits:measured: 30px is a step of the page’s type scale."
+   ],
+   "recs": [
+    "headline-prominence [Medium] The headline isn’t among the first things seen"
+   ]
+  },
+  {
+   "role": "secondary-action",
+   "label": "Copy this page as Markdown",
+   "status": "concern",
+   "facts": [
+    "“Copy this page as Markdown”",
+    "prominence 44 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention",
+    "text style"
+   ],
+   "answers": [
+    "purpose:fits:inferred: An alternative path: “Copy this page as Markdown”.",
+    "position:fits:measured: In the first screen, apart from the main action.",
+    "prominence:concern:predicted: prominence 44 of 100 (tertiary tier); the main action has 40. Nearly equal, so it competes rather than supports.",
+    "consistency:fits:measured: A different style from the main action, as a secondary action should be.",
+    "goal:not evaluated:inferred: Serves a different intent; whether that intent matters is for you to judge.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:concern:measured: Adds an equal choice next to the main action."
+   ],
+   "recs": [
+    "secondary-1633 [Medium] A secondary action looks as important as the main one"
+   ]
+  },
+  {
+   "role": "secondary-action",
+   "label": "More Markdown actions",
+   "status": "concern",
+   "facts": [
+    "“More Markdown actions”",
+    "prominence 44 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention",
+    "text style"
+   ],
+   "answers": [
+    "purpose:fits:inferred: An alternative path: “More Markdown actions”.",
+    "position:fits:measured: In the first screen, apart from the main action.",
+    "prominence:concern:predicted: prominence 44 of 100 (tertiary tier); the main action has 40. Nearly equal, so it competes rather than supports.",
+    "consistency:fits:measured: A different style from the main action, as a secondary action should be.",
+    "goal:not evaluated:inferred: Serves a different intent; whether that intent matters is for you to judge.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:concern:measured: Adds an equal choice next to the main action."
+   ],
+   "recs": [
+    "secondary-1640 [Medium] A secondary action looks as important as the main one"
+   ]
+  },
+  {
+   "role": "visual",
+   "label": "Background image",
+   "status": "concern",
+   "facts": [
+    "390×844px",
+    "prominence 100 of 100 (primary tier)",
+    "1st in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Shows the product or sets the mood next to the message.",
+    "position:fits:measured: In the first screen, 390×844px.",
+    "prominence:concern:predicted: prominence 100 of 100 (primary tier), 1st in the predicted order of attention. It takes the first look while the main action comes late.",
+    "goal:not evaluated:inferred: Whether the picture helps people understand the offer needs people to judge.",
+    "business:not evaluated:inferred: Not judged from measurements.",
+    "load:concern:measured: Covers 100% of the first screen.",
+    "consistency:not evaluated:measured: Images aren’t compared for style."
+   ],
+   "recs": [
+    "visual-first [Low] The visual takes the first look; the action comes late"
+   ]
+  },
+  {
+   "role": "navigation",
+   "label": "Top navigation",
+   "status": "fits",
+   "facts": [
+    "6 visible items",
+    "“Home”, “MCP”, “CLI”, “Self-driving”, “Pricing”, “Docs”"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Lets people move to other parts of the site.",
+    "position:fits:measured: At the top, where people look for it.",
+    "prominence:not evaluated:predicted: Navigation is meant to be findable rather than prominent; see the hierarchy tab for its weight.",
+    "goal:fits:inferred: Supports people who need something else than this page.",
+    "business:not evaluated:inferred: Not judged from measurements.",
+    "load:fits:measured: 6 visible links and buttons (judged many above 9 for a pricing page).",
+    "consistency:not evaluated:measured: Compared with the other pages in Design System, not here."
+   ],
+   "recs": []
+  }
+ ]
+}

@@ -1,0 +1,98 @@
+{
+ "ms": 1671,
+ "count": 4,
+ "results": [
+  {
+   "id": "headline",
+   "alt": "One step up the scale (34px)",
+   "edits": 1,
+   "overall": [
+    95,
+    94
+   ],
+   "moved": [
+    "hierarchy -6",
+    "composition -3"
+   ],
+   "resolved": [],
+   "added": [
+    "hi-flat"
+   ],
+   "changed": [],
+   "decisionsResolved": [
+    "The headline isn’t among the first things seen"
+   ],
+   "worse": [
+    "findings"
+   ],
+   "better": [
+    "headline",
+    "rhythm",
+    "scale"
+   ]
+  },
+  {
+   "id": "leading",
+   "alt": "Line height 1.5",
+   "edits": 30,
+   "overall": [
+    95,
+    95
+   ],
+   "moved": [],
+   "resolved": [],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": []
+  },
+  {
+   "id": "centred",
+   "alt": "Left-aligned",
+   "edits": 3,
+   "overall": [
+    95,
+    96
+   ],
+   "moved": [
+    "typography +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "tp-centred"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "findings"
+   ]
+  },
+  {
+   "id": "proximity",
+   "alt": "Move the space above the heading",
+   "edits": 1,
+   "overall": [
+    95,
+    96
+   ],
+   "moved": [
+    "composition +6",
+    "cognitive +3"
+   ],
+   "resolved": [
+    "co-proximity"
+   ],
+   "added": [],
+   "changed": [],
+   "decisionsResolved": [],
+   "worse": [],
+   "better": [
+    "rhythm",
+    "findings"
+   ]
+  }
+ ]
+}

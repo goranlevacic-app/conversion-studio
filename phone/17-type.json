@@ -1,0 +1,345 @@
+{
+ "t": {
+  "flags": [],
+  "passed": [
+   "tp-scale",
+   "tp-families",
+   "tp-weights",
+   "tp-leading",
+   "tp-measure",
+   "tp-centred",
+   "tp-headings",
+   "tp-caps"
+  ],
+  "body": {
+   "px": 16,
+   "family": "WF Visual Sans Variable",
+   "lineHeight": 1.6,
+   "weight": 400
+  },
+  "families": [
+   {
+    "name": "WF Visual Sans Variable",
+    "chars": 4952,
+    "share": 1,
+    "roles": [
+     "headings",
+     "links",
+     "body"
+    ]
+   }
+  ],
+  "weights": [
+   {
+    "weight": 400,
+    "chars": 3455,
+    "share": 0.698
+   },
+   {
+    "weight": 500,
+    "chars": 1123,
+    "share": 0.227
+   },
+   {
+    "weight": 550,
+    "chars": 6,
+    "share": 0.001
+   },
+   {
+    "weight": 600,
+    "chars": 234,
+    "share": 0.047
+   },
+   {
+    "weight": 700,
+    "chars": 134,
+    "share": 0.027
+   }
+  ],
+  "sizes": [
+   {
+    "px": 46.3,
+    "share": 0.009,
+    "roles": [
+     "h1",
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 46.3
+   },
+   {
+    "px": 33.5,
+    "share": 0.011,
+    "roles": [
+     "h2"
+    ],
+    "onScale": true,
+    "proposed": 33.5
+   },
+   {
+    "px": 28.8,
+    "share": 0.001,
+    "roles": [
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 28.8
+   },
+   {
+    "px": 22.6,
+    "share": 0.005,
+    "roles": [
+     "heading (styled)"
+    ],
+    "onScale": true,
+    "proposed": 22.6
+   },
+   {
+    "px": 20.8,
+    "share": 0.028,
+    "roles": [
+     "text"
+    ],
+    "onScale": false,
+    "proposed": 20.3
+   },
+   {
+    "px": 20.3,
+    "share": 0.046,
+    "roles": [
+     "h2",
+     "h3"
+    ],
+    "onScale": true,
+    "proposed": 20.3
+   },
+   {
+    "px": 18.1,
+    "share": 0.149,
+    "roles": [
+     "h3",
+     "h2",
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 18.1
+   },
+   {
+    "px": 16,
+    "share": 0.419,
+    "roles": [
+     "link",
+     "body"
+    ],
+    "onScale": true,
+    "proposed": 16
+   },
+   {
+    "px": 14,
+    "share": 0.317,
+    "roles": [
+     "text"
+    ],
+    "onScale": true,
+    "proposed": 14
+   }
+  ],
+  "scale": {
+   "ratio": 1.125,
+   "ratioName": "major second",
+   "fit": 0.89,
+   "proposed": [
+    {
+     "px": 13,
+     "step": -2,
+     "name": "-2"
+    },
+    {
+     "px": 14,
+     "step": -1,
+     "name": "-1"
+    },
+    {
+     "px": 16,
+     "step": 0,
+     "name": "Body"
+    },
+    {
+     "px": 18.1,
+     "step": 1,
+     "name": "+1"
+    },
+    {
+     "px": 20.3,
+     "step": 2,
+     "name": "+2"
+    },
+    {
+     "px": 22.6,
+     "step": 3,
+     "name": "+3"
+    },
+    {
+     "px": 26,
+     "step": 4,
+     "name": "+4"
+    },
+    {
+     "px": 28.8,
+     "step": 5,
+     "name": "+5"
+    },
+    {
+     "px": 33.5,
+     "step": 6,
+     "name": "+6"
+    },
+    {
+     "px": 36,
+     "step": 7,
+     "name": "+7"
+    },
+    {
+     "px": 41,
+     "step": 8,
+     "name": "+8"
+    },
+    {
+     "px": 46.3,
+     "step": 9,
+     "name": "+9"
+    }
+   ],
+   "consolidates": 1
+  },
+  "headings": [
+   {
+    "level": 1,
+    "px": 46.3,
+    "count": 2
+   },
+   {
+    "level": 2,
+    "px": 20.3,
+    "count": 9
+   },
+   {
+    "level": 3,
+    "px": 20.3,
+    "count": 14
+   }
+  ],
+  "measure": {
+   "median": 35,
+   "paragraphs": 5,
+   "tooLong": 0
+  },
+  "lowContrast": {
+   "chars": 20,
+   "share": 0.004
+  }
+ },
+ "c": {
+  "flags": [
+   {
+    "id": "cl-links",
+    "severity": "minor",
+    "measured": true,
+    "title": "Links in text are told apart by colour alone",
+    "evidence": "6 of 6 links inside paragraphs have no underline and less than 3:1 contrast with the text around them (for example “customer support via email”).",
+    "why": "People who don’t see the colour difference can’t find the links (WCAG 1.4.1).",
+    "fix": "Underline links in running text, or make them at least 3:1 against the text colour and add a non-colour cue on hover and focus.",
+    "alternatives": [
+     "A heavier weight for links"
+    ],
+    "validate": "Measured: links in text without a non-colour cue after the change.",
+    "els": [
+     "8741",
+     "8742",
+     "8743",
+     "8744",
+     "8790",
+     "8848"
+    ]
+   }
+  ],
+  "passed": [
+   "cl-cta",
+   "cl-cta-contrast",
+   "cl-accent",
+   "cl-palette",
+   "cl-near"
+  ],
+  "groups": [
+   {
+    "hex": "#d8d8d8",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.012,
+    "text": 0,
+    "cta": 0,
+    "members": 1
+   },
+   {
+    "hex": "#080808",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.083,
+    "text": 0.748,
+    "cta": 3,
+    "members": 1
+   },
+   {
+    "hex": "#ffffff",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0.84,
+    "text": 0.116,
+    "cta": 1,
+    "members": 2
+   },
+   {
+    "hex": "#146ef5",
+    "role": "primary",
+    "why": "fills 3 of the 7 buttons",
+    "area": 0.065,
+    "text": 0,
+    "cta": 3,
+    "members": 1
+   },
+   {
+    "hex": "#5a5a5a",
+    "role": "neutral",
+    "why": "little colour: a grey, black, white or tint",
+    "area": 0,
+    "text": 0.136,
+    "cta": 0,
+    "members": 1
+   }
+  ],
+  "harmony": null,
+  "states": {
+   "ctas": 6,
+   "hover": 0,
+   "focus": 0,
+   "unreadable": 5
+  },
+  "imageShare": 0.024
+ },
+ "ms": [
+  35,
+  148
+ ],
+ "cp": {
+  "flags": [],
+  "counts": {
+   "accordion": 20,
+   "navigation": 2,
+   "button": 7,
+   "select": 5,
+   "tabs": 1,
+   "badge": 2
+  },
+  "ms": 184
+ }
+}

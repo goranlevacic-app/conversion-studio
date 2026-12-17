@@ -1,0 +1,169 @@
+{
+ "ms": 225,
+ "context": {
+  "pageType": {
+   "value": "pricing",
+   "source": "inferred",
+   "confidence": "high",
+   "evidence": [
+    "the address contains “/pricing/”",
+    "13 prices or billing periods in the text",
+    "plan names next to prices"
+   ]
+  },
+  "audience": {
+   "value": "businesses",
+   "source": "inferred",
+   "confidence": "medium",
+   "evidence": [
+    "14 business terms (team, enterprise, sales…)"
+   ]
+  },
+  "goal": {
+   "value": "signup",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "usual for a pricing page"
+   ]
+  },
+  "objective": {
+   "value": "more sign-ups and trials",
+   "source": "inferred",
+   "confidence": "low",
+   "evidence": [
+    "assumed from the goal; enter the real objective for a sharper judgement"
+   ]
+  }
+ },
+ "decisions": [
+  {
+   "role": "main-action",
+   "label": "Calculate your cost",
+   "status": "concern",
+   "facts": [
+    "“Calculate your cost”, 149×39px at 22, 538",
+    "prominence 68 of 100 (tertiary tier)",
+    "6th in the predicted order of attention",
+    "contrast 16.81:1 against its surroundings",
+    "filled #ffffff (neutral)"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Lets people act on “Calculate your cost”; taken as the main action because it is the most prominent action in the first screen.",
+    "position:fits:measured: In the first screen (top at 538px), where a pricing page needs its action.",
+    "prominence:concern:predicted: prominence 68 of 100 (tertiary tier), 6th in the predicted order of attention. On a pricing page the plans lead; the action should be among the first 8 things seen: it isn’t.",
+    "goal:not evaluated:inferred: Its words (“Calculate your cost”) don’t name a common goal, and the goal is only a guess: set the goal above to check the label.",
+    "business:not evaluated:inferred: Not evaluated: enter the business objective above.",
+    "load:fits:measured: One other action is nearly as prominent (“FAQ”): a clear pair.",
+    "consistency:fits:measured: One of 4 button styles, 3 uses on the page, filled #ffffff."
+   ],
+   "recs": [
+    "main-prominence [High] The main action doesn’t lead the page"
+   ]
+  },
+  {
+   "role": "headline",
+   "label": "Start free. Pay for what your app actually uses.",
+   "status": "fits",
+   "facts": [
+    "“Start free. Pay for what your app actually uses.”",
+    "49.0908px, 9 words",
+    "prominence 100 of 100 (primary tier)",
+    "1st in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Tells people where they are and what they get; taken as the headline because it is the largest heading in the first screen.",
+    "position:fits:measured: Top at 214px, in the upper part of the first screen.",
+    "prominence:fits:predicted: 49.0908px, prominence 100 of 100 (primary tier), 1st in the predicted order of attention.",
+    "load:fits:measured: 9 words.",
+    "goal:not evaluated:inferred: Whether the words promise what visitors came for needs people (a five-second test) or the AI review below.",
+    "business:not evaluated:inferred: Depends on the message, which isn’t judged from measurements.",
+    "consistency:fits:measured: 49.0908px is off the page’s type scale, a display size; the rest of the page follows the scale."
+   ],
+   "recs": []
+  },
+  {
+   "role": "secondary-action",
+   "label": "Full comparison",
+   "status": "fits",
+   "facts": [
+    "“Full comparison”",
+    "prominence 67 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention",
+    "filled #ffffff"
+   ],
+   "answers": [
+    "purpose:fits:inferred: The action of one plan: “Full comparison”.",
+    "position:fits:measured: In the first screen, beside the main action.",
+    "prominence:fits:predicted: prominence 67 of 100 (tertiary tier); the main action has 68.",
+    "consistency:fits:measured: A different style from the main action, as a secondary action should be.",
+    "goal:not evaluated:inferred: Serves a different intent; whether that intent matters is for you to judge.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:fits:measured: Clearly weaker than the main action, so it adds little load."
+   ],
+   "recs": []
+  },
+  {
+   "role": "secondary-action",
+   "label": "FAQ",
+   "status": "concern",
+   "facts": [
+    "“FAQ”",
+    "prominence 60 of 100 (tertiary tier)",
+    "not among the first in the predicted order of attention",
+    "filled #ffffff"
+   ],
+   "answers": [
+    "purpose:fits:inferred: An alternative path: “FAQ”.",
+    "position:fits:measured: In the first screen, beside the main action.",
+    "prominence:fits:predicted: prominence 60 of 100 (tertiary tier); the main action has 68.",
+    "consistency:concern:measured: It uses exactly the main action’s style, so the two read as equals.",
+    "goal:not evaluated:inferred: Serves a different intent; whether that intent matters is for you to judge.",
+    "business:not evaluated:inferred: Depends on what this path is worth to the business.",
+    "load:fits:measured: Clearly weaker than the main action, so it adds little load."
+   ],
+   "recs": [
+    "secondary-400 [Medium] A secondary action looks as important as the main one"
+   ]
+  },
+  {
+   "role": "visual",
+   "label": "Graphic",
+   "status": "concern",
+   "facts": [
+    "390×846px",
+    "prominence 98 of 100 (primary tier)",
+    "2nd in the predicted order of attention"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Shows the product or sets the mood next to the message.",
+    "position:fits:measured: In the first screen, 390×846px.",
+    "prominence:fits:predicted: prominence 98 of 100 (primary tier), 2nd in the predicted order of attention.",
+    "goal:not evaluated:inferred: Whether the picture helps people understand the offer needs people to judge.",
+    "business:not evaluated:inferred: Not judged from measurements.",
+    "load:concern:measured: Covers 100% of the first screen.",
+    "consistency:not evaluated:measured: Images aren’t compared for style."
+   ],
+   "recs": []
+  },
+  {
+   "role": "navigation",
+   "label": "Top navigation",
+   "status": "fits",
+   "facts": [
+    "3 visible items",
+    "“”, “”, “”"
+   ],
+   "answers": [
+    "purpose:fits:inferred: Lets people move to other parts of the site.",
+    "position:fits:measured: At the top, where people look for it.",
+    "prominence:not evaluated:predicted: Navigation is meant to be findable rather than prominent; see the hierarchy tab for its weight.",
+    "goal:fits:inferred: Supports people who need something else than this page.",
+    "business:not evaluated:inferred: Not judged from measurements.",
+    "load:fits:measured: 3 visible links and buttons (judged many above 9 for a pricing page).",
+    "consistency:not evaluated:measured: Compared with the other pages in Design System, not here."
+   ],
+   "recs": []
+  }
+ ]
+}
