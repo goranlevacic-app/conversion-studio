@@ -12,7 +12,7 @@ const SAMPLE_HOW: Record<StepId, string> = {
   open: 'The sample already has two pages. Open Page audits to see them.',
   finding: 'In Page audits, open any finding, for example the low-contrast grey text.',
   decision: 'On that finding, choose Make a decision, write what you’d do, and mark it Accepted.',
-  test: 'In Decisions, choose Plan an experiment on your accepted decision. The sample size is worked out for you.',
+  test: 'In Decisions, choose Plan a test on your accepted decision. The sample size is worked out for you.',
 };
 
 /** docked: in the sidebar, in the flow of the page (desktop). Otherwise it floats bottom right, collapsed until opened, so it never covers the work. */

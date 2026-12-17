@@ -161,7 +161,7 @@ export function Segmented<T extends string>({ label, value, onChange, options, s
   );
 }
 
-const underline = (on: boolean) => cx('whitespace-nowrap border-b-2 font-medium transition-colors duration-fast', focusRing, 'focus-visible:rounded-sm', on ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:border-border-strong hover:text-foreground');
+const underline = (on: boolean) => cx('whitespace-nowrap border-b-2 font-medium transition-colors duration-fast', focusRing, 'focus-visible:rounded-sm', on ? 'border-primary text-foreground' : 'border-transparent text-subtle-foreground hover:border-border-strong hover:text-foreground');
 
 /** Sections: underlined tabs (a page's sections under its header, or a panel's at panel size). Radio group semantics.
  *  Views of the same thing (sizes, Monthly/Annual) use Segmented instead. */

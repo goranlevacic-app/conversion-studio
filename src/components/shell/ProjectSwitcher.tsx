@@ -2,7 +2,7 @@
 // changes what every workspace lists: pages, flows, designs, CTA projects, studies, decisions, data.
 import { useState, type ReactNode } from 'react';
 import { Btn, Menu, Modal, Text, cx } from '../ui';
-import { SharePanel } from '../cloud/SharePanel';
+import { CloudPanel } from '../cloud/CloudPanel';
 import { useCloud } from '../../cloud/session';
 import { syncOf } from '../../cloud/sync';
 import { createProject, removeProject, setActiveProject, updateProject, projectCounts, useActiveProject, useProjects, DEFAULT_PROJECT, type Project } from '../../project/store';
@@ -26,12 +26,12 @@ export function ProjectSwitcher({ collapsed, compact, flash }: { collapsed?: boo
         items={[
           ...list.map((p: Project) => ({ label: `${p.id === active.id ? '✓ ' : '    '}${p.name}`, hint: p.goal, onSelect: () => { if (p.id !== active.id) { setActiveProject(p.id); flash?.(`Switched to “${p.name}”`); } } })),
           'sep' as const,
-          { label: shared ? 'Share & sync…' : 'Share with your team…', onSelect: () => setModal('share') },
+          { label: shared ? 'Share and sync…' : 'Share or sync…', onSelect: () => setModal('share') },
           { label: 'New project…', onSelect: () => setModal('new') },
           { label: 'Rename or set goal…', onSelect: () => setModal('edit') },
           ...(active.id !== DEFAULT_PROJECT ? [{ label: 'Delete this project…', danger: true, onSelect: () => setModal('delete') }] : []),
         ]} />
-      {modal === 'share' && <Modal title={`Share & sync · ${active.name}`} onClose={() => setModal(null)}><SharePanel flash={(m) => flash?.(m)} /></Modal>}
+      {modal === 'share' && <Modal size="xl" title={`Share and sync · ${active.name}`} onClose={() => setModal(null)}><CloudPanel flash={(m) => flash?.(m)} /></Modal>}
       {modal === 'new' && <ProjectForm title="New project" onClose={() => setModal(null)} onSave={(name, goal) => { const p = createProject(name, goal); setModal(null); flash?.(`Project “${p.name}” created. New pages, flows and designs go into it.`); }} />}
       {modal === 'edit' && <ProjectForm title="Edit project" project={active} onClose={() => setModal(null)} onSave={(name, goal) => { updateProject(active.id, { name, goal: goal || undefined }); setModal(null); }} />}
       {modal === 'delete' && counts && (

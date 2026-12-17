@@ -25,7 +25,7 @@ function NotConfigured({ flash }: { flash: (m: string) => void }) {
   return (
     <div className="space-y-3 text-sm">
       <p>Sharing a project with your team needs a cloud project. This copy of Conversion Studio isn’t connected to one yet.</p>
-      <p className="text-subtle-foreground">Everything works without it: projects stay in this browser. With it, a project’s pages (as summaries), flows, designs, decisions, experiments and data are shared with the people you invite, with comments and report links. Full screenshots never leave this browser.</p>
+      <p className="text-subtle-foreground">Everything works without it: projects stay in this browser. With it, a project’s pages (as summaries), flows, designs, decisions, tests and data are shared with the people you invite, with comments and report links. Full screenshots never leave this browser.</p>
       <details className="rounded-md border border-border p-2">
         <summary className="cursor-pointer font-medium">Use your own Supabase project</summary>
         <div className="mt-2 space-y-2">
@@ -154,7 +154,7 @@ function Members({ remote, cloudId, me, role, flash, onGone }: { remote: NonNull
           <div className="grid gap-2 sm:grid-cols-[1fr_130px_auto] sm:items-end">
             <Text label="Invite by email" value={email} onChange={setEmail} placeholder="teammate@company.com" />
             <Select label="Role" value={newRole} onChange={setNewRole} options={[{ value: 'editor', label: 'Editor' }, { value: 'viewer', label: 'Viewer' }]} />
-            <Btn variant="primary" disabled={!/^\S+@\S+\.\S+$/.test(email)} onClick={() => void act(async () => { await remote.invite(cloudId, email, newRole); try { await navigator.clipboard.writeText(`I've shared a Conversion Studio project with you. Open ${appUrl}, choose Share & sync in the project menu and sign in with ${email.trim()}.`); } catch { /* clipboard unavailable */ } setEmail(''); }, 'Invited. A message for them is on your clipboard.')}>Invite</Btn>
+            <Btn variant="primary" disabled={!/^\S+@\S+\.\S+$/.test(email)} onClick={() => void act(async () => { await remote.invite(cloudId, email, newRole); try { await navigator.clipboard.writeText(`I've shared a Conversion Studio project with you. Open ${appUrl}, choose Share at the top right and sign in with ${email.trim()}.`); } catch { /* clipboard unavailable */ } setEmail(''); }, 'Invited. A message for them is on your clipboard.')}>Invite</Btn>
           </div>
           <p className="text-xs text-muted-foreground">{ROLE_HELP[newRole]} The app doesn’t send invitation emails: tell them to sign in at {appUrl} with that address, and the project appears.</p>
         </div>

@@ -17,7 +17,7 @@ export function openEvidence(e: EvidenceItem) {
   if (e.kind === 'F' && e.finding) openSource(e.finding);
   else if (e.kind === 'D') openDecision(e.ref);
   else if (e.kind === 'P' || e.kind === 'M') { if (e.kind === 'P') requestAuditOpen(e.ref); navigate('audit'); }
-  else if (e.kind === 'X' || e.kind === 'T') { writeRoute({ mode: 'decisions', params: { tab: e.kind === 'X' ? 'experiments' : 'data' } }, true); navigate('decisions'); }
+  else if (e.kind === 'X' || e.kind === 'T') { writeRoute({ mode: 'decisions', params: { tab: e.kind === 'X' ? 'tests' : 'data' } }, true); navigate('decisions'); }
   else if (e.kind === 'N') { writeRoute({ mode: 'flows', id: e.ref, params: {} }, true); navigate('flows'); }
 }
 

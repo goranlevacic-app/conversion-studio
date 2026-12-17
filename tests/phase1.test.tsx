@@ -190,8 +190,8 @@ describe('Decisions workspace', () => {
     expect(readDecisions()[0].status).toBe('accepted');
     // Now on the Decisions tab.
     expect(within(screen.getByRole('radiogroup', { name: 'Decisions view' })).getByRole('radio', { name: 'Decisions' }).getAttribute('aria-checked')).toBe('true');
-    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Plan an experiment…' }, { timeout: 5000 })); });
-    expect(screen.getByRole('heading', { name: 'Plan an experiment' })).toBeTruthy();
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Plan a test…' }, { timeout: 5000 })); });
+    expect(screen.getByRole('heading', { name: 'Plan a test' })).toBeTruthy();
     expect(screen.getByText(/visitors per version/)).toBeTruthy();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save plan' })); });
     expect(readExperiments()).toHaveLength(1);

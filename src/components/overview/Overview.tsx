@@ -1,6 +1,7 @@
 // The project at a glance: what has been audited, what is open, what to fix next, what was decided and
 // tested, and what happened recently. Every figure is counted from the project's own data; where there
 // is none, the card says so instead of showing a number.
+import { allTests, readStudies, readPaywallList } from '../../decisions/tests';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { readIndex, requestAuditOpen, type PageRef } from '../../audit/pages';
 import { CATEGORIES } from '../../audit/engine';
@@ -110,7 +111,8 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
           <Stat label="Pages audited" value={pages.length} sub={lastCapture ? `Last captured ${ago(lastCapture)}` : 'None yet'} onClick={() => onMode('audit')} />
           <Stat label="Open findings" value={data ? counts.open : '…'} tone={data && counts.critical ? 'bad' : undefined} sub={data ? severityLine(counts) : 'Counting…'} title={OPEN_DEFINITION} onClick={() => onMode('decisions')} />
           <Stat label="Decisions" value={decisions.length} sub={decisions.length ? `${shipped} shipped or validated` : 'None recorded yet'} onClick={() => onMode('decisions')} />
-          <Stat label="Experiments" value={experiments.length} sub={experiments.length ? `${running} running · ${experiments.filter((x) => x.status === 'done').length} concluded` : 'None planned yet'} onClick={() => { writeRoute({ mode: 'decisions', params: { tab: 'experiments' } }, true); onMode('decisions'); }} />
+          {(() => { const tests = allTests(project.id, experiments, readStudies(), readPaywallList()); const people = tests.filter((t) => t.kind === 'people').length; return (
+            <Stat label="Tests" value={tests.length} sub={tests.length ? `${running} experiment${running === 1 ? '' : 's'} running · ${people} with people` : 'None planned yet'} onClick={() => { writeRoute({ mode: 'decisions', params: { tab: 'tests' } }, true); onMode('decisions'); }} />); })()}
         </div>
 
         <div className="grid gap-4 lg:grid-cols-3">

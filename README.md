@@ -28,6 +28,18 @@ Every finding in Page audits ends in two actions, not only a decision:
 
 Overview, Decisions and Page audits count findings the same way (`src/evidence/counts.ts`): **open** = not yet decided and not a note. Each place says what it left out (“Not counted: 1 decided, 2 notes”), and Page audits states the page's own open count.
 
+### One backlog row per problem
+
+The same rule found on several pages (or flows, or designs) is one backlog row that names them: “3 pages: Home, Pricing, Sign-up” (`src/decisions/group.ts`). Opening it lists each page with its own score, decision and an Open link; one decision can cover all of them, or tick only some. The row's opportunity is the sum over its pages with traffic data; its priority is the highest among them. The sample backlog goes from 34 rows to 23.
+
+### Every test in one place
+
+Decisions → **Tests** lists every test in the project, whatever ran it (`src/decisions/tests.ts`): A/B and before/after experiments, sessions with people on paywall prototypes (Paywall & Checkout → Test), and live results imported for paywall designs. *New test* offers all three. Each record stays where it runs; the list only gathers them, with the status and result of each. Every hypothesis uses one form and reads as one sentence: *If we … for … then … because …* (`components/HypothesisFields.tsx`); sessions with people put a version, a measure and a direction in its “for” and “then” parts so the app can check it. The Overview counts tests, not only experiments.
+
+### Share from anywhere
+
+**Share** is in the top bar of every workspace. It opens one panel that compares the three ways work leaves this browser (team sharing, syncing your own devices, report links: who it's for, what goes, where it's kept, what you need) and sets up each one (`components/cloud/CloudPanel.tsx`). The project menu and Settings open the same panel. The paywall studio's link to one design is now called *Share design*.
+
 ### Page audits layout
 
 - **The page gets the width.** Once a project has pages, the capture column is replaced by a **Page** menu (every page with its score, plus *Manage pages and monitors*) and an **Add page** dialog with the address field and the Figma import. With no pages yet, the capture column stays. At 1440px the captured page is shown at about 54% instead of about 36%.

@@ -148,7 +148,7 @@ export function PaywallStudio({ flash, register, incoming, incomingFacts, incomi
           <button type="button" onClick={() => { setInsight('score'); setPane('insights'); }} className="flex min-h-[32px] items-center gap-2 rounded-md px-1.5 py-0.5 hover:bg-hover">
             <span className="sr-only">Score {e.overall},</span>{' '}<ScoreRing value={e.overall} size={30} decorative /><span className="text-xs font-medium text-subtle-foreground max-xl:sr-only">{b.label}</span><span className="sr-only">. Open insights</span>
           </button>
-          <span className="max-sm:hidden"><Btn onClick={() => setModal('share')}>Share</Btn></span>
+          <span className="max-sm:hidden"><Btn onClick={() => setModal('share')} title="A link that opens a copy of this design">Share design</Btn></span>
           <span data-tour="export"><Btn variant="primary" onClick={() => setModal('export')}><Icon d={I.download} size={13} /><span className="max-sm:sr-only">Export</span></Btn></span>
         </>} />
       {mode === 'edit' && <div className="flex-none border-b border-border bg-card px-3 py-1.5 lg:hidden"><Segmented label="Pane" size="xs" value={pane} onChange={setPane} options={[{ value: 'edit', label: 'Edit' }, { value: 'canvas', label: 'Preview' }, { value: 'insights', label: 'Insights' }]} /></div>}

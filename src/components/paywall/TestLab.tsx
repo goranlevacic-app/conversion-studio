@@ -12,6 +12,9 @@ import { compare, sampleSize } from '../../engine/stats';
 import { uid } from '../../engine/defaults';
 import { download } from '../../lib/download';
 import { Btn, Modal, Select, Text, Tabs, Icon, I, cx, WIDTH } from '../ui';
+import { HypothesisFields } from '../HypothesisFields';
+import { NEW_STUDY_FLAG } from '../../decisions/tests';
+import { openDecisionsTab } from '../decisions/shared';
 import { persist } from '../../lib/persist';
 import { useOnSynced } from '../../cloud/onSynced';
 import { inProject, useActiveProject } from '../../project/store';
@@ -32,7 +35,7 @@ export function TestLab({ items, active, updateById, flash, onDuplicate }: { ite
   const [tab, setTab] = useState<'people' | 'live'>('people');
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b border-border bg-card px-3"><Tabs label="Test type" value={tab} onChange={setTab} tabs={[{ id: 'people', label: 'Test with people' }, { id: 'live', label: 'Live results' }]} /></div>
+      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-3"><Tabs label="Test type" value={tab} onChange={setTab} tabs={[{ id: 'people', label: 'Test with people' }, { id: 'live', label: 'Live results' }]} /><button type="button" onClick={() => openDecisionsTab('tests')} className="ml-auto py-1.5 text-xs font-medium text-primary-text hover:underline">All tests in this project, in Decisions → Tests</button></div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className={cx(WIDTH.working, 'p-4')}>
           {tab === 'people' ? <PeopleTab items={items} active={active} flash={flash} onDuplicate={onDuplicate} /> : <LiveTab items={items} active={active} updateById={updateById} flash={flash} />}
@@ -49,7 +52,7 @@ function PeopleTab({ items, active, flash, onDuplicate }: { items: Paywall[]; ac
   const ws = useActiveProject();
   const studies = allStudies.filter((s) => inProject(s, ws.id));
   const [sel, setSel] = useState<string>(studies[0]?.id ?? '');
-  const [creating, setCreating] = useState(!studies.length);
+  const [creating, setCreating] = useState(() => { let flag = false; try { flag = sessionStorage.getItem(NEW_STUDY_FLAG) === '1'; sessionStorage.removeItem(NEW_STUDY_FLAG); } catch { /* storage off */ } return flag || !studies.length; });
   const [running, setRunning] = useState(false);
   const [confirm, setConfirm] = useState<null | 'delete-study' | string>(null);
   const study = studies.find((s) => s.id === sel) ?? null;
@@ -98,17 +101,12 @@ function PeopleTab({ items, active, flash, onDuplicate }: { items: Paywall[]; ac
             </div>
           )}
           <Text label="Task shown to the participant" multiline value={draft.task} onChange={(v) => setDraft({ ...draft, task: v })} hint="Describe a goal, not the steps. Don’t mention button labels or which plan to pick." />
-          <fieldset className="space-y-2 rounded-lg border border-border p-3">
-            <legend className="px-1 text-xs font-semibold text-subtle-foreground">Hypothesis (optional, write it before testing)</legend>
-            <div className="grid gap-2 md:grid-cols-[1fr_auto_auto_auto]">
-              <Text label="If we…" value={hyp.change} onChange={(v) => setHyp({ ...hyp, change: v })} placeholder="show the annual price per month" />
-              <Select label="in version" value={hyp.arm} onChange={(v) => setHyp({ ...hyp, arm: v })} options={draft.ids.slice(1).map((_, i) => ({ value: ARM_LETTERS[i + 1], label: ARM_LETTERS[i + 1] }))} />
-              <Select label="then" value={hyp.metric} onChange={(v) => setHyp({ ...hyp, metric: v as HypMetric })} options={(Object.keys(HYP_METRIC_LABEL) as HypMetric[]).map((m) => ({ value: m, label: HYP_METRIC_LABEL[m] }))} />
-              <Select label="will be" value={hyp.direction} onChange={(v) => setHyp({ ...hyp, direction: v as 'higher' | 'lower' })} options={[{ value: 'higher', label: 'higher than A' }, { value: 'lower', label: 'lower than A' }]} />
-            </div>
-            <Text label="because…" value={hyp.reason} onChange={(v) => setHyp({ ...hyp, reason: v })} placeholder="the yearly total feels expensive at first glance" />
-            <p className="text-2xs text-muted-foreground">Writing the expected result first keeps you honest: the app checks it against the sessions and says whether it was supported, contradicted or inconclusive.</p>
-          </fieldset>
+          <HypothesisFields change={hyp.change} onChange={(v) => setHyp({ ...hyp, change: v })} because={hyp.reason} onBecause={(v) => setHyp({ ...hyp, reason: v })}
+            placeholders={{ change: 'show the annual price per month', because: 'the yearly total feels expensive at first glance' }}
+            who={<Select label="for… (version)" value={hyp.arm} onChange={(v) => setHyp({ ...hyp, arm: v })} options={draft.ids.slice(1).map((_, i) => ({ value: ARM_LETTERS[i + 1], label: `version ${ARM_LETTERS[i + 1]}` }))} />}
+            then={<div className="grid grid-cols-2 gap-2"><Select label="then…" value={hyp.metric} onChange={(v) => setHyp({ ...hyp, metric: v as HypMetric })} options={(Object.keys(HYP_METRIC_LABEL) as HypMetric[]).map((m) => ({ value: m, label: HYP_METRIC_LABEL[m] }))} /><Select label="will be" value={hyp.direction} onChange={(v) => setHyp({ ...hyp, direction: v as 'higher' | 'lower' })} options={[{ value: 'higher', label: 'higher than A' }, { value: 'lower', label: 'lower than A' }]} /></div>}
+            preview={{ who: `version ${hyp.arm}`, then: `${HYP_METRIC_LABEL[hyp.metric]} will be ${hyp.direction} than A` }} />
+          <p className="-mt-1 text-2xs text-muted-foreground">Optional; write it before testing. The app checks it against the sessions and says whether it was supported, contradicted or inconclusive. The study is listed with every other test in Decisions → Tests.</p>
           <div className="flex gap-2"><Btn variant="primary" onClick={create} disabled={dupes}>Create study</Btn>{studies.length > 0 && <Btn variant="ghost" onClick={() => setCreating(false)}>Cancel</Btn>}</div>
         </section>
       )}

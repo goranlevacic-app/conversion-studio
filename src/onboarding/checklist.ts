@@ -42,7 +42,7 @@ export const STEPS: { id: StepId; title: string; how: string }[] = [
   { id: 'open', title: 'Open a page or design', how: 'Capture a live page or import Figma frames in Page audits.' },
   { id: 'finding', title: 'Read a finding', how: 'Open any finding to see why it matters, the evidence and how to fix it.' },
   { id: 'decision', title: 'Record a decision', how: 'On a finding, choose Make a decision and write what you’ll do. Mark it Accepted to plan a test for it.' },
-  { id: 'test', title: 'Plan or connect a test', how: 'In Decisions, choose Plan an experiment on an accepted decision, or bring in your analytics under Data.' },
+  { id: 'test', title: 'Plan or connect a test', how: 'In Decisions, choose Plan a test on an accepted decision, or bring in your analytics under Data.' },
 ];
 
 const where = (items: { projectId?: string }[], sample: Set<string>): Done => {

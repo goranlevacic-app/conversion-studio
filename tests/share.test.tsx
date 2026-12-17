@@ -11,13 +11,27 @@ import { ReportView, reportToken } from '../src/components/cloud/ReportView';
 globalThis.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} } as unknown as typeof ResizeObserver;
 afterEach(() => { cleanup(); localStorage.clear(); setRemote(null, null); });
 
+// Share is one click from every workspace (top bar); the project menu opens the same panel.
 const openShare = async () => {
-  await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Project: / })[0]); });
-  await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: /Share with your team|Share & sync/ })); });
-  return screen.getByRole('dialog', { name: /^Share & sync/ });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Share(d)?$/ })); });
+  return screen.getByRole('dialog', { name: /^Share and sync/ });
 };
 
 describe('team sharing', () => {
+  it('compares team sharing, device sync and report links in one panel, from the top bar or the project menu', async () => {
+    await act(async () => { render(<App />); });
+    let dlg = await openShare();
+    const table = within(dlg).getByRole('table');
+    expect(within(table).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Compare', 'Share with your team', 'Sync your devices', 'Report link']);
+    expect(table.textContent).toMatch(/except page captures/);
+    await act(async () => { fireEvent.click(within(dlg).getByRole('radio', { name: 'Sync your devices' })); });
+    expect((await within(dlg).findAllByText(/GitHub/, undefined, { timeout: 8000 })).length).toBeGreaterThan(1);
+    await act(async () => { fireEvent.click(within(dlg).getByRole('button', { name: /Close/ })); });
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Project: / })[0]); });
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: /Share or sync|Share and sync/ })); });
+    dlg = screen.getByRole('dialog', { name: /^Share and sync/ });
+    expect(within(dlg).getByRole('table')).toBeTruthy();
+  }, 15000);
   it('explains what is needed when no cloud is set up', async () => {
     await act(async () => { render(<App />); });
     const dlg = await openShare();

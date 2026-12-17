@@ -14,8 +14,8 @@ export function PublishedReports({ pages, flows, title, flash }: { pages: string
   const [list, setList] = useState<ReportRow[]>([]), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [auto, setAuto] = useState(true);
   const load = () => { if (remote && link) void remote.reports(link.cloudId).then(setList, (e) => setErr((e as Error).message)); };
   useEffect(load, [remote, link?.cloudId]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (status !== 'signed-in' || !remote) return <p className="mt-2 text-subtle-foreground">To share a link instead of a file, share the project with your team (project menu → Share with your team).</p>;
-  if (!link) return <p className="mt-2 text-subtle-foreground">To share a link instead of a file, save this project to the cloud (project menu → Share with your team).</p>;
+  if (status !== 'signed-in' || !remote) return <p className="mt-2 text-subtle-foreground">To share a link instead of a file, share the project with your team (Share, at the top right).</p>;
+  if (!link) return <p className="mt-2 text-subtle-foreground">To share a link instead of a file, save this project to the cloud (Share, at the top right).</p>;
   const viewer = link.role === 'viewer';
   const copy = async (t: string) => { try { await navigator.clipboard.writeText(reportUrl(t)); flash('Link copied'); } catch { flash(reportUrl(t)); } };
   const act = async (fn: () => Promise<unknown>, done: string) => { setBusy(true); setErr(''); try { await fn(); flash(done); load(); } catch (e) { setErr(/too large/i.test((e as Error).message) ? 'The report is too large to publish (2 MB). Choose fewer pages.' : (e as Error).message); } finally { setBusy(false); } };

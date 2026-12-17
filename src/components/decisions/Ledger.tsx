@@ -102,7 +102,7 @@ function DecisionCard({ d, ctx, focus, hasExperiment, flash, onPlan, onExperimen
       <div className="mt-2 flex flex-wrap items-end gap-2 border-t border-border pt-2">
         {MANUAL_NEXT[d.status].length > 0 && <div className="min-w-[180px] flex-1"><Text label="Note for the next change (optional; required to drop)" value={note} onChange={setNote} /></div>}
         {MANUAL_NEXT[d.status].map((s) => <Btn key={s} size="xs" variant={s === 'dropped' ? 'danger' : 'default'} onClick={() => move(s)}>{VERB[s]}</Btn>)}
-        {hasExperiment ? <Btn size="xs" onClick={onExperiment}>View experiment</Btn> : (d.status === 'accepted' || d.status === 'shipped') && <Btn size="xs" variant="primary" onClick={onPlan}>Plan an experiment…</Btn>}
+        {hasExperiment ? <Btn size="xs" onClick={onExperiment}>View test</Btn> : (d.status === 'accepted' || d.status === 'shipped') && <Btn size="xs" variant="primary" onClick={onPlan}>Plan a test…</Btn>}
         <Btn size="xs" variant="ghost" onClick={() => { if (window.confirm('Delete this decision and its history?')) { removeDecision(d.id); flash('Decision deleted'); } }}>Delete</Btn>
       </div>
       {(d.status === 'shipped') && !hasExperiment && <p className="mt-1.5 text-xs text-muted-foreground">Shipped, effect unknown. An A/B test result is what moves a decision to validated or refuted.</p>}

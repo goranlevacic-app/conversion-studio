@@ -12,3 +12,6 @@ export function openSource(f: Finding) {
   else if (f.source.kind === 'flow') { writeRoute({ mode: 'flows', id: f.source.refId, params: {} }, true); navigate('flows'); }
   else navigate('design');
 }
+
+/** Opens a Decisions tab from another workspace (the address carries the tab). */
+export function openDecisionsTab(tab: 'backlog' | 'decisions' | 'tests' | 'scenarios' | 'data') { writeRoute({ mode: 'decisions', params: tab === 'backlog' ? {} : { tab } }, true); navigate('decisions'); }

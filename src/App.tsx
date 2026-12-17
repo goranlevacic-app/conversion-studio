@@ -15,14 +15,17 @@ const AssistantPanel = lazy(() => import('./components/ai/AssistantPanel').then(
 const DecisionsWorkspace = lazy(() => import('./components/decisions/DecisionsWorkspace').then((m) => ({ default: m.DecisionsWorkspace })));
 const Overview = lazy(() => import('./components/overview/Overview').then((m) => ({ default: m.Overview })));
 const AuditWorkspace = lazy(() => import('./components/audit/AuditWorkspace').then((m) => ({ default: m.AuditWorkspace })));
-const SyncPanel = lazy(() => import('./components/SyncPanel').then((m) => ({ default: m.SyncPanel })));
+const CloudPanel = lazy(() => import('./components/cloud/CloudPanel').then((m) => ({ default: m.CloudPanel })));
+import type { CloudTab } from './components/cloud/CloudPanel';
 const AutoSync = lazy(() => import('./components/SyncPanel').then((m) => ({ default: m.AutoSync })));
 import { Welcome } from './components/onboarding/Welcome';
 import { PUBLIC_URL } from './lib/share';
 import { Checklist } from './components/onboarding/Checklist';
 import { writeOnboarding, type Path } from './onboarding/checklist';
 import { Tour, type TourStep } from './components/onboarding/Tour';
-import { Modal, Icon, Segmented, buttonCls, cx, Toaster } from './components/ui';
+import { Btn, Modal, Icon, Segmented, buttonCls, cx, Toaster } from './components/ui';
+import { useCloud } from './cloud/session';
+import { syncOf } from './cloud/sync';
 import { persist } from './lib/persist';
 import { DataBackup, SaveFailedBanner } from './components/DataBackup';
 import { Sidebar, NavDrawer, LOGO, PaywallSwitch, ANALYZE_EVENT, MODES, NAV_EVENT, type AnalysisKind, readMode, toPaywallMode, fromPaywallMode, type Mode, type Slots } from './components/shell/Nav';
@@ -85,6 +88,8 @@ export default function App() {
   useEffect(() => onRouteChange((r) => { if (r && MODES.some((m) => m.id === r.mode)) setMode(r.mode as Mode); }), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Design System and Reports start over with the new project's pages when the project changes.
   const activeProj = useActiveProject(); const projectId = activeProj.id, projectName = activeProj.name;
+  // Re-read when the cloud state changes, so the top bar says Shared once the project is.
+  useCloud(); const sharedNow = !!syncOf(projectId);
   const [ask, setAsk] = useState(false);
   useEffect(() => { const on = () => setAsk(true); window.addEventListener('cs:ask', on); return () => window.removeEventListener('cs:ask', on); }, []);
   const [learnTab, setLearnTab] = useState<LearnTab>('library');
@@ -99,6 +104,7 @@ export default function App() {
     window.addEventListener(ANALYZE_EVENT, on); return () => window.removeEventListener(ANALYZE_EVENT, on);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [settings, setSettings] = useState(false);
+  const [cloud, setCloud] = useState<CloudTab | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [theme, setTheme] = useTheme();
   const [syncOn] = useState(() => !!readSyncConfig()?.gistId);
@@ -219,6 +225,11 @@ export default function App() {
         {/* The workspace’s own controls: they give way (clip) before anything overlaps on narrow screens. */}
         <div ref={setSlotL} data-slot="left" className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden pl-1" />
         <div ref={setSlotR} className="flex flex-none items-center gap-2" />
+        {/* Share is one click from every workspace: team sharing, device sync and report links, compared in one place. */}
+        <button type="button" onClick={() => setCloud('team')} className={buttonCls('outline', 'md', 'flex-none')} title={sharedNow ? 'Shared with your team: people, sync, report links' : 'Share this project, sync your devices or publish a report link'}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" /></svg>
+          <span className="max-sm:sr-only">{sharedNow ? 'Shared' : 'Share'}</span>
+        </button>
         <button type="button" onClick={() => setAsk(true)} className={buttonCls('outline', 'md', 'flex-none')} title="Ask a question about this project, answered from its own evidence">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M9 10h6M9 13.5h4" /></svg>
           <span className="hidden sm:inline">Ask</span><span className="sr-only sm:hidden">Ask the project</span>
@@ -276,6 +287,7 @@ export default function App() {
           </div>
         </Modal>
       )}
+      {cloud && <Modal size="xl" title={`Share and sync · ${projectName}`} onClose={() => setCloud(null)}><Suspense fallback={<p role="status" className="text-xs text-muted-foreground">Loading…</p>}><CloudPanel flash={flash} initial={cloud} /></Suspense></Modal>}
       {settings && (
         <Modal title="Settings" onClose={() => setSettings(false)}>
           <div className="space-y-4 text-sm">
@@ -284,7 +296,11 @@ export default function App() {
               <Segmented label="Theme" value={theme} onChange={(v: ThemePref) => setTheme(v)} options={[{ value: 'system', label: 'Match system' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
             </section>
             <DataBackup flash={flash} />
-            <Suspense fallback={<p role="status" className="text-xs text-muted-foreground">Loading sync…</p>}><SyncPanel flash={flash} /></Suspense>
+            <section aria-label="Sharing and sync" className="space-y-1.5">
+              <h3 className="text-sm font-semibold">Sharing and sync</h3>
+              <p className="text-subtle-foreground">Team sharing, syncing your own devices and report links are compared and set up in one place, also reachable from Share at the top of every screen.</p>
+              <Btn size="sm" onClick={() => { setSettings(false); setCloud('devices'); }}>Open sharing and sync</Btn>
+            </section>
           </div>
         </Modal>
       )}

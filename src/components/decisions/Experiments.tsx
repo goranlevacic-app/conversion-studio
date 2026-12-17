@@ -1,6 +1,10 @@
 // Experiments: plan (hypothesis, sample size, duration), run, enter results, conclude.
 import { useEffect, useMemo, useState } from 'react';
-import { Btn, Field, Segmented, Select, Text, cx } from '../ui';
+import { Btn, Field, Menu, Segmented, Select, Text, cx } from '../ui';
+import { HypothesisFields } from '../HypothesisFields';
+import { allTests, readStudies, readPaywallList, TEST_KIND_LABEL, TEST_KIND_HINT, NEW_STUDY_FLAG, type TestKind } from '../../decisions/tests';
+import { useActiveProject } from '../../project/store';
+import { navigate } from '../shell/Nav';
 import { useLedger, addExperiment, updateExperiment, removeExperiment, concludeExperiment, STATUS, type ExperimentRecord, type ExperimentDesign } from '../../decisions/store';
 import { advise, evaluate } from '../../decisions/experiments';
 import { reachOf } from '../../decisions/data';
@@ -25,18 +29,44 @@ function Num({ label, value, onChange, min, max, step, suffix, hint }: { label: 
 
 export function Experiments({ flash, planFor, onPlanned }: { flash: (m: string) => void; planFor: string | null; onPlanned: () => void }) {
   const { experiments, decisions } = useLedger();
-  const [creating, setCreating] = useState(!!planFor);
+  const project = useActiveProject();
+  const [creating, setCreating] = useState<ExperimentDesign | null>(planFor ? 'ab' : null);
+  // Every test in the project, whatever ran it; experiments are edited here, the others where they run.
+  const tests = allTests(project.id, experiments, readStudies(), readPaywallList());
+  const kinds = (Object.keys(TEST_KIND_LABEL) as TestKind[]).filter((k) => tests.some((t) => t.kind === k));
+  const [kind, setKind] = useState<'all' | TestKind>('all');
+  const shown = tests.filter((t) => kind === 'all' || t.kind === kind);
+  const withPeople = () => { try { sessionStorage.setItem(NEW_STUDY_FLAG, '1'); } catch { /* storage off */ } navigate('test'); };
   return (
     <div className="space-y-3">
-      {creating ? <Planner decisionId={planFor} onCancel={() => { setCreating(false); onPlanned(); }} onSaved={() => { setCreating(false); onPlanned(); flash('Experiment planned'); }} />
-        : <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-subtle-foreground">Plan a test before running it: the hypothesis, the metric, and how many visitors and days it needs to detect the change you care about.</p><Btn variant="primary" onClick={() => setCreating(true)}>New experiment…</Btn></div>}
-      {!experiments.length && !creating && <div className="rounded-lg border border-dashed border-border-strong p-6 text-center text-sm text-subtle-foreground">No experiments yet. Accept a decision and plan an experiment from it, or start one here.</div>}
-      <ul className="space-y-2">{experiments.map((e) => <ExperimentCard key={e.id} e={e} decision={decisions.find((d) => d.id === e.decisionId)?.title} decisionStatus={decisions.find((d) => d.id === e.decisionId)?.status} pageHint={(() => { const f = decisions.find((d) => d.id === e.decisionId)?.findings ?? []; const u = f.map((x) => x.source.url ?? x.urls?.[0]).find(Boolean); return u ? normPath(u) : ''; })()} flash={flash} />)}</ul>
+      {creating ? <Planner key={creating} decisionId={planFor} initialDesign={creating} onCancel={() => { setCreating(null); onPlanned(); }} onSaved={() => { setCreating(null); onPlanned(); flash('Test planned'); }} />
+        : <div className="flex flex-wrap items-center justify-between gap-2"><p className="max-w-2xl text-sm text-subtle-foreground">Every test in this project in one list: experiments on live traffic, sessions with people on paywall prototypes, and live results imported for paywall designs. Write the hypothesis before the test, the same way for each.</p>
+          <Menu label="New test" align="right" buttonClass="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-xs hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" items={[
+            { label: TEST_KIND_LABEL.ab, hint: TEST_KIND_HINT.ab, onSelect: () => setCreating('ab') },
+            { label: TEST_KIND_LABEL['before-after'], hint: TEST_KIND_HINT['before-after'], onSelect: () => setCreating('before-after') },
+            { label: `${TEST_KIND_LABEL.people}…`, hint: `${TEST_KIND_HINT.people} Opens Paywall & Checkout → Test.`, onSelect: withPeople },
+          ]} /></div>}
+      {!tests.length && !creating && <div className="rounded-lg border border-dashed border-border-strong p-6 text-center text-sm text-subtle-foreground">No tests yet. Accept a decision and plan a test from it, start one with New test, or test paywall designs with people.</div>}
+      {kinds.length > 1 && <Segmented label="Test type" value={kind} onChange={setKind} options={[{ value: 'all', label: `All (${tests.length})` }, ...kinds.map((k) => ({ value: k, label: `${TEST_KIND_LABEL[k]} (${tests.filter((t) => t.kind === k).length})` }))]} />}
+      <ul className="space-y-2" aria-label="Tests">{shown.map((t) => {
+        const e = t.home === 'decide' ? experiments.find((x) => `exp:${x.id}` === t.id) : undefined;
+        if (e) return <ExperimentCard key={t.id} e={e} decision={decisions.find((d) => d.id === e.decisionId)?.title} decisionStatus={decisions.find((d) => d.id === e.decisionId)?.status} pageHint={(() => { const f = decisions.find((d) => d.id === e.decisionId)?.findings ?? []; const u = f.map((x) => x.source.url ?? x.urls?.[0]).find(Boolean); return u ? normPath(u) : ''; })()} flash={flash} />;
+        return (
+          <li key={t.id} className="rounded-lg border border-border bg-card p-3 text-sm">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div><h3 className="text-base font-semibold text-foreground">{t.name}</h3><p className="text-xs text-muted-foreground">{TEST_KIND_LABEL[t.kind]} · {t.status} · runs in Paywall & Checkout → Test</p></div>
+              <Btn size="xs" onClick={() => navigate('test')}>Open in Paywall & Checkout<span className="sr-only">: {t.name}</span></Btn>
+            </div>
+            {t.hypothesis && <p className="mt-1.5 text-subtle-foreground">{t.hypothesis}</p>}
+            <p className="mt-1 text-xs text-subtle-foreground"><span className="font-medium text-foreground">Result:</span> {t.result}</p>
+          </li>
+        );
+      })}</ul>
     </div>
   );
 }
 
-function Planner({ decisionId, onCancel, onSaved }: { decisionId: string | null; onCancel: () => void; onSaved: () => void }) {
+function Planner({ decisionId, initialDesign = 'ab', onCancel, onSaved }: { decisionId: string | null; initialDesign?: ExperimentDesign; onCancel: () => void; onSaved: () => void }) {
   const { decisions, datasets } = useLedger();
   const [dec, setDec] = useState(decisionId ?? '');
   const decision = decisions.find((d) => d.id === dec);
@@ -61,7 +91,7 @@ function Planner({ decisionId, onCancel, onSaved }: { decisionId: string | null;
     try { setH(await rewordDraft(currentEngine(), decision.findings, h)); setAiNote('Reworded by AI from the findings. Review it before saving.'); }
     catch (e) { setAiNote((e as Error).message); } finally { setAiBusy(false); }
   };
-  const [design, setDesign] = useState<ExperimentDesign>('ab');
+  const [design, setDesign] = useState<ExperimentDesign>(initialDesign);
   const [plan, setPlan] = useState<PlanInput>({ baseline: 0.03, mde: 0.1, alpha: 0.05, power: 0.8, variants: 2, dailyTraffic: 1000, allocation: 1 });
   const eff: PlanInput = design === 'ab' ? plan : { ...plan, variants: 2, allocation: 1 };
   const a = advise(eff, design);
@@ -73,7 +103,7 @@ function Planner({ decisionId, onCancel, onSaved }: { decisionId: string | null;
   };
   return (
     <section aria-labelledby="plan-h" className="space-y-3 rounded-lg border border-accent-300 bg-card p-3">
-      <h2 id="plan-h" className="text-base font-semibold">Plan an experiment</h2>
+      <h2 id="plan-h" className="text-base font-semibold">Plan a test</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <Text label="Name" value={name} onChange={setName} placeholder="e.g. Higher-contrast main button" />
         <Select label="Tests the decision" value={dec} onChange={setDec} options={[{ value: '', label: '(none)' }, ...decisions.filter((d) => d.status !== 'dropped').map((d) => ({ value: d.id, label: `${d.title.slice(0, 60)} (${STATUS[d.status].label})` }))]} />
@@ -86,13 +116,10 @@ function Planner({ decisionId, onCancel, onSaved }: { decisionId: string | null;
           {aiNote && <p role="status" className="w-full text-subtle-foreground">{aiNote}</p>}
         </div>
       )}
-      <fieldset className="grid gap-3 sm:grid-cols-2">
-        <legend className="mb-1 text-xs font-semibold text-subtle-foreground">Hypothesis</legend>
-        <Text label="If we…" value={h.change} onChange={(v) => setH({ ...h, change: v })} placeholder="the change" />
-        <Text label="for…" value={h.audience} onChange={(v) => setH({ ...h, audience: v })} placeholder="who sees it" />
-        <Text label="then this metric…" value={h.metric} onChange={(v) => setH({ ...h, metric: v })} placeholder="e.g. trial sign-ups per visitor" />
-        <Text label="will change because…" value={h.expected} onChange={(v) => setH({ ...h, expected: v })} placeholder="the finding or reason" />
-      </fieldset>
+      <HypothesisFields change={h.change} onChange={(v) => setH({ ...h, change: v })} because={h.expected} onBecause={(v) => setH({ ...h, expected: v })}
+        who={<Text label="for…" value={h.audience} onChange={(v) => setH({ ...h, audience: v })} placeholder="who sees it" />}
+        then={<Text label="then…" value={h.metric} onChange={(v) => setH({ ...h, metric: v })} placeholder="e.g. trial sign-ups per visitor" hint="The metric, and which way you expect it to move" />}
+        preview={{ who: h.audience, then: h.metric ? `${h.metric} will change` : '' }} />
       <Segmented label="Design" value={design} onChange={setDesign} options={[{ value: 'ab', label: 'A/B test', title: 'Visitors split at random between versions at the same time' }, { value: 'before-after', label: 'Before / after', title: 'Compare a period before the change with a period after' }]} />
       {reach && <p className="rounded-md bg-info-50 p-2 text-xs text-info-text border border-info-200">Data for {reach.path} in “{reach.dataset}”: {reach.sessions.toLocaleString()} sessions{reach.rate !== undefined ? `, ${pct(reach.rate, 2)} converted` : ''}{reachDays ? ` over ${reachDays} days` : ' (period unknown; set it in Data to get visitors per day)'}. <button type="button" onClick={useData} className="font-medium underline">Use these numbers</button></p>}
       <div className="grid gap-3 sm:grid-cols-4">

@@ -52,7 +52,7 @@ const scenarios = {
     await gs.getByText(/Done in the sample: Record a decision/).waitFor({ timeout: 5000 });
     // Test: planned for that decision.
     await gs.getByRole('button', { name: 'Show me' }).click();
-    await page.getByRole('button', { name: 'Plan an experiment…' }).first().click();
+    await page.getByRole('button', { name: 'Plan a test…' }).first().click();
     await page.getByRole('button', { name: 'Save plan' }).click();
     await gs.getByText(/That’s the whole loop/).waitFor({ timeout: 5000 });
     assert.match(await gs.innerText(), /0 of 4 done on your own work/, 'the sample never counts as your own work');
@@ -171,8 +171,23 @@ const scenarios = {
     const bg = await f.locator('a.btn.teal').first().evaluate((e) => getComputedStyle(e).backgroundColor);
     assert.equal(bg, 'rgb(15, 118, 110)', 'the page copy is styled without the (fictional) site');
     await nav(page, 'Decisions');
+    // One row per problem: the same rule on several pages is one row (R3).
+    const bc = page.getByTestId('backlog-count'); await bc.waitFor({ timeout: 20000 });
+    console.log(`  backlog: ${await bc.innerText()}`);
+    const titles = await page.locator('main ol > li button[aria-expanded] span.block.text-sm.font-medium').allInnerTexts();
+    { const clean = titles.map((t) => t.replace(/\s*\d+ comments?$/, '').trim()); const dup = clean.filter((t, i) => clean.indexOf(t) !== i); assert.deepEqual(dup, [], 'no duplicate titles in the backlog'); }
+    await axeHere(page, 'Grouped backlog (sample)');
     await page.getByRole('radio', { name: 'Decisions' }).click();
     assert.match(await main.innerText(), /One main action in the first screen/);
+    // Every test in one list (R4).
+    await page.getByRole('radio', { name: 'Tests' }).click();
+    await page.getByRole('list', { name: 'Tests' }).waitFor({ timeout: 10000 });
+    await axeHere(page, 'Tests (sample)');
+    // Share is one click from any workspace (R15).
+    await page.getByRole('button', { name: /^Share(d)?$/ }).click();
+    await page.getByRole('dialog', { name: /^Share and sync/ }).waitFor(); await page.waitForTimeout(500);
+    await axeHere(page, 'Share and sync');
+    await page.keyboard.press('Escape');
     // Opening it again switches to it instead of making a second copy.
     await page.goto(APP + '#/sample'); await page.waitForTimeout(1500);
     const n = await page.evaluate(() => JSON.parse(localStorage.getItem('conversion-studio/projects/v1')).items.filter((p) => p.sample).length);
@@ -223,7 +238,7 @@ const scenarios = {
     });
     await page.reload();
     await nav(page, 'Decisions');
-    await page.getByRole('radio', { name: 'Experiments' }).click();
+    await page.getByRole('radio', { name: 'Tests' }).click();
     await page.getByRole('button', { name: 'Fill from PostHog' }).click();
     const fill = page.getByRole('group', { name: 'Fill both periods from PostHog' });
     await fill.getByRole('button', { name: 'Use that date' }).click();
@@ -285,7 +300,7 @@ const scenarios = {
     }, { ship });
     await page.reload();
     await nav(page, 'Decisions');
-    await page.getByRole('radio', { name: 'Experiments' }).click();
+    await page.getByRole('radio', { name: 'Tests' }).click();
     await page.getByRole('button', { name: 'Fill from PostHog' }).click();
     const fs_ = page.getByRole('group', { name: 'Fill both periods from PostHog' });
     assert.equal(await fs_.getByLabel('Page path').inputValue(), '/index.html', 'the page comes from the decision’s finding');
