@@ -13,6 +13,17 @@ The sidebar follows the work:
 - **Decide**: Decisions (backlog, decisions, experiments, scenarios, data) and Reports.
 - **Learn** sits with Help and Settings: principles, exercises, rule accuracy and prediction accuracy.
 
+### Fix and re-check a finding
+
+Every finding in Page audits ends in two actions, not only a decision:
+
+- **Fix on the page** opens the design canvas at a size the finding was found at, with findings shown and the smallest element covering the finding selected, so its checks and one-click fixes are in front of you.
+- **Re-check** captures the live page again at the audited sizes, with the canvas edits applied in the browser (Reader extension) or as it is (hosted capture), audits it with the same rules and records whether that rule still fires: *Fixed: no longer found* or *Still found*, with the evidence before and after and the overall score before and after (`src/audit/recheck.ts`). The result stays on the finding and appears on any decision about it in Decisions. Figma designs are re-checked by pasting the updated frames; sample pages can't be re-checked (the site is fictional).
+
+### One count of open findings
+
+Overview, Decisions and Page audits count findings the same way (`src/evidence/counts.ts`): **open** = not yet decided and not a note. Each place says what it left out (“Not counted: 1 decided, 2 notes”), and Page audits states the page's own open count.
+
 ### First run
 
 "Open the app" asks one question, **What do you want to check first?**, and each answer goes straight to the shortest path, saying up front what it needs:

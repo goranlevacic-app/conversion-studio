@@ -31,7 +31,7 @@ const PROPOSALS_KEY = (doc: string) => `conversion-studio/canvas/proposals/v1/${
 const readJson = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) ?? 'null'); return v ?? d; } catch { return d; } };
 type Source = { html: string; map: string[]; width: number; height: number; kind: 'live' | 'figma'; frame?: { id: string; name: string; root: LayerNode } };
 
-export function DesignCanvas({ cap: first, audit: firstAudit, onClose, onAdded, flash, initialDevice }: { cap: Capture; audit: PageAudit; onClose: () => void; onAdded: (c: Capture) => void; flash: (m: string) => void; initialDevice?: string }) {
+export function DesignCanvas({ cap: first, audit: firstAudit, onClose, onAdded, flash, initialDevice, focusIssue }: { cap: Capture; audit: PageAudit; onClose: () => void; onAdded: (c: Capture) => void; flash: (m: string) => void; initialDevice?: string; /** Open on this finding: its size, its element selected, findings shown. */ focusIssue?: string }) {
   // Following links: each linked page is captured, added to Pages and opened here; `trail` leads back.
   const [trail, setTrail] = useState<Capture[]>([]);
   const [cap, setCap] = useState(first);
@@ -40,7 +40,8 @@ export function DesignCanvas({ cap: first, audit: firstAudit, onClose, onAdded, 
   const [current, setCurrent] = useState(cap);
   useEffect(() => { setCurrent(cap); }, [cap]);
   const frames = figma ? cap.shots.filter((s) => s.layers) : [];
-  const [frameDevice, setFrameDevice] = useState(frames.find((s) => s.device === initialDevice)?.device ?? frames[0]?.device);
+  const focusDevice = focusIssue ? firstAudit.issues.find((i) => i.id === focusIssue)?.devices.find((d) => (figma ? frames.some((s) => s.device === d) : true)) : undefined;
+  const [frameDevice, setFrameDevice] = useState(frames.find((s) => s.device === (focusDevice ?? initialDevice))?.device ?? frames[0]?.device);
   const source: Source | null = useMemo(() => {
     if (figma) { const s = frames.find((x) => x.device === frameDevice); if (!s?.layers) return null; const r = s.scene ? renderScene(s.scene, { pinned: new Set(s.fidelity?.pinned.map((p) => p.id) ?? []) }) : layersToSnapshot(s.layers); return { ...r, kind: 'figma', frame: { id: s.frameId ?? s.layers.id, name: s.frameName ?? cap.title, root: s.layers } }; }
     const sn = current.snapshot; if (!sn) return null;
@@ -70,7 +71,7 @@ export function DesignCanvas({ cap: first, audit: firstAudit, onClose, onAdded, 
       {bar}
       <Editor key={docKey} docKey={docKey} cap={current} audit={audit} source={source} flash={flash} onAdded={onAdded}
         frames={figma ? frames.map((s) => ({ id: s.device, label: s.frameName ?? sizeLabel(s) })) : null} frame={frameDevice} onFrame={setFrameDevice}
-        onFollow={figma || following ? undefined : (url) => void follow(url)} />
+        onFollow={figma || following ? undefined : (url) => void follow(url)} focus={cap.id === first.id ? focusIssue : undefined} focusDevice={focusDevice} />
     </Modal>
   );
 }
@@ -124,12 +125,16 @@ function NoSnapshot({ cap, onTaken }: { cap: Capture; onTaken: (c: Capture) => v
 
 interface Node { id: string; label: string; depth: number; kids: string[]; parent: string | null }
 
-function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onFrame, onFollow }: { docKey: string; cap: Capture; audit: PageAudit; source: Source; flash: (m: string) => void; onAdded: (c: Capture) => void; frames: { id: string; label: string }[] | null; frame?: string; onFrame: (d: string) => void; onFollow?: (url: string) => void }) {
+function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onFrame, onFollow, focus, focusDevice }: { docKey: string; cap: Capture; audit: PageAudit; source: Source; flash: (m: string) => void; onAdded: (c: Capture) => void; frames: { id: string; label: string }[] | null; frame?: string; onFrame: (d: string) => void; onFollow?: (url: string) => void; focus?: string; focusDevice?: string }) {
   const figma = source.kind === 'figma';
   const [doc, setDocState] = useState<CanvasDoc>(() => loadDoc(docKey));
   const setDoc = useCallback((f: (d: CanvasDoc) => CanvasDoc) => setDocState((d) => { const n = f(d); saveDoc(docKey, n); return n; }), [docKey]);
   const [size, setSize] = useState(() => {
     if (figma) return { id: 'frame', width: source.width, height: Math.min(source.height, 1400) };
+    // Opened from a finding: start at a size it was found at, when that size was captured.
+    const fw = focusDevice ? cap.shots.find((x) => x.device === focusDevice)?.width : undefined;
+    const fp = fw ? DEVICE_SIZES.find((d) => d.width === fw) : undefined;
+    if (fp) return { id: fp.id, width: fp.width, height: fp.height };
     const p = DEVICE_SIZES.find((d) => d.width === source.width);
     return p ? { id: p.id, width: p.width, height: p.height } : { id: 'custom', width: source.width, height: 900 };
   });
@@ -284,6 +289,28 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
     if (ops.length) { setDoc((d) => apply(d, ops)); flash(`${label}. Undo with Ctrl+Z.`); }
   };
   const onIt = useMemo(() => (m && shot ? findingsOn(m.box, audit.issues, shot.device) : []), [m, shot?.device]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened from a finding ("Fix on the page"): show findings, scroll to the finding and select the smallest
+  // element that covers it, so the fix starts on the right element.
+  const focusDone = useRef(false);
+  useEffect(() => {
+    if (!focus || focusDone.current || !ready) return;
+    const issue = audit.issues.find((i) => i.id === focus); if (!issue) return;
+    focusDone.current = true;
+    setLayers((l) => new Set([...l, 'findings']));
+    const box = shot ? (issue.boxes[shot.device] ?? [])[0] : undefined;
+    const d = idoc(), w = win();
+    if (!box || !d || !w) { flash(issue.scope === 'page' ? 'This finding applies to the whole page: no single element to select.' : 'This finding isn’t tied to one element at this size.'); return; }
+    w.scrollTo(0, Math.max(0, box.y - 80));
+    const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+    let best: Element | null = null, area = Infinity;
+    d.querySelectorAll('[data-cs-id]:not([data-cs-dup])').forEach((e) => {
+      const r = e.getBoundingClientRect(), x = r.left + w.scrollX, y = r.top + w.scrollY, a = r.width * r.height;
+      if (cx >= x && cx <= x + r.width && cy >= y && cy <= y + r.height && a >= box.w * box.h * 0.5 && a < area) { area = a; best = e; }
+    });
+    const id = (best as Element | null)?.getAttribute('data-cs-id');
+    if (id) pick(id);
+    setTick((t) => t + 1);
+  }, [ready, focus, shot?.device]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const valueOf = (id: string, prop: string) => { const e = elOf(id), w = win(); if (!e || !w) return ''; return prop === 'text' ? (e.classList.contains('cs-t') ? e.querySelector('.cs-tx') ?? e : e).textContent ?? '' : w.getComputedStyle(e).getPropertyValue(prop); };
   const set = (prop: string, value: string) => {

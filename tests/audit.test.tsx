@@ -112,7 +112,7 @@ describe('audit workspace', () => {
     fireEvent.change(within(results).getByLabelText('Finding type'), { target: { value: 'all' } });
     // Issue detail with all fields
     fireEvent.click(within(results).getByRole('button', { name: /focus stops show no focus indicator/ }));
-    for (const hd of ['Issue', 'Location', 'Evidence', 'Impact', 'Recommendation', 'Implementation', 'Confidence', 'Validation']) expect(within(results).getByRole('heading', { name: hd })).toBeTruthy();
+    for (const hd of ['Issue', 'Location', 'Evidence', 'Impact', 'Recommendation', 'Implementation', 'Why this confidence', 'Validation']) expect(within(results).getByRole('heading', { name: hd })).toBeTruthy();
     expect(within(results).getByText(/WCAG 2.2 2.4.7/)).toBeTruthy();
     // Markers on the canvas open issues
     const canvas = screen.getByRole('region', { name: 'Captured design' });

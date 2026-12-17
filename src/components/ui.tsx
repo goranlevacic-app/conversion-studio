@@ -410,7 +410,7 @@ export function Card({ title, description, actions, children, className, bodyCla
 }
 
 /** One headline figure. `value` is shown as given; no figure is invented when data is missing. */
-export function Stat({ label, value, sub, tone, onClick }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'good' | 'warn' | 'bad'; onClick?: () => void }) {
+export function Stat({ label, value, sub, tone, onClick, title }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'good' | 'warn' | 'bad'; onClick?: () => void; title?: string }) {
   const body = (
     <>
       <span className="block text-xs font-medium text-muted-foreground">{label}</span>
@@ -419,7 +419,7 @@ export function Stat({ label, value, sub, tone, onClick }: { label: string; valu
     </>
   );
   const cls = 'block w-full rounded-xl border border-border bg-card p-4 text-left shadow-xs';
-  return onClick ? <button type="button" onClick={onClick} className={cx(cls, 'transition-colors duration-fast hover:border-border-strong hover:bg-hover/40', focusRing)}>{body}</button> : <div className={cls}>{body}</div>;
+  return onClick ? <button type="button" onClick={onClick} title={title} className={cx(cls, 'transition-colors duration-fast hover:border-border-strong hover:bg-hover/40', focusRing)}>{body}</button> : <div className={cls} title={title}>{body}</div>;
 }
 
 export function EmptyState({ icon, title, body, actions, className }: { icon?: string; title: string; body?: ReactNode; actions?: ReactNode; className?: string }) {

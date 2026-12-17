@@ -19,6 +19,10 @@ import { CREATE_EVENT } from '../paywall/LiveChecks';
 import { Btn, Menu, Segmented, buttonCls, cx } from '../ui';
 import { exportToCaptures, takePendingFigma, FIGMA_IMPORT_EVENT, type FigmaExport } from '../../live/figmaImport';
 import { markFindingRead, readOnboarding } from '../../onboarding/checklist';
+import { countFindings, severityLine, notCounted, OPEN_DEFINITION } from '../../evidence/counts';
+import { useLedger } from '../../decisions/store';
+import { recheck, useRecheck, cannotRecheck, findingKey } from '../../audit/recheck';
+import { loadDoc, live } from '../../canvas/model';
 import { EvidenceTag } from '../onboarding/EvidenceTag';
 import { FigmaImport, ConfirmFigma, Layers, layerAt } from './FigmaPanels';
 import { notesFor } from '../../live/figmaNotes';
@@ -314,9 +318,17 @@ function AddPage({ onAdded, offerTab, flash }: { onAdded: (c: Capture) => void; 
 
 type Filters = { cat: AuditCategory | 'all'; sev: Set<Severity>; effort: Level | 'all'; impact: Level | 'all'; kind: 'all' | 'measured' | 'heuristic'; here: boolean };
 function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: PageAudit; pane: string; flash: (m: string) => void; onAdded: (c: Capture) => void }) {
+  // This page's findings, counted the way the Overview and Decisions count them (evidence/counts).
+  const { decisions: ledger } = useLedger();
+  const pageCounts = useMemo(() => {
+    const decidedKeys = new Set(ledger.flatMap((d) => d.findings.map((f) => f.key)));
+    return countFindings(audit.issues.map((i) => ({ key: `audit:${cap.id}:${i.id}`, severity: i.severity })), decidedKeys);
+  }, [cap, audit, ledger]);
   // Benchmark hook: with conversion-studio/bench set (bench/corpus.mjs), the shown audit is readable by the runner.
   useEffect(() => { try { if (localStorage.getItem('conversion-studio/bench') === '1') (window as unknown as { __csAudit?: unknown }).__csAudit = { cap, audit, rules: audit.issues.map((i) => ruleId(i.id)) }; } catch { /* storage blocked */ } }, [cap, audit]);
   const [opt, setOpt] = useState(false), [base, setBase] = useState<Capture | null>(null), [canvas, setCanvas] = useState(false);
+  // A finding's "Fix on the page" opens the canvas on that finding's element.
+  const [focusIssue, setFocusIssue] = useState<string | null>(null);
   useEffect(() => { let stop = false; if (cap.variant) void loadCapture(cap.variant.of).then((c) => { if (!stop) setBase(c ?? sessionCaptures.get(cap.variant!.of) ?? null); }, () => setBase(sessionCaptures.get(cap.variant!.of) ?? null)); return () => { stop = true; }; }, [cap]);
   const initial = (() => { const r = readRoute(); return r?.mode === 'audit' && r.id === cap.id ? r.params : {}; })();
   const [device, setDevice] = useState(cap.shots.some((s) => s.device === initial.size) ? initial.size : defaultDevice(cap.shots));
@@ -392,11 +404,12 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
         <div className="flex-none border-b border-border px-3 py-2">
           <div className="flex items-baseline justify-between"><span className="text-xs text-subtle-foreground">Overall design quality</span>{weighted.score !== null && <span className={cx('text-2xl font-bold tabular-nums', scoreTone(weighted.score))}>{weighted.score}</span>}</div>
           <p className="text-2xs text-muted-foreground">{weighted.evaluated} of 12 dimensions evaluated · weights: {presetLabel(weighted.preset)} · {audit.counts.measured} measured and {audit.counts.heuristic} judged findings</p>
+          {pageCounts && <p className="text-2xs text-muted-foreground" title={OPEN_DEFINITION} data-testid="page-open-count">This page: <strong className="font-semibold text-foreground">{pageCounts.open} open</strong> ({severityLine(pageCounts)}){notCounted(pageCounts) ? ` · ${notCounted(pageCounts)}` : ''}</p>}
           <div className="mt-1.5"><Segmented label="Results" value={tab} onChange={(v: typeof tab) => setTab(v)} options={[{ value: 'issues', label: `Issues (${audit.issues.length})` }, { value: 'scores', label: 'Dimensions' }, { value: 'viewports', label: `Sizes (${cap.shots.length})` }, ...(shot.layers ? [{ value: 'layers' as const, label: 'Layers' }] : []), ...(stShot ? [{ value: 'states' as const, label: 'States' }] : [])]} /></div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3 text-sm">
           {selElement ? <Inspector el={selElement} issues={audit.issues.filter((i) => (i.boxes[shot.device] ?? []).some((b) => overlaps(b, selElement.box)))} number={number} onPick={pick} onClose={() => setSelEl(null)} />
-            : selIssue ? <IssueDetail i={selIssue} n={number(selIssue)} page={{ captureId: cap.id, title: cap.title, url: cap.url }} flash={flash} onClose={() => setSel(null)} onStudio={() => setStudio(true)} labelFor={(d) => labelOf(cap.shots.find((s) => s.device === d) ?? shot)} />
+            : selIssue ? <IssueDetail i={selIssue} n={number(selIssue)} page={{ captureId: cap.id, title: cap.title, url: cap.url }} flash={flash} onClose={() => setSel(null)} onStudio={() => setStudio(true)} cap={cap} audit={audit} onFix={cap.snapshot || figma || cap.mode === 'url' ? () => { setFocusIssue(selIssue.id); setCanvas(true); } : null} labelFor={(d) => labelOf(cap.shots.find((s) => s.device === d) ?? shot)} />
             : tab === 'layers' && shot.layers ? <Layers key={shot.device} root={shot.layers} cap={cap} sel={layer?.id ?? null} onSel={setLayer} />
             : tab === 'states' && stShot ? <StatesPanel shot={stShot} onShow={(b) => { setSide(false); setDevice(stShot.device); setSelEl(null); setSel(null); setStateBox(b); }} />
             : tab === 'viewports' ? <Viewports audit={audit} current={shot.device} onPick={(d) => { setSide(false); setDevice(d); setF({ ...f, here: true }); setTab('issues'); }} />
@@ -404,7 +417,7 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
             : <IssueList issues={shown} all={audit.issues.length} f={f} setF={setF} number={number} onPick={pick} device={shot.device} missed={{ captureId: cap.id, url: cap.url, flash }} />}
         </div>
       </aside>
-      {canvas && <DesignCanvas cap={cap} audit={audit} initialDevice={shot.device} flash={flash} onClose={() => setCanvas(false)} onAdded={onAdded} />}
+      {canvas && <DesignCanvas cap={cap} audit={audit} initialDevice={shot.device} focusIssue={focusIssue ?? undefined} flash={flash} onClose={() => { setCanvas(false); setFocusIssue(null); }} onAdded={onAdded} />}
       {opt && !cap.variant && <OptimiseLive cap={cap} audit={audit} onClose={() => setOpt(false)} onAdded={(c) => { onAdded(c); }} />}
       {opt && cap.variant && base && <Modal title="Original vs optimised (live, measured)" size="full" onClose={() => setOpt(false)}><Compare before={base} beforeAudit={auditPage(base)} after={cap} /></Modal>}
       {studio && <CaptureStudio capture={cap} onClose={() => setStudio(false)} onCreate={(p) => { setStudio(false); navigate('design'); setTimeout(() => window.dispatchEvent(new CustomEvent(CREATE_EVENT, { detail: p })), 120); flash('Design created in Paywall Studio'); }} />}
@@ -524,13 +537,48 @@ function IssueList({ issues, all, f, setF, number, onPick, device, missed }: { i
   );
 }
 
-function IssueDetail({ i, n, page, flash, onClose, onStudio, labelFor }: { i: Issue; n: number; page: { captureId: string; title: string; url: string }; flash: (m: string) => void; onClose: () => void; onStudio: () => void; labelFor: (d: string) => string }) {
+/** Fix and re-check, on the finding itself: the canvas opens on its element; the re-check captures the page
+ *  again (with the canvas edits applied) and records whether this rule still fires. */
+function FindingActions({ issue, cap, audit, onFix, flash }: { issue: Issue; cap: Capture; audit: PageAudit; onFix: (() => void) | null; flash: (m: string) => void }) {
+  const project = useActiveProject();
+  const last = useRecheck(findingKey(cap.id, issue.id));
+  const [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [err, setErr] = useState('');
+  const why = cannotRecheck(cap, !!project.sample);
+  const edits = cap.snapshot ? live(loadDoc(cap.id)).length : 0;
+  const run = async () => {
+    setBusy(true); setErr('');
+    try { const r = await recheck(cap, audit, issue, setProgress); flash(r.status === 'fixed' ? 'Re-checked: this finding no longer appears' : 'Re-checked: still found'); }
+    catch (e) { setErr((e as Error).message); } finally { setBusy(false); setProgress(''); }
+  };
+  return (
+    <section aria-label="Fix and re-check" className="space-y-1.5 rounded-lg border border-border bg-card-2 p-2">
+      <div className="flex flex-wrap gap-1.5">
+        {onFix && <Btn size="xs" variant="primary" onClick={onFix}>Fix on the page</Btn>}
+        <Btn size="xs" variant="outline" disabled={!!why || busy} onClick={() => void run()} title={why ?? `Captures the page again${edits ? ` with your ${edits} canvas edit${edits === 1 ? '' : 's'} applied` : ''} and checks this rule`}>{busy ? 'Re-checking…' : 'Re-check'}</Btn>
+      </div>
+      {why ? <p className="text-2xs text-muted-foreground">{why}</p>
+        : !last && !busy && <p className="text-2xs text-muted-foreground">{onFix ? 'Fix opens the design canvas on this element. ' : ''}Re-check captures the page again{edits ? ` with your ${edits} canvas edit${edits === 1 ? '' : 's'} applied` : ''} and runs this rule.</p>}
+      {busy && <p role="status" className="text-2xs text-subtle-foreground">{progress || 'Starting…'}</p>}
+      {err && <p role="alert" className="text-2xs text-destructive-text">{err}</p>}
+      {last && !busy && (
+        <div role="status" data-testid="recheck-result" className={cx('rounded-md border p-2 text-xs', last.status === 'fixed' ? 'border-success-200 bg-success-50 text-success-text' : 'border-warning-200 bg-warning-50 text-warning-text')}>
+          <p className="font-semibold">{last.status === 'fixed' ? 'Fixed: no longer found' : 'Still found'} <span className="font-normal">· re-checked {new Date(last.at).toLocaleString()}</span></p>
+          <p className="mt-0.5 text-foreground">Before: {last.before.evidence[0] ?? last.before.devices.join(', ')}{last.status === 'still' && last.after.evidence[0] ? <><br />After: {last.after.evidence[0]}</> : null}</p>
+          <p className="mt-0.5 text-subtle-foreground">Overall {last.overall[0] ?? '–'} → {last.overall[1] ?? '–'} · {last.edits ? `${last.edits} canvas edit${last.edits === 1 ? '' : 's'} applied` : 'the live page as it is'} · measured{last.route === 'hosted' ? ' on a hosted browser' : ''}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function IssueDetail({ i, n, page, flash, onClose, onStudio, labelFor, cap, audit, onFix }: { i: Issue; n: number; page: { captureId: string; title: string; url: string }; flash: (m: string) => void; onClose: () => void; onStudio: () => void; labelFor: (d: string) => string; cap: Capture; audit: PageAudit; onFix: (() => void) | null }) {
   useEffect(() => { markFindingRead(activeProjectId()); }, []);
   return (
     <div className="space-y-2.5">
       <button type="button" onClick={onClose} className="text-xs font-medium text-primary-text underline">← All issues</button>
       <h3 className="flex items-start gap-2 text-base font-semibold"><span className={cx('mt-0.5 flex h-5 min-w-5 flex-none items-center justify-center rounded-full text-2xs font-bold', SEV[i.severity].dot)}>{n}</span>{i.title}</h3>
       <div className="flex flex-wrap gap-1 text-2xs"><span className={cx('rounded px-1.5 py-px font-medium', SEV[i.severity].chip)}>{SEV[i.severity].label}</span><span className="rounded bg-muted px-1.5 py-px">{CATEGORIES.find((c) => c.id === i.category)!.label}</span><EvidenceTag kind={i.measured ? 'measured' : 'judged'} className="text-2xs" /></div>
+      <FindingActions issue={i} cap={cap} audit={audit} onFix={onFix} flash={flash} />
       {(() => { const c = issueCard(i, { sizeLabel: labelFor, precision: precisionOf(ruleId(i.id)) }); return <>
         <dl className="grid grid-cols-3 gap-2 rounded-lg border border-border p-2 text-xs">
           <div><dt className="text-muted-foreground">Priority</dt><dd className="font-semibold text-foreground">{c.priority}</dd></div>
@@ -543,7 +591,7 @@ function IssueDetail({ i, n, page, flash, onClose, onStudio, labelFor }: { i: Is
         <Block title="Impact">{c.impact} <span className="text-muted-foreground">{i.estimate}</span>{c.dimensions.length > 0 && <span className="mt-1 block text-xs text-muted-foreground">Counts in: {c.dimensions.join(', ')}</span>}</Block>
         <Block title="Recommendation">{i.recommendation}</Block>
         <Block title="Implementation">{c.implementation.how} <span className="text-muted-foreground">Who: {c.implementation.who}.</span></Block>
-        <Block title="Confidence">{c.confidence.why}</Block>
+        <Block title="Why this confidence">{c.confidence.why}</Block>
         <Block title="Validation">{c.validation}</Block>
       </>; })()}
       {i.module && <Block title="From module">{i.module} <button type="button" onClick={onStudio} className="ml-1 font-medium text-primary-text underline">Open original vs optimised</button></Block>}

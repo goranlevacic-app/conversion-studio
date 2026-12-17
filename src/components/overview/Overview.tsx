@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { readIndex, requestAuditOpen, type PageRef } from '../../audit/pages';
 import { CATEGORIES } from '../../audit/engine';
 import { collectFindings, type Collected } from '../../evidence/collect';
+import { countFindings, isOpen, severityLine, notCounted, OPEN_DEFINITION } from '../../evidence/counts';
 import { priorityOf, SEVERITY_LABEL, type Finding } from '../../evidence/finding';
 import { readDecisions, readExperiments, STATUS, LEDGER_EVENT, type DecisionRecord, type ExperimentRecord } from '../../decisions/store';
 import { readFlows } from '../../flows/store';
@@ -50,8 +51,9 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
   useEffect(() => { let stop = false; void collectFindings(project.id).then((d) => { if (!stop) setData(d); }, () => { if (!stop) setData({ findings: [], sources: { pages: 0, flows: 0, paywalls: 0, missing: 0 } }); }); return () => { stop = true; }; }, [project.id, pages.length]);
 
   const decided = useMemo(() => new Set(decisions.flatMap((d) => d.findings.map((f) => f.key))), [decisions]);
-  const open = (data?.findings ?? []).filter((f) => !decided.has(f.key) && f.severity !== 'info');
-  const count = (s: string) => open.filter((f) => f.severity === s).length;
+  // One definition of open findings, shared with Decisions and Page audits (evidence/counts).
+  const open = (data?.findings ?? []).filter((f) => isOpen(f, decided));
+  const counts = countFindings(data?.findings ?? [], decided);
   const next = [...open].sort((a, b) => priorityOf(b).points - priorityOf(a).points).slice(0, 6);
   const byCat = Object.entries(open.reduce<Record<string, number>>((m, f) => { m[f.category] = (m[f.category] ?? 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 7);
   const lastCapture = pages.map((p) => p.capturedAt).sort().slice(-1)[0];
@@ -106,7 +108,7 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
       <div className="max-w-[1280px] space-y-4 p-4 sm:p-6">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Pages audited" value={pages.length} sub={lastCapture ? `Last captured ${ago(lastCapture)}` : 'None yet'} onClick={() => onMode('audit')} />
-          <Stat label="Open findings" value={data ? open.length : '…'} tone={data && count('critical') ? 'bad' : undefined} sub={data ? `${count('critical')} critical · ${count('major')} major · ${count('minor')} minor` : 'Counting…'} onClick={() => onMode('decisions')} />
+          <Stat label="Open findings" value={data ? counts.open : '…'} tone={data && counts.critical ? 'bad' : undefined} sub={data ? severityLine(counts) : 'Counting…'} title={OPEN_DEFINITION} onClick={() => onMode('decisions')} />
           <Stat label="Decisions" value={decisions.length} sub={decisions.length ? `${shipped} shipped or validated` : 'None recorded yet'} onClick={() => onMode('decisions')} />
           <Stat label="Experiments" value={experiments.length} sub={experiments.length ? `${running} running · ${experiments.filter((x) => x.status === 'done').length} concluded` : 'None planned yet'} onClick={() => { writeRoute({ mode: 'decisions', params: { tab: 'experiments' } }, true); onMode('decisions'); }} />
         </div>
@@ -134,7 +136,7 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
             ) : <p className="border-t border-border px-4 py-6 text-center text-sm text-muted-foreground">No open findings. Everything found has a decision.</p>}
           </Card>
 
-          <Card title="Open findings by area" description={data ? `${open.length} across ${data.sources.pages} page${data.sources.pages === 1 ? '' : 's'}, ${data.sources.flows} flow${data.sources.flows === 1 ? '' : 's'} and ${data.sources.paywalls} design${data.sources.paywalls === 1 ? '' : 's'}` : undefined}>
+          <Card title="Open findings by area" description={data ? `${counts.open} open across ${data.sources.pages} page${data.sources.pages === 1 ? '' : 's'}, ${data.sources.flows} flow${data.sources.flows === 1 ? '' : 's'} and ${data.sources.paywalls} design${data.sources.paywalls === 1 ? '' : 's'}. ${notCounted(counts)}${notCounted(counts) ? '.' : ''}`.trim() : undefined}>
             {!data ? <Skeleton rows={5} /> : byCat.length ? (
               <ul className="space-y-2.5">
                 {byCat.map(([c, n]) => (

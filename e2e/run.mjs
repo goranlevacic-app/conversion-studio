@@ -659,6 +659,54 @@ const scenarios = {
     assert.equal(await dlg.getByTestId('isolation-mask').count(), 0);
     await page.screenshot({ path: path.join(OUT, 'canvas-sections.png') });
   },
+  // A finding is fixed and re-checked where it is read: Fix opens the canvas on its element, the one-click fix
+  // is applied, and Re-check captures the page again with the edit and finds the rule passes; the decision shows it.
+  async fixRecheck({ page }) {
+    await scenarios.audit({ page });
+    const results = page.getByRole('complementary', { name: 'Audit results' });
+    const counted = await page.getByTestId('page-open-count').innerText();
+    assert.match(counted, /^This page: \d+ open \(\d+ critical · \d+ major · \d+ minor\)/, 'the page states its open findings the shared way');
+    await results.locator('button[data-rule="cta-contrast"]').click();
+    const actions = results.getByRole('region', { name: 'Fix and re-check' });
+    await axeHere(page, 'Finding with Fix and Re-check');
+    // Before any fix: re-check the page as it is.
+    await actions.getByRole('button', { name: 'Re-check' }).click();
+    await results.getByTestId('recheck-result').waitFor({ timeout: 240000 });
+    assert.match(await results.getByTestId('recheck-result').innerText(), /Still found[\s\S]*the live page as it is/);
+    // Fix on the page: the canvas opens on the button, findings shown.
+    const t0 = Date.now();
+    await actions.getByRole('button', { name: 'Fix on the page' }).click();
+    const dlg = page.getByRole('dialog', { name: /^Design canvas/ });
+    const insp = dlg.getByRole('complementary', { name: 'Inspector' });
+    await insp.getByText(/Main button text contrast/).waitFor({ timeout: 20000 });
+    assert.match(await insp.innerText(), /button/i, 'the finding’s element is selected');
+    await insp.getByRole('button', { name: /Text colour/ }).click();
+    await page.keyboard.press('Escape');
+    await dlg.waitFor({ state: 'detached' }).catch(() => dlg.getByRole('button', { name: 'Close' }).click());
+    await actions.getByRole('button', { name: 'Re-check' }).click();
+    await results.getByText(/Fixed: no longer found/).waitFor({ timeout: 240000 });
+    assert.match(await results.getByTestId('recheck-result').innerText(), /1 canvas edit applied/);
+    console.log(`    fix and re-check: 3 steps (Fix on the page → Text colour → Re-check), ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    // The decision carries the measured result.
+    await results.getByRole('button', { name: 'Make a decision…' }).click();
+    const d = page.getByRole('dialog', { name: 'Record a decision' });
+    await d.getByRole('radio', { name: 'Accepted' }).click();
+    await d.getByRole('button', { name: 'Save decision' }).click();
+    await page.goto(APP + '#/decisions?tab=decisions');
+    await page.getByRole('list', { name: 'Re-checks' }).getByText(/Re-checked: fixed/).waitFor({ timeout: 10000 });
+    // Counts agree: Overview and Decisions show the same open total.
+    await page.goto(APP + '#/home');
+    const ovBtn = page.getByRole('button', { name: /^Open findings/ });
+    await ovBtn.filter({ hasText: /Open findings\s*\d+/ }).waitFor({ timeout: 30000 });
+    const ov = await ovBtn.innerText();
+    await page.goto(APP + '#/decisions');
+    const sum = page.getByRole('region', { name: 'Summary' });
+    await sum.filter({ hasText: /Open findings\s*\d+/ }).waitFor({ timeout: 30000 });
+    const dec = await sum.innerText();
+    const n = (t) => Number(t.match(/Open findings\s+(\d+)/)[1]);
+    assert.equal(n(ov), n(dec), `Overview (${n(ov)}) and Decisions (${n(dec)}) count open findings the same way`);
+    await page.screenshot({ path: path.join(OUT, 'fix-recheck.png') });
+  },
   async canvas({ page }) {
     await scenarios.audit({ page });
     await page.getByRole('button', { name: 'Edit on canvas' }).click();

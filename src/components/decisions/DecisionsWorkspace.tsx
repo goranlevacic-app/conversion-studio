@@ -1,5 +1,6 @@
 // Decisions: the project's findings ranked (Backlog), what was decided about them (Decisions),
 // experiments that test those decisions (Experiments) and analytics data that weighs them (Data).
+import { countFindings, severityLine, notCounted, OPEN_DEFINITION } from '../../evidence/counts';
 import { markFindingRead } from '../../onboarding/checklist';
 import { useEffect, useMemo, useState } from 'react';
 import type { Slots } from '../shell/Nav';
@@ -68,13 +69,15 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
   if (!data) return <p role="status" className="text-sm text-muted-foreground">Gathering findings from the project’s pages, flows and designs…</p>;
   const n = (k: FindingSource) => data.findings.filter((f) => f.source.kind === k).length;
   const withData = list.filter((o) => o.reach).length;
+  // Same definition as the Overview and Page audits (evidence/counts).
+  const counts = countFindings(data.findings, decided);
   const togglePick = (k: string) => setPicked((s) => { const x = new Set(s); if (x.has(k)) x.delete(k); else x.add(k); return x; });
   return (
     <div className="space-y-3">
       <section aria-label="Summary" className="grid gap-2 sm:grid-cols-4">
-        <Stat label="Findings" value={data.findings.length} note={`${data.sources.pages} page${data.sources.pages === 1 ? '' : 's'}, ${data.sources.flows} flow${data.sources.flows === 1 ? '' : 's'}, ${data.sources.paywalls} design${data.sources.paywalls === 1 ? '' : 's'}`} />
-        <Stat label="Decided" value={data.findings.filter((f) => decided.has(f.key)).length} note={`${decisions.length} decision${decisions.length === 1 ? '' : 's'} in the ledger`} />
-        <Stat label="Critical + major" value={data.findings.filter((f) => f.severity === 'critical' || f.severity === 'major').length} note="open and decided" />
+        <Stat label="Open findings" value={counts.open} note={[severityLine(counts), notCounted(counts)].filter(Boolean).join(' · ')} title={OPEN_DEFINITION} />
+        <Stat label="Decided" value={counts.decided} note={`${decisions.length} decision${decisions.length === 1 ? '' : 's'} in the ledger`} />
+        <Stat label="Critical + major" value={counts.critical + counts.major} note="open" />
         <Stat label="With traffic data" value={withData} note={datasets.length ? `from ${datasets.length} dataset${datasets.length === 1 ? '' : 's'}` : 'import a CSV in Data'} />
       </section>
       {data.sources.missing > 0 && <p className="rounded-md bg-warning-50 p-2 text-xs text-warning-text border border-warning-200">{data.sources.missing} page capture{data.sources.missing === 1 ? ' is' : 's are'} no longer stored in this browser, so {data.sources.missing === 1 ? 'its' : 'their'} findings are missing. Capture the page again in the Audit.</p>}
@@ -168,6 +171,6 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
   );
 }
 
-const Stat = ({ label, value, note }: { label: string; value: number; note: string }) => (
-  <div className="rounded-lg border border-border bg-card p-2.5"><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="text-xl font-semibold tabular-nums text-foreground">{value}</p><p className="truncate text-2xs text-muted-foreground">{note}</p></div>
+const Stat = ({ label, value, note, title }: { label: string; value: number; note: string; title?: string }) => (
+  <div className="rounded-lg border border-border bg-card p-2.5" title={title}><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="text-xl font-semibold tabular-nums text-foreground">{value}</p><p className="text-2xs text-muted-foreground">{note}</p></div>
 );

@@ -59,7 +59,8 @@ function sampleClicks(path: string, from: string, to: string, device: string): u
     targets.forEach((t, i) => {
       const key = `${t.label}|${t.href ?? ''}`; if (seen.has(key)) return; seen.add(key);
       let w = Math.pow(Math.max(1, t.prominence) / 100, 2) * between(r, 0.7, 1.4);
-      if (i === surprise) w *= 4; else if (i === 1) w /= 6;
+      // The surprise: an element predicted well down the list that people click most, whatever the day's jitter.
+      if (i === surprise) w = Math.pow(Math.max(1, targets[0].prominence) / 100, 2) * 1.6; else if (i === 1) w /= 6;
       rows.push([t.label, t.href, w]);
     });
   } else {

@@ -1,4 +1,5 @@
 // The decision ledger: what the team decided, why, based on which findings, and what happened since.
+import { readRechecks, RECHECK_EVENT, type RecheckResult } from '../../audit/recheck';
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Text, cx } from '../ui';
 import { useLedger, moveDecision, removeDecision, updateDecision, STATUS, MANUAL_NEXT, type DecisionRecord, type DecisionStatus } from '../../decisions/store';
@@ -86,6 +87,7 @@ function DecisionCard({ d, ctx, focus, hasExperiment, flash, onPlan, onExperimen
         <div className="mt-2 space-y-2"><Text label="Why" value={why} onChange={setWhy} multiline /><div className="flex gap-2"><Btn size="xs" variant="primary" onClick={() => { updateDecision(d.id, (x) => ({ ...x, rationale: why })); setEditing(false); }}>Save</Btn><Btn size="xs" onClick={() => { setWhy(d.rationale); setEditing(false); }}>Cancel</Btn></div></div>
       ) : <p className="mt-1 text-sm text-subtle-foreground">{d.rationale || <span className="text-muted-foreground">No reasoning recorded.</span>} <button type="button" onClick={() => setEditing(true)} className="text-xs text-primary-text underline">Edit</button></p>}
       <Weighing points={ctx ? weigh(d, ctx) : null} />
+      <Rechecks keys={d.findings.map((f) => f.key)} />
       <details className="mt-2 text-xs">
         <summary className="cursor-pointer font-medium text-subtle-foreground">Based on {d.findings.length} finding{d.findings.length === 1 ? '' : 's'}</summary>
         <ul className="mt-1 space-y-1">{d.findings.map((f) => (
@@ -105,5 +107,20 @@ function DecisionCard({ d, ctx, focus, hasExperiment, flash, onPlan, onExperimen
       </div>
       {(d.status === 'shipped') && !hasExperiment && <p className="mt-1.5 text-xs text-muted-foreground">Shipped, effect unknown. An A/B test result is what moves a decision to validated or refuted.</p>}
     </li>
+  );
+}
+
+/** Measured re-checks of this decision's findings (Page audits → finding → Re-check): the before and after. */
+function Rechecks({ keys }: { keys: string[] }) {
+  const [all, setAll] = useState(readRechecks);
+  useEffect(() => { const on = () => setAll(readRechecks()); window.addEventListener(RECHECK_EVENT, on); return () => window.removeEventListener(RECHECK_EVENT, on); }, []);
+  const list = keys.map((k) => all[k]).filter((r): r is RecheckResult => !!r);
+  if (!list.length) return null;
+  return (
+    <ul aria-label="Re-checks" className="mt-2 space-y-1 text-xs">
+      {list.map((r) => <li key={r.key} className={cx('rounded-md border px-2 py-1', r.status === 'fixed' ? 'border-success-200 bg-success-50 text-success-text' : 'border-warning-200 bg-warning-50 text-warning-text')}>
+        <strong className="font-semibold">{r.status === 'fixed' ? 'Re-checked: fixed' : 'Re-checked: still found'}</strong> <span className="text-foreground">· {r.title}</span> <span className="text-subtle-foreground">· overall {r.overall[0] ?? '–'} → {r.overall[1] ?? '–'} · {new Date(r.at).toLocaleDateString()}</span>
+      </li>)}
+    </ul>
   );
 }
