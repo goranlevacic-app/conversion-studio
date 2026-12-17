@@ -28,6 +28,16 @@ Every finding in Page audits ends in two actions, not only a decision:
 
 Overview, Decisions and Page audits count findings the same way (`src/evidence/counts.ts`): **open** = not yet decided and not a note. Each place says what it left out (“Not counted: 1 decided, 2 notes”), and Page audits states the page's own open count.
 
+### Page audits layout
+
+- **The page gets the width.** Once a project has pages, the capture column is replaced by a **Page** menu (every page with its score, plus *Manage pages and monitors*) and an **Add page** dialog with the address field and the Figma import. With no pages yet, the capture column stays. At 1440px the captured page is shown at about 54% instead of about 36%.
+- **Four things above the page:** the size picker, *Annotations*, *Edit on canvas* and **More** (inspect elements, optimised version, monitor, test live at this size, copy link, and the Markdown, CSV and JSON exports). The score at each size is in the size's tooltip and its coloured dot.
+- **One size picker** (`components/audit/SizeSwitch.tsx`) in Page audits and Design analysis, grouped Mobile · Tablet · Desktop. In Design analysis, a size analysed on the widest copy of the page is marked with an asterisk and says so in its tooltip.
+- **Phones** open an audit on its findings, with the page one tap away (*Design*); once a finding is chosen, only its marker is drawn.
+- **Fix on the page** opens the canvas with its *Issues* list showing, so the finding stays in view while you edit.
+- **One tab style and two widths:** section tabs are underlined tabs everywhere (smaller inside panels); working screens use a 1440px column and reading screens (Reports, shared summaries) a narrow one (`WIDTH` in `components/ui.tsx`).
+- **Backlog:** “No traffic data yet” is said once above the list, with *Import analytics*. Rows show the opportunity score, or High / Medium / Low priority before data exists. On wide screens the chosen finding's detail sits beside the list; otherwise it opens under its row.
+
 ### First run
 
 "Open the app" asks one question, **What do you want to check first?**, and each answer goes straight to the shortest path, saying up front what it needs:
@@ -174,7 +184,7 @@ Tested in Chrome with the extension against a test site with planted problems; t
 
 - **One analysis entry.** *Design Analysis* in the sidebar is the way to analyse a live page or Figma design. The paywall menu's old “Analyze…” item is now *Import a live page or Figma frame…* (rebuild it as an editable design) next to *Audit a live page or Figma design* (opens the Audit). The extension's toolbar button (*Audit this page*) opens the Audit, which asks before capturing the tab.
 - **No single conversion number.** The paywall score panel shows *Quality by area* (value, pricing, trust, call to action, friction, checkout) instead of “Estimated conversion potential”; comparisons, benchmarks, exports and Test Lab use the design score. The scenario explorer's composite is called a *combined index*.
-- **A link for every object** (`src/lib/route.ts`): `#/audit/<page>?size=…&issue=…`, `#/flows/<flow>?screen=…`, `#/system`, `#/reports`… Back and forward work; *Copy link* on audited pages and flows. Data stays in the browser, so links open in the same browser; Reports are for sharing.
+- **A link for every object** (`src/lib/route.ts`): `#/audit/<page>?size=…&issue=…`, `#/flows/<flow>?screen=…`, `#/system`, `#/reports`… Back and forward work; *Copy link* on flows and, for audited pages, *More → Copy link to this finding*. Data stays in the browser, so links open in the same browser; Reports are for sharing.
 - **End-to-end tests in CI** (`e2e/run.mjs`): real Chrome with the extension unzipped from the built zip runs the audit, the optimised version, a recorded journey and the Figma hand-off against a test site with planted problems (`e2e/site/`). Runs on every push after the unit tests; failure screenshots are uploaded.
 - **Ready to publish** (`store/`): Chrome Web Store and Figma Community listings, permission justifications, a privacy policy (`public/privacy.html`), store images generated from the real product (`node e2e/store-assets.mjs`), extension icons at 16/32/48/128, and `conversion-studio-reader-store.zip` with the manifest at its root.
 

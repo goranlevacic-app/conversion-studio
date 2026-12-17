@@ -160,7 +160,9 @@ const scenarios = {
     await page.screenshot({ path: path.join(OUT, 'sample-project.png') });
     await nav(page, 'Page audits');
     const pages = page.getByRole('region', { name: /Pages/ }).or(page.locator('aside')).first();
-    await page.getByText('Pricing: Northwind Notes').first().waitFor({ timeout: 15000 });
+    await page.getByRole('button', { name: /^Page: / }).click({ timeout: 15000 });
+    await page.getByRole('menuitem', { name: /Pricing: Northwind Notes/ }).waitFor({ timeout: 15000 });
+    await page.keyboard.press('Escape');
     await page.getByRole('complementary', { name: 'Audit results' }).waitFor({ timeout: 20000 });
     assert.match(await page.getByRole('complementary', { name: 'Audit results' }).innerText(), /contrast/i);
     await nav(page, 'Design analysis');
@@ -492,7 +494,7 @@ const scenarios = {
     await page.getByRole('radio', { name: 'Backlog' }).click();
     await list.waitFor({ timeout: 20000 });
     await page.screenshot({ path: path.join(OUT, 'decisions-backlog.png') });
-    assert.match(await list.innerText(), /priority \d/, 'rows show their priority');
+    assert.match(await list.innerText(), /\d+\s+opportunity|High|Medium|Low/, 'rows show their priority or opportunity');
     await list.locator(':scope > li').first().getByRole('button').nth(0).click();
     assert.match(await page.locator('main').innerText(), /of sessions|No traffic data/, 'the opportunity formula is shown');
     await page.getByRole('button', { name: 'Make a decision…' }).first().click();
@@ -533,7 +535,10 @@ const scenarios = {
     await page.getByLabel('Page address').fill(`${SITE_URL}changing.html`);
     await page.getByRole('button', { name: 'Capture and audit' }).click();
     await page.getByRole('complementary', { name: 'Audit results' }).waitFor({ timeout: 180000 });
-    await page.getByRole('button', { name: 'Monitor this page' }).click();
+    await page.getByRole('region', { name: 'Captured design' }).getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('menuitem', { name: /^Monitor this page/ }).click();
+    await page.getByRole('button', { name: /^Page: / }).click();
+    await page.getByRole('menuitem', { name: /^Manage pages and monitors/ }).click();
     const mon = page.getByRole('region', { name: /Monitoring/ });
     await mon.getByRole('button', { name: /Changing page/ }).click();
     await mon.getByRole('button', { name: 'Run now' }).click();
@@ -573,7 +578,8 @@ const scenarios = {
   // Live optimised version: fixes applied in the browser, recaptured and compared with measured scores.
   async optimise({ page }) {
     await scenarios.audit({ page });
-    await page.getByRole('button', { name: 'Optimised version' }).click();
+    await page.getByRole('region', { name: 'Captured design' }).getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('menuitem', { name: /^Optimised version/ }).click();
     const dlg = page.getByRole('dialog', { name: /Original vs optimised/ });
     await dlg.getByRole('button', { name: /Render optimised version/ }).click();
     await dlg.getByText(/^Resolved \(/).waitFor({ timeout: 240000 });

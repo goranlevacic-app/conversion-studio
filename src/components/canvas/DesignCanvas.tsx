@@ -159,7 +159,7 @@ function Editor({ docKey, cap, audit, source, flash, onAdded, frames, frame, onF
   const [hand, setHand] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [isolated, setIsolated] = useState<string | null>(null);
-  const [leftTab, setLeftTab] = useState<LeftTab>('layers');
+  const [leftTab, setLeftTab] = useState<LeftTab>(focus ? 'issues' : 'layers');
   // Design Intelligence: the original copy analysed once, the edited copy after each change, and the proposals.
   const [baseline, setBaseline] = useState<Snapshot | null>(null);
   const [current, setCurrentSnap] = useState<Snapshot | null>(null);

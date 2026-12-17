@@ -11,7 +11,7 @@ import { wilson, fmtMs } from '../../behavior/bstats';
 import { compare, sampleSize } from '../../engine/stats';
 import { uid } from '../../engine/defaults';
 import { download } from '../../lib/download';
-import { Btn, Modal, Select, Text, Tabs, Icon, I, cx } from '../ui';
+import { Btn, Modal, Select, Text, Tabs, Icon, I, cx, WIDTH } from '../ui';
 import { persist } from '../../lib/persist';
 import { useOnSynced } from '../../cloud/onSynced';
 import { inProject, useActiveProject } from '../../project/store';
@@ -34,7 +34,7 @@ export function TestLab({ items, active, updateById, flash, onDuplicate }: { ite
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b border-border bg-card px-3"><Tabs label="Test type" value={tab} onChange={setTab} tabs={[{ id: 'people', label: 'Test with people' }, { id: 'live', label: 'Live results' }]} /></div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-5xl p-4">
+        <div className={cx(WIDTH.working, 'p-4')}>
           {tab === 'people' ? <PeopleTab items={items} active={active} flash={flash} onDuplicate={onDuplicate} /> : <LiveTab items={items} active={active} updateById={updateById} flash={flash} />}
         </div>
       </div>

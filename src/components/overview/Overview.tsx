@@ -15,7 +15,7 @@ import { writeRoute } from '../../lib/route';
 import type { AnalysisKind, Mode } from '../shell/Nav';
 import { refOverall, useWeights } from '../../scoring/weights';
 import { presetLabel } from '../scoring/Dimensions';
-import { Alert, Badge, Btn, Card, EmptyState, Icon, PageHeader, Stat, cx, scoreToneCls } from '../ui';
+import { Alert, Badge, Btn, Card, EmptyState, Icon, PageHeader, Stat, cx, scoreToneCls, WIDTH } from '../ui';
 
 const CAT_LABEL: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 const SEV_DOT: Record<string, string> = { critical: 'bg-destructive', major: 'bg-orange-500', minor: 'bg-warning-400', info: 'bg-ink-300' };
@@ -75,7 +75,7 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
   if (empty) return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-background">
       {header}
-      <div className="max-w-5xl p-4 sm:p-6">
+      <div className={cx(WIDTH.working, 'p-4 sm:p-6')}>
         <Card>
           <EmptyState icon="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" title={`Nothing in “${project.name}” yet`} body="Start by auditing a page. Everything else (the backlog, decisions, experiments, reports) builds on what the audit finds." actions={<Btn size="md" variant="primary" onClick={() => onAnalyze('live')}>Analyze a live page</Btn>} />
           <ol className="grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
@@ -105,7 +105,7 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
     <div className="min-h-0 flex-1 overflow-y-auto bg-background">
       {header}
       {project.sample && <div className="px-4 pt-4 sm:px-6"><Alert tone="info" title="This is the sample project">Northwind Notes is a fictional company, audited by Conversion Studio to show what a project looks like. Change anything you like; your own projects aren’t affected. Remove it from the project menu when you’re done.</Alert></div>}
-      <div className="max-w-[1280px] space-y-4 p-4 sm:p-6">
+      <div className={cx(WIDTH.working, 'space-y-4 p-4 sm:p-6')}>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Pages audited" value={pages.length} sub={lastCapture ? `Last captured ${ago(lastCapture)}` : 'None yet'} onClick={() => onMode('audit')} />
           <Stat label="Open findings" value={data ? counts.open : '…'} tone={data && counts.critical ? 'bad' : undefined} sub={data ? severityLine(counts) : 'Counting…'} title={OPEN_DEFINITION} onClick={() => onMode('decisions')} />

@@ -19,11 +19,11 @@ function Spark({ values }: { values: (number | null)[] }) {
 }
 
 /** "Monitor this page" for a captured live page. */
-export function MonitorButton({ cap, flash }: { cap: Capture; flash: (m: string) => void }) {
+/** Monitoring a page: offered for live captures not yet monitored (null otherwise). */
+export function useMonitorAction(cap: Capture, flash: (m: string) => void): (() => void) | null {
   const list = useMonitors();
-  const has = list.some((m) => m.url === cap.url);
-  if (cap.mode !== 'url' || cap.variant || has) return null;
-  return <Btn size="xs" onClick={() => { const m = addMonitor({ url: cap.url, title: cap.title, sizes: cap.shots.map((s) => s.device), every: 'daily' }); addRun(m.id, runOf(cap, auditPage(cap)), 0); flash('Monitoring daily from this capture. Runs while this app is open in this browser; see Monitoring under the pages list.'); }}>Monitor this page</Btn>;
+  if (cap.mode !== 'url' || cap.variant || list.some((m) => m.url === cap.url)) return null;
+  return () => { const m = addMonitor({ url: cap.url, title: cap.title, sizes: cap.shots.map((s) => s.device), every: 'daily' }); addRun(m.id, runOf(cap, auditPage(cap)), 0); flash('Monitoring daily from this capture. Runs while this app is open in this browser; see Monitors in the Pages menu.'); };
 }
 
 export function Monitoring({ flash }: { flash: (m: string) => void }) {

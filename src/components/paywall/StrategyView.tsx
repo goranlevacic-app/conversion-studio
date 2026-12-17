@@ -11,7 +11,7 @@ import {
   upsellIdeas, analyseFunnel, benchmarkRow, benchmarkGaps, OBJECTION_LABEL, DEFAULT_FUNNEL,
   type Strategy, type Persona, type Objection, type Insight, type CopyOption, type Basis,
 } from '../../paywall/strategy';
-import { Btn, Select, Text, Tabs, Icon, I, cx } from '../ui';
+import { Btn, Select, Text, Tabs, Icon, I, cx, WIDTH } from '../ui';
 
 type Tab = 'audience' | 'value' | 'pricing' | 'funnel' | 'upsell' | 'benchmark';
 
@@ -69,7 +69,7 @@ export function StrategyView({ items, active, updateById, flash, onAudit }: { it
         <Tabs label="Strategy area" value={tab} onChange={setTab} tabs={[{ id: 'audience', label: 'Audience' }, { id: 'value', label: 'Value & copy' }, { id: 'pricing', label: 'Pricing & economics' }, { id: 'funnel', label: 'Funnel' }, { id: 'upsell', label: 'Upsell & cross-sell' }, { id: 'benchmark', label: 'Benchmark' }]} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-5xl space-y-4 p-4">
+        <div className={cx(WIDTH.working, 'space-y-4 p-4')}>
           <header>
             <h2 className="text-2xl font-semibold leading-tight tracking-[-0.02em] text-foreground">Strategy for “{active.name}”</h2>
             <p className="mt-1 max-w-3xl text-sm leading-relaxed text-subtle-foreground">Who you’re selling to, what you promise them, whether the numbers work, and how you compare. Labels show what each point rests on: <span className={cx('rounded px-1 text-2xs', BASIS_STYLE.research)}>research</span> <span className={cx('rounded px-1 text-2xs', BASIS_STYLE.benchmark)}>benchmark</span> <span className={cx('rounded px-1 text-2xs', BASIS_STYLE.convention)}>convention</span> <span className={cx('rounded px-1 text-2xs', BASIS_STYLE['your data'])}>your data</span>. Saved with the design.</p>

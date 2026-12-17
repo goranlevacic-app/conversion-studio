@@ -6,7 +6,7 @@ import { PRINCIPLES } from '../paywall/principles';
 import { PrincipleBody } from './paywall/PaywallInsights';
 import { Learn } from './behavior/Learn';
 import { useLearn } from '../lib/behaviorStore';
-import { Segmented, cx } from './ui';
+import { Segmented, cx, WIDTH } from './ui';
 
 export type LearnTab = 'library' | 'exercises' | 'accuracy' | 'predictions';
 export function LearnHub({ onOpenStudio, tab: tabProp, onTab }: { onOpenStudio: () => void; tab?: LearnTab; onTab?: (t: LearnTab) => void }) {
@@ -18,7 +18,7 @@ export function LearnHub({ onOpenStudio, tab: tabProp, onTab }: { onOpenStudio: 
   const pr = PRINCIPLES.find((x) => x.id === open)!;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto max-w-5xl px-5 py-8">
+      <div className={cx(WIDTH.working, 'px-5 py-8')}>
         <h2 className="text-3xl font-semibold leading-tight tracking-[-0.025em] text-foreground">How people decide to buy</h2>
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-subtle-foreground">Twelve principles from psychology and UX research, each with how to use it ethically, the misuse to avoid, and the limits of the evidence. Then try short experiments with your own measurements. This is the one place for learning: Design’s Psychology tab applies the same principles to your design.</p>
         <div className="mt-5"><Segmented label="Learn section" value={tab} onChange={setTab} options={[{ value: 'library', label: 'Principle library' }, { value: 'exercises', label: 'Try it yourself' }, { value: 'accuracy', label: 'Rule accuracy' }, { value: 'predictions', label: 'Prediction accuracy' }]} /></div>

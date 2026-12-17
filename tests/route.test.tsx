@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeAll } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../src/App';
 import { readRoute, routeHash, writeRoute } from '../src/lib/route';
 import { sanitizeExport, exportToCaptures } from '../src/live/figmaImport';
@@ -34,6 +34,7 @@ describe('a link for every object', () => {
     expect(within(results).getAllByText(/buttons aren’t component instances/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Figma frame 390×/)).toBeTruthy();
     expect(window.location.hash).toBe(`#/audit/${id}?size=m390&issue=f-detached`);
-    expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.getByRole('menuitem', { name: /^Copy link to this finding/ })).toBeTruthy();
   }, 15000);
 });

@@ -6,7 +6,7 @@ import { inProject, useActiveProject } from '../../project/store';
 import { analyzeSystem, tokensJson, parseColor, hex, type SystemReport } from '../../system/analyze';
 import type { Capture } from '../../live/capture';
 import { navigate, type Slots } from '../shell/Nav';
-import { Btn, PageHeader, cx } from '../ui';
+import { Btn, PageHeader, cx, WIDTH } from '../ui';
 
 const Swatch = ({ c, size = 22 }: { c: string; size?: number }) => <span aria-hidden className="inline-block flex-none rounded border border-border-strong" style={{ background: c, width: size, height: size }} />;
 const label = (c: string) => { const p = parseColor(c); return p ? `${hex(p)}${p.a < 0.99 ? ` · ${Math.round(p.a * 100)}%` : ''}` : c; };
@@ -48,7 +48,7 @@ const H = ({ children }: { children: string }) => <h2 className="mb-1.5 mt-5 tex
 function Report({ r }: { r: SystemReport }) {
   const maxSize = Math.max(...r.sizes.map((s) => s.count), 1);
   return (
-    <div className="max-w-4xl">
+    <div className={WIDTH.working}>
       <p className="text-subtle-foreground">From {r.pages.length} page{r.pages.length === 1 ? '' : 's'} ({r.pages.filter((p) => p.source === 'figma').length} Figma). Counts are measured from the rendered pages and layers; groupings and the token proposal are suggestions.</p>
       {r.notes.length > 0 && <ul className="mt-1 text-xs text-warning-text">{r.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
 

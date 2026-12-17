@@ -13,7 +13,7 @@ import { designSection, designReportJson, pageReport, picturesOf, type PageRepor
 import { extensionAtLeast } from '../../live/extension';
 import type { Capture } from '../../live/capture';
 import { navigate, type Slots } from '../shell/Nav';
-import { Btn, PageHeader } from '../ui';
+import { Btn, PageHeader, WIDTH, cx } from '../ui';
 import { PublishedReports } from '../cloud/PublishedReports';
 import { PRESETS, weightsFor } from '../../scoring/weights';
 import { activeProjectId } from '../../project/store';
@@ -74,7 +74,7 @@ export function ReportsWorkspace({ flash, slots: _slots }: { flash: (m: string) 
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto bg-background text-sm">
         <PageHeader title="Reports" description="Share what the audits found: one self-contained HTML report, a living report link for your team, or Markdown and CSV per page." />
-        <div className="max-w-3xl space-y-5 p-4 sm:p-6">
+        <div className={cx(WIDTH.reading, 'space-y-5 p-4 sm:p-6')}>
           <section aria-label="Shareable report" className="rounded-xl border border-border bg-card p-4 shadow-xs">
             <h2 className="text-base font-semibold text-foreground">Shareable report</h2>
             <p className="mt-0.5 text-subtle-foreground">One HTML file with everything chosen below: scores, annotated screenshots, every issue with its evidence and basis, the design analysis (hierarchy, composition, typography, colour, components, element intent, proposals), a roadmap by effort and impact, a testing plan, flows, and the limits of each audit. It works offline, needs nothing else to open, and prints to PDF. The same content is available as JSON.</p>

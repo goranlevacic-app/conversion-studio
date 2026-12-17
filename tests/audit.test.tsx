@@ -119,7 +119,8 @@ describe('audit workspace', () => {
     fireEvent.click(within(canvas).getAllByRole('button', { name: /^Critical \d+:/ })[0]);
     expect(within(results).getByRole('heading', { name: 'Issue' })).toBeTruthy();
     // Inspector
-    fireEvent.click(within(canvas).getByLabelText('Inspect'));
+    fireEvent.click(within(canvas).getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Inspect elements/ }));
     fireEvent.click(within(canvas).getAllByRole('button', { name: /^Inspect cta:/ })[0]);
     expect(within(results).getByRole('heading', { name: /Main button: “Start free”/ })).toBeTruthy();
     // Scores tab
@@ -134,7 +135,8 @@ describe('audit workspace', () => {
     fireEvent.click(within(canvas).getByRole('button', { name: '100%' }));
     expect(within(canvas).getByText('100%', { selector: 'span' })).toBeTruthy();
     // The page is remembered in the list
-    expect(screen.getByRole('complementary', { name: 'Audited pages' }).textContent).toMatch(/Northwind Notes/);
+    expect(screen.getByRole('button', { name: 'Add page' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /Northwind Notes/ }).length).toBeGreaterThan(0);
     window.removeEventListener('message', h);
   });
 });
@@ -173,12 +175,13 @@ describe('nine viewport sizes (real capture of a responsive landing page)', () =
     fireEvent.click(screen.getByRole('button', { name: 'Capture and audit' }));
     const results = await screen.findByRole('complementary', { name: 'Audit results' });
     const sw = screen.getByRole('radiogroup', { name: 'Viewport size' });
-    expect(within(sw).getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? r.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(/^Mobile 375, score \d+$/), expect.stringMatching(/^Desktop 1920, score \d+$/), 'Side by side']));
+    expect(within(sw).getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? r.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(/^Mobile 375 · score at this size \d+$/), expect.stringMatching(/^Desktop 1920 · score at this size \d+$/), 'Side by side']));
     fireEvent.click(within(sw).getByRole('radio', { name: /^Desktop 1920/ }));
     expect(screen.getByText(/rendered at 1920×1080/)).toBeTruthy();
     expect(screen.getByRole('img', { name: 'The page as captured at 1920×1080' })).toBeTruthy();
     // Live test at this size
-    fireEvent.click(screen.getByRole('button', { name: 'Test live at this size' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Test live at this size/ }));
     expect(await screen.findByText(/Opened at 1920×1080, shown at 69% to fit your screen/)).toBeTruthy();
     expect(asked.find((x) => x.type === 'cs-reader-live')!.device!.width).toBe(1920);
     // Sizes tab and the filter for this size

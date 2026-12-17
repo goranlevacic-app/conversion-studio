@@ -212,14 +212,17 @@ describe('Decisions workspace', () => {
     addDataset({ name: 'x', mapping: '', rows: [], skipped: 0 });
     await boot();
     expect((await screen.findAllByRole('button', { current: 'page' }, { timeout: 8000 })).length).toBeGreaterThan(0);
-    const pages = () => within(screen.getByRole('complementary', { name: 'Audited pages' })).queryAllByRole('listitem');
+    // With pages, the page menu and Add page replace the capture column; without, the column is back.
+    const hasPages = () => !!screen.queryByRole('button', { name: 'Add page' });
     await act(async () => { fireEvent.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('button', { name: 'Page audits' })); });
-    await screen.findByRole('complementary', { name: 'Audited pages' }, { timeout: 8000 });
-    expect(pages().length).toBe(1);
+    await screen.findByRole('button', { name: 'Add page' }, { timeout: 8000 });
+    fireEvent.click(screen.getByRole('button', { name: /Northwind|Pricing|Start/ }));
+    expect(screen.getAllByRole('menuitem').filter((m) => !/Manage pages/.test(m.textContent ?? '')).length).toBe(1);
     await act(async () => { createProject('Other'); });
-    expect(pages().length).toBe(0);
+    expect(hasPages()).toBe(false);
+    expect(screen.getByRole('complementary', { name: 'Capture a page' })).toBeTruthy();
     expect(screen.getByText(/No pages in “Other” yet/)).toBeTruthy();
     await act(async () => { setActiveProject(DEFAULT_PROJECT); });
-    expect(pages().length).toBe(1);
+    expect(hasPages()).toBe(true);
   });
 });

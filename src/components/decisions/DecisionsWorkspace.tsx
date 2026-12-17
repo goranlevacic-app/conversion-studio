@@ -4,7 +4,7 @@ import { countFindings, severityLine, notCounted, OPEN_DEFINITION } from '../../
 import { markFindingRead } from '../../onboarding/checklist';
 import { useEffect, useMemo, useState } from 'react';
 import type { Slots } from '../shell/Nav';
-import { Btn, PageHeader, PageTabs, Segmented, cx } from '../ui';
+import { Btn, PageHeader, PageTabs, Segmented, cx, WIDTH, useMedia } from '../ui';
 import { useActiveProject } from '../../project/store';
 import { collectFindings, type Collected } from '../../evidence/collect';
 import { CONFIDENCE, SEVERITY_LABEL, type Finding, type FindingSource } from '../../evidence/finding';
@@ -36,8 +36,8 @@ export function DecisionsWorkspace({ flash, slots: _slots }: { flash: (m: string
         <PageTabs label="Decisions view" value={tab} onChange={setTab} options={TABS} />
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto bg-background">
-        <div className="max-w-5xl p-4 sm:p-6">
-          {tab === 'backlog' && <Backlog key={project.id} projectId={project.id} flash={flash} onDecided={() => setTab('decisions')} />}
+        <div className={cx(WIDTH.working, 'p-4 sm:p-6')}>
+          {tab === 'backlog' && <Backlog key={project.id} projectId={project.id} flash={flash} onDecided={() => setTab('decisions')} onTab={setTab} />}
           {tab === 'decisions' && <Ledger focus={focus} flash={flash} onPlan={(id) => { setPlanFor(id); setTab('experiments'); }} onExperiment={() => setTab('experiments')} />}
           {tab === 'experiments' && <Experiments flash={flash} planFor={planFor} onPlanned={() => setPlanFor(null)} />}
           {tab === 'scenarios' && <Scenarios key={project.id} projectId={project.id} />}
@@ -48,9 +48,11 @@ export function DecisionsWorkspace({ flash, slots: _slots }: { flash: (m: string
   );
 }
 
-function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m: string) => void; onDecided: () => void }) {
+function Backlog({ projectId, flash, onDecided, onTab }: { projectId: string; flash: (m: string) => void; onDecided: () => void; onTab: (t: DecisionsTab) => void }) {
   const [data, setData] = useState<Collected | null>(null);
   const [nonce, setNonce] = useState(0);
+  // One detail panel in the page: beside the list on wide screens, under the open row otherwise.
+  const wide = useMedia('(min-width: 1280px)');
   useEffect(() => { let stop = false; setData(null); collectFindings(projectId).then((d) => { if (!stop) setData(d); }, () => { if (!stop) setData({ findings: [], sources: { pages: 0, flows: 0, paywalls: 0, missing: 0 } }); }); return () => { stop = true; }; }, [projectId, nonce]);
   const { decisions, datasets } = useLedger();
   const decided = useMemo(() => { const m = new Map<string, (typeof decisions)[number]>(); for (const d of decisions) for (const f of d.findings) if (!m.has(f.key)) m.set(f.key, d); return m; }, [decisions]);
@@ -71,6 +73,25 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
   const withData = list.filter((o) => o.reach).length;
   // Same definition as the Overview and Page audits (evidence/counts).
   const counts = countFindings(data.findings, decided);
+  const detailOf = (o: (typeof list)[number]) => {
+    const f = o.finding, d = decided.get(f.key);
+    return (
+      <div className="space-y-2 text-sm">
+        <p className="text-subtle-foreground">{f.problem}</p>
+        <p><strong>Do:</strong> {f.recommendation}</p>
+        <p className="text-xs text-subtle-foreground"><span className="rounded bg-muted px-1.5 py-px font-medium">{CONFIDENCE[f.evidence].label}</span> {CONFIDENCE[f.evidence].meaning}{f.reference ? ` Source: ${f.reference}.` : ''}</p>
+        <dl className="grid gap-1 rounded-md bg-card-2 p-2 text-xs sm:grid-cols-[100px_1fr]">
+          <dt className="font-medium text-subtle-foreground">Priority</dt><dd>{PRIORITY_WORD(o.priority.points).label}: {o.priority.formula}</dd>
+          <dt className="font-medium text-subtle-foreground">Opportunity</dt><dd>{o.formula}{o.reach?.rate !== undefined ? ` Conversion rate on that page: ${(o.reach.rate * 100).toFixed(2)}%.` : ''}</dd>
+        </dl>
+        <div className="flex flex-wrap gap-2">
+          {!d && <Btn size="xs" variant="primary" onClick={() => setDeciding([f])}>Make a decision…</Btn>}
+          <Btn size="xs" onClick={() => openSource(f)}>Open in {f.source.kind === 'audit' ? 'Audit' : f.source.kind === 'flow' ? 'Flows' : 'Paywall & Checkout'}</Btn>
+        </div>
+        <CommentThread kind="finding" id={f.key} flash={flash} />
+      </div>
+    );
+  };
   const togglePick = (k: string) => setPicked((s) => { const x = new Set(s); if (x.has(k)) x.delete(k); else x.add(k); return x; });
   return (
     <div className="space-y-3">
@@ -114,13 +135,16 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
           </div>
         );
       })() : (
+        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start xl:gap-3">
+        <div>
+        {!datasets.length && <p className="mb-1.5 text-xs text-muted-foreground">No traffic data yet, so findings are ranked by priority (severity × confidence). <button type="button" className="font-medium text-primary-text underline" onClick={() => onTab('data')}>Import analytics</button> to rank them by opportunity.</p>}
         <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs">
           {list.map((o, idx) => {
             const f = o.finding, d = decided.get(f.key), isOpen = open === f.key;
             return (
               <li key={f.key} className={cx('bg-card', isOpen && 'bg-primary-soft/40 shadow-[inset_3px_0_0_rgb(var(--accent-600))]')}>
-                <div className="flex items-start gap-2 p-2">
-                  <input type="checkbox" aria-label={`Select “${f.title}”`} checked={picked.has(f.key)} onChange={() => togglePick(f.key)} className="mt-1" />
+                <div className="flex items-start gap-2 px-2 py-1.5">
+                  <input type="checkbox" aria-label={`Select “${f.title}”`} checked={picked.has(f.key)} onChange={() => togglePick(f.key)} className="mt-1 h-4 w-4" />
                   <button type="button" aria-expanded={isOpen} onClick={() => { if (!isOpen) markFindingRead(projectId); setOpen(isOpen ? null : f.key); }} className="min-w-0 flex-1 text-left">
                     <span className="flex items-start gap-2">
                       <span className="w-6 flex-none pt-px text-right text-xs tabular-nums text-muted-foreground">{idx + 1}</span>
@@ -129,34 +153,23 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
                         <span className="block text-sm font-medium text-foreground"><span className="sr-only">{SEVERITY_LABEL[f.severity]}: </span>{f.title} <CommentCount kind="finding" id={f.key} /></span>
                         <span className="block truncate text-xs text-muted-foreground">{SOURCE_LABEL[f.source.kind]} · {f.source.label}{f.where ? ` · ${f.where}` : ''}</span>
                       </span>
-                      <span className="flex-none text-right text-xs tabular-nums">
-                        {o.score !== null ? <span className="block"><span className="font-semibold text-foreground">{o.score}</span> <span className="text-muted-foreground">opportunity</span></span> : <span className="block text-muted-foreground">no traffic data</span>}
-                        <span className="block text-muted-foreground">priority {o.priority.points}</span>
+                      <span className="flex-none pt-px text-right text-xs tabular-nums" title={o.score !== null ? o.formula : o.priority.formula}>
+                        {o.score !== null ? <><span className="font-semibold text-foreground">{o.score}</span> <span className="text-muted-foreground">opportunity</span></> : <span className={cx('rounded px-1.5 py-px font-medium', PRIORITY_WORD(o.priority.points).tone)}>{PRIORITY_WORD(o.priority.points).label}</span>}
                       </span>
                     </span>
                   </button>
                 </div>
-                {d && <p className="-mt-1 px-2 pb-2 pl-[68px] text-xs"><span className={cx('rounded px-1.5 py-px font-medium', STATUS[d.status].tone)}>{STATUS[d.status].label}</span> {d.title}</p>}
-                {isOpen && (
-                  <div className="space-y-2 border-t border-border p-3 pl-[68px] text-sm">
-                    <p className="text-subtle-foreground">{f.problem}</p>
-                    <p><strong>Do:</strong> {f.recommendation}</p>
-                    <p className="text-xs text-subtle-foreground"><span className="rounded bg-muted px-1.5 py-px font-medium">{CONFIDENCE[f.evidence].label}</span> {CONFIDENCE[f.evidence].meaning}{f.reference ? ` Source: ${f.reference}.` : ''}</p>
-                    <dl className="grid gap-1 rounded-md bg-card-2 p-2 text-xs sm:grid-cols-[120px_1fr]">
-                      <dt className="font-medium text-subtle-foreground">Priority</dt><dd>{o.priority.formula}</dd>
-                      <dt className="font-medium text-subtle-foreground">Opportunity</dt><dd>{o.formula}{o.reach?.rate !== undefined ? ` Conversion rate on that page: ${(o.reach.rate * 100).toFixed(2)}%.` : ''}</dd>
-                    </dl>
-                    <div className="flex flex-wrap gap-2">
-                      {!d && <Btn size="xs" variant="primary" onClick={() => setDeciding([f])}>Make a decision…</Btn>}
-                      <Btn size="xs" onClick={() => openSource(f)}>Open in {f.source.kind === 'audit' ? 'Audit' : f.source.kind === 'flow' ? 'Flows' : 'Paywall & Checkout'}</Btn>
-                    </div>
-                    <CommentThread kind="finding" id={f.key} flash={flash} />
-                  </div>
-                )}
+                {d && <p className="-mt-1 px-2 pb-1.5 pl-[68px] text-xs"><span className={cx('rounded px-1.5 py-px font-medium', STATUS[d.status].tone)}>{STATUS[d.status].label}</span> {d.title}</p>}
+                {isOpen && !wide && <div className="border-t border-border p-3 pl-[68px]">{detailOf(o)}</div>}
               </li>
             );
           })}
         </ol>
+        </div>
+        {wide && <aside aria-label="Finding detail" className="sticky top-3 rounded-xl border border-border bg-card p-3 shadow-xs">
+          {(() => { const o = list.find((x) => x.finding.key === open); return o ? <><h3 className="mb-2 text-sm font-semibold text-foreground">{o.finding.title}</h3>{detailOf(o)}</> : <p className="text-sm text-muted-foreground">Select a finding to see the problem, what to do, how it was ranked and its discussion.</p>; })()}
+        </aside>}
+        </div>
       )}
       <details className="rounded-lg border border-border bg-card p-3 text-xs text-subtle-foreground">
         <summary className="cursor-pointer font-medium text-foreground">How the backlog is ordered</summary>
@@ -170,6 +183,9 @@ function Backlog({ projectId, flash, onDecided }: { projectId: string; flash: (m
     </div>
   );
 }
+
+/** Priority points as a word: critical × high confidence is 30; major × high is 15; minor is 6 or less. */
+const PRIORITY_WORD = (p: number) => (p >= 20 ? { label: 'High', tone: 'bg-destructive-50 text-destructive-text' } : p >= 8 ? { label: 'Medium', tone: 'bg-warning-50 text-warning-text' } : { label: 'Low', tone: 'bg-muted text-subtle-foreground' });
 
 const Stat = ({ label, value, note, title }: { label: string; value: number; note: string; title?: string }) => (
   <div className="rounded-lg border border-border bg-card p-2.5" title={title}><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="text-xl font-semibold tabular-nums text-foreground">{value}</p><p className="text-2xs text-muted-foreground">{note}</p></div>

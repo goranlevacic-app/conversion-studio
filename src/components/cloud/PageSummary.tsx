@@ -2,7 +2,7 @@
 import { snapshotOf } from '../../cloud/kinds';
 import { CONFIDENCE, SEVERITY_LABEL, byPriority } from '../../evidence/finding';
 import { CommentThread } from './Comments';
-import { cx } from '../ui';
+import { cx, WIDTH } from '../ui';
 
 const DOT = { critical: 'bg-destructive', major: 'bg-orange-500', minor: 'bg-warning-400', info: 'bg-info' } as const;
 
@@ -12,7 +12,7 @@ export function PageSummary({ captureId, flash }: { captureId: string; flash: (m
   const findings = [...s.findings].sort(byPriority);
   return (
     <div className="h-full overflow-y-auto p-4 text-sm">
-      <div className="mx-auto max-w-3xl space-y-3">
+      <div className={cx(WIDTH.reading, 'space-y-3')}>
         <header className="flex flex-wrap items-start gap-3">
           {s.thumb && <img src={s.thumb} alt={`First screen of ${s.ref.title}`} className="w-40 rounded-md border border-border" />}
           <div className="min-w-0 flex-1">

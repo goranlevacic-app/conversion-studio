@@ -17,7 +17,8 @@ import { DecisionsView } from './DecisionsView';
 import { RealClicks, useClickCheck } from './RealClicks';
 import { loadDoc } from '../../canvas/model';
 import { navigate, startAnalysis, type Slots } from '../shell/Nav';
-import { Badge, Btn, EmptyState, PageHeader, Segmented, cx } from '../ui';
+import { Badge, Btn, EmptyState, PageHeader, PageTabs, cx } from '../ui';
+import { SizeSwitch } from '../audit/SizeSwitch';
 
 type Tab = 'hierarchy' | 'composition' | 'typography' | 'colour' | 'components' | 'decisions' | 'quality';
 type Show = { tiers: boolean; order: boolean; heat: boolean; flags: boolean; clicks: boolean };
@@ -47,10 +48,10 @@ export function IntelWorkspace({ flash: _flash, slots: _slots }: { flash: (m: st
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader eyebrow="Design Intelligence" title="Design analysis" description="Hierarchy, composition, type, colour and components, measured and drawn on the page, and each element judged in its context. Predictions come from measured properties, not eye tracking."
         actions={<>
-          <label className="flex items-center gap-1.5 text-sm text-subtle-foreground">Page <select aria-label="Page" value={pageId} onChange={(e) => setPageId(e.target.value)} className="h-8 max-w-[260px] rounded-md border border-border bg-card px-2 text-sm text-foreground">{pages.map((p) => <option key={p.captureId} value={p.captureId}>{p.title || p.url}</option>)}</select></label>
-          {devices.length > 1 && <label className="flex items-center gap-1.5 text-sm text-subtle-foreground">{cap?.mode === 'figma' ? 'Frame' : 'Width'} <select aria-label={cap?.mode === 'figma' ? 'Frame' : 'Width'} value={device} onChange={(e) => setDevice(e.target.value)} className="h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground">{devices.map((d) => <option key={d.id} value={d.id}>{d.label}{d.own ? '' : ' (widest copy)'}</option>)}</select></label>}
+          <label className="flex items-center gap-1.5 text-sm text-subtle-foreground">Page <select aria-label="Page" value={pageId} onChange={(e) => setPageId(e.target.value)} className="h-8 max-w-[min(260px,60vw)] rounded-md border border-border bg-card px-2 text-sm text-foreground">{pages.map((p) => <option key={p.captureId} value={p.captureId}>{p.title || p.url}</option>)}</select></label>
         </>}>
-        <Segmented label="Analysis" value={tab} onChange={setTab} options={[{ value: 'hierarchy', label: 'Visual hierarchy' }, { value: 'composition', label: 'Composition' }, { value: 'typography', label: 'Typography' }, { value: 'colour', label: 'Colour' }, { value: 'components', label: 'Components' }, { value: 'decisions', label: 'Element intent' }, { value: 'quality', label: 'Design quality' }]} />
+        {cap && devices.length > 1 && <div className="mb-2"><SizeSwitch label={cap.mode === 'figma' ? 'Frame' : 'Size'} shots={cap.shots.filter((x) => devices.some((d) => d.id === x.device))} value={device} onChange={setDevice} note={(x) => (devices.find((d) => d.id === x.device)?.own ? undefined : 'analysed on the widest copy of the page')} /></div>}
+        <PageTabs label="Analysis" value={tab} onChange={setTab} options={[{ value: 'hierarchy', label: 'Visual hierarchy' }, { value: 'composition', label: 'Composition' }, { value: 'typography', label: 'Typography' }, { value: 'colour', label: 'Colour' }, { value: 'components', label: 'Components' }, { value: 'decisions', label: 'Element intent' }, { value: 'quality', label: 'Design quality' }]} />
       </PageHeader>
       {!cap ? <p role="status" className="p-6 text-sm text-muted-foreground">Loading the page…</p>
         : tab === 'hierarchy' ? <HierarchyView key={`${cap.id}:${device}`} cap={cap} device={device} />

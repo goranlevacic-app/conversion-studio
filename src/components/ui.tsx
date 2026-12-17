@@ -9,6 +9,10 @@ import type { Evidence, Severity } from '../engine/types';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
+/** The two content widths every workspace uses: working (lists, dashboards, forms beside previews) and reading
+ *  (reports, settings, long text). Both centred, so wide screens don't leave one side empty. */
+export const WIDTH = { working: 'mx-auto w-full max-w-[1440px]', reading: 'mx-auto w-full max-w-3xl' } as const;
+
 /** The focus ring every interactive element shares. */
 export const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
@@ -159,12 +163,13 @@ export function Segmented<T extends string>({ label, value, onChange, options, s
 
 const underline = (on: boolean) => cx('whitespace-nowrap border-b-2 font-medium transition-colors duration-fast', focusRing, 'focus-visible:rounded-sm', on ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:border-border-strong hover:text-foreground');
 
-/** A page's own sections: underlined tabs under the page header. Radio group semantics. */
-export function PageTabs<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: readonly { value: T; label: ReactNode; title?: string }[] }) {
+/** Sections: underlined tabs (a page's sections under its header, or a panel's at panel size). Radio group semantics.
+ *  Views of the same thing (sizes, Monthly/Annual) use Segmented instead. */
+export function PageTabs<T extends string>({ label, value, onChange, options, size = 'page' }: { label: string; value: T; onChange: (v: T) => void; options: readonly { value: T; label: ReactNode; title?: string }[]; size?: 'page' | 'panel' }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-5 overflow-x-auto">
+    <div role="radiogroup" aria-label={label} className={cx('flex overflow-x-auto', size === 'page' ? 'gap-5' : 'gap-3')}>
       {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)} className={cx(underline(value === o.value), 'pb-2.5 pt-1 text-sm')}>
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)} className={cx(underline(value === o.value), size === 'page' ? 'pb-2.5 pt-1 text-sm' : 'min-h-7 py-1.5 text-xs')}>
           {o.label}
         </button>
       ))}
@@ -333,7 +338,7 @@ export const I = {
 };
 
 /** Accessible dropdown menu (button + menu of actions). */
-export function Menu({ label, items, align = 'left', buttonClass }: { label: ReactNode; items: ({ label: string; onSelect: () => void; danger?: boolean; hint?: string } | 'sep')[]; align?: 'left' | 'right'; buttonClass?: string }) {
+export function Menu({ label, items, align = 'left', buttonClass, ariaLabel }: { label: ReactNode; items: ({ label: string; onSelect: () => void; danger?: boolean; hint?: string } | 'sep')[]; align?: 'left' | 'right'; buttonClass?: string; ariaLabel?: string }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
@@ -355,7 +360,7 @@ export function Menu({ label, items, align = 'left', buttonClass }: { label: Rea
   };
   return (
     <div ref={ref} className="relative" onKeyDown={onKey}>
-      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
+      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={id} aria-label={ariaLabel} onClick={() => setOpen(!open)}
         className={buttonClass ?? buttonCls('ghost', 'md', 'gap-1 text-foreground')}>
         {label}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 4l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
       </button>
@@ -435,3 +440,12 @@ export function EmptyState({ icon, title, body, actions, className }: { icon?: s
 
 /** Score colour, shared by every list that shows a design-quality score. */
 export const scoreToneCls = (v: number | null) => (v === null ? 'text-muted-foreground' : v >= 80 ? 'text-success-text' : v >= 65 ? 'text-warning-text' : 'text-destructive-text');
+
+/** True while a media query matches (false where matchMedia is missing, as in tests). */
+export function useMedia(query: string): boolean {
+  const q = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+  const [v, setV] = useState(q);
+  useEffect(() => { if (typeof window.matchMedia !== 'function') return; const m = window.matchMedia(query); const on = () => setV(m.matches); on(); m.addEventListener?.('change', on); return () => m.removeEventListener?.('change', on); }, [query]);
+  return v;
+}
+export const PHONE = '(max-width: 639px)';
