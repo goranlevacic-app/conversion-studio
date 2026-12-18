@@ -555,7 +555,13 @@ const scenarios = {
     assert.deepEqual(await nav.getByRole('group', { name: 'Studios' }).getByRole('button').allInnerTexts(), ['Paywall & Checkout', 'CTA Studio']);
     // Usage counts: off, and this build has no server to send to.
     await nav.getByRole('button', { name: 'Settings', exact: true }).click();
-    assert.match(await page.getByRole('dialog', { name: 'Settings' }).innerText(), /no server to send counts to, so nothing is collected/);
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    const usage = settings.getByRole('region', { name: 'Help improve Conversion Studio' });
+    // A build without a server says nothing is collected; one with a server shows the switch, off.
+    if (await usage.getByRole('switch').count() || await usage.getByRole('checkbox').count()) {
+      const sw = usage.getByRole('switch').or(usage.getByRole('checkbox')).first();
+      assert.equal(await sw.isChecked(), false, 'usage counts are off until someone says yes');
+    } else assert.match(await usage.innerText(), /no server to send counts to, so nothing is collected/);
   },
   // Analyses library: every analysis saved automatically; rename, duplicate (real capture copy), archive,
   // delete with confirmation and Undo, restore from Recently deleted; names survive a reload.
