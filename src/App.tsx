@@ -1,5 +1,7 @@
 // Conversion Studio shell: one top bar with the main workspace switch (desktop) or a bottom tab bar
 // (phones), a slot where the active workspace puts its own controls, onboarding, help and settings.
+import { UsageSettings } from './components/shell/UsageConsent';
+import { track } from './lib/usage';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { readShareFromLocation, clearShareFromLocation, type SharePayload } from './lib/share';
 import type { Paywall } from './paywall/types';
@@ -100,7 +102,7 @@ export default function App() {
   const [help, setHelp] = useState(false);
   // Design analysis entry points (sidebar, phone top bar, or startAnalysis() from anywhere): one click opens the Audit ready to start.
   const [analysis, setAnalysis] = useState<{ kind: AnalysisKind; nonce: number; tabId?: number } | null>(null);
-  const analyze = (kind: AnalysisKind, tabId?: number) => { setWelcome(false); setMode('audit'); setAnalysis({ kind, nonce: Date.now(), tabId }); };
+  const analyze = (kind: AnalysisKind, tabId?: number) => { track('analysis_started', { kind }); setWelcome(false); setMode('audit'); setAnalysis({ kind, nonce: Date.now(), tabId }); };
   useEffect(() => {
     const on = (e: Event) => { const k = (e as CustomEvent<{ kind?: AnalysisKind }>).detail?.kind; if (k === 'live' || k === 'figma') analyze(k); };
     window.addEventListener(ANALYZE_EVENT, on); return () => window.removeEventListener(ANALYZE_EVENT, on);
@@ -142,7 +144,7 @@ export default function App() {
         history.replaceState(null, '', window.location.pathname + window.location.search);
         if (!read(ONBOARD_KEY)) { write(ONBOARD_KEY, 'sample'); writeOnboarding({ path: 'sample', started: true, dismissed: false }); }
         setWelcome(false);
-        void import('./sample/sample').then(({ openSampleProject }) => openSampleProject(flash)).then(() => { setMode('home'); flash('Opened the sample project (a fictional company)'); }, (e) => flash((e as Error).message));
+        void import('./sample/sample').then(({ openSampleProject }) => openSampleProject(flash)).then(() => { track('sample_opened'); setMode('home'); flash('Opened the sample project (a fictional company)'); }, (e) => flash((e as Error).message));
         return;
       }
       // From the Reader extension's toolbar button: a tab to capture (the app asks before capturing).
@@ -306,6 +308,7 @@ export default function App() {
               <p className="mt-2 text-xs text-muted-foreground">Compact makes text and controls about 6% smaller, for long tables and smaller screens.</p>
             </section>
             <DataBackup flash={flash} />
+            <UsageSettings />
             <section aria-label="Sharing and sync" className="space-y-1.5">
               <h3 className="text-sm font-semibold">Sharing and sync</h3>
               <p className="text-subtle-foreground">Team sharing, syncing your own devices and report links are compared and set up in one place, also reachable from Share at the top of every screen.</p>

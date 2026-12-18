@@ -26,6 +26,8 @@ describe.skipIf(!URL)('cloud schema and row-level security', () => {
     await db.query(sql('../migrations/0002_capture_jobs.sql'));
     await db.query(sql('../migrations/0003_monitor_alerts.sql'));
     await db.query(sql('../migrations/0003_monitor_alerts.sql'));
+    await db.query(sql('../migrations/0004_usage_events.sql'));
+    await db.query(sql('../migrations/0004_usage_events.sql'));
     for (const k of Object.keys(users) as (keyof typeof users)[]) await db.query('insert into auth.users (id, email) values ($1, $2)', [users[k], email(k).toUpperCase()]);
   });
   afterAll(async () => { await db?.end(); await admin?.query(`drop database if exists ${DB}`); await admin?.end(); });
@@ -193,4 +195,18 @@ describe.skipIf(!URL)('cloud schema and row-level security', () => {
     });
   });
 });
+
+  it('usage counts: anyone may add a well-formed event, nobody can read them back through the API', async () => {
+    const id = randomUUID(), at = new Date().toISOString();
+    const row = (name: string, props = '{}') => as('anon', `insert into public.usage_events (install_id, session_id, name, props, at, app_version) values ($1, 's1', $2, $3::jsonb, $4, '2026.12')`, [id, name, props, at]);
+    await row('first_visit');
+    await row('finding_opened', '{"from":"list","sample":false}');
+    await expect(row('page_url_was')).rejects.toThrow();
+    await expect(row('app_open', JSON.stringify({ note: 'x'.repeat(2000) }))).rejects.toThrow();
+    await expect(as('anon', 'select * from public.usage_events')).rejects.toThrow();
+    await expect(as('ben', 'select * from public.usage_events')).rejects.toThrow();
+    await expect(as('anon', 'select * from public.usage_summary')).rejects.toThrow();
+    const r = await db.query('select minutes from public.usage_first_finding where install_id = $1', [id]);
+    expect(r.rows[0].minutes).not.toBeNull();
+  });
 });

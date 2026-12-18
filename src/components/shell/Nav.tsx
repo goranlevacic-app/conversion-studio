@@ -106,13 +106,14 @@ const readCollapsed = () => { try { return localStorage.getItem(SIDEBAR_KEY) ===
 /** A label shown beside an icon-only item while the sidebar is collapsed (the button keeps its name for screen readers). */
 const Tip = ({ show, children }: { show: boolean; children: ReactNode }) => (show ? <span aria-hidden className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-ink-950 px-2 py-1 text-xs font-medium text-canvas shadow-lg group-hover:block group-focus-visible:block">{children}</span> : null);
 
-/** The navigation, grouped by what people do: Audit what exists, Build new designs, Decide what to change. Learn sits with Help. */
+/** The navigation follows the work: Audit what exists, then Decide what to change. The studios are tools a
+ *  finding opens (“Open in Paywall Studio”, “Open in CTA Studio”), so they sit lower down, with Learn and Help. */
 export const NAV_GROUPS: { title: string | null; hint?: string; ids: Mode[] }[] = [
   { title: null, ids: ['home'] },
   { title: 'Audit', hint: 'Look at what exists: live pages, Figma designs and journeys', ids: ['audit', 'library', 'intel', 'system', 'flows'] },
-  { title: 'Build', hint: 'Design and score new paywalls, checkouts and buttons', ids: ['design', 'buttons'] },
   { title: 'Decide', hint: 'Rank findings, record decisions and experiments, and share reports', ids: ['decisions', 'reports'] },
 ];
+export const STUDIO_IDS: Mode[] = ['design', 'buttons'];
 const itemOf = (id: Mode) => MAIN.find((m) => m.id === id)!;
 
 export const LOGO = (
@@ -170,6 +171,15 @@ export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = 
         {extra}
       </div>
       <div className={cx('flex-none space-y-px border-t border-border py-2', collapsed ? 'px-2' : 'px-3')}>
+        <div role="group" aria-label="Studios">
+          {collapsed ? null : <h2 title="Design tools. Findings open them with the page's own content loaded." className="px-2 pb-1 pt-0.5 text-2xs font-medium uppercase tracking-[0.06em] text-muted-foreground">Studios</h2>}
+          {STUDIO_IDS.map((id) => { const m = itemOf(id), on = active(m, mode); return (
+            <button key={id} type="button" aria-current={on ? 'page' : undefined} title={collapsed ? undefined : m.hint} onClick={() => go(m)} className={cx(ITEM, 'h-8 text-sm', collapsed ? 'justify-center' : 'gap-2.5 px-2', on ? 'bg-card font-medium text-foreground shadow-xs ring-1 ring-border' : 'text-subtle-foreground hover:bg-card/70 hover:text-foreground')}>
+              <span className={cx('flex-none', on ? 'text-primary-text' : 'text-muted-foreground')}><Icon d={m.icon} size={16} /></span><span className={cx('truncate', collapsed && 'sr-only')}>{m.label}</span><Tip show={collapsed}>{m.label}</Tip>
+            </button>
+          ); })}
+        </div>
+        <hr className="mx-2 my-1.5 border-border" />
         {(() => { const m = itemOf('learn'), on = mode === 'learn'; return (
           <button type="button" aria-current={on ? 'page' : undefined} title={collapsed ? undefined : m.hint} onClick={() => go(m)} className={cx(ITEM, 'h-8 text-sm', collapsed ? 'justify-center' : 'gap-2.5 px-2', on ? 'bg-card font-medium text-foreground shadow-xs ring-1 ring-border' : 'text-subtle-foreground hover:bg-hover hover:text-foreground')}>
             <span className={cx('flex-none', on ? 'text-primary-text' : 'text-muted-foreground')}><Icon d={m.icon} size={16} /></span><span className={cx(collapsed && 'sr-only')}>{m.label}</span><Tip show={collapsed}>{m.label}</Tip>

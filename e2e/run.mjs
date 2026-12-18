@@ -507,6 +507,56 @@ const scenarios = {
     await results.waitFor({ timeout: 20000 });
   },
   // A new project, an audited page in it, the backlog ranks its findings, a decision, traffic data weighs them.
+  // Roadmap Phase 1: the sample has a goal, so the Overview opens on Fix these first (each with its reasons),
+  // the rest of the backlog and This week; a pick opens its finding with the check's accuracy and a ticket
+  // hand-off; a new project asks what it is for; usage counts stay off and say why.
+  async focus({ page, ctx }) {
+    await freshLanding(page);
+    await page.getByRole('link', { name: 'Explore a sample project' }).first().click();
+    await page.getByRole('region', { name: 'Getting started' }).getByText(/Done in the sample: Open a page or design/).waitFor({ state: 'attached', timeout: 30000 });
+    await page.getByRole('heading', { name: 'Overview', level: 2 }).waitFor({ timeout: 30000 });
+    const ff = page.getByRole('region', { name: 'Fix these first' });
+    await ff.waitFor({ timeout: 20000 });
+    const picks = ff.getByRole('listitem');
+    const n = await picks.count();
+    assert.ok(n >= 1 && n <= 3, `one to three picks (${n})`);
+    assert.match(await ff.innerText(), /matters for sign-ups or trials|quick to fix|measured/);
+    await page.getByRole('region', { name: 'Next in the backlog' }).waitFor();
+    assert.match(await page.getByRole('region', { name: 'This week' }).innerText(), /open now|quiet week/i);
+    assert.equal(await page.getByRole('region', { name: 'What is this project for?' }).count(), 0, 'the sample already has a goal');
+    await axeHere(page, 'Overview with Fix these first');
+    await page.screenshot({ path: path.join(OUT, 'focus-overview.png') });
+    // A pick opens its finding: accuracy and ticket hand-off are on it.
+    await picks.first().getByRole('button').click();
+    await page.getByRole('button', { name: '← All issues' }).waitFor({ timeout: 20000 });
+    const main = page.locator('main');
+    assert.match(await main.innerText(), /Not yet measured|Right \d+%/);
+    await page.getByRole('button', { name: /^Create ticket for/ }).click();
+    await ctx.route('https://linear.new/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>Linear stand-in</title>' }));
+    const [pop] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }), page.getByRole('menuitem', { name: /Linear issue/ }).click()]);
+    await pop.waitForLoadState('domcontentloaded').catch(() => {});
+    const url = pop.url(); await pop.close().catch(() => {});
+    assert.match(url, /^https:\/\/linear\.new\/?\?title=/, 'Linear opens with the issue filled in');
+    await page.getByText(/Ticket drafted in Linear/).waitFor();
+    await axeHere(page, 'Finding with accuracy and ticket');
+    await page.getByRole('button', { name: '← All issues' }).click();
+    await page.getByRole('region', { name: 'Fix these first' }).waitFor();
+    // A new project asks what it is for, and the answer sets the weights.
+    await page.getByRole('button', { name: /^Project: / }).first().click();
+    await page.getByRole('menuitem', { name: 'New project…' }).click();
+    const dlg = page.getByRole('dialog', { name: 'New project' });
+    await dlg.getByLabel('Name').fill('Shop');
+    await dlg.getByLabel('What should these pages make people do?').selectOption('purchases');
+    await dlg.getByRole('radio', { name: 'Mostly phones' }).click();
+    await dlg.getByRole('button', { name: 'Save' }).click();
+    await page.getByText(/with “E-commerce and checkout” score weights/).waitFor();
+    // Studios sit apart from the main groups.
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    assert.deepEqual(await nav.getByRole('group', { name: 'Studios' }).getByRole('button').allInnerTexts(), ['Paywall & Checkout', 'CTA Studio']);
+    // Usage counts: off, and this build has no server to send to.
+    await nav.getByRole('button', { name: 'Settings', exact: true }).click();
+    assert.match(await page.getByRole('dialog', { name: 'Settings' }).innerText(), /no server to send counts to, so nothing is collected/);
+  },
   // Analyses library: every analysis saved automatically; rename, duplicate (real capture copy), archive,
   // delete with confirmation and Undo, restore from Recently deleted; names survive a reload.
   async library({ page }) {

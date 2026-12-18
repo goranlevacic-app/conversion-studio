@@ -33,9 +33,15 @@ describe('Overview', () => {
     expect(stat.textContent).toContain(String(caps.length));
     // Open findings: the same count the audit gives (none decided yet), never a placeholder.
     await screen.findByText(new RegExp(`^${open.filter((i) => i.severity === 'critical').length} critical · `), {}, { timeout: 8000 });
-    const fix = screen.getByRole('region', { name: 'Fix next' });
+    // Fix these first: up to three, each saying why it is there; the rest of the backlog follows.
+    const fix = screen.getByRole('region', { name: 'Fix these first' });
     const rows = within(fix).getAllByRole('button').filter((b) => b.closest('ol'));
-    expect(rows.length).toBe(Math.min(6, open.length));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThanOrEqual(3);
+    expect(rows[0].textContent).toMatch(/Critical|Major|Minor/);
+    expect(screen.getByRole('region', { name: 'Next in the backlog' })).toBeTruthy();
+    // No goal yet: the Overview asks for one.
+    expect(screen.getByRole('region', { name: 'What is this project for?' })).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Recent activity' })).getAllByRole('button').filter((b) => /^Audited /.test(b.textContent ?? '')).length).toBe(caps.length);
     await act(async () => { fireEvent.click(rows[0]); });
     expect(window.location.hash).toMatch(/^#\/audit\/[^?]+\?issue=/);

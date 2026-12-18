@@ -34,6 +34,8 @@ export interface Finding {
   urls?: string[];
   /** Screen sizes it was found at, when not the whole page (device ids such as m390, d1440). */
   devices?: string[];
+  /** How much work the fix is, when the check knows (page audits). */
+  effort?: 'low' | 'medium' | 'high';
 }
 
 export const SEVERITY_POINTS: Record<Severity, number> = { critical: 30, major: 15, minor: 6, info: 0 };
@@ -66,6 +68,7 @@ export function fromAuditIssue(i: Issue, page: { captureId: string; title: strin
     evidence: i.measured ? 'measured' : i.basis, reference: i.source,
     problem: i.problem, recommendation: i.recommendation, where: i.where, urls: page.url && /^https?:/.test(page.url) ? [page.url] : undefined,
     devices: i.scope === 'viewport' ? i.devices : undefined,
+    effort: i.effort,
   };
 }
 

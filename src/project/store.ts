@@ -10,6 +10,10 @@ export interface Project {
   name: string;
   /** What the team is trying to improve, in their own words (optional). */
   goal?: string;
+  /** What the project should make people do, the screens they use, who they are (src/project/goal.ts). */
+  outcome?: import('./goal').Outcome;
+  device?: import('./goal').DeviceFocus;
+  audience?: string;
   /** The bundled sample project (a fictional company), shown with a label so it isn't mistaken for real work. */
   sample?: boolean;
   createdAt: string;
@@ -58,9 +62,9 @@ export function createProject(name: string, goal?: string, opts: { sample?: bool
   return p;
 }
 
-export function updateProject(id: string, patch: Partial<Pick<Project, 'name' | 'goal'>>) {
+export function updateProject(id: string, patch: Partial<Pick<Project, 'name' | 'goal' | 'outcome' | 'device' | 'audience'>>) {
   const s = load();
-  save({ ...s, items: s.items.map((p) => (p.id === id ? { ...p, ...patch, name: (patch.name ?? p.name).trim().slice(0, 80) || p.name, updatedAt: now() } : p)) });
+  save({ ...s, items: s.items.map((p) => (p.id === id ? { ...p, ...patch, name: (patch.name ?? p.name).trim().slice(0, 80) || p.name, ...(patch.audience !== undefined ? { audience: patch.audience.trim().slice(0, 200) || undefined } : {}), updatedAt: now() } : p)) });
 }
 
 /** Removes a project's entry. The first project can't be removed. Callers check it is empty first (see projectCounts). */

@@ -1,3 +1,4 @@
+import { track } from './usage';
 const ALLOWED = ['gif', 'png', 'jpg', 'jpeg', 'webp', 'txt', 'json', 'md', 'csv', 'html', 'svg', 'pdf', 'zip'];
 
 /**
@@ -7,6 +8,8 @@ const ALLOWED = ['gif', 'png', 'jpg', 'jpeg', 'webp', 'txt', 'json', 'md', 'csv'
  */
 export async function download(name: string, content: string | Blob, mime = 'text/plain'): Promise<string> {
   const ext = name.split('.').pop()!.toLowerCase();
+  const fmt = ({ html: 'html', pdf: 'pdf', md: 'markdown', csv: 'csv' } as Record<string, string>)[ext];
+  if (fmt) track('report_exported', { format: fmt });
   const host = (window as any).claude;
   if (host && typeof host.use === 'function') {
     const dl = await host.use('downloads').catch(() => null);

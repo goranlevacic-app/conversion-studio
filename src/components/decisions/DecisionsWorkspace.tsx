@@ -1,5 +1,7 @@
 // Decisions: the project's findings ranked (Backlog), what was decided about them (Decisions),
 // experiments that test those decisions (Experiments) and analytics data that weighs them (Data).
+import { TrustChip } from '../accuracy/TrustChip';
+import { TicketMenu } from './TicketMenu';
 import { countFindings, severityLine, notCounted, OPEN_DEFINITION } from '../../evidence/counts';
 import { markFindingRead } from '../../onboarding/checklist';
 import { useEffect, useMemo, useState } from 'react';
@@ -85,6 +87,7 @@ function Backlog({ projectId, flash, onDecided, onTab }: { projectId: string; fl
         <p className="text-subtle-foreground">{f.problem}</p>
         <p><strong>Do:</strong> {f.recommendation}</p>
         <p className="text-xs text-subtle-foreground"><span className="rounded bg-muted px-1.5 py-px font-medium">{CONFIDENCE[f.evidence].label}</span> {CONFIDENCE[f.evidence].meaning}{f.reference ? ` Source: ${f.reference}.` : ''}</p>
+        <div className="flex flex-wrap items-center gap-2"><TrustChip rule={f.rule} /><TicketMenu finding={f} /></div>
         {many && (
           <section aria-label={`Where it was found (${g.items.length} ${kind}s)`}>
             <h4 className="mb-1 text-xs font-semibold text-foreground">Found on {g.items.length} {kind}s</h4>

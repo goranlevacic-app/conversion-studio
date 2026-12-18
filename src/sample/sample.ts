@@ -5,7 +5,7 @@
 import { readFlows, FLOWS_KEY } from '../flows/store';
 import type { Flow } from '../flows/model';
 import type { Capture } from '../live/capture';
-import { createProject, listProjects, setActiveProject } from '../project/store';
+import { createProject, listProjects, setActiveProject, updateProject } from '../project/store';
 
 export const SAMPLE_NAME = 'Sample: Northwind Notes';
 export const SAMPLE_GOAL = 'A fictional notes app, audited by Conversion Studio to show what a project looks like. Explore it, change it, or delete it from the project menu.';
@@ -37,6 +37,8 @@ export async function openSampleProject(onProgress: (t: string) => void = () => 
   onProgress('Setting up the sample project…');
   const caps = (await rehydrate(b.captures)) as Capture[];
   const project = createProject(SAMPLE_NAME, SAMPLE_GOAL, { sample: true });
+  // The sample says what it is for, so Fix these first and the weights show how a goal changes the order.
+  updateProject(project.id, { outcome: 'signups', device: 'both' });
   const stamp = Math.random().toString(36).slice(2, 8);
   const fresh = caps.map((c, i) => ({ ...c, id: `sample-${stamp}-${i}` }));
   const { addToAudit } = await import('../audit/pages');

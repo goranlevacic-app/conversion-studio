@@ -40,7 +40,13 @@ import { DesignCanvas } from '../canvas/DesignCanvas';
 import { issueCard } from '../../scoring/issueCard';
 import { DimensionsPanel, presetLabel, useWeightedOverall } from '../scoring/Dimensions';
 import { refOverall, useWeights } from '../../scoring/weights';
-import { precisionOf } from '../../accuracy/labels';
+import { precisionOf, useAccuracy } from '../../accuracy/labels';
+import { fixFirst } from '../../decisions/fixFirst';
+import { FixFirstList } from '../decisions/FixFirst';
+import { TrustChip } from '../accuracy/TrustChip';
+import { TicketMenu } from '../decisions/TicketMenu';
+import { track } from '../../lib/usage';
+import { isSampleCapture } from '../../sample/isSample';
 import { Modal } from '../ui';
 import { useCloud } from '../../cloud/session';
 import { SharePanel, SignInNote } from '../cloud/SharePanel';
@@ -135,6 +141,7 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
     if (select) { setCap(list[0]); setCurrent(list[0].id); setPane(phoneNow() ? 'results' : 'canvas'); }
     // Saved the moment it finishes; say so, and offer a name.
     if (!failed) {
+      for (const c of list) track('analysis_saved', { kind: c.mode === 'figma' ? 'figma' : 'live', sizes: c.shots.length, sample: false });
       const first = merged[0];
       notify(merged.length === 1 ? <>Analysis saved: <span className="font-medium">{first.title}</span></> : `${merged.length} analyses saved`, { tone: 'success', action: merged.length === 1 ? { label: 'Rename', run: () => setRenaming(first.captureId) } : { label: 'View all', run: () => navigate('library') } });
       void keepStorage();
@@ -509,7 +516,7 @@ function AuditView({ cap, audit, pane, flash, onAdded }: { cap: Capture; audit: 
             : tab === 'states' && stShot ? <StatesPanel shot={stShot} onShow={(b) => { setSide(false); setDevice(stShot.device); setSelEl(null); setSel(null); setStateBox(b); }} />
             : tab === 'viewports' ? <Viewports audit={audit} current={shot.device} onPick={(d) => { setSide(false); setDevice(d); setF({ ...f, here: true }); setTab('issues'); }} />
             : tab === 'scores' ? <><Segmented label="Score view" value={scoreView} onChange={(v: 'dims' | 'areas') => setScoreView(v)} options={[{ value: 'dims', label: 'Dimensions' }, { value: 'areas', label: 'By check area' }]} /><div className="mt-2">{scoreView === 'dims' ? <DimensionsPanel dims={audit.dimensions} onRule={(r) => { const hit = audit.issues.find((i) => ruleId(i.id) === r); if (hit) pick(hit.id); }} /> : <><Segmented label="Score for" value={scoreScope} onChange={(v: 'page' | 'size') => setScoreScope(v)} options={[{ value: 'page', label: 'All sizes' }, { value: 'size', label: labelOf(shot) }]} /><div className="mt-2"><Scores audit={scoreScope === 'page' ? audit : { ...audit, scores: vp.scores }} onCat={(c) => { setF({ ...f, cat: c, here: scoreScope === 'size' }); setTab('issues'); }} /></div></>}</div></>
-            : <IssueList issues={shown} all={audit.issues.length} f={f} setF={setF} number={number} onPick={pick} device={shot.device} missed={{ captureId: cap.id, url: cap.url, flash }} />}
+            : <IssueList issues={shown} all={audit.issues.length} f={f} setF={setF} number={number} onPick={pick} device={shot.device} missed={{ captureId: cap.id, url: cap.url, flash }} page={{ captureId: cap.id, title: cap.title, url: cap.url, issues: audit.issues }} />}
         </div>
       </aside>
       {canvas && <DesignCanvas cap={cap} audit={audit} initialDevice={shot.device} focusIssue={focusIssue ?? undefined} flash={flash} onClose={() => { setCanvas(false); setFocusIssue(null); }} onAdded={onAdded} />}
@@ -607,8 +614,25 @@ function Scores({ audit, onCat }: { audit: PageAudit; onCat: (c: AuditCategory) 
   );
 }
 
-function IssueList({ issues, all, f, setF, number, onPick, device, missed }: { issues: Issue[]; all: number; f: Filters; setF: (f: Filters) => void; number: (i: Issue) => number; onPick: (id: string) => void; device: string; missed?: { captureId: string; url: string; flash: (m: string) => void } }) {
+function IssueList({ issues, all, f, setF, number, onPick, device, missed, page }: { issues: Issue[]; all: number; f: Filters; setF: (f: Filters) => void; number: (i: Issue) => number; onPick: (id: string) => void; device: string; missed?: { captureId: string; url: string; flash: (m: string) => void }; page?: { captureId: string; title: string; url: string; issues: Issue[] } }) {
   const sel = 'h-7 rounded border border-border bg-card px-1 text-xs';
+  const project = useActiveProject();
+  useAccuracy();
+  const ctx = { outcome: project.outcome, device: project.device };
+  // Fix these first: only on the unfiltered list, from every finding on the page.
+  const unfiltered = f.cat === 'all' && f.kind === 'all' && f.effort === 'all' && f.impact === 'all' && !f.here && f.sev.size === Object.keys(SEV).length;
+  const picks = page && unfiltered ? fixFirst(page.issues.filter((i) => !i.experimental).map((i) => fromAuditIssue(i, page)), ctx) : [];
+  // Checks measured below the accuracy bar are listed apart, so the main list is the one to trust.
+  const main = issues.filter((i) => !i.experimental), low = issues.filter((i) => i.experimental);
+  const row = (i: Issue) => (
+        <li key={i.id}><button type="button" data-rule={ruleId(i.id)} onClick={() => { track('finding_opened', { from: 'list', basis: i.measured ? 'measured' : 'judged', sample: !!page && isSampleCapture(page.captureId) }); onPick(i.id); }} className="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left hover:bg-hover">
+          <span className={cx('mt-0.5 flex h-5 min-w-5 flex-none items-center justify-center rounded-full text-2xs font-bold', SEV[i.severity].dot)}>{number(i)}</span>
+          <span className="min-w-0 flex-1"><span className="sr-only">{SEV[i.severity].label}: </span><span className="font-medium text-foreground">{i.title}</span>{missed && <> <CommentCount kind="finding" id={findingKey(missed.captureId, i.id)} /></>}
+            <span className="block text-2xs text-muted-foreground">{CATEGORIES.find((c) => c.id === i.category)!.label} · {i.measured ? 'Measured' : 'Judged'} · effort {LEVEL[i.effort].toLowerCase()} · impact {LEVEL[i.impact].toLowerCase()} · {i.scope === 'page' ? 'all sizes' : i.devices.length === 1 ? `at ${i.devices.length} size` : `at ${i.devices.length} sizes`}{i.devices.includes(device) && !(i.boxes[device] ?? []).length && i.scope !== 'page' ? ' · not marked on this size' : ''}</span>
+          </span>
+          <TrustChip rule={ruleId(i.id)} className="mt-0.5 hidden flex-none sm:inline-flex" />
+        </button></li>
+  );
   return (
     <div className="space-y-2">
       <fieldset className="grid grid-cols-2 gap-1.5 text-xs"><legend className="sr-only">Filter issues</legend>
@@ -620,13 +644,15 @@ function IssueList({ issues, all, f, setF, number, onPick, device, missed }: { i
         <div className="col-span-2 flex flex-wrap gap-x-2">{(Object.keys(SEV) as Severity[]).map((s) => <label key={s} className="flex min-h-[24px] items-center gap-1"><input type="checkbox" className="h-3.5 w-3.5 accent-primary" checked={f.sev.has(s)} onChange={(e) => { const n = new Set(f.sev); if (e.target.checked) n.add(s); else n.delete(s); setF({ ...f, sev: n }); }} />{SEV[s].label}</label>)}</div>
       </fieldset>
       <p className="text-xs text-muted-foreground">{issues.length} of {all} issues · most severe and most impactful first</p>
-      <ul className="space-y-1">{issues.map((i) => (
-        <li key={i.id}><button type="button" data-rule={ruleId(i.id)} onClick={() => onPick(i.id)} className="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left hover:bg-hover">
-          <span className={cx('mt-0.5 flex h-5 min-w-5 flex-none items-center justify-center rounded-full text-2xs font-bold', SEV[i.severity].dot)}>{number(i)}</span>
-          <span className="min-w-0"><span className="sr-only">{SEV[i.severity].label}: </span><span className="font-medium text-foreground">{i.title}</span>{missed && <> <CommentCount kind="finding" id={findingKey(missed.captureId, i.id)} /></>}
-            <span className="block text-2xs text-muted-foreground">{i.experimental && <span className="mr-1 rounded bg-warning-100 px-1 font-medium text-warning-text" title="This rule’s labelled precision is below 90%, so it doesn’t count in scores">Experimental</span>}{CATEGORIES.find((c) => c.id === i.category)!.label} · {i.measured ? 'Measured' : 'Judged'} · effort {LEVEL[i.effort].toLowerCase()} · impact {LEVEL[i.impact].toLowerCase()} · {i.scope === 'page' ? 'all sizes' : i.devices.length === 1 ? `at ${i.devices.length} size` : `at ${i.devices.length} sizes`}{i.devices.includes(device) && !(i.boxes[device] ?? []).length && i.scope !== 'page' ? ' · not marked on this size' : ''}</span></span>
-        </button></li>
-      ))}</ul>
+      {picks.length > 0 && page && <FixFirstList picks={picks} where="page" ctx={ctx} sample={isSampleCapture(page.captureId)} onOpen={(fd) => onPick(fd.rule)} />}
+      <ul className="space-y-1">{main.map(row)}</ul>
+      {low.length > 0 && (
+        <details className="rounded-md border border-border p-2">
+          <summary className="cursor-pointer text-xs font-medium text-subtle-foreground">Lower-confidence findings ({low.length})</summary>
+          <p className="mt-1 text-2xs text-muted-foreground">These checks were right less than 90% of the time when people labelled them, so they don’t count in scores. Treat them as hints.</p>
+          <ul className="mt-1 space-y-1">{low.map(row)}</ul>
+        </details>
+      )}
       {missed && <ReportMissed captureId={missed.captureId} url={missed.url} flash={missed.flash} />}
     </div>
   );
@@ -651,6 +677,7 @@ function FindingActions({ issue, cap, audit, onFix, flash, onStudio }: { issue: 
   const why = cannotRecheck(cap, !!project.sample);
   const edits = cap.snapshot ? live(loadDoc(cap.id)).length : 0;
   const run = async () => {
+    track('finding_action', { action: 'recheck', sample: isSampleCapture(cap.id) });
     setBusy(true); setErr('');
     try { const r = await recheck(cap, audit, issue, setProgress); flash(r.status === 'fixed' ? 'Re-checked: this finding no longer appears' : 'Re-checked: still found'); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); setProgress(''); }
@@ -658,7 +685,7 @@ function FindingActions({ issue, cap, audit, onFix, flash, onStudio }: { issue: 
   return (
     <section aria-label="Fix and re-check" className="space-y-1.5 rounded-lg border border-border bg-card-2 p-2">
       <div className="flex flex-wrap gap-1.5">
-        {onFix && <Btn size="xs" variant="primary" onClick={onFix}>Fix on the page</Btn>}
+        {onFix && <Btn size="xs" variant="primary" onClick={() => { track('finding_action', { action: 'fix', sample: isSampleCapture(cap.id) }); onFix(); }}>Fix on the page</Btn>}
         {studio?.kind === 'cta' && <Btn size="xs" variant="outline" title={`Opens “${studio.button.label}” in CTA Studio with its label, colours and size as captured at ${studio.device.replace(/^\D/, '')}px`} onClick={() => { window.dispatchEvent(new CustomEvent(OPEN_CTA_EVENT, { detail: ctaProjectFrom(studio.button, cap.title, issue.title) })); }}>Open in CTA Studio</Btn>}
         {studio?.kind === 'paywall' && <Btn size="xs" variant="outline" title="Rebuild the pricing from this capture as an editable design in Paywall & Checkout, or compare original and optimised" onClick={onStudio}>Open in Paywall Studio</Btn>}
         <Btn size="xs" variant="outline" disabled={!!why || busy} onClick={() => void run()} title={why ?? `Captures the page again${edits ? ` with your ${edits} canvas edit${edits === 1 ? '' : 's'} applied` : ''} and checks this rule`}>{busy ? 'Re-checking…' : 'Re-check'}</Btn>
@@ -684,8 +711,9 @@ function IssueDetail({ i, n, page, flash, onClose, onStudio, labelFor, cap, audi
     <div className="space-y-2.5">
       <button type="button" onClick={onClose} className="text-xs font-medium text-primary-text underline">← All issues</button>
       <h3 className="flex items-start gap-2 text-base font-semibold"><span className={cx('mt-0.5 flex h-5 min-w-5 flex-none items-center justify-center rounded-full text-2xs font-bold', SEV[i.severity].dot)}>{n}</span>{i.title}</h3>
-      <div className="flex flex-wrap gap-1 text-2xs"><span className={cx('rounded px-1.5 py-px font-medium', SEV[i.severity].chip)}>{SEV[i.severity].label}</span><span className="rounded bg-muted px-1.5 py-px">{CATEGORIES.find((c) => c.id === i.category)!.label}</span><EvidenceTag kind={i.measured ? 'measured' : 'judged'} className="text-2xs" /></div>
+      <div className="flex flex-wrap gap-1 text-2xs"><span className={cx('rounded px-1.5 py-px font-medium', SEV[i.severity].chip)}>{SEV[i.severity].label}</span><span className="rounded bg-muted px-1.5 py-px">{CATEGORIES.find((c) => c.id === i.category)!.label}</span><EvidenceTag kind={i.measured ? 'measured' : 'judged'} className="text-2xs" /><TrustChip rule={ruleId(i.id)} /></div>
       <FindingActions issue={i} cap={cap} audit={audit} onFix={onFix} flash={flash} onStudio={onStudio} />
+      <TicketMenu finding={fromAuditIssue(i, { captureId: cap.id, title: page.title, url: cap.url })} />
       <FindingComments id={findingKey(cap.id, i.id)} flash={flash} />
       {(() => { const c = issueCard(i, { sizeLabel: labelFor, precision: precisionOf(ruleId(i.id)) }); return <>
         <dl className="grid grid-cols-3 gap-2 rounded-lg border border-border p-2 text-xs">

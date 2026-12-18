@@ -41,7 +41,7 @@ export interface Remote {
   /** Capture without the extension (needs the capture-start function and the 0002 migration). */
   hosted?: HostedService;
   /** Monitor alerts by email to the signed-in user (needs the monitor-alert function and the 0003 migration). */
-  alerts?: { ready(): Promise<boolean>; send(a: { page: string; url: string; lines: string[]; app: string }): Promise<string> };
+  alerts?: { ready(): Promise<boolean>; send(a: { page: string; url: string; lines: string[]; app: string; kind?: 'digest' }): Promise<string> };
 }
 
 // ---------------------------------------------------------------- Supabase

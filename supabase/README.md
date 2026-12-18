@@ -155,3 +155,8 @@ CS_PG=postgres://postgres:postgres@localhost/postgres npm run test:db
 ```
 
 CI runs it on every push against Postgres 16.
+
+## Usage counts and the weekly summary (optional)
+
+1. Run [`migrations/0004_usage_events.sql`](migrations/0004_usage_events.sql) in the SQL editor (safe to re-run). Browsers that opt in can then add rows; nobody can read them through the API. Read `select * from usage_summary;` and `select * from usage_weekly;` in the SQL editor.
+2. Redeploy the `monitor-alert` function (same secrets as before) so it can also send the weekly summary (`kind: "digest"`).

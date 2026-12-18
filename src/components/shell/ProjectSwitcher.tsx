@@ -5,7 +5,9 @@ import { Btn, Menu, Modal, Text, cx } from '../ui';
 import { CloudPanel } from '../cloud/CloudPanel';
 import { useCloud } from '../../cloud/session';
 import { syncOf } from '../../cloud/sync';
-import { createProject, removeProject, setActiveProject, updateProject, projectCounts, useActiveProject, useProjects, DEFAULT_PROJECT, type Project } from '../../project/store';
+import { createProject, removeProject, setActiveProject, updateProject, projectCounts, useActiveProject, useProjects, listProjects, DEFAULT_PROJECT, type Project } from '../../project/store';
+import { ContextFields, saveContext } from './ProjectContext';
+import type { ProjectContext } from '../../project/goal';
 
 const initial = (n: string) => (n.trim()[0] ?? 'P').toUpperCase();
 
@@ -28,12 +30,12 @@ export function ProjectSwitcher({ collapsed, compact, flash }: { collapsed?: boo
           'sep' as const,
           { label: shared ? 'Share and sync…' : 'Share or sync…', onSelect: () => setModal('share') },
           { label: 'New project…', onSelect: () => setModal('new') },
-          { label: 'Rename or set goal…', onSelect: () => setModal('edit') },
+          { label: 'Rename or set goal and audience…', onSelect: () => setModal('edit') },
           ...(active.id !== DEFAULT_PROJECT ? [{ label: 'Delete this project…', danger: true, onSelect: () => setModal('delete') }] : []),
         ]} />
       {modal === 'share' && <Modal size="xl" title={`Share and sync · ${active.name}`} onClose={() => setModal(null)}><CloudPanel flash={(m) => flash?.(m)} /></Modal>}
-      {modal === 'new' && <ProjectForm title="New project" onClose={() => setModal(null)} onSave={(name, goal) => { const p = createProject(name, goal); setModal(null); flash?.(`Project “${p.name}” created. New pages, flows and designs go into it.`); }} />}
-      {modal === 'edit' && <ProjectForm title="Edit project" project={active} onClose={() => setModal(null)} onSave={(name, goal) => { updateProject(active.id, { name, goal: goal || undefined }); setModal(null); }} />}
+      {modal === 'new' && <ProjectForm title="New project" onClose={() => setModal(null)} onSave={(name, goal, ctx) => { const p = createProject(name, goal); const preset = saveContext(listProjects().find((x) => x.id === p.id) ?? p, ctx); setModal(null); flash?.(`Project “${p.name}” created${preset ? ` with “${preset}” score weights` : ''}. New pages, flows and designs go into it.`); }} />}
+      {modal === 'edit' && <ProjectForm title="Edit project" project={active} onClose={() => setModal(null)} onSave={(name, goal, ctx) => { updateProject(active.id, { name, goal: goal || undefined }); const preset = saveContext(active, ctx); setModal(null); if (preset) flash?.(`Saved. Scores now use the “${preset}” weights; change them in Settings.`); }} />}
       {modal === 'delete' && counts && (
         <Modal title={`Delete “${active.name}”?`} onClose={() => setModal(null)} footer={<><Btn onClick={() => setModal(null)}>Cancel</Btn><Btn variant="danger" disabled={total > 0} onClick={() => { removeProject(active.id); setModal(null); flash?.('Project deleted'); }}>Delete project</Btn></>}>
           {total > 0
@@ -45,14 +47,16 @@ export function ProjectSwitcher({ collapsed, compact, flash }: { collapsed?: boo
   );
 }
 
-function ProjectForm({ title, project, onClose, onSave }: { title: string; project?: Project; onClose: () => void; onSave: (name: string, goal: string) => void }) {
+function ProjectForm({ title, project, onClose, onSave }: { title: string; project?: Project; onClose: () => void; onSave: (name: string, goal: string, ctx: ProjectContext) => void }) {
   const [name, setName] = useState(project?.name ?? '');
   const [goal, setGoal] = useState(project?.goal ?? '');
+  const [ctx, setCtx] = useState<ProjectContext>({ outcome: project?.outcome, device: project?.device, audience: project?.audience });
   return (
-    <Modal title={title} onClose={onClose} footer={<><Btn onClick={onClose}>Cancel</Btn><Btn variant="primary" disabled={!name.trim()} onClick={() => onSave(name, goal)}>Save</Btn></>}>
+    <Modal title={title} onClose={onClose} footer={<><Btn onClick={onClose}>Cancel</Btn><Btn variant="primary" disabled={!name.trim()} onClick={() => onSave(name, goal, ctx)}>Save</Btn></>}>
       <div className="space-y-3">
         <Text label="Name" value={name} onChange={setName} placeholder="e.g. Acme checkout" autoFocus />
-        <Text label="Goal (optional)" value={goal} onChange={setGoal} multiline placeholder="e.g. More trial sign-ups from the pricing page" />
+        <ContextFields value={ctx} onChange={setCtx} idPrefix="pf-ctx" />
+        <Text label="Notes on the goal (optional)" value={goal} onChange={setGoal} multiline placeholder="e.g. More trial sign-ups from the pricing page" />
         <p className="text-xs text-muted-foreground">A project keeps one product’s pages, flows, designs, decisions, experiments and data together. Everything stays in this browser.</p>
       </div>
     </Modal>

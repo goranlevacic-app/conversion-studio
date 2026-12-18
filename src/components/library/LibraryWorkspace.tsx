@@ -1,6 +1,7 @@
 // Analyses: the library of every page audit, Figma audit and screenshot review in the project.
 // Search, filter and sort; open, rename, duplicate, archive and delete one or many; restore from
 // Recently deleted for 30 days. Every analysis is saved in this browser the moment it finishes.
+import { track } from '../../lib/usage';
 import { useEffect, useMemo, useState } from 'react';
 import { useActiveProject } from '../../project/store';
 import { requestAuditOpen } from '../../audit/pages';
@@ -115,11 +116,13 @@ export function LibraryWorkspace({ onAnalyze }: { onAnalyze: (k: StartKind) => v
     writeRoute({ mode: 'audit', id: a.id, params: {} }, true); requestAuditOpen(a.id); navigate('audit');
   };
   const archive = (ids: string[], on: boolean) => {
+ track('library_action', { action: 'archive' });
     const label = nameOf(ids), n = setArchived(ids, on); if (!n) return;
     setSel(new Set());
     notify(on ? `Archived ${label}` : `Moved ${label} back to Saved`, { action: { label: 'Undo', run: () => setArchived(ids, !on) } });
   };
   const duplicate = async (a: Row) => {
+ track('library_action', { action: 'duplicate' });
     try {
       const nid = await duplicateAnalysis(a.id);
       const copy = listAnalyses(project.id).find((x) => x.id === nid);
@@ -127,12 +130,13 @@ export function LibraryWorkspace({ onAnalyze }: { onAnalyze: (k: StartKind) => v
     } catch (e) { notify((e as Error).message, { tone: 'error' }); }
   };
   const remove = (ids: string[]) => {
+ track('library_action', { action: 'delete' });
     const label = nameOf(ids), n = trashAnalyses(ids); if (!n) return;
     setSel(new Set());
     notify(`Deleted ${label}`, { action: { label: 'Undo', run: () => { restoreAnalyses(ids); notify(`Restored ${label}`, { tone: 'success' }); } } });
   };
-  const restore = (ids: string[]) => { const label = nameOf(ids); if (restoreAnalyses(ids)) { setSel(new Set()); notify(`Restored ${label}`, { tone: 'success' }); } };
-  const purge = async (ids: string[]) => { const label = nameOf(ids); const n = await purgeAnalyses(ids); setSel(new Set()); if (n) notify(`Deleted ${label} for good`, { tone: 'success' }); };
+  const restore = (ids: string[]) => { track('library_action', { action: 'restore' }); const label = nameOf(ids); if (restoreAnalyses(ids)) { setSel(new Set()); notify(`Restored ${label}`, { tone: 'success' }); } };
+  const purge = async (ids: string[]) => { track('library_action', { action: 'purge' }); const label = nameOf(ids); const n = await purgeAnalyses(ids); setSel(new Set()); if (n) notify(`Deleted ${label} for good`, { tone: 'success' }); };
 
   const rowMenu = (a: Row) => isDeleted(a)
     ? [{ label: 'Restore', onSelect: () => restore([a.id]) }, 'sep' as const, { label: 'Delete forever…', danger: true, onSelect: () => setConfirm({ ids: [a.id], forever: true }) }]
@@ -271,7 +275,7 @@ export function LibraryWorkspace({ onAnalyze }: { onAnalyze: (k: StartKind) => v
 
       {renaming && <PromptDialog title="Rename analysis" label="Name" initial={renaming.name} save="Rename" allowEmpty={renaming.kind !== 'screen'}
         hint={renaming.kind === 'screen' ? undefined : renaming.originalName ? `The page’s own title is “${renaming.originalName}”. Leave empty to use it again.` : 'Leave empty to keep the page’s own title.'}
-        onClose={() => setRenaming(null)} onSave={(v) => { const a = renaming; if (renameAnalysis(a.id, v)) { const now = listAnalyses(project.id).find((x) => x.id === a.id); notify(`Renamed to “${now?.name ?? v.trim()}”`, { tone: 'success' }); } }} />}
+        onClose={() => setRenaming(null)} onSave={(v) => { const a = renaming; track('library_action', { action: 'rename' }); if (renameAnalysis(a.id, v)) { const now = listAnalyses(project.id).find((x) => x.id === a.id); notify(`Renamed to “${now?.name ?? v.trim()}”`, { tone: 'success' }); } }} />}
 
       {confirm && (
         <ConfirmDialog onClose={() => setConfirm(null)}

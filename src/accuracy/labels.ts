@@ -1,6 +1,7 @@
 // The accuracy programme: people mark audit findings as correct or wrong, and each rule gets a measured
 // precision. A rule needs at least 20 labelled occurrences to have a status; with 90% precision or more
 // it is "verified", below that it is "below the bar" and kept out of scores until it is fixed.
+import { track } from '../lib/usage';
 import { useEffect, useState } from 'react';
 import { persist } from '../lib/persist';
 import { setExcludedRules, ruleId } from '../audit/engine';
@@ -27,6 +28,7 @@ function changed() { applyExclusions(); window.dispatchEvent(new CustomEvent(ACC
 export function label(l: Omit<Label, 'at' | 'reviewer' | 'verdict'> & { reviewer?: string }, verdict: Verdict | null) {
   const who = l.reviewer ?? reviewer();
   const rest = readLabels().filter((x) => !(x.rule === l.rule && x.captureId === l.captureId && x.reviewer === who));
+  if (verdict) track('finding_action', { action: `label_${verdict}` });
   persist(LABELS_KEY, JSON.stringify(verdict ? [...rest, { ...l, rule: ruleOf(l.rule), verdict, reviewer: who, at: new Date().toISOString() }] : rest));
   changed();
 }

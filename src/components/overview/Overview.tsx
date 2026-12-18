@@ -1,11 +1,19 @@
 import { groupOpportunities } from '../../decisions/group';
+import { track } from '../../lib/usage';
+import { UsageAsk } from '../shell/UsageConsent';
+import { WeekCard } from './WeekCard';
+import { fixFirst } from '../../decisions/fixFirst';
+import { FixFirstList } from '../decisions/FixFirst';
+import { TrustChip } from '../accuracy/TrustChip';
+import { GoalPrompt } from '../shell/ProjectContext';
+import { useAccuracy } from '../../accuracy/labels';
 import { opportunities } from '../../decisions/data';
 // The project at a glance: what has been audited, what is open, what to fix next, what was decided and
 // tested, and what happened recently. Every figure is counted from the project's own data; where there
 // is none, the card says so instead of showing a number.
 import { allTests, readStudies, readPaywallList } from '../../decisions/tests';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { readIndex, requestAuditOpen, type PageRef, isActive } from '../../audit/pages';
+import { readIndex, requestAuditOpen, type PageRef, isActive, AUDIT_INDEX_EVENT } from '../../audit/pages';
 import { CATEGORIES } from '../../audit/engine';
 import { collectFindings, type Collected } from '../../evidence/collect';
 import { countFindings, isOpen, severityLine, notCounted, OPEN_DEFINITION } from '../../evidence/counts';
@@ -43,7 +51,10 @@ function useLedger() {
 
 export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onAnalyze: (k: AnalysisKind) => void }) {
   const project = useActiveProject();
-  const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id) && !p.variant && isActive(p)), [project.id]);
+  // Re-read when analyses are added, renamed or archived anywhere (the sample adds its pages after this mounts).
+  const [indexRev, setIndexRev] = useState(0);
+  useEffect(() => { const on = () => setIndexRev((n) => n + 1); window.addEventListener(AUDIT_INDEX_EVENT, on); return () => window.removeEventListener(AUDIT_INDEX_EVENT, on); }, []);
+  const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id) && !p.variant && isActive(p)), [project.id, indexRev]);
   const flows = useMemo(() => readFlows().filter((f) => inProject(f, project.id)), [project.id]);
   const ledger = useLedger();
   const weights = useWeights(project.id);
@@ -58,7 +69,11 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
   const open = (data?.findings ?? []).filter((f) => isOpen(f, decided));
   const counts = countFindings(data?.findings ?? [], decided);
   // One line per problem, as in the backlog: the same rule on several pages is one line naming them.
-  const next = groupOpportunities(opportunities(open, []), 'priority').slice(0, 6).map((g) => ({ f: g.lead.finding, pages: g.items.map((x) => x.finding.source.label) }));
+  const ctx = { outcome: project.outcome, device: project.device };
+  const acc = useAccuracy();
+  const picks = useMemo(() => fixFirst(open, ctx), [data, decided, project.outcome, project.device, acc]); // eslint-disable-line react-hooks/exhaustive-deps
+  const picked = new Set(picks.map((p) => p.finding.title));
+  const next = groupOpportunities(opportunities(open, []), 'priority').filter((g) => !picked.has(g.lead.finding.title)).slice(0, 5).map((g) => ({ f: g.lead.finding, pages: g.items.map((x) => x.finding.source.label) }));
   const byCat = Object.entries(open.reduce<Record<string, number>>((m, f) => { m[f.category] = (m[f.category] ?? 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 7);
   const lastCapture = pages.map((p) => p.capturedAt).sort().slice(-1)[0];
   const scored = pages.filter((p) => p.overall !== null);
@@ -118,13 +133,17 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
             <Stat flat label="Tests" value={tests.length} sub={tests.length ? `${running} experiment${running === 1 ? '' : 's'} running · ${people} with people` : 'None planned yet'} onClick={() => { writeRoute({ mode: 'decisions', params: { tab: 'tests' } }, true); onMode('decisions'); }} />); })()}
         </StatStrip>
 
+        {!project.outcome && <GoalPrompt project={project} />}
+        <UsageAsk ready={pages.length > 0 && !project.sample} />
+        {picks.length > 0 && <FixFirstList picks={picks} where="overview" ctx={ctx} sample={!!project.sample} onOpen={openFinding} />}
+
         <div className="grid gap-4 lg:grid-cols-3">
-          <Card className="lg:col-span-2" title="Fix next" description="Open findings ranked by severity × confidence, one line per problem. The ranking is a heuristic, not a conversion forecast." actions={<Btn size="xs" variant="ghost" onClick={() => onMode('decisions')}>Full backlog →</Btn>} bodyClass="px-0 pb-1">
+          <Card className="lg:col-span-2" title="Next in the backlog" description="The other open findings, ranked by severity × confidence, one line per problem. A heuristic, not a conversion forecast." actions={<Btn size="xs" variant="ghost" onClick={() => onMode('decisions')}>Full backlog →</Btn>} bodyClass="px-0 pb-1">
             {!data ? <Skeleton rows={5} /> : next.length ? (
               <ol className="divide-y divide-border border-t border-border">
                 {next.map(({ f, pages: on }) => (
                   <li key={f.key}>
-                    <button type="button" onClick={() => openFinding(f)} className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-hover focus:outline-none focus-visible:bg-card-2">
+                    <button type="button" onClick={() => { track('finding_opened', { from: 'overview', basis: f.evidence === 'measured' ? 'measured' : 'judged', sample: !!project.sample }); openFinding(f); }} className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-hover focus:outline-none focus-visible:bg-card-2">
                       <span aria-hidden className={cx('mt-1.5 h-2 w-2 flex-none rounded-full', SEV_DOT[f.severity])} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-foreground">{f.title}</span>
@@ -132,13 +151,14 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
                       </span>
                       <span className="hidden flex-none items-center gap-1.5 sm:flex">
                         <BasisChip basis={f.evidence === 'measured' ? 'measured' : 'judged'} />
+                        <TrustChip rule={f.rule} />
                         <span className="w-14 text-right text-xs text-muted-foreground">{SEVERITY_LABEL[f.severity]}</span>
                       </span>
                     </button>
                   </li>
                 ))}
               </ol>
-            ) : <p className="border-t border-border px-4 py-6 text-center text-sm text-muted-foreground">No open findings. Everything found has a decision.</p>}
+            ) : <p className="border-t border-border px-4 py-6 text-center text-sm text-muted-foreground">{picks.length ? 'Nothing else open beyond the three above.' : 'No open findings. Everything found has a decision.'}</p>}
           </Card>
 
           <Card title="Open findings by area" description={data ? `${counts.open} open across ${data.sources.pages} page${data.sources.pages === 1 ? '' : 's'}, ${data.sources.flows} flow${data.sources.flows === 1 ? '' : 's'} and ${data.sources.paywalls} design${data.sources.paywalls === 1 ? '' : 's'}. ${notCounted(counts)}${notCounted(counts) ? '.' : ''}`.trim() : undefined}>
@@ -182,9 +202,12 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
             ) : <p className="border-t border-border px-4 py-6 text-center text-sm text-muted-foreground">No pages audited yet. <button type="button" onClick={() => onAnalyze('live')} className="font-medium text-primary-text hover:underline">Analyze a page</button></p>}
           </Card>
 
-          <Card title="Recent activity">
-            <Activity pages={pages} decisions={decisions} experiments={experiments} monitors={monitors} flows={flows} onMode={onMode} />
-          </Card>
+          <div className="space-y-4">
+            <WeekCard project={project} open={counts.open} rev={`${ledger.decisions.length}-${ledger.experiments.length}-${monitors.map((m) => m.runs.length).join(",")}-${pages.length}`} />
+            <Card title="Recent activity">
+              <Activity pages={pages} decisions={decisions} experiments={experiments} monitors={monitors} flows={flows} onMode={onMode} />
+            </Card>
+          </div>
         </div>
       </div>
     </div>

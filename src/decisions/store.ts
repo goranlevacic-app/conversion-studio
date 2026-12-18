@@ -1,9 +1,10 @@
 // The decision ledger, experiments and imported analytics data. All local to this browser, all
 // scoped to a project. Decisions keep a snapshot of the findings they were based on, so the record
 // still makes sense after pages are re-audited or removed.
+import { track } from '../lib/usage';
 import { useEffect, useState } from 'react';
 import { persist } from '../lib/persist';
-import { activeProjectId, inProject, PROJECT_EVENT } from '../project/store';
+import { activeProjectId, inProject, listProjects, PROJECT_EVENT } from '../project/store';
 import type { Finding } from '../evidence/finding';
 import type { ArmResult, PlanInput, Verdict } from '../engine/stats';
 
@@ -101,6 +102,7 @@ export function addDecision(d: { title: string; rationale?: string; findings: Fi
   const status = d.status ?? 'proposed';
   const r: DecisionRecord = { id: uid(), projectId: activeProjectId(), title: d.title.trim().slice(0, 160) || 'Untitled decision', rationale: (d.rationale ?? '').slice(0, 4000), findings: d.findings.slice(0, 50), status, history: [{ at: now(), status, note: 'Created' }], createdAt: now(), updatedAt: now() };
   writeList(DECISIONS_KEY, [r, ...readDecisions()]);
+  track('finding_action', { action: 'decision', sample: !!listProjects().find((p) => p.id === r.projectId)?.sample });
   return r;
 }
 export function updateDecision(id: string, fn: (d: DecisionRecord) => DecisionRecord) {

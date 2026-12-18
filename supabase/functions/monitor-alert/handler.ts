@@ -1,4 +1,5 @@
-// monitor-alert: emails a signed-in user that a page they monitor got worse.
+// monitor-alert: emails a signed-in user that a page they monitor got worse, or (kind: "digest") the
+// weekly summary of a project they turned it on for.
 //
 // The address is the caller's own, read from their session (auth/v1/user): the request can't name
 // a recipient. cs_alert_allowed() (migration 0003) records the alert and caps it at 20 a day per user.
@@ -30,7 +31,7 @@ export async function handle(req: Request, env: Env, fetchFn: Fetch = fetch): Pr
   if (!sb || !anon) return json(500, { error: 'The function is missing its Supabase settings.' });
   const ready = !!key && !!from && /^\S+@\S+\.\S+$/.test(from);
 
-  let body: { ping?: unknown; page?: unknown; url?: unknown; lines?: unknown; app?: unknown };
+  let body: { ping?: unknown; kind?: unknown; page?: unknown; url?: unknown; lines?: unknown; app?: unknown };
   try { body = await req.json(); } catch { return json(400, { error: 'The request wasn’t valid JSON.' }); }
   if (body.ping) return json(200, { ready });
   if (!ready) return json(503, { error: 'Email alerts aren’t set up on this server yet (BREVO_API_KEY and ALERT_FROM are missing).' });
@@ -51,16 +52,21 @@ export async function handle(req: Request, env: Env, fetchFn: Fetch = fetch): Pr
   if (!allowed.ok) return json(502, { error: 'The alert couldn’t be recorded (is migration 0003 applied?).' });
   if (await allowed.json() !== true) return json(429, { error: 'Daily limit reached: at most 20 alert emails in 24 hours.' });
 
-  const text = [
+  const digest = body.kind === 'digest';
+  const text = (digest ? [
+    `Your week in ${page}:`, '', ...lines, '',
+    app ? `Open Conversion Studio for the details: ${app}` : 'Open Conversion Studio for the details.',
+    '', 'You get this because you turned on the weekly summary for this project. Turn it off on its Overview.',
+  ] : [
     `${page} got worse in its latest monitoring run.`, url, '', ...lines, '',
     'Differences are measured between two captures of the page; content that changes on its own (ads, rotating banners) can cause some.',
     app ? `Open Conversion Studio to see the details: ${app}` : 'Open Conversion Studio to see the details.',
     '', 'You get this because you turned on email alerts for this monitor. Turn them off in Page audits → Page → Manage pages and monitors.',
-  ].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+  ]).filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
   const r = await fetchFn('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': key!, accept: 'application/json', 'content-type': 'application/json' },
-    body: JSON.stringify({ sender: { email: from, name: env.ALERT_FROM_NAME || 'Conversion Studio' }, to: [{ email: me.email }], subject: `Monitoring: ${page} got worse`, textContent: text }),
+    body: JSON.stringify({ sender: { email: from, name: env.ALERT_FROM_NAME || 'Conversion Studio' }, to: [{ email: me.email }], subject: digest ? `This week in ${page}` : `Monitoring: ${page} got worse`, textContent: text }),
   });
   if (!r.ok) return json(502, { error: r.status === 401 ? 'The email service refused the key (check BREVO_API_KEY).' : `The email service answered ${r.status}.` });
   return json(200, { sent: true, to: me.email });

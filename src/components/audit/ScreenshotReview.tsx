@@ -1,6 +1,7 @@
 // Screenshot review: for a screen that can't be captured. Measured: its colours and how empty or busy
 // it is. Judged: a checklist answered by you, or by an AI model that reads images (your own key; the
 // picture is sent to that provider, and the answers say which model gave them).
+import { track } from '../../lib/usage';
 import { useEffect, useState } from 'react';
 import { Btn, Modal, cx } from '../ui';
 import { pixelFacts, parseAiVerdicts, screenReviewMarkdown, SCREEN_CHECKS, AI_PROMPT, type ScreenReview, type ScreenAnswer, type Verdict } from '../../audit/screenshot';
@@ -54,7 +55,7 @@ export function ScreenshotReview({ initial, onClose, flash }: { initial?: Screen
       setAiNote(`${Object.keys(got).length} of ${SCREEN_CHECKS.length} checks answered by ${engine.label}. Judged by AI: review each before relying on it.`);
     } catch (e) { setAiNote((e as Error).message); } finally { setBusy(false); }
   };
-  const save = () => { if (!r) return; writeScreens([r, ...readScreens().filter((x) => x.id !== r.id)].slice(0, 30)); flash('Screenshot review saved'); onClose(); };
+  const save = () => { if (!r) return; if (!readScreens().some((x) => x.id === r.id)) track('analysis_saved', { kind: 'screen', sizes: 1, sample: false }); writeScreens([r, ...readScreens().filter((x) => x.id !== r.id)].slice(0, 30)); flash('Screenshot review saved'); onClose(); };
   const download = () => { if (!r) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([screenReviewMarkdown(r)], { type: 'text/markdown' })); a.download = `screenshot-review-${r.name.replace(/[^\w]+/g, '-').toLowerCase().slice(0, 40)}.md`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   return (
