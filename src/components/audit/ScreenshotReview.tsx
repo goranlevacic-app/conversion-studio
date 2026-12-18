@@ -6,14 +6,12 @@ import { Btn, Modal, cx } from '../ui';
 import { pixelFacts, parseAiVerdicts, screenReviewMarkdown, SCREEN_CHECKS, AI_PROMPT, type ScreenReview, type ScreenAnswer, type Verdict } from '../../audit/screenshot';
 import { currentEngine } from '../../ai/engines';
 import { inProject, stamp, activeProjectId } from '../../project/store';
-import { persist } from '../../lib/persist';
+import { readScreens, writeScreens, SCREENS_EVENT } from '../../audit/screens';
+export { readScreens, writeScreens };
 
-const KEY = 'conversion-studio/screens/v1';
-export const readScreens = (): ScreenReview[] => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
-const writeScreens = (l: ScreenReview[]) => { persist(KEY, JSON.stringify(l)); window.dispatchEvent(new Event('cs:screens')); };
 export function useScreens(): ScreenReview[] {
-  const [l, setL] = useState(() => readScreens().filter((x) => inProject(x)));
-  useEffect(() => { const on = () => setL(readScreens().filter((x) => inProject(x))); window.addEventListener('cs:screens', on); return () => window.removeEventListener('cs:screens', on); }, []);
+  const [l, setL] = useState(() => readScreens().filter((x) => inProject(x) && !x.archived));
+  useEffect(() => { const on = () => setL(readScreens().filter((x) => inProject(x) && !x.archived)); window.addEventListener(SCREENS_EVENT, on); return () => window.removeEventListener(SCREENS_EVENT, on); }, []);
   return l;
 }
 

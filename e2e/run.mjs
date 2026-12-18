@@ -507,6 +507,66 @@ const scenarios = {
     await results.waitFor({ timeout: 20000 });
   },
   // A new project, an audited page in it, the backlog ranks its findings, a decision, traffic data weighs them.
+  // Analyses library: every analysis saved automatically; rename, duplicate (real capture copy), archive,
+  // delete with confirmation and Undo, restore from Recently deleted; names survive a reload.
+  async library({ page }) {
+    await freshLanding(page);
+    await page.getByRole('link', { name: 'Explore a sample project' }).first().click();
+    await page.getByRole('region', { name: 'Getting started' }).getByText(/Done in the sample: Open a page or design/).waitFor({ state: 'attached', timeout: 30000 });
+    await page.getByRole('heading', { name: 'Overview', level: 2 }).waitFor({ timeout: 30000 });
+    await nav(page, 'Analyses');
+    const table = page.getByRole('table', { name: /^(Saved|Archived|Recently deleted) \(/ });
+    await table.waitFor({ timeout: 20000 });
+    const rows = () => table.locator('tbody tr');
+    const n0 = await rows().count();
+    assert.ok(n0 >= 3, `the sample's analyses are listed (${n0})`);
+    await axeHere(page, 'Analyses');
+    await page.screenshot({ path: path.join(OUT, 'library.png') });
+    // Rename the first analysis.
+    const first = (await rows().first().locator('td').nth(1).getByRole('button').first().innerText()).trim();
+    await page.getByRole('button', { name: `Actions for ${first}` }).click();
+    await page.getByRole('menuitem', { name: 'Rename…' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Rename analysis' });
+    await dlg.getByLabel('Name').fill('Landing, before redesign');
+    await dlg.getByRole('button', { name: 'Rename' }).click();
+    await page.getByText('Renamed to “Landing, before redesign”').waitFor();
+    // Duplicate: a real copy of the capture.
+    await page.getByRole('button', { name: 'Actions for Landing, before redesign' }).click();
+    await page.getByRole('menuitem', { name: /^Duplicate/ }).click();
+    await page.getByText('Duplicated as “Landing, before redesign (copy)”').waitFor({ timeout: 15000 });
+    assert.equal(await rows().count(), n0 + 1);
+    // Archive one, then delete two with a confirmation, then Undo.
+    await page.getByRole('button', { name: 'Actions for Landing, before redesign (copy)' }).click();
+    await page.getByRole('menuitem', { name: /^Archive/ }).click();
+    await page.getByRole('radio', { name: 'Archived (1)' }).waitFor();
+    const all = await rows().count();
+    await rows().nth(0).getByRole('checkbox').check(); await rows().nth(1).getByRole('checkbox').check();
+    await page.getByRole('toolbar', { name: 'Selected analyses' }).getByRole('button', { name: 'Delete…' }).click();
+    await page.getByRole('dialog', { name: 'Delete 2 analyses?' }).getByRole('button', { name: 'Delete' }).click();
+    assert.equal(await rows().count(), all - 2);
+    await page.getByRole('radio', { name: 'Recently deleted (2)' }).waitFor();
+    await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+    await page.getByRole('radio', { name: 'Recently deleted (0)' }).waitFor();
+    // Delete one, restore it from Recently deleted.
+    await page.getByRole('button', { name: 'Actions for Landing, before redesign' }).click();
+    await page.getByRole('menuitem', { name: 'Delete…' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('radio', { name: 'Recently deleted (1)' }).click();
+    await page.getByText(/30 days left/).waitFor();
+    await axeHere(page, 'Recently deleted');
+    await page.getByRole('button', { name: 'Actions for Landing, before redesign' }).click();
+    await page.getByRole('menuitem', { name: 'Restore' }).click();
+    await page.getByRole('radio', { name: 'Saved (' + (all - 0) + ')' }).waitFor();
+    // Persistent: after a reload the name, the archive and the copy's screenshots are still there.
+    await page.reload();
+    await page.getByRole('radio', { name: 'Archived (1)' }).click();
+    await page.getByRole('button', { name: 'Actions for Landing, before redesign (copy)' }).click();
+    await page.getByRole('menuitem', { name: /^Open/ }).click();
+    await page.getByRole('button', { name: 'Analysis actions' }).waitFor({ timeout: 20000 });
+    await page.getByRole('img', { name: /annotated|screenshot|page/i }).first().waitFor({ timeout: 20000 }).catch(() => {});
+    assert.doesNotMatch(await page.locator('main').innerText(), /isn’t stored in this browser/, 'the copy has its own stored capture');
+    assert.match(await page.locator('main').innerText(), /Landing, before redesign \(copy\)/);
+  },
   async decide({ page }) {
     await page.getByRole('button', { name: /^Project: / }).first().click();
     await page.getByRole('menuitem', { name: 'New project…' }).click();

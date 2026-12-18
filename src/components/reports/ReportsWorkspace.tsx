@@ -1,7 +1,7 @@
 // Reports: choose audited pages and flows, then download one shareable HTML report (self-contained,
 // prints to PDF), or Markdown and CSV per item.
 import { useMemo, useState } from 'react';
-import { readIndex, loadCaptures } from '../../audit/pages';
+import { readIndex, loadCaptures, isActive } from '../../audit/pages';
 import { inProject, useActiveProject } from '../../project/store';
 import { auditPage } from '../../audit/engine';
 import { auditReportMarkdown, auditIssuesCsv } from '../../audit/report';
@@ -68,7 +68,7 @@ export async function buildFull(pageIds: string[], flowIds: string[], title: str
 
 export function ReportsWorkspace({ flash, slots: _slots }: { flash: (m: string) => void; slots?: Slots }) {
   const project = useActiveProject();
-  const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id)), [project.id]), flows = useMemo(() => readFlows().filter((f) => inProject(f, project.id)), [project.id]);
+  const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id) && isActive(p)), [project.id]), flows = useMemo(() => readFlows().filter((f) => inProject(f, project.id)), [project.id]);
   const [pp, setPP] = useState<Set<string>>(() => new Set(pages.filter((p) => !p.variant).map((p) => p.captureId)));
   const [ff, setFF] = useState<Set<string>>(() => new Set(flows.map((f) => f.id)));
   const [title, setTitle] = useState(() => `${project.name.replace(/^Sample: /, '')}: project report`);

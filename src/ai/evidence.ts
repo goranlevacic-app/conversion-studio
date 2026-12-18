@@ -5,7 +5,7 @@ import { collectFindings } from '../evidence/collect';
 import { CONFIDENCE, SEVERITY_LABEL, priorityOf, type Finding } from '../evidence/finding';
 import { readDecisions, readExperiments, readDatasets, STATUS } from '../decisions/store';
 import { readFlows } from '../flows/store';
-import { readIndex } from '../audit/pages';
+import { readIndex, isActive } from '../audit/pages';
 import { readMonitors } from '../monitor/store';
 import { compareRuns, regressions } from '../monitor/model';
 import { evaluate } from '../decisions/experiments';
@@ -42,7 +42,7 @@ export async function projectEvidence(projectId: string): Promise<EvidenceItem[]
       text: clip(`${SEVERITY_LABEL[f.severity]} ${f.category} finding (${CONFIDENCE[f.evidence].label.toLowerCase()}${f.reference ? `; ${f.reference}` : ''}) on ${where}: ${f.title}. Problem: ${f.problem} Recommendation: ${f.recommendation}`, 420) });
   });
 
-  readIndex().filter((p) => inProject(p, projectId)).forEach((p, i) => {
+  readIndex().filter((p) => inProject(p, projectId) && isActive(p)).forEach((p, i) => {
     const s = snapshotOf(p.captureId);
     const scores = s ? s.scores.filter((x) => x.score !== null).map((x) => `${x.label} ${x.score}`).join(', ') : '';
     items.push({ id: `P${i + 1}`, kind: 'P', ref: p.captureId, weight: 4, text: clip(`Page "${p.title}" (${p.url}), ${p.pageType}, overall score ${p.overall ?? 'n/a'} out of 100, captured ${p.capturedAt.slice(0, 10)}${p.devices ? ` at ${p.devices} sizes` : ''}${scores ? `; category scores: ${scores}` : ''}.`, 360) });

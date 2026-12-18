@@ -17,7 +17,7 @@ describe('one main switch', () => {
     boot();
     const nav = screen.getAllByRole('navigation', { name: 'Main' })[0];
     expect(within(nav).getAllByRole('group').map((g) => [g.getAttribute('aria-label'), within(g).getAllByRole('button').map((b) => b.textContent)])).toEqual([
-      ['Overview', ['Overview']], ['Audit', ['Page audits', 'Design analysis', 'Design System', 'User flows']], ['Build', ['Paywall & Checkout', 'CTA Studio']], ['Decide', ['Decisions', 'Reports']],
+      ['Overview', ['Overview']], ['Audit', ['Page audits', 'Analyses', 'Design analysis', 'Design System', 'User flows']], ['Build', ['Paywall & Checkout', 'CTA Studio']], ['Decide', ['Decisions', 'Reports']],
     ]);
     expect(within(nav).getByRole('button', { name: 'Learn' })).toBeTruthy();
     expect(within(screen.getByRole('radiogroup', { name: 'Paywall & Checkout' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Design', 'Strategy', 'Compare', 'Test']);

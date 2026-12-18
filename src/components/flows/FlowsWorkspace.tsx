@@ -11,7 +11,7 @@ import { flowReportMarkdown } from '../../flows/report';
 import { crawlSite, recordJourney, captureSteps, type RecordedStep } from '../../flows/sources';
 import { DEVICE_SIZES, loadCapture, type Capture } from '../../live/capture';
 import { ROLE_LABEL, type ScreenRole } from '../../live/flow';
-import { addToAudit, readIndex, requestAuditOpen, sessionCaptures } from '../../audit/pages';
+import { addToAudit, readIndex, requestAuditOpen, sessionCaptures, isActive } from '../../audit/pages';
 import { extensionAtLeast, extensionVersion, EXTENSION_ZIP } from '../../live/extension';
 import { PUBLIC_URL } from '../../lib/share';
 import { persist } from '../../lib/persist';
@@ -84,7 +84,7 @@ function NewFlow({ onFlow, flash }: { onFlow: (f: Flow) => void; flash: (m: stri
   const stopRef = useRef(false), finishRef = useRef<(() => void) | null>(null);
   const ext = extensionVersion();
   const dev = DEVICE_SIZES.find((d) => d.id === size)!;
-  const figmaPages = readIndex().filter((p) => p.source === 'figma' && inProject(p));
+  const figmaPages = readIndex().filter((p) => p.source === 'figma' && inProject(p) && isActive(p));
   const [pick, setPick] = useState<Set<string>>(new Set());
   const finishPages = async (caps: Capture[], failed: string[], source: 'crawl' | 'record', rec?: RecordedStep[]) => {
     if (!caps.length) throw new Error(failed[0] ?? 'No page could be captured.');

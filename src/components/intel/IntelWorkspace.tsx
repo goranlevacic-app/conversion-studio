@@ -2,7 +2,7 @@
 // drawn on the page itself, with the factors behind every element, your intended order against the
 // prediction, and the design quality scores in the brief's twelve categories.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { readIndex, loadCaptures } from '../../audit/pages';
+import { readIndex, loadCaptures, isActive } from '../../audit/pages';
 import { inProject, useActiveProject } from '../../project/store';
 import { auditPage } from '../../audit/engine';
 import type { Capture } from '../../live/capture';
@@ -30,7 +30,7 @@ const writeIntended = (k: string, v: string[]) => { try { localStorage.setItem(k
 
 export function IntelWorkspace({ flash: _flash, slots: _slots }: { flash: (m: string) => void; slots?: Slots }) {
   const project = useActiveProject();
-  const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id) && !p.variant), [project.id]);
+  const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id) && !p.variant && isActive(p)), [project.id]);
   const [pageId, setPageId] = useState(pages[0]?.captureId ?? '');
   const [cap, setCap] = useState<Capture | null>(null);
   const [device, setDevice] = useState('');

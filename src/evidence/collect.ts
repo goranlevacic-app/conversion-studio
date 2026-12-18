@@ -1,6 +1,6 @@
 // Gathers every finding in a project: audited pages, user flows and paywall designs.
 import { auditPage } from '../audit/engine';
-import { readIndex, loadCaptures } from '../audit/pages';
+import { readIndex, loadCaptures, isActive } from '../audit/pages';
 import { readFlows, flowFacts } from '../flows/store';
 import { analyzeFlow } from '../flows/analyze';
 import { evaluatePaywall } from '../paywall/scoring';
@@ -17,7 +17,7 @@ const readPaywalls = (): Paywall[] => { try { const v = JSON.parse(localStorage.
 export async function collectFindings(projectId: string): Promise<Collected> {
   const out = new Map<string, Finding>();
   const add = (f: Finding | null) => { if (f && !out.has(f.key)) out.set(f.key, f); };
-  const pages = readIndex().filter((p) => inProject(p, projectId));
+  const pages = readIndex().filter((p) => inProject(p, projectId) && isActive(p));
   const flows = readFlows().filter((f) => inProject(f, projectId));
   const paywalls = readPaywalls().filter((p) => inProject(p, projectId));
   const ids = [...new Set([...pages.map((p) => p.captureId), ...flows.flatMap((f) => f.nodes.map((n) => n.captureId).filter((x): x is string => !!x))])];

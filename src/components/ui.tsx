@@ -295,10 +295,63 @@ export function Toaster({ message, className }: { message: ReactNode | null; cla
   );
 }
 
+// ---------------------------------------------------------------- notices
+/** A notice at the bottom of the screen, optionally with one action (Undo, Rename, Open). Any component can raise one. */
+export interface NoticeAction { label: string; run: () => void }
+export interface Notice { id: number; message: ReactNode; tone?: 'neutral' | 'success' | 'error'; action?: NoticeAction }
+export const NOTICE_EVENT = 'cs:notice';
+let noticeSeq = 0;
+export function notify(message: ReactNode, opts: { tone?: Notice['tone']; action?: NoticeAction } = {}) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<Notice>(NOTICE_EVENT, { detail: { id: ++noticeSeq, message, ...opts } }));
+}
+/** Shows the latest notice: 2.4 s, or 8 s when it carries an action; paused while hovered or focused. */
+export function Notices({ className }: { className?: string }) {
+  const [n, setN] = useState<Notice | null>(null);
+  const [hold, setHold] = useState(false);
+  useEffect(() => { const on = (e: Event) => setN((e as CustomEvent<Notice>).detail); window.addEventListener(NOTICE_EVENT, on); return () => window.removeEventListener(NOTICE_EVENT, on); }, []);
+  useEffect(() => { if (!n || hold) return; const t = window.setTimeout(() => setN(null), n.action ? 8000 : 2400); return () => window.clearTimeout(t); }, [n, hold]);
+  const icon = n?.tone === 'success' ? 'M5 12l5 5L20 7' : n?.tone === 'error' ? 'M12 8v5M12 16.5h.01' : null;
+  return (
+    <div role="status" aria-live="polite" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}
+      className={cx('fixed left-1/2 z-toast flex max-w-[min(92vw,560px)] -translate-x-1/2 items-center gap-3 rounded-lg border border-border bg-popover py-2 pl-4 pr-2 text-sm text-popover-foreground shadow-md transition-all duration-slow ease-out',
+        n ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0', !n?.action && 'pr-4', className ?? 'bottom-6')}>
+      {n && <>
+        {icon && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden className={cx('flex-none', n.tone === 'success' ? 'text-success-text' : 'text-destructive-text')}><path d={icon} /></svg>}
+        <span className="min-w-0 py-1">{n.message}</span>
+        {n.action && <button type="button" onClick={() => { const a = n.action!; setN(null); setHold(false); a.run(); }} className={buttonCls('ghost', 'sm', 'flex-none font-semibold text-primary-text')}>{n.action.label}</button>}
+      </>}
+    </div>
+  );
+}
+
+/** Asks before a destructive action. Says what happens and whether it can be undone. */
+export function ConfirmDialog({ title, children, confirm, onConfirm, onClose, danger = true }: { title: string; children: ReactNode; confirm: string; onConfirm: () => void; onClose: () => void; danger?: boolean }) {
+  return (
+    <Modal title={title} onClose={onClose} size="sm" footer={<><Btn onClick={onClose}>Cancel</Btn><Btn variant={danger ? 'destructive' : 'primary'} onClick={() => { onClose(); onConfirm(); }}>{confirm}</Btn></>}>
+      <div className="space-y-2 leading-relaxed">{children}</div>
+    </Modal>
+  );
+}
+
+/** One text field in a dialog (naming things). Enter saves. */
+export function PromptDialog({ title, label, initial, hint, save = 'Save', onSave, onClose, allowEmpty }: { title: string; label: string; initial: string; hint?: string; save?: string; onSave: (v: string) => void; onClose: () => void; allowEmpty?: boolean }) {
+  const [v, setV] = useState(initial);
+  const ok = allowEmpty || v.trim().length > 0;
+  const done = () => { if (!ok) return; onClose(); onSave(v); };
+  return (
+    <Modal title={title} onClose={onClose} size="sm" footer={<><Btn onClick={onClose}>Cancel</Btn><Btn variant="primary" disabled={!ok} onClick={done}>{save}</Btn></>}>
+      <form onSubmit={(e) => { e.preventDefault(); done(); }}>
+        <Field label={label} hint={hint}>{(id) => <input id={id} autoFocus value={v} maxLength={120} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setV(e.target.value)} className={inputCls} />}</Field>
+      </form>
+    </Modal>
+  );
+}
+
 // ---------------------------------------------------------------- overlays
 
 /** A dialog: focus moves in, stays in (Tab cycles), Escape closes, focus returns to what opened it. */
-export function Modal({ title, onClose, children, footer, size = 'md' }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; size?: 'md' | 'xl' | 'full' }) {
+export function Modal({ title, onClose, children, footer, size = 'md' }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'xl' | 'full' }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -315,7 +368,7 @@ export function Modal({ title, onClose, children, footer, size = 'md' }: { title
   };
   return (
     <div className="anim-overlay fixed inset-0 z-modal flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={trap}>
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={id} className={cx('anim-dialog w-full rounded-xl border border-border bg-popover text-popover-foreground shadow-lg', 'flex flex-col', size === 'full' ? 'h-[94vh] max-w-[1600px]' : cx('max-h-[90vh]', size === 'xl' ? 'max-w-5xl' : 'max-w-md'))}>
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={id} className={cx('anim-dialog w-full rounded-xl border border-border bg-popover text-popover-foreground shadow-lg', 'flex flex-col', size === 'full' ? 'h-[94vh] max-w-[1600px]' : cx('max-h-[90vh]', size === 'xl' ? 'max-w-5xl' : size === 'sm' ? 'max-w-[420px]' : 'max-w-md'))}>
         <div className="flex flex-none items-center justify-between border-b border-border px-5 py-3.5">
           <h2 id={id} className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className={buttonCls('ghost', 'icon-sm')} autoFocus>

@@ -10,6 +10,7 @@ const LearnHub = lazy(() => import('./components/LearnHub').then((m) => ({ defau
 const FlowsWorkspace = lazy(() => import('./components/flows/FlowsWorkspace').then((m) => ({ default: m.FlowsWorkspace })));
 const IntelWorkspace = lazy(() => import('./components/intel/IntelWorkspace').then((m) => ({ default: m.IntelWorkspace })));
 const SystemWorkspace = lazy(() => import('./components/system/SystemWorkspace').then((m) => ({ default: m.SystemWorkspace })));
+const LibraryWorkspace = lazy(() => import('./components/library/LibraryWorkspace').then((m) => ({ default: m.LibraryWorkspace })));
 const ReportsWorkspace = lazy(() => import('./components/reports/ReportsWorkspace').then((m) => ({ default: m.ReportsWorkspace })));
 const AssistantPanel = lazy(() => import('./components/ai/AssistantPanel').then((m) => ({ default: m.AssistantPanel })));
 const DecisionsWorkspace = lazy(() => import('./components/decisions/DecisionsWorkspace').then((m) => ({ default: m.DecisionsWorkspace })));
@@ -23,7 +24,7 @@ import { PUBLIC_URL } from './lib/share';
 import { Checklist } from './components/onboarding/Checklist';
 import { writeOnboarding, type Path } from './onboarding/checklist';
 import { Tour, type TourStep } from './components/onboarding/Tour';
-import { Btn, Modal, Icon, Segmented, buttonCls, cx, Toaster } from './components/ui';
+import { Btn, Modal, Icon, Segmented, buttonCls, cx, Notices, notify } from './components/ui';
 import { useCloud } from './cloud/session';
 import { OPEN_CTA_EVENT } from './audit/studioLink';
 import { syncOf } from './cloud/sync';
@@ -111,9 +112,8 @@ export default function App() {
   const [theme, setTheme] = useTheme();
   const [density, setDensity] = useDensity();
   const [syncOn] = useState(() => !!readSyncConfig()?.gistId);
-  const [toast, setToast] = useState('');
   const studio = useRef<StudioHandle | null>(null);
-  const flash = (m: string) => { setToast(m); window.setTimeout(() => setToast(''), 2400); };
+  const flash = (m: string) => notify(m);
   // Top-bar slots that workspaces portal their own controls into.
   const [slotL, setSlotL] = useState<HTMLDivElement | null>(null);
   const [slotR, setSlotR] = useState<HTMLDivElement | null>(null);
@@ -246,6 +246,7 @@ export default function App() {
         <Suspense fallback={<div role="status" className="grid flex-1 place-items-center text-sm text-muted-foreground">Loading…</div>}>
           {mode === 'home' && <Overview key={projectId} onMode={setMode} onAnalyze={analyze} />}
           {mode === 'audit' && <AuditWorkspace flash={flash} slots={slots} intent={analysis} />}
+          {mode === 'library' && <LibraryWorkspace key={projectId} onAnalyze={analyze} />}
           {mode === 'flows' && <FlowsWorkspace flash={flash} slots={slots} />}
           {mode === 'decisions' && <DecisionsWorkspace flash={flash} slots={slots} />}
           {mode === 'intel' && <IntelWorkspace key={projectId} flash={flash} slots={slots} />}
@@ -259,7 +260,7 @@ export default function App() {
       </div>
 
 
-      <Toaster message={toast} />
+      <Notices />
 
       <SaveFailedBanner flash={flash} onHelp={() => setSettings(true)} />
       {ask && <Suspense fallback={null}><AssistantPanel onClose={() => setAsk(false)} /></Suspense>}

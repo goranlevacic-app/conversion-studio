@@ -5,7 +5,7 @@ import { opportunities } from '../../decisions/data';
 // is none, the card says so instead of showing a number.
 import { allTests, readStudies, readPaywallList } from '../../decisions/tests';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { readIndex, requestAuditOpen, type PageRef } from '../../audit/pages';
+import { readIndex, requestAuditOpen, type PageRef, isActive } from '../../audit/pages';
 import { CATEGORIES } from '../../audit/engine';
 import { collectFindings, type Collected } from '../../evidence/collect';
 import { countFindings, isOpen, severityLine, notCounted, OPEN_DEFINITION } from '../../evidence/counts';
@@ -43,7 +43,7 @@ function useLedger() {
 
 export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onAnalyze: (k: AnalysisKind) => void }) {
   const project = useActiveProject();
-  const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id) && !p.variant), [project.id]);
+  const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id) && !p.variant && isActive(p)), [project.id]);
   const flows = useMemo(() => readFlows().filter((f) => inProject(f, project.id)), [project.id]);
   const ledger = useLedger();
   const weights = useWeights(project.id);

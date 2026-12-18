@@ -11,7 +11,7 @@ import { openShare } from '../cloud/CloudPanel';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
 import { auditPage, ruleId, CATEGORIES, NOT_ASSESSED, PAGE_TYPE_LABEL, type AuditCategory, type Issue, type PageAudit, type Severity, type Level, type ViewportScore } from '../../audit/engine';
 import { auditReportMarkdown, auditIssuesCsv, auditJson } from '../../audit/report';
-import { capturePage, listOpenTabs, loadCapture, saveCapture, deleteCapture, openLive, DEVICE_SIZES, QUICK_SIZES, sizeLabel, type Capture, type Shot, type DeviceSize } from '../../live/capture';
+import { capturePage, listOpenTabs, loadCapture, saveCapture, openLive, DEVICE_SIZES, QUICK_SIZES, sizeLabel, type Capture, type Shot, type DeviceSize } from '../../live/capture';
 import { SizePicker } from './SizePicker';
 import { SizeSwitch } from './SizeSwitch';
 import { studioFor, ctaProjectFrom, OPEN_CTA_EVENT } from '../../audit/studioLink';
@@ -24,7 +24,8 @@ import { PUBLIC_URL } from '../../lib/share';
 import { navigate, type Slots } from '../shell/Nav';
 import { CaptureStudio } from '../paywall/CaptureStudio';
 import { CREATE_EVENT } from '../paywall/LiveChecks';
-import { Btn, Menu, PageTabs, Segmented, cx, useMedia, PHONE } from '../ui';
+import { Btn, Menu, PageTabs, Segmented, cx, useMedia, PHONE, notify, ConfirmDialog, PromptDialog } from '../ui';
+import { renameAnalysis, duplicateAnalysis, setArchived, trashAnalyses, restoreAnalyses, keepStorage, LIBRARY_EVENT, TRASH_DAYS } from '../../audit/library';
 import { exportToCaptures, takePendingFigma, FIGMA_IMPORT_EVENT, type FigmaExport } from '../../live/figmaImport';
 import { markFindingRead, readOnboarding } from '../../onboarding/checklist';
 import { countFindings, severityLine, notCounted, OPEN_DEFINITION } from '../../evidence/counts';
@@ -47,7 +48,7 @@ import { captureHosted, HOSTED_LIMITS } from '../../live/hosted';
 import type { LayerNode } from '../../live/capture';
 
 import { readRoute, writeRoute, onRouteChange, routeUrl } from '../../lib/route';
-import { readIndex, writeIndex, refOf, sessionCaptures, takeAuditOpen, type PageRef } from '../../audit/pages';
+import { readIndex, writeIndex, refOf, sessionCaptures, takeAuditOpen, keepMeta, isActive, type PageRef } from '../../audit/pages';
 import { inProject, projectOf, setActiveProject, activeProjectId, useActiveProject } from '../../project/store';
 import { useOnSynced } from '../../cloud/onSynced';
 import { snapshotOf } from '../../cloud/kinds';
@@ -73,12 +74,14 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
   useOnSynced('page', () => setPages(readIndex()));
   const [current, setCurrent] = useState<string | null>(() => {
     const r = readRoute(); const want = takeAuditOpen() ?? (r?.mode === 'audit' && r.id && pages.some((p) => p.captureId === r.id) ? r.id : null);
-    return want ?? pages.find((p) => inProject(p))?.captureId ?? null;
+    return want ?? pages.find((p) => inProject(p) && isActive(p))?.captureId ?? null;
   });
   // Only the active project's pages are listed. Switching project opens its first page.
   const project = useActiveProject();
   const weights = useWeights(project.id);
-  const shown = pages.filter((p) => inProject(p, project.id));
+  // Archived analyses live in the library; one opened by a link still shows while it is open.
+  const shown = pages.filter((p) => inProject(p, project.id) && (isActive(p) || p.captureId === current));
+  useEffect(() => { const on = () => setPages(readIndex()); window.addEventListener(LIBRARY_EVENT, on); return () => window.removeEventListener(LIBRARY_EVENT, on); }, []);
   const firstProject = useRef(project.id);
   // A link to a page in another project opens that project.
   useEffect(() => { const ref = pages.find((p) => p.captureId === current); if (ref && !inProject(ref)) setActiveProject(projectOf(ref)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -126,9 +129,16 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
       refs.push(refOf(c));
     }
     if (failed) flash('Couldn’t store this in the browser; it will be gone after a reload.');
-    const ids = new Set(refs.map((r) => r.captureId));
-    savePages([...refs, ...pages.filter((p) => !ids.has(p.captureId))]);
+    const ids = new Set(refs.map((r) => r.captureId)), before = new Map(pages.map((p) => [p.captureId, p]));
+    const merged = refs.map((r) => keepMeta(r, before.get(r.captureId)));
+    savePages([...merged, ...pages.filter((p) => !ids.has(p.captureId))]);
     if (select) { setCap(list[0]); setCurrent(list[0].id); setPane(phoneNow() ? 'results' : 'canvas'); }
+    // Saved the moment it finishes; say so, and offer a name.
+    if (!failed) {
+      const first = merged[0];
+      notify(merged.length === 1 ? <>Analysis saved: <span className="font-medium">{first.title}</span></> : `${merged.length} analyses saved`, { tone: 'success', action: merged.length === 1 ? { label: 'Rename', run: () => setRenaming(first.captureId) } : { label: 'View all', run: () => navigate('library') } });
+      void keepStorage();
+    }
   };
   const added = (c: Capture) => addMany([c]);
   // Frames from the Figma plugin (postMessage) or its file: always confirmed before anything is added.
@@ -139,10 +149,25 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
   }, []);
   const importFigma = async (group: boolean) => {
     const inc = incoming; if (!inc) return; setIncoming(null);
-    try { const caps = await exportToCaptures(inc.data, { group }); await addMany(caps); inc.reply?.({ type: 'cs-figma-received', count: caps.length }); flash(`${caps.length} Figma page${caps.length === 1 ? '' : 's'} added to the audit`); }
+    try { const caps = await exportToCaptures(inc.data, { group }); await addMany(caps); inc.reply?.({ type: 'cs-figma-received', count: caps.length }); }
     catch (e) { inc.reply?.({ type: 'cs-figma-declined', error: (e as Error).message }); flash(`Couldn’t import: ${(e as Error).message}`); }
   };
-  const remove = (id: string) => { void deleteCapture(id).catch(() => {}); const rest = pages.filter((p) => p.captureId !== id); savePages(rest); if (current === id) setCurrent(rest.find((p) => inProject(p, project.id))?.captureId ?? null); };
+  // Delete moves the analysis to Recently deleted (restorable for 30 days); archive keeps it out of the way.
+  const [renaming, setRenaming] = useState<string | null>(null), [deleting, setDeleting] = useState<string | null>(null);
+  const leave = (id: string) => { const rest = readIndex(); setPages(rest); if (current === id) setCurrent(rest.find((p) => inProject(p, project.id) && isActive(p))?.captureId ?? null); };
+  const titleOf = (id: string) => pages.find((p) => p.captureId === id)?.title ?? 'this analysis';
+  const remove = (id: string) => {
+    const name = titleOf(id); if (!trashAnalyses([id])) return; leave(id);
+    notify(<>Deleted <span className="font-medium">{name}</span></>, { action: { label: 'Undo', run: () => { restoreAnalyses([id]); setPages(readIndex()); setCurrent(id); notify(`Restored “${name}”`, { tone: 'success' }); } } });
+  };
+  const archive = (id: string) => {
+    const name = titleOf(id); if (!setArchived([id], true)) return; leave(id);
+    notify(<>Archived <span className="font-medium">{name}</span></>, { action: { label: 'Undo', run: () => { setArchived([id], false); setPages(readIndex()); setCurrent(id); } } });
+  };
+  const duplicate = async (id: string) => {
+    try { const nid = await duplicateAnalysis(id); setPages(readIndex()); setCurrent(nid); notify(`Duplicated as “${readIndex().find((p) => p.captureId === nid)?.title}”`, { tone: 'success' }); }
+    catch (e) { notify((e as Error).message, { tone: 'error' }); }
+  };
 
   // Once a project has pages, the page gets the width: switching pages is a menu and adding one is a dialog.
   const compact = shown.length > 0;
@@ -171,7 +196,7 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
                   <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-medium text-foreground">{p.title}</span>{refOverall(p, weights.weights) !== null && <span className={cx('text-xs font-semibold tabular-nums', scoreTone(refOverall(p, weights.weights)!))}>{refOverall(p, weights.weights)}</span>}</span>
                   <span className="block truncate text-xs text-muted-foreground">{p.source === 'figma' ? `Figma · ${p.devices} width${p.devices === 1 ? '' : 's'}` : p.pageType} · {p.source === 'figma' ? p.pageType : p.url.replace(/^https?:\/\//, '')}</span>
                 </button>
-                <button type="button" onClick={() => remove(p.captureId)} aria-label={`Remove ${p.title}`} title="Remove" className="absolute right-1 top-1.5 grid h-6 w-6 place-items-center rounded text-muted-foreground opacity-0 hover:bg-hover hover:text-destructive-text focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg></button>
+                <button type="button" onClick={() => setDeleting(p.captureId)} aria-label={`Delete ${p.title}`} title="Delete" className="absolute right-1 top-1.5 grid h-6 w-6 place-items-center rounded text-muted-foreground opacity-0 hover:bg-hover hover:text-destructive-text focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg></button>
               </li>
             ))}</ul>
   );
@@ -192,6 +217,16 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
             buttonClass="inline-flex h-7 items-center rounded-md border border-border bg-card px-2 text-sm font-medium text-foreground shadow-xs hover:border-border-strong hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             items={[...shown.map((p) => ({ label: `${p.captureId === current ? '✓ ' : ''}${p.title}`, hint: `${scoreOf(p) !== null ? `Score ${scoreOf(p)} · ` : ''}${p.source === 'figma' ? `Figma · ${p.pageType}` : p.url.replace(/^https?:\/\//, '')}`, onSelect: () => open(p.captureId) })), 'sep' as const, { label: `Manage pages and monitors (${shown.length})…`, onSelect: () => setManaging(true) }]} />
           <Btn size="xs" onClick={() => setAdding(true)}>Add page</Btn>
+          {curRef && <Menu ariaLabel="Analysis actions" label="Analysis" buttonClass="inline-flex h-7 items-center gap-1 rounded-md px-2 text-sm font-medium text-subtle-foreground hover:bg-hover hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            items={[
+              { label: 'Rename…', onSelect: () => setRenaming(curRef.captureId) },
+              { label: 'Duplicate', hint: 'Copies the capture and your Design analysis edits', onSelect: () => void duplicate(curRef.captureId) },
+              curRef.archived ? { label: 'Move back to Saved', onSelect: () => { setArchived([curRef.captureId], false); setPages(readIndex()); notify('Moved back to Saved', { tone: 'success' }); } } : { label: 'Archive', hint: 'Kept in Analyses, out of the Overview and backlog', onSelect: () => archive(curRef.captureId) },
+              { label: 'Delete…', danger: true, onSelect: () => setDeleting(curRef.captureId) },
+              'sep',
+              { label: 'All analyses…', hint: 'Search, organise and restore', onSelect: () => navigate('library') },
+            ]} />}
+          {curRef?.archived && <span className="rounded-sm bg-muted px-2 py-0.5 text-2xs font-medium text-subtle-foreground">Archived</span>}
           <div className="ml-auto xl:hidden"><Segmented label="Panel" value={pane === 'results' ? 'results' : 'canvas'} onChange={(v: typeof pane) => setPane(v)} options={[{ value: 'canvas', label: 'Design' }, { value: 'results', label: 'Results' }]} /></div>
         </div>
       ) : (
@@ -214,7 +249,13 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
         </div>
       )}
       {adding && <Modal title="Add a page" onClose={() => setAdding(false)}>{captureForm}</Modal>}
-      {managing && <Modal title={`Pages in “${project.name}”`} onClose={() => setManaging(false)}>{pageList}<Monitoring flash={flash} />{screenList}</Modal>}
+      {managing && <Modal title={`Pages in “${project.name}”`} onClose={() => setManaging(false)}>{pageList}<p className="mt-2 text-xs text-muted-foreground"><button type="button" className="font-medium text-primary-text underline" onClick={() => { setManaging(false); navigate('library'); }}>All analyses</button>: search, rename, duplicate, archive, and restore deleted ones.</p><Monitoring flash={flash} />{screenList}</Modal>}
+      {renaming && <PromptDialog title="Rename analysis" label="Name" initial={titleOf(renaming)} save="Rename" allowEmpty
+        hint={(() => { const p = pages.find((x) => x.captureId === renaming); return p?.pageTitle ? `The page’s own title is “${p.pageTitle}”. Leave empty to use it again.` : 'Leave empty to keep the page’s own title.'; })()}
+        onClose={() => setRenaming(null)} onSave={(v) => { const id = renaming; if (renameAnalysis(id, v)) { const l = readIndex(); setPages(l); notify(`Renamed to “${l.find((p) => p.captureId === id)?.title}”`, { tone: 'success' }); } }} />}
+      {deleting && <ConfirmDialog title={`Delete “${titleOf(deleting)}”?`} confirm="Delete" onClose={() => setDeleting(null)} onConfirm={() => remove(deleting)}>
+        <p>It moves to Recently deleted in Analyses, where you can restore it for {TRASH_DAYS} days. Its findings stop counting in the Overview, backlog and reports.</p>
+      </ConfirmDialog>}
       {screen && <ScreenshotReview initial={screen === 'new' ? undefined : screen} onClose={() => setScreen(null)} flash={flash} />}
       {incoming && <ConfirmFigma data={incoming.data} onImport={(g) => void importFigma(g)} onCancel={() => { incoming.reply?.({ type: 'cs-figma-declined' }); setIncoming(null); }} />}
     </div>

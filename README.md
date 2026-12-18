@@ -8,10 +8,23 @@ First-time visitors see a short landing page (value, pictures of the app, how fi
 
 The sidebar follows the work:
 
-- **Audit**: Page audits, Design analysis, Design System, User flows.
+- **Audit**: Page audits, Analyses (the library), Design analysis, Design System, User flows.
 - **Build**: Paywall & Checkout (Design · Strategy · Compare · Test) and CTA Studio.
 - **Decide**: Decisions (backlog, decisions, experiments, scenarios, data) and Reports.
 - **Learn** sits with Help and Settings: principles, exercises, rule accuracy and prediction accuracy.
+
+### Analyses library
+
+Every page audit (live page or Figma) and screenshot review is saved in this browser the moment it finishes. Page audits keep the whole capture (screenshots at every size, the page's structure and measurements) in IndexedDB; scores, findings and recommendations are worked out from that capture whenever it opens, and Design analysis edits are kept per page. A notice confirms the save and offers **Rename**. The app also asks the browser to keep this data when space runs low (`navigator.storage.persist`; browsers decide), and the library shows how much space is used.
+
+**Analyses** (sidebar, under Audit; `src/audit/library.ts`, `components/library/LibraryWorkspace.tsx`):
+
+- **Saved · Archived · Recently deleted** tabs, with search (name, page title, address), filters by type (live page, Figma design, screenshot review) and score band, and sorting (newest, oldest, name, score).
+- **Per analysis:** open, rename (blank brings back the page's own title, which stays visible), duplicate (a real copy of the capture and its Design analysis edits; finding statuses and decisions stay with the original), archive / move back, delete.
+- **Many at once:** select rows (or all shown) to archive, delete, restore or delete forever; "Delete all…" acts on what the current tab and filters show.
+- **Safety:** every delete asks first and says what happens. Deleting moves to Recently deleted for 30 days, with **Undo** in the notice; "Delete forever" (or the 30 days running out) removes the capture, screenshots and edits, and says it can't be undone. A monitor never cleans up a capture waiting in Recently deleted.
+- **Archived** analyses keep everything but are left out of Page audits' list, the Overview, the backlog, reports, Design analysis and the Design System. Opening one moves it back.
+- In **Page audits**, the *Analysis* menu next to the page picker has Rename, Duplicate, Archive, Delete and *All analyses*.
 
 ### Visual design system
 

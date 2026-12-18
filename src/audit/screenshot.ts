@@ -72,7 +72,7 @@ export const SCREEN_CHECKS: JudgedCheck[] = [
 ];
 
 export interface ScreenAnswer { verdict: Verdict; note: string; by: 'person' | string }
-export interface ScreenReview { id: string; projectId?: string; name: string; createdAt: string; thumb: string; facts: PixelFacts; answers: Record<string, ScreenAnswer> }
+export interface ScreenReview { id: string; projectId?: string; name: string; createdAt: string; thumb: string; facts: PixelFacts; answers: Record<string, ScreenAnswer>; archived?: boolean; updatedAt?: string }
 
 /** Reads an AI model's answer: one JSON object per check id, {"verdict":"pass|fail|unsure","why":"…"}. */
 export function parseAiVerdicts(text: string, model: string): Record<string, ScreenAnswer> {

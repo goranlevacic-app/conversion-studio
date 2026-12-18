@@ -1,5 +1,6 @@
 // Runs due monitors while the app is open in the browser that runs them, through the Reader extension
 // (a capture window opens briefly, as for any capture). Nothing runs when the app is closed.
+import { inTrash } from '../audit/library';
 import { capturePage, saveCapture, deleteCapture, DEVICE_SIZES } from '../live/capture';
 import { extensionVersion } from '../live/extension';
 import { auditPage, CATEGORIES } from '../audit/engine';
@@ -34,8 +35,8 @@ export async function runMonitor(m: Monitor, onProgress?: (t: string) => void): 
   const changes = prev && !run.error ? compareRuns(prev, run, LABELS) : [];
   const bad = regressions(changes);
   addRun(m.id, run, bad.length);
-  // Keep only the newest capture of a monitor (older ones are summarised in the run), unless it is an audited page.
-  if (!run.error && prev?.captureId && !readIndex().some((p) => p.captureId === prev.captureId)) void deleteCapture(prev.captureId).catch(() => {});
+  // Keep only the newest capture of a monitor (older ones are summarised in the run), unless it is an audited page (or one waiting in Recently deleted).
+  if (!run.error && prev?.captureId && !readIndex().some((p) => p.captureId === prev.captureId) && !inTrash(prev.captureId)) void deleteCapture(prev.captureId).catch(() => {});
   if (bad.length) {
     const text = `${m.title}: ${bad.length} regression${bad.length === 1 ? '' : 's'} (${bad[0].text}${bad.length > 1 ? ', …' : ''})`;
     window.dispatchEvent(new CustomEvent(MONITOR_ALERT, { detail: text }));

@@ -1,7 +1,7 @@
 // Design System: what the audited pages and Figma frames actually use (colours, type, spacing, radii,
 // buttons, components), near-duplicates to merge, and a proposed token set to export.
 import { useEffect, useMemo, useState } from 'react';
-import { readIndex, loadCaptures } from '../../audit/pages';
+import { readIndex, loadCaptures, isActive } from '../../audit/pages';
 import { inProject, useActiveProject } from '../../project/store';
 import { analyzeSystem, tokensJson, parseColor, hex, type SystemReport } from '../../system/analyze';
 import type { Capture } from '../../live/capture';
@@ -20,7 +20,7 @@ const readableOn = (c: { r: number; g: number; b: number }) => {
 
 export function SystemWorkspace({ flash, slots: _slots }: { flash: (m: string) => void; slots?: Slots }) {
   const project = useActiveProject();
-  const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id)), [project.id]);
+  const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id) && isActive(p)), [project.id]);
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(pages.filter((p) => !p.variant).map((p) => p.captureId)));
   const [caps, setCaps] = useState<Capture[] | null>(null);
   useEffect(() => { let stop = false; setCaps(null); void loadCaptures([...chosen]).then((c) => { if (!stop) setCaps(c); }); return () => { stop = true; }; }, [chosen]);
