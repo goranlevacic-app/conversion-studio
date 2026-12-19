@@ -160,3 +160,9 @@ CI runs it on every push against Postgres 16.
 
 1. Run [`migrations/0004_usage_events.sql`](migrations/0004_usage_events.sql) in the SQL editor (safe to re-run). Browsers that opt in can then add rows; nobody can read them through the API. Read `select * from usage_summary;` and `select * from usage_weekly;` in the SQL editor.
 2. Redeploy the `monitor-alert` function (same secrets as before) so it can also send the weekly summary (`kind: "digest"`).
+
+## Instant review without an account (optional)
+
+1. Run [`migrations/0005_guest_capture.sql`](migrations/0005_guest_capture.sql) (after 0002; safe to re-run). It gives guest sessions their own, much lower capture limits; change the daily total for all guests in `cs_guest_daily_cap()` (150).
+2. In the dashboard: Authentication → Sign In / Providers → turn on **Allow anonymous sign-ins**. Guest sessions are limited by Supabase's per-address rate limit for anonymous sign-ins (30 an hour by default; lower it under Authentication → Rate Limits) and by the database caps above. The migration also keeps guests out of every shared table. Don't turn on Supabase's CAPTCHA protection yet: the app doesn't send a CAPTCHA token, so email sign-in would stop working too.
+3. Hosted capture (the `capture-start` function and its GitHub workflow) must already be set up. Without step 2 the app says that reviews without an account aren't switched on, and offers sign-in and the extension as before.

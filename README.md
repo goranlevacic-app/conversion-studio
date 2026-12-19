@@ -13,6 +13,14 @@ The sidebar follows the work:
 - **Decide**: Decisions (backlog, decisions, experiments, scenarios, data) and Reports.
 - **Learn** sits with Help and Settings: principles, exercises, rule accuracy and prediction accuracy.
 
+### One loop (roadmap phase 2)
+
+- **Navigation follows the work.** Overview; *Review*: Page audits, Analyses, User flows, Compare; *Decide and prove*: Decisions, Prove, Reports. Tools a finding opens (Paywall & Checkout, CTA Studio, Design System) sit lower down with Learn, Help and Settings.
+- **One review per page.** *Issues* and *Design analysis* are two tabs of the same review (the switch at the top left keeps the page you're on); Design analysis no longer has its own sidebar entry.
+- **Compare** (`src/audit/compare.ts`, `components/compare/`). Any analysis against another: the same page's earlier capture (picked by default), another of your pages, or a **reference page** (someone else's, marked from Page audits → Analysis or from Analyses; never counted in your totals, backlog or reports). Shows both first screens, the overall scores and their difference with the project's weights, the twelve areas side by side, and the problems only on one side or on both. The Overview's page list shows each page's change since its earlier capture ("+6 since 2 Dec").
+- **Instant review, no install** (`startGuest` in `src/cloud/session.ts`, `supabase/migrations/0005_guest_capture.sql`). Without the extension and without an account, *Review it now, no account needed* opens a temporary guest session and captures the page on the hosted browser at a desktop and a phone size. The database limits guests to 2 sizes, 1 at a time, 2 a day each, and 150 a day for all guests together. A guest session is not an account: no sync, sharing or email.
+- **Prove** (`src/decisions/proof.ts`, `components/prove/`). Every shipped decision with two questions: *is the fix live?* (a re-check of the live page as it is, without canvas edits, after the ship date: *Confirmed live*, *Still found*, *Fixed on the canvas only*, *Not re-checked since it shipped*) and *did the metric move?* (the linked A/B test, or a before/after measurement created from here and filled from PostHog or by hand, with its significance test: *Improved*, *Worse*, *No detectable change*, *Not enough data yet*). Monitoring and the history of re-checks are here too.
+
 ### Focus and trust (roadmap phase 1)
 
 From the [product improvement report](https://claude.ai/artifact/K8mHo6Q1UjBKrtXzmMz85y): earn trust in the findings and turn a long list into a few actions.

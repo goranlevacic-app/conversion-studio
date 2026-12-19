@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, PageTabs, cx } from '../ui';
 import { ProjectSwitcher } from './ProjectSwitcher';
 
-export type Mode = 'home' | 'audit' | 'library' | 'intel' | 'flows' | 'design' | 'strategy' | 'compare' | 'test' | 'buttons' | 'decisions' | 'system' | 'reports' | 'learn';
+export type Mode = 'home' | 'audit' | 'library' | 'intel' | 'flows' | 'benchmark' | 'prove' | 'design' | 'strategy' | 'compare' | 'test' | 'buttons' | 'decisions' | 'system' | 'reports' | 'learn';
 export type PaywallMode = 'edit' | 'strategy' | 'compare' | 'test';
 
 export const MODES: { id: Mode; label: string; hint: string; icon: string; group: 'home' | 'audit' | 'paywall' | 'tool' }[] = [
@@ -14,6 +14,8 @@ export const MODES: { id: Mode; label: string; hint: string; icon: string; group
   { id: 'library', label: 'Analyses', hint: 'Every saved page audit, Figma audit and screenshot review: search, rename, duplicate, archive, delete and restore', icon: 'M4 4h16v4H4zM5 8v11h14V8M10 12h4', group: 'audit' },
   { id: 'intel', label: 'Design analysis', hint: 'Design Intelligence: predicted visual hierarchy drawn on the page, your intended order against it, and design quality in twelve categories', icon: 'M3 12h4l3-8 4 16 3-8h4', group: 'audit' },
   { id: 'flows', label: 'User flows', hint: 'User flows: map journeys from a site, a recording or a Figma prototype; route, effort and optimised flow', icon: 'M5 6h4v4H5zM15 14h4v4h-4zM9 8h3a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2', group: 'audit' },
+  { id: 'benchmark', label: 'Compare', hint: 'Two analyses side by side: a page before and after a change, or yours against a competitor’s', icon: 'M4 5h7v14H4zM13 5h7v14h-7zM7 9h1M16 13h1', group: 'audit' },
+  { id: 'prove', label: 'Prove', hint: 'Did shipped decisions work? The fix confirmed on the live page, the metric before and after, and monitoring', icon: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6zM9 12l2 2 4-4', group: 'tool' },
   { id: 'design', label: 'Design', hint: 'Build and score paywalls and checkouts', icon: 'M3 6h18v12H3zM3 10h18M7 15h4', group: 'paywall' },
   { id: 'strategy', label: 'Strategy', hint: 'Personas, copy, pricing economics, funnel and benchmarks', icon: 'M4 19h16M7 16V9M12 16V5M17 16v-4', group: 'paywall' },
   { id: 'compare', label: 'Compare', hint: 'Two paywall designs side by side', icon: 'M4 5h7v14H4zM13 5h7v14h-7z', group: 'paywall' },
@@ -32,7 +34,8 @@ export const MAIN: { id: Mode; label: string; hint: string; icon: string; group:
 ];
 export const PAYWALL_MODES = MODES.filter((m) => m.group === 'paywall');
 const isPaywall = (m: Mode) => PAYWALL_MODES.some((x) => x.id === m);
-const active = (item: (typeof MAIN)[number], mode: Mode) => (item.paywall ? isPaywall(mode) : item.id === mode);
+// Design analysis is a tab of the page review, so it lights up Page audits.
+const active = (item: (typeof MAIN)[number], mode: Mode) => (item.paywall ? isPaywall(mode) : item.id === mode || (item.id === 'audit' && mode === 'intel'));
 
 export const toPaywallMode = (m: Mode): PaywallMode | null => (m === 'design' ? 'edit' : m === 'strategy' || m === 'compare' || m === 'test' ? m : null);
 export const fromPaywallMode = (m: PaywallMode): Mode => (m === 'edit' ? 'design' : m);
@@ -110,10 +113,11 @@ const Tip = ({ show, children }: { show: boolean; children: ReactNode }) => (sho
  *  finding opens (“Open in Paywall Studio”, “Open in CTA Studio”), so they sit lower down, with Learn and Help. */
 export const NAV_GROUPS: { title: string | null; hint?: string; ids: Mode[] }[] = [
   { title: null, ids: ['home'] },
-  { title: 'Audit', hint: 'Look at what exists: live pages, Figma designs and journeys', ids: ['audit', 'library', 'intel', 'system', 'flows'] },
-  { title: 'Decide', hint: 'Rank findings, record decisions and experiments, and share reports', ids: ['decisions', 'reports'] },
+  { title: 'Review', hint: 'One review per page, design or flow, and comparisons against a reference', ids: ['audit', 'library', 'flows', 'benchmark'] },
+  { title: 'Decide and prove', hint: 'Choose what to change, check it worked, and share the result', ids: ['decisions', 'prove', 'reports'] },
 ];
-export const STUDIO_IDS: Mode[] = ['design', 'buttons'];
+/** Tools a finding opens, kept out of the main loop. */
+export const STUDIO_IDS: Mode[] = ['design', 'buttons', 'system'];
 const itemOf = (id: Mode) => MAIN.find((m) => m.id === id)!;
 
 export const LOGO = (
@@ -171,8 +175,8 @@ export function NavList({ mode, onMode, analysis, onAnalyze, flash, collapsed = 
         {extra}
       </div>
       <div className={cx('flex-none space-y-px border-t border-border py-2', collapsed ? 'px-2' : 'px-3')}>
-        <div role="group" aria-label="Studios">
-          {collapsed ? null : <h2 title="Design tools. Findings open them with the page's own content loaded." className="px-2 pb-1 pt-0.5 text-2xs font-medium uppercase tracking-[0.06em] text-muted-foreground">Studios</h2>}
+        <div role="group" aria-label="Tools">
+          {collapsed ? null : <h2 title="Design tools. Findings open them with the page's own content loaded." className="px-2 pb-1 pt-0.5 text-2xs font-medium uppercase tracking-[0.06em] text-muted-foreground">Tools</h2>}
           {STUDIO_IDS.map((id) => { const m = itemOf(id), on = active(m, mode); return (
             <button key={id} type="button" aria-current={on ? 'page' : undefined} title={collapsed ? undefined : m.hint} onClick={() => go(m)} className={cx(ITEM, 'h-8 text-sm', collapsed ? 'justify-center' : 'gap-2.5 px-2', on ? 'bg-card font-medium text-foreground shadow-xs ring-1 ring-border' : 'text-subtle-foreground hover:bg-card/70 hover:text-foreground')}>
               <span className={cx('flex-none', on ? 'text-primary-text' : 'text-muted-foreground')}><Icon d={m.icon} size={16} /></span><span className={cx('truncate', collapsed && 'sr-only')}>{m.label}</span><Tip show={collapsed}>{m.label}</Tip>

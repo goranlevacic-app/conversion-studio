@@ -16,6 +16,9 @@ export interface HostedService {
 }
 /** Limits enforced by the database (cs_capture_limits); repeated here only to explain them up front. */
 export const HOSTED_LIMITS = { sizes: 6, perDay: 20, active: 2 };
+/** Without an account (a guest session, for an instant review): migration 0005. */
+export const GUEST_LIMITS = { sizes: 2, perDay: 2, guestsPerDay: 150 };
+export const GUEST_SIZES = ['d1440', 'm390'];
 /** Where the capture ran, shown with the capture so it isn't mistaken for the user's own browser. */
 export interface HostedInfo { extension: string; browser: string; at: string; run?: string }
 

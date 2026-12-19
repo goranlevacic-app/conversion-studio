@@ -9,7 +9,7 @@ import { readScreens } from '../../audit/screens';
 import type { ScreenReview } from '../../audit/screenshot';
 import {
   listAnalyses, listDeleted, queryAnalyses, renameAnalysis, setArchived, duplicateAnalysis, trashAnalyses, restoreAnalyses,
-  purgeAnalyses, purgeExpired, storageInfo, KIND_LABEL, LIBRARY_EVENT, TRASH_DAYS,
+  purgeAnalyses, purgeExpired, storageInfo, setReference, requestCompare, KIND_LABEL, LIBRARY_EVENT, TRASH_DAYS,
   type Analysis, type AnalysisKind, type Band, type SortBy, type DeletedAnalysis,
 } from '../../audit/library';
 import { AUDIT_INDEX_EVENT, loadCaptures } from '../../audit/pages';
@@ -144,6 +144,10 @@ export function LibraryWorkspace({ onAnalyze }: { onAnalyze: (k: StartKind) => v
       { label: a.archived ? 'Open (moves it back to Saved)' : 'Open', onSelect: () => open(a) },
       { label: 'Rename…', onSelect: () => setRenaming(a) },
       { label: 'Duplicate', hint: a.kind === 'screen' ? undefined : 'Copies the capture and your Design analysis edits', onSelect: () => void duplicate(a) },
+      ...(a.kind === 'screen' ? [] : [a.reference
+        ? { label: 'Count as my page', hint: 'Back into totals, the backlog and reports', onSelect: () => { setReference([a.id], false); notify(`“${a.name}” counts as your page again`, { tone: 'success' }); } }
+        : { label: 'Mark as a reference page', hint: 'A competitor’s page: compared against, never counted as yours', onSelect: () => { setReference([a.id], true); notify(`“${a.name}” is now a reference page`, { tone: 'success', action: { label: 'Undo', run: () => setReference([a.id], false) } }); } },
+        { label: 'Compare…', onSelect: () => { requestCompare(a.id); navigate('benchmark'); } }]),
       { label: a.archived ? 'Move back to Saved' : 'Archive', hint: a.archived ? undefined : 'Out of the way: not counted in the Overview, backlog or reports', onSelect: () => archive([a.id], !a.archived) },
       'sep' as const,
       { label: 'Delete…', danger: true, onSelect: () => setConfirm({ ids: [a.id], forever: false }) },
@@ -245,7 +249,7 @@ export function LibraryWorkspace({ onAnalyze }: { onAnalyze: (k: StartKind) => v
                               <span className="block truncate text-xs text-muted-foreground">
                                 <span className="md:hidden">{KIND_LABEL[a.kind]} · </span>{a.detail}{a.originalName && <> · page title “{a.originalName}”</>}
                               </span>
-                              {(a.variant || d) && <span className="mt-1 flex gap-1.5">{a.variant && <Badge tone="outline">Compared size</Badge>}{d && <Badge tone={a.daysLeft <= 3 ? 'warn' : 'neutral'}>{a.daysLeft === 0 ? 'Removed today' : `${plural(a.daysLeft, 'day')} left`}</Badge>}</span>}
+                              {(a.variant || d || a.reference) && <span className="mt-1 flex gap-1.5">{a.reference && <Badge tone="info">Reference page</Badge>}{a.variant && <Badge tone="outline">Compared size</Badge>}{d && <Badge tone={a.daysLeft <= 3 ? 'warn' : 'neutral'}>{a.daysLeft === 0 ? 'Removed today' : `${plural(a.daysLeft, 'day')} left`}</Badge>}</span>}
                             </div>
                           </div>
                         </td>

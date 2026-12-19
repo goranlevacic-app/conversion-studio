@@ -13,11 +13,20 @@ export interface PageRef { captureId: string; url: string; title: string; captur
   /** Kept, but out of the way: not in Page audits' list, the Overview, the backlog, reports or the design system. */
   archived?: boolean;
   /** When it was last renamed, archived or restored (the capture time stays `capturedAt`). */
-  updatedAt?: string }
-/** Archived analyses stay in the library but don't count anywhere else. */
-export const isActive = (p: PageRef) => !p.archived;
+  updatedAt?: string;
+  /** Someone else's page (a competitor), kept to compare against: never counted as yours. */
+  reference?: boolean }
+/** Your own, current analyses: archived ones and reference (competitor) pages don't count in totals, the backlog or reports. */
+export const isActive = (p: PageRef) => !p.archived && !p.reference;
+const sameAddress = (a: string, b: string) => a.replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/$/, '').toLowerCase() === b.replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/$/, '').toLowerCase();
+/** The newest earlier capture of the same page (same address, or the same Figma frame title) in the same project. */
+export function previousOf(p: PageRef, all: PageRef[]): PageRef | null {
+  const same = (q: PageRef) => q.captureId !== p.captureId && !q.variant && (q.projectId ?? null) === (p.projectId ?? null) && q.capturedAt < p.capturedAt
+    && (p.source === 'figma' ? q.source === 'figma' && (q.pageTitle ?? q.title) === (p.pageTitle ?? p.title) : q.source !== 'figma' && sameAddress(q.url, p.url));
+  return all.filter(same).sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))[0] ?? null;
+}
 /** A fresh ref for a capture that is already listed keeps what you set on it (name, archive). */
-export const keepMeta = (fresh: PageRef, old: PageRef | undefined): PageRef => old ? { ...fresh, ...(old.pageTitle ? { title: old.title, pageTitle: old.pageTitle } : {}), ...(old.archived ? { archived: true } : {}), ...(old.updatedAt ? { updatedAt: old.updatedAt } : {}) } : fresh;
+export const keepMeta = (fresh: PageRef, old: PageRef | undefined): PageRef => old ? { ...fresh, ...(old.pageTitle ? { title: old.title, pageTitle: old.pageTitle } : {}), ...(old.archived ? { archived: true } : {}), ...(old.updatedAt ? { updatedAt: old.updatedAt } : {}), ...(old.reference ? { reference: true } : {}) } : fresh;
 export const readIndex = (): PageRef[] => { try { const v = JSON.parse(localStorage.getItem(INDEX_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => x && typeof x.captureId === 'string').slice(0, 200) : []; } catch { return []; } };
 export const AUDIT_INDEX_EVENT = 'cs:audit-index';
 export const writeIndex = (p: PageRef[]) => { const ok = persist(INDEX_KEY, JSON.stringify(p.slice(0, 200))); window.dispatchEvent(new CustomEvent(AUDIT_INDEX_EVENT)); return ok; };
@@ -38,6 +47,10 @@ export async function addToAudit(caps: Capture[]): Promise<{ stored: boolean }> 
 let pendingOpen: string | null = null;
 export const requestAuditOpen = (captureId: string) => { pendingOpen = captureId; };
 export const takeAuditOpen = () => { const p = pendingOpen; pendingOpen = null; return p; };
+let pendingIntel: string | null = null;
+/** Design analysis opens on this page next (the review's other tab). */
+export const requestIntelOpen = (captureId: string) => { pendingIntel = captureId; };
+export const takeIntelOpen = () => { const p = pendingIntel; pendingIntel = null; return p; };
 
 /** Loads stored captures for the given page refs (missing ones are skipped). */
 export async function loadCaptures(ids: string[]): Promise<Capture[]> {

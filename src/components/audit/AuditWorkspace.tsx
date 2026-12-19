@@ -25,6 +25,7 @@ import { navigate, type Slots } from '../shell/Nav';
 import { CaptureStudio } from '../paywall/CaptureStudio';
 import { CREATE_EVENT } from '../paywall/LiveChecks';
 import { Btn, Menu, PageTabs, Segmented, cx, useMedia, PHONE, notify, ConfirmDialog, PromptDialog } from '../ui';
+import { setReference, requestCompare } from '../../audit/library';
 import { renameAnalysis, duplicateAnalysis, setArchived, trashAnalyses, restoreAnalyses, keepStorage, LIBRARY_EVENT, TRASH_DAYS } from '../../audit/library';
 import { exportToCaptures, takePendingFigma, FIGMA_IMPORT_EVENT, type FigmaExport } from '../../live/figmaImport';
 import { markFindingRead, readOnboarding } from '../../onboarding/checklist';
@@ -45,12 +46,13 @@ import { fixFirst } from '../../decisions/fixFirst';
 import { FixFirstList } from '../decisions/FixFirst';
 import { TrustChip } from '../accuracy/TrustChip';
 import { TicketMenu } from '../decisions/TicketMenu';
+import { ReviewSwitch } from './ReviewSwitch';
 import { track } from '../../lib/usage';
 import { isSampleCapture } from '../../sample/isSample';
 import { Modal } from '../ui';
-import { useCloud } from '../../cloud/session';
+import { useCloud, hostedAvailable, startGuest, cloudState } from '../../cloud/session';
 import { SharePanel, SignInNote } from '../cloud/SharePanel';
-import { captureHosted, HOSTED_LIMITS } from '../../live/hosted';
+import { captureHosted, HOSTED_LIMITS, GUEST_LIMITS, GUEST_SIZES } from '../../live/hosted';
 import type { LayerNode } from '../../live/capture';
 
 import { readRoute, writeRoute, onRouteChange, routeUrl } from '../../lib/route';
@@ -86,7 +88,7 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
   const project = useActiveProject();
   const weights = useWeights(project.id);
   // Archived analyses live in the library; one opened by a link still shows while it is open.
-  const shown = pages.filter((p) => inProject(p, project.id) && (isActive(p) || p.captureId === current));
+  const shown = pages.filter((p) => inProject(p, project.id) && (!p.archived || p.captureId === current));
   useEffect(() => { const on = () => setPages(readIndex()); window.addEventListener(LIBRARY_EVENT, on); return () => window.removeEventListener(LIBRARY_EVENT, on); }, []);
   const firstProject = useRef(project.id);
   // A link to a page in another project opens that project.
@@ -219,6 +221,8 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
     <div className="flex min-h-0 flex-1 flex-col">
       {compact ? (
         <div className="flex flex-none flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-1">
+          <ReviewSwitch value="issues" captureId={current} />
+          <span aria-hidden className="mx-1 h-5 w-px bg-border" />
           <span aria-hidden className="text-xs text-muted-foreground">Page</span>
           <Menu label={<span className="flex max-w-[16rem] items-center gap-1.5 sm:max-w-[28rem]"><span className="sr-only">Page: </span><span className="truncate">{curRef?.title ?? 'Choose a page'}</span>{curRef && scoreOf(curRef) !== null && <>{' '}<span className={cx('tabular-nums', scoreTone(scoreOf(curRef)!))}>{scoreOf(curRef)}</span></>}</span>}
             buttonClass="inline-flex h-7 items-center rounded-md border border-border bg-card px-2 text-sm font-medium text-foreground shadow-xs hover:border-border-strong hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -229,11 +233,15 @@ export function AuditWorkspace({ flash, slots: _slots, intent }: { flash: (m: st
               { label: 'Rename…', onSelect: () => setRenaming(curRef.captureId) },
               { label: 'Duplicate', hint: 'Copies the capture and your Design analysis edits', onSelect: () => void duplicate(curRef.captureId) },
               curRef.archived ? { label: 'Move back to Saved', onSelect: () => { setArchived([curRef.captureId], false); setPages(readIndex()); notify('Moved back to Saved', { tone: 'success' }); } } : { label: 'Archive', hint: 'Kept in Analyses, out of the Overview and backlog', onSelect: () => archive(curRef.captureId) },
+              curRef.reference
+                ? { label: 'Count as my page', hint: 'Back into totals, the backlog and reports', onSelect: () => { setReference([curRef.captureId], false); setPages(readIndex()); notify('Counted as your page again', { tone: 'success' }); } }
+                : { label: 'Mark as a reference page', hint: 'A competitor’s page: compared against, never counted as yours', onSelect: () => { setReference([curRef.captureId], true); setPages(readIndex()); notify(<>Marked as a reference page. <span className="font-medium">Compare</span> sets yours against it.</>, { tone: 'success', action: { label: 'Compare', run: () => navigate('benchmark') } }); } },
+              { label: 'Compare…', hint: 'Against an earlier capture or a reference page', onSelect: () => { requestCompare(curRef.captureId); navigate('benchmark'); } },
               { label: 'Delete…', danger: true, onSelect: () => setDeleting(curRef.captureId) },
               'sep',
               { label: 'All analyses…', hint: 'Search, organise and restore', onSelect: () => navigate('library') },
             ]} />}
-          {curRef?.archived && <span className="rounded-sm bg-muted px-2 py-0.5 text-2xs font-medium text-subtle-foreground">Archived</span>}
+          {curRef?.archived && <span className="rounded-sm bg-muted px-2 py-0.5 text-2xs font-medium text-subtle-foreground">Archived</span>}{curRef?.reference && <span className="rounded-sm bg-info-50 px-2 py-0.5 text-2xs font-medium text-info-text">Reference page</span>}
           <div className="ml-auto xl:hidden"><Segmented label="Panel" value={pane === 'results' ? 'results' : 'canvas'} onChange={(v: typeof pane) => setPane(v)} options={[{ value: 'canvas', label: 'Design' }, { value: 'results', label: 'Results' }]} /></div>
         </div>
       ) : (
@@ -335,15 +343,19 @@ function AddPage({ onAdded, offerTab, flash }: { onAdded: (c: Capture) => void; 
   const oldCapture = !!ext && !outdated && maj === 2 && min < 8;
   // Without the extension, a signed-in user can capture on a hosted browser instead.
   const cloud = useCloud();
-  const svc = cloud.status === 'signed-in' ? cloud.remote?.hosted : undefined;
+  const svc = hostedAvailable(cloud) ? cloud.remote?.hosted : undefined;
+  // No extension, no account: a guest session gives one instant review on a hosted browser (two sizes).
+  const guestOK = !svc && cloud.status === 'signed-out' && !!cloud.remote?.hosted;
+  const guestLimit = cloud.guest || guestOK;
   const [pick, setPick] = useState<'extension' | 'hosted'>('extension');
   const where: 'extension' | 'hosted' = ready && (pick === 'extension' || cloud.status === 'off') ? 'extension' : 'hosted';
   const [signIn, setSignIn] = useState(false);
   const chosen = [...DEVICE_SIZES, ...custom].filter((d) => sizes.has(d.id));
-  const tooMany = where === 'hosted' && chosen.length > HOSTED_LIMITS.sizes;
+  const hostedMax = guestLimit ? GUEST_LIMITS.sizes : HOSTED_LIMITS.sizes;
+  const tooMany = where === 'hosted' && chosen.length > hostedMax;
   // Hosted captures take up to six sizes: start from the quick set rather than all of them.
-  useEffect(() => { if (where === 'hosted' && sizes.size > HOSTED_LIMITS.sizes) setSizes(new Set(QUICK_SIZES)); }, [where]); // eslint-disable-line react-hooks/exhaustive-deps
-  const canRun = where === 'extension' ? ready : !!svc;
+  useEffect(() => { if (where === 'hosted' && sizes.size > hostedMax) setSizes(new Set(guestLimit ? GUEST_SIZES : QUICK_SIZES)); }, [where, guestLimit]); // eslint-disable-line react-hooks/exhaustive-deps
+  const canRun = where === 'extension' ? ready : !!svc || guestOK;
   // From the extension's toolbar button: the tab to audit, confirmed here before anything is captured.
   const [offer, setOffer] = useState<{ id: number; title: string; url: string } | null>(null);
   useEffect(() => {
@@ -355,8 +367,10 @@ function AddPage({ onAdded, offerTab, flash }: { onAdded: (c: Capture) => void; 
   const run = async (target: { url: string } | { tabId: number }) => {
     setBusy(true); setErr('');
     try {
-      const cap = where === 'hosted' && 'url' in target && svc
-        ? await captureHosted(svc, normaliseUrl(target.url), chosen, setProgress)
+      let hosted = svc;
+      if (where === 'hosted' && !hosted && guestOK) { setProgress('Starting a review without an account…'); await startGuest(); hosted = cloudState().remote?.hosted; }
+      const cap = where === 'hosted' && 'url' in target && hosted
+        ? await captureHosted(hosted, normaliseUrl(target.url), chosen, setProgress)
         : await capturePage(target, chosen, setProgress, { snapshot: true });
       onAdded(cap); setUrl(''); setTabs(null);
     }
@@ -371,8 +385,8 @@ function AddPage({ onAdded, offerTab, flash }: { onAdded: (c: Capture) => void; 
         <label htmlFor="audit-url" className="text-xs font-medium text-subtle-foreground">Page address</label>
         <input id="audit-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" className="mt-1 h-9 w-full rounded-md border border-input bg-card px-2.5 text-sm" />
         <div className="mt-1.5"><SizePicker value={sizes} onChange={setSizes} custom={custom} onCustom={setCustom} compact {...(where === 'hosted' ? { duration: 'about 1–3 min' } : {})} /></div>
-        {tooMany && <p role="alert" className="mt-1 text-xs text-warning-text">A hosted capture takes up to {HOSTED_LIMITS.sizes} sizes. Untick {chosen.length - HOSTED_LIMITS.sizes}.</p>}
-        <Btn type="submit" variant="primary" size="md" disabled={!canRun || busy || !url.trim() || !sizes.size || tooMany} className="mt-2 w-full">{busy ? 'Capturing…' : where === 'hosted' ? 'Capture on a hosted browser' : 'Capture and audit'}</Btn>
+        {tooMany && <p role="alert" className="mt-1 text-xs text-warning-text">A hosted capture takes up to {hostedMax} sizes{guestLimit ? " without an account" : ""}. Untick {chosen.length - hostedMax}.</p>}
+        <Btn type="submit" variant="primary" size="md" disabled={!canRun || busy || !url.trim() || !sizes.size || tooMany} className="mt-2 w-full">{busy ? 'Capturing…' : where === 'hosted' ? (guestOK || cloud.guest ? 'Review it now, no account needed' : 'Capture on a hosted browser') : 'Capture and audit'}</Btn>
       </form>
       {where === 'extension' && ready && <button type="button" disabled={busy} onClick={() => void listOpenTabs().then(setTabs, (e) => setErr((e as Error).message))} className="mt-1.5 text-xs font-medium text-primary-text hover:underline">Audit a tab that’s already open…</button>}
       {tabs && <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto">{tabs.length ? tabs.map((t) => <li key={t.id}><button type="button" disabled={busy} onClick={() => void run({ tabId: t.id })} className="w-full truncate rounded border border-border px-2 py-1 text-left text-xs hover:border-border-strong">{t.title || t.url}</button></li>) : <li className="text-xs text-muted-foreground">No other web pages are open.</li>}</ul>}
@@ -395,8 +409,10 @@ function AddPage({ onAdded, offerTab, flash }: { onAdded: (c: Capture) => void; 
           <p className="mt-2 rounded-md bg-primary-soft/60 p-2 text-xs text-subtle-foreground">Live pages are captured by the Reader extension in your own browser. <a className="font-medium text-primary-text underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Download it</a>, unzip, open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked, then reload this page.</p>
         ) : (
           <div className="mt-2 space-y-1.5 rounded-md bg-primary-soft/60 p-2 text-xs text-subtle-foreground">
-            <p>{cloud.status === 'loading' ? 'Connecting to the cloud…' : 'Sign in to capture pages on a hosted browser, without installing anything.'}</p>
-            {cloud.status !== 'loading' && <><Btn size="xs" variant="primary" onClick={() => setSignIn(true)}>Sign in</Btn><SignInNote className="text-2xs text-muted-foreground" /></>}
+            <p>{cloud.status === 'loading' ? 'Connecting to the cloud…' : guestOK
+              ? <>No install and no account: a hosted browser captures the page at a desktop and a phone size in about 1–3 minutes ({GUEST_LIMITS.perDay} reviews a day). It can’t see pages behind a sign-in.</>
+              : 'Sign in to capture pages on a hosted browser, without installing anything.'}</p>
+            {cloud.status !== 'loading' && <><p>{guestOK ? 'For up to 6 sizes and 20 a day, ' : ''}<button type="button" className="font-medium text-primary-text underline" onClick={() => setSignIn(true)}>{guestOK ? 'sign in' : 'Sign in'}</button>{guestOK ? '.' : ''}</p><SignInNote className="text-2xs text-muted-foreground" /></>}
             <p>Or capture in your own Chrome with the <a className="font-medium text-primary-text underline" href={`${PUBLIC_URL}${EXTENSION_ZIP}`} download>Reader extension</a>: unzip it, open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked, then reload this page.</p>
           </div>
         )

@@ -28,16 +28,19 @@ describe.skipIf(!URL)('cloud schema and row-level security', () => {
     await db.query(sql('../migrations/0003_monitor_alerts.sql'));
     await db.query(sql('../migrations/0004_usage_events.sql'));
     await db.query(sql('../migrations/0004_usage_events.sql'));
+    await db.query(sql('../migrations/0005_guest_capture.sql'));
+    await db.query(sql('../migrations/0005_guest_capture.sql'));
     for (const k of Object.keys(users) as (keyof typeof users)[]) await db.query('insert into auth.users (id, email) values ($1, $2)', [users[k], email(k).toUpperCase()]);
   });
   afterAll(async () => { await db?.end(); await admin?.query(`drop database if exists ${DB}`); await admin?.end(); });
 
   /** Runs one statement as a signed-in user (or anonymously), the way PostgREST does. */
-  async function as(who: keyof typeof users | 'anon', text: string, params: unknown[] = []) {
+  async function as(who: keyof typeof users | 'anon', text: string, params: unknown[] = [], guestId?: string) {
     await db.query('begin');
     try {
-      await db.query(`set local role ${who === 'anon' ? 'anon' : 'authenticated'}`);
-      if (who !== 'anon') await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: users[who], email: email(who), role: 'authenticated' })]);
+      await db.query(`set local role ${who === 'anon' && !guestId ? 'anon' : 'authenticated'}`);
+      if (guestId) await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: guestId, role: 'authenticated', is_anonymous: true })]);
+      else if (who !== 'anon') await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: users[who], email: email(who), role: 'authenticated' })]);
       const r = await db.query(text, params);
       await db.query('commit');
       return r.rows;
@@ -208,5 +211,29 @@ describe.skipIf(!URL)('cloud schema and row-level security', () => {
     await expect(as('anon', 'select * from public.usage_summary')).rejects.toThrow();
     const r = await db.query('select minutes from public.usage_first_finding where install_id = $1', [id]);
     expect(r.rows[0].minutes).not.toBeNull();
+  });
+
+  it('guests (instant review) get two sizes, two a day, and a shared daily cap', async () => {
+    const g = randomUUID();
+    await db.query('insert into auth.users (id, email) values ($1, null)', [g]).catch(async () => db.query('insert into auth.users (id) values ($1)', [g]));
+    const one = [{ id: 'd1440', label: 'Desktop', group: 'desktop', width: 1440, height: 900 }];
+    const three = [...one, { id: 'm390', label: 'Phone', group: 'mobile', width: 390, height: 844 }, { id: 't768', label: 'Tablet', group: 'tablet', width: 768, height: 1024 }];
+    const req = (sz: unknown[]) => as('anon', 'select public.cs_capture_request($1, $2::jsonb) as id', ['https://example.com', JSON.stringify(sz)], g);
+    await fails(req(three), /at most 2 sizes/);
+    const first = (await req(one))[0].id as string;
+    await fails(req(one), /1 captures in progress/);
+    await db.query(`update public.capture_jobs set status = 'done' where id = $1`, [first]);
+    await req(one);
+    await db.query(`update public.capture_jobs set status = 'done' where user_id = $1`, [g]);
+    await fails(req(one), /today's 2 reviews without an account/);
+    const rows = await db.query('select count(*)::int as n from public.capture_jobs where user_id = $1 and guest', [g]);
+    expect(rows.rows[0].n).toBe(2);
+    await fails(as('anon', 'select public.cs_guest_daily_cap()', [], g));
+    // A guest session can't reach anything shared.
+    expect(await as('anon', 'select * from public.projects', [], g)).toEqual([]);
+    await fails(as('anon', "insert into public.projects (name) values ('guest project')", [], g), /row-level security/);
+    // An account can still create one.
+    const made = await as('ana', "insert into public.projects (name) values ('ana project') returning id");
+    expect(made).toHaveLength(1);
   });
 });

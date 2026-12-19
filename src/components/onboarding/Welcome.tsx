@@ -1,5 +1,6 @@
 // First run: one question, "What do you want to check first?", and the shortest path for each answer.
 // Says up front what each path needs (no account; or the extension or an account for live pages).
+import { cloudConfig } from '../../cloud/config';
 import type { Path } from '../../onboarding/checklist';
 
 export const PATHS: { id: Path; label: string; text: string; needs: string }[] = [
@@ -26,7 +27,7 @@ export function Welcome({ onDone, onClose }: { onDone: (path: Path) => void; onC
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-foreground">{p.label}</span>
                   <span className="block text-xs leading-relaxed text-subtle-foreground">{p.text}</span>
-                  <span className="mt-1 block text-xs leading-relaxed text-subtle-foreground"><span className="font-medium text-foreground">{p.id === 'sample' ? 'Note: ' : 'Needs: '}</span>{p.needs.replace(/^./, (c) => c.toUpperCase())}</span>
+                  <span className="mt-1 block text-xs leading-relaxed text-subtle-foreground"><span className="font-medium text-foreground">{p.id === 'sample' ? 'Note: ' : 'Needs: '}</span>{p.id === 'live' && cloudConfig() ? 'nothing for a quick review at a desktop and a phone size on a hosted browser; the free Reader extension in desktop Chrome for the full review (hover and focus states, keyboard, any size).' : p.needs.replace(/^./, (c) => c.toUpperCase())}</span>
                 </span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="mt-0.5 flex-none text-muted-foreground group-hover:text-primary-text"><path d="M9 6l6 6-6 6" /></svg>
               </button>

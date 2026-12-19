@@ -13,7 +13,8 @@ export interface Invite { id: string; email: string; role: Exclude<Role, 'owner'
 export type CommentTarget = 'finding' | 'decision' | 'page' | 'flow' | 'experiment' | 'report';
 export interface Comment { id: string; project_id: string; target_kind: CommentTarget; target_id: string; body: string; author: string; author_email?: string; created_at: string; edited_at: string | null; resolved_at: string | null }
 export interface ReportRow { id: string; project_id: string; token: string; title: string; spec: unknown; updated_at: string; revoked: boolean; views?: number; last_viewed_at?: string | null }
-export interface Me { id: string; email: string }
+/** `guest`: a temporary session without an account (no email), used only for an instant hosted capture. */
+export interface Me { id: string; email: string; guest?: boolean }
 
 export interface Remote {
   me(): Promise<Me | null>;
@@ -76,7 +77,7 @@ export function supabaseRemote(sb: SupabaseClient): Remote {
     return new Map((rows as { id: string; email: string }[]).map((r) => [r.id, r.email]));
   };
   return {
-    async me() { const { data } = await sb.auth.getUser(); const u: User | null = data.user; return u ? { id: u.id, email: u.email ?? '' } : null; },
+    async me() { const { data } = await sb.auth.getUser(); const u: User | null = data.user; return u ? { id: u.id, email: u.email ?? '', ...(u.is_anonymous ? { guest: true } : {}) } : null; },
     async acceptInvites() { return (ok(await sb.rpc('cs_accept_invites')) as string[] | null) ?? []; },
     async listProjects() {
       const me = await meId();

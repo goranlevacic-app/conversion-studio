@@ -13,7 +13,8 @@ import { opportunities } from '../../decisions/data';
 // is none, the card says so instead of showing a number.
 import { allTests, readStudies, readPaywallList } from '../../decisions/tests';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { readIndex, requestAuditOpen, type PageRef, isActive, AUDIT_INDEX_EVENT } from '../../audit/pages';
+import { readIndex, requestAuditOpen, type PageRef, isActive, AUDIT_INDEX_EVENT, previousOf } from '../../audit/pages';
+import { changeSince } from '../../audit/compare';
 import { CATEGORIES } from '../../audit/engine';
 import { collectFindings, type Collected } from '../../evidence/collect';
 import { countFindings, isOpen, severityLine, notCounted, OPEN_DEFINITION } from '../../evidence/counts';
@@ -189,7 +190,9 @@ export function Overview({ onMode, onAnalyze }: { onMode: (m: Mode) => void; onA
                         <tr key={p.captureId} className="hover:bg-hover">
                           <td className="max-w-[260px] px-4 py-2"><button type="button" onClick={() => openPage(p)} className="block max-w-full text-left focus:outline-none focus-visible:underline"><span className="block truncate font-medium text-foreground">{p.title}</span><span className="block truncate text-xs text-muted-foreground">{p.source === 'figma' ? 'Figma' : host(p.url)}</span></button></td>
                           <td className="px-2 py-2 text-subtle-foreground">{p.pageType}</td>
-                          <td className={cx('px-2 py-2 text-right font-semibold tabular-nums', scoreToneCls(refOverall(p, weights.weights)))}>{refOverall(p, weights.weights) ?? '–'}</td>
+                          <td className={cx('px-2 py-2 text-right font-semibold tabular-nums', scoreToneCls(refOverall(p, weights.weights)))}>{refOverall(p, weights.weights) ?? '–'}
+                            {(() => { const prev = previousOf(p, pages); const ch = prev ? changeSince(refOverall(p, weights.weights), refOverall(prev, weights.weights), prev.capturedAt) : null; return ch ? <span className="block whitespace-nowrap text-2xs font-normal text-muted-foreground">{ch}</span> : null; })()}
+                          </td>
                           <td className="px-2 py-2">{mon ? <Badge tone={mon.unseen ? 'warn' : 'good'}>{mon.unseen ? `${mon.unseen} new change${mon.unseen === 1 ? '' : 's'}` : mon.paused ? 'Paused' : mon.every === 'daily' ? 'Daily' : 'Weekly'}</Badge> : <span className="text-muted-foreground">–</span>}</td>
                           <td className="whitespace-nowrap px-4 py-2 text-right text-muted-foreground">{ago(p.capturedAt)}</td>
                         </tr>

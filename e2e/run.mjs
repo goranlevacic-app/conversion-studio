@@ -11,6 +11,8 @@ import { fakeSupabase, FAKE_SB, ANON_KEY, SESSION, jobs, objects, logs as hosted
 
 export // The sidebar's workspace links.
 const nav = (page, name) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click();
+// Design analysis is the second tab of a page's review (Page audits → Review: Design analysis).
+const designAnalysis = async (page) => { await nav(page, 'Page audits'); await page.getByRole('radiogroup', { name: 'Review' }).getByRole('radio', { name: 'Design analysis' }).click(); };
 
 const axeHere = async (page, label) => {
   await page.addScriptTag({ path: path.join(process.cwd(), 'node_modules/axe-core/axe.min.js') });
@@ -99,7 +101,7 @@ const scenarios = {
     await page.getByRole('link', { name: 'Open the app' }).first().click();
     const q = page.getByRole('dialog', { name: 'What do you want to check first?' });
     await q.waitFor({ timeout: 15000 });
-    assert.match(await q.innerText(), /A live page[\s\S]*Reader extension in desktop Chrome, or a free account/);
+    assert.match(await q.innerText(), /A live page[\s\S]*(Reader extension in desktop Chrome, or a free account|nothing for a quick review at a desktop and a phone size)/);
     await q.getByRole('button', { name: /^A live page/ }).click();
     await page.getByLabel('Page address').fill(`${SITE_URL}index.html`);
     await page.getByRole('button', { name: 'Capture and audit' }).click();
@@ -165,7 +167,7 @@ const scenarios = {
     await page.keyboard.press('Escape');
     await page.getByRole('complementary', { name: 'Audit results' }).waitFor({ timeout: 20000 });
     assert.match(await page.getByRole('complementary', { name: 'Audit results' }).innerText(), /contrast/i);
-    await nav(page, 'Design analysis');
+    await designAnalysis(page);
     const f = page.frameLocator('iframe[title^="Page copy for analysis"]');
     await f.locator('#cs-intel').waitFor({ state: 'attached', timeout: 20000 });
     const bg = await f.locator('a.btn.teal').first().evaluate((e) => getComputedStyle(e).backgroundColor);
@@ -232,7 +234,7 @@ const scenarios = {
     await page.getByText(/PostHog sample data \(made up\) · last 30 days/).first().waitFor({ timeout: 15000 });
     assert.equal(posthogCalls.length, 0, 'nothing went to a PostHog server');
     // Clicks follow the page's own buttons and links.
-    await nav(page, 'Design analysis');
+    await designAnalysis(page);
     await page.frameLocator('iframe[title^="Page copy for analysis"]').locator('#cs-intel').waitFor({ state: 'attached', timeout: 20000 });
     const real = page.getByRole('complementary', { name: 'Design intelligence' }).getByRole('region', { name: 'Real clicks' });
     await real.getByRole('button', { name: 'Load sample clicks' }).click();
@@ -269,7 +271,7 @@ const scenarios = {
   async reality({ page }) {
     await scenarios._posthogConnect({ page });
     await scenarios.audit({ page });
-    await nav(page, 'Design analysis');
+    await designAnalysis(page);
     const f = page.frameLocator('iframe[title^="Page copy for analysis"]');
     await f.locator('#cs-intel').waitFor({ state: 'attached', timeout: 20000 });
     const side = page.getByRole('complementary', { name: 'Design intelligence' });
@@ -507,6 +509,61 @@ const scenarios = {
     await results.waitFor({ timeout: 20000 });
   },
   // A new project, an audited page in it, the backlog ranks its findings, a decision, traffic data weighs them.
+  // Roadmap Phase 2 (one loop): the sidebar follows Review → Decide and prove; Issues and Design analysis are
+  // two tabs of one page's review; Compare sets a page against a reference page; Prove shows a shipped
+  // decision with its fix check and its measurement.
+  async loop({ page }) {
+    await freshLanding(page);
+    await page.getByRole('link', { name: 'Explore a sample project' }).first().click();
+    await page.getByRole('region', { name: 'Getting started' }).getByText(/Done in the sample: Open a page or design/).waitFor({ state: 'attached', timeout: 30000 });
+    await page.getByRole('heading', { name: 'Overview', level: 2 }).waitFor({ timeout: 30000 });
+    const navEl = page.getByRole('navigation', { name: 'Main' });
+    assert.deepEqual(await navEl.getByRole('group', { name: 'Review' }).getByRole('button').allInnerTexts(), ['Page audits', 'Analyses', 'User flows', 'Compare']);
+    // One review: the page stays the same across the two tabs.
+    await nav(page, 'Page audits');
+    await page.getByRole('complementary', { name: 'Audit results' }).waitFor({ timeout: 20000 });
+    await page.waitForFunction(() => /^#\/audit\/[^/?]+/.test(location.hash));
+    const id = await page.evaluate(() => location.hash.match(/^#\/audit\/([^/?]+)/)[1]);
+    await page.getByRole('radiogroup', { name: 'Review' }).getByRole('radio', { name: 'Design analysis' }).click();
+    const pick = page.getByRole('combobox', { name: 'Page' });
+    await pick.waitFor({ timeout: 20000 });
+    assert.equal(await pick.inputValue(), decodeURIComponent(id), 'Design analysis opens on the same page');
+    assert.equal(await navEl.getByRole('button', { name: 'Page audits', exact: true }).getAttribute('aria-current'), 'page', 'Page audits stays lit');
+    await page.getByRole('radiogroup', { name: 'Review' }).getByRole('radio', { name: 'Issues' }).click();
+    await page.getByRole('complementary', { name: 'Audit results' }).waitFor({ timeout: 20000 });
+    // Mark another page as a reference, then compare.
+    await nav(page, 'Analyses');
+    const rows = page.getByRole('table', { name: /^Saved \(/ }).locator('tbody tr');
+    await rows.first().waitFor({ timeout: 20000 });
+    const other = (await rows.nth(1).locator('td').nth(1).getByRole('button').first().innerText()).trim();
+    await page.getByRole('button', { name: `Actions for ${other}` }).click();
+    await page.getByRole('menuitem', { name: /^Mark as a reference page/ }).click();
+    await page.getByText(`“${other}” is now a reference page`).waitFor();
+    await nav(page, 'Compare');
+    await page.getByRole('heading', { name: 'Compare', level: 2 }).waitFor();
+    const b = page.getByRole('combobox', { name: 'Against' });
+    await b.waitFor();
+    assert.match(await b.locator('option:checked').innerText(), /\(reference\)/, 'the reference page is picked to compare against');
+    await page.getByRole('region', { name: 'By area' }).waitFor({ timeout: 20000 });
+    assert.match(await page.locator('main').innerText(), /scores \d+, (the same as|\d+ points? (above|below))/);
+    await axeHere(page, 'Compare');
+    await page.screenshot({ path: path.join(OUT, 'compare.png') });
+    // Ship the sample decision; Prove shows it with its fix check and its test.
+    await nav(page, 'Decisions');
+    await page.getByRole('radio', { name: 'Decisions' }).click();
+    const card = page.locator('li', { has: page.getByRole('heading', { name: /One main action in the first screen/ }) });
+    await card.getByRole('button', { name: 'Mark shipped' }).click();
+    await nav(page, 'Prove');
+    const proof = page.getByRole('article', { name: 'One main action in the first screen' });
+    await proof.waitFor({ timeout: 20000 });
+    assert.match(await proof.innerText(), /Is the fix live\?/i);
+    assert.match(await proof.innerText(), /Not re-checked since it shipped/);
+    assert.match(await proof.innerText(), /Did the metric move\?/i);
+    await proof.getByRole('button', { name: 'Re-check the live page' }).first().click();
+    await proof.getByText(/Sample pages are fictional/).waitFor();
+    await axeHere(page, 'Prove');
+    await page.screenshot({ path: path.join(OUT, 'prove.png') });
+  },
   // Roadmap Phase 1: the sample has a goal, so the Overview opens on Fix these first (each with its reasons),
   // the rest of the backlog and This week; a pick opens its finding with the check's accuracy and a ticket
   // hand-off; a new project asks what it is for; usage counts stay off and say why.
@@ -552,7 +609,7 @@ const scenarios = {
     await page.getByText(/with “E-commerce and checkout” score weights/).waitFor();
     // Studios sit apart from the main groups.
     const nav = page.getByRole('navigation', { name: 'Main' });
-    assert.deepEqual(await nav.getByRole('group', { name: 'Studios' }).getByRole('button').allInnerTexts(), ['Paywall & Checkout', 'CTA Studio']);
+    assert.deepEqual(await nav.getByRole('group', { name: 'Tools' }).getByRole('button').allInnerTexts(), ['Paywall & Checkout', 'CTA Studio', 'Design System']);
     // Usage counts: off, and this build has no server to send to.
     await nav.getByRole('button', { name: 'Settings', exact: true }).click();
     const settings = page.getByRole('dialog', { name: 'Settings' });
@@ -1048,7 +1105,7 @@ const scenarios = {
   // Design Intelligence: predicted hierarchy on the captured copy, an element's factors, intended order, quality.
   async intel({ page }) {
     await scenarios.audit({ page });
-    await nav(page, 'Design analysis');
+    await designAnalysis(page);
     const f = page.frameLocator('iframe[title^="Page copy for analysis"]');
     await f.locator('#cs-intel').waitFor({ state: 'attached', timeout: 20000 });
     const side = page.getByRole('complementary', { name: 'Design intelligence' });

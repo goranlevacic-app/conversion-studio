@@ -3,7 +3,7 @@
 import { capturePage, presetOf, customSize, type Capture, type DeviceSize, type Shot } from './capture';
 import { extensionAtLeast, normaliseUrl } from './extension';
 import { captureHosted, HOSTED_LIMITS } from './hosted';
-import { cloudState } from '../cloud/session';
+import { cloudState, hostedAvailable } from '../cloud/session';
 
 /** The sizes a capture was made at, to capture a linked page the same way. */
 export const sizesOf = (shots: Pick<Shot, 'device' | 'width' | 'height'>[]): DeviceSize[] => shots.map((s) => (presetOf(s.device)?.width === s.width ? presetOf(s.device)! : customSize(s.width, s.height)));
@@ -11,7 +11,7 @@ export const sizesOf = (shots: Pick<Shot, 'device' | 'width' | 'height'>[]): Dev
 export function captureRoute(): 'extension' | 'hosted' | null {
   if (extensionAtLeast(2, 7)) return 'extension';
   const s = cloudState();
-  return s.status === 'signed-in' && s.remote?.hosted ? 'hosted' : null;
+  return hostedAvailable(s) ? 'hosted' : null;
 }
 
 export async function captureAnywhere(url: string, sizes: DeviceSize[], onProgress: (t: string) => void): Promise<Capture> {

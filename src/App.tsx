@@ -12,6 +12,8 @@ const LearnHub = lazy(() => import('./components/LearnHub').then((m) => ({ defau
 const FlowsWorkspace = lazy(() => import('./components/flows/FlowsWorkspace').then((m) => ({ default: m.FlowsWorkspace })));
 const IntelWorkspace = lazy(() => import('./components/intel/IntelWorkspace').then((m) => ({ default: m.IntelWorkspace })));
 const SystemWorkspace = lazy(() => import('./components/system/SystemWorkspace').then((m) => ({ default: m.SystemWorkspace })));
+const CompareWorkspace = lazy(() => import('./components/compare/CompareWorkspace').then((m) => ({ default: m.CompareWorkspace })));
+const ProveWorkspace = lazy(() => import('./components/prove/ProveWorkspace').then((m) => ({ default: m.ProveWorkspace })));
 const LibraryWorkspace = lazy(() => import('./components/library/LibraryWorkspace').then((m) => ({ default: m.LibraryWorkspace })));
 const ReportsWorkspace = lazy(() => import('./components/reports/ReportsWorkspace').then((m) => ({ default: m.ReportsWorkspace })));
 const AssistantPanel = lazy(() => import('./components/ai/AssistantPanel').then((m) => ({ default: m.AssistantPanel })));
@@ -249,6 +251,8 @@ export default function App() {
           {mode === 'home' && <Overview key={projectId} onMode={setMode} onAnalyze={analyze} />}
           {mode === 'audit' && <AuditWorkspace flash={flash} slots={slots} intent={analysis} />}
           {mode === 'library' && <LibraryWorkspace key={projectId} onAnalyze={analyze} />}
+          {mode === 'benchmark' && <CompareWorkspace key={projectId} onAnalyze={analyze} />}
+          {mode === 'prove' && <ProveWorkspace key={projectId} flash={flash} />}
           {mode === 'flows' && <FlowsWorkspace flash={flash} slots={slots} />}
           {mode === 'decisions' && <DecisionsWorkspace flash={flash} slots={slots} />}
           {mode === 'intel' && <IntelWorkspace key={projectId} flash={flash} slots={slots} />}

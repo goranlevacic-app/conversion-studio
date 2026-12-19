@@ -8,7 +8,8 @@ import { LEDGER_EVENT } from '../decisions/store';
 
 export const CLOUD_EVENT = 'cs:cloud';
 export type CloudStatus = 'off' | 'loading' | 'signed-out' | 'signed-in';
-export interface CloudState { status: CloudStatus; config: CloudConfig | null; me: Me | null; remote: Remote | null; syncing: boolean; last: SyncResult | null; error: string | null }
+/** `guest`: a temporary no-account session is open (for an instant review); everything else still treats this as signed out. */
+export interface CloudState { status: CloudStatus; config: CloudConfig | null; me: Me | null; remote: Remote | null; syncing: boolean; last: SyncResult | null; error: string | null; guest?: boolean }
 
 let state: CloudState = { status: cloudConfig() ? 'loading' : 'off', config: cloudConfig(), me: null, remote: null, syncing: false, last: null, error: null };
 const set = (p: Partial<CloudState>) => { state = { ...state, ...p }; window.dispatchEvent(new CustomEvent(CLOUD_EVENT)); };
@@ -16,7 +17,7 @@ export const cloudState = () => state;
 
 /** For tests and for the "use your own project" setting: replaces the remote. */
 let manual = false;
-export function setRemote(remote: Remote | null, me: Me | null) { manual = !!remote; set({ remote, me, status: remote && me ? 'signed-in' : remote ? 'signed-out' : 'off', config: cloudConfig() }); }
+export function setRemote(remote: Remote | null, me: Me | null) { manual = !!remote; set({ remote, me, guest: false, status: remote && me ? 'signed-in' : remote ? 'signed-out' : 'off', config: cloudConfig() }); }
 
 let started = false;
 /** Connects to the configured cloud (if any) and keeps the session state current. */
@@ -32,7 +33,9 @@ export async function startCloud() {
     const remote = supabaseRemote(sb);
     const apply = async () => {
       const me = await remote.me().catch(() => null);
-      set({ remote, me, status: me ? 'signed-in' : 'signed-out', error: null });
+      // A guest session (instant review) is not an account: no sync, sharing or email, only hosted capture.
+      if (me?.guest) { set({ remote, me: null, guest: true, status: 'signed-out', error: null }); return; }
+      set({ remote, me, guest: false, status: me ? 'signed-in' : 'signed-out', error: null });
       if (me) await afterSignIn(remote);
     };
     sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') void apply(); });
@@ -64,6 +67,23 @@ export async function verifyCode(email: string, code: string) {
   const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
   if (error) throw new Error(error.message);
 }
+/**
+ * Opens a temporary session without an account, so a hosted browser can capture one page for someone who
+ * has neither the extension nor an account. The server limits guests (src: migration 0005): two sizes,
+ * two reviews a day each, and a daily total for all guests. Fails with a plain message when this server
+ * doesn't allow guests.
+ */
+export async function startGuest(): Promise<void> {
+  if (state.guest || state.status === 'signed-in') return;
+  const sb = await supabase();
+  if (!sb) throw new Error('This copy of the app has no server for hosted capture.');
+  const { error } = await sb.auth.signInAnonymously();
+  if (error) throw new Error(/anonymous/i.test(error.message) ? 'Reviews without an account aren’t switched on for this server. Sign in, or use the Reader extension.' : error.message);
+  const me = await supabaseRemote(sb).me().catch(() => null);
+  set({ remote: supabaseRemote(sb), me: null, guest: !!me?.guest, status: 'signed-out', error: null });
+}
+export const hostedAvailable = (s: CloudState = state) => (s.status === 'signed-in' || !!s.guest) && !!s.remote?.hosted;
+
 export async function signOut() { const sb = await supabase(); await sb?.auth.signOut(); set({ me: null, status: 'signed-out', last: null }); }
 
 /** Syncs the active project if it is linked and someone is signed in. */

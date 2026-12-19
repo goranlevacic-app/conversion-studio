@@ -33,6 +33,8 @@ export interface Analysis {
   projectId: string;
   /** One size of a design compared against another (made by the optimiser); shown, but marked. */
   variant?: boolean;
+  /** Someone else's page, kept to compare against. */
+  reference?: boolean;
 }
 
 export interface TrashEntry { kind: 'page'; ref: PageRef; deletedAt: string }
@@ -56,7 +58,7 @@ const trashId = (t: Trashed) => (t.kind === 'page' ? t.ref.captureId : t.screen.
 const fromRef = (p: PageRef, score: (p: PageRef) => number | null): Analysis => ({
   id: p.captureId, kind: p.source === 'figma' ? 'figma' : 'page', name: p.title, originalName: p.pageTitle,
   detail: p.source === 'figma' ? `Figma · ${p.pageType}` : p.url.replace(/^https?:\/\//, '').replace(/\/$/, ''),
-  createdAt: p.capturedAt, updatedAt: p.updatedAt ?? p.capturedAt, score: score(p), archived: !!p.archived, projectId: projectOf(p), variant: p.variant,
+  createdAt: p.capturedAt, updatedAt: p.updatedAt ?? p.capturedAt, score: score(p), archived: !!p.archived, projectId: projectOf(p), variant: p.variant, reference: p.reference,
 });
 const fromScreen = (s: ScreenReview): Analysis => ({
   id: s.id, kind: 'screen', name: s.name, detail: 'Colours measured, checklist judged',
@@ -105,6 +107,19 @@ export function setArchived(ids: string[], archived: boolean): number {
   if (n) { writeIndex(refs); writeScreens(sc); changed(); }
   return n;
 }
+
+/** Marks pages as reference (someone else's, kept to compare against) or back as your own. Returns how many changed. */
+export function setReference(ids: string[], on: boolean): number {
+  const want = new Set(ids); let n = 0;
+  const refs = readIndex().map((p) => { if (!want.has(p.captureId) || !!p.reference === on) return p; n++; const q = { ...p, updatedAt: now() }; if (on) q.reference = true; else delete q.reference; return q; });
+  if (n) { writeIndex(refs); changed(); }
+  return n;
+}
+
+let pendingCompare: string | null = null;
+/** Compare opens with this analysis on the left. */
+export const requestCompare = (id: string) => { pendingCompare = id; };
+export const takeCompare = () => { const p = pendingCompare; pendingCompare = null; return p; };
 
 // ---------------------------------------------------------------- per-page data
 

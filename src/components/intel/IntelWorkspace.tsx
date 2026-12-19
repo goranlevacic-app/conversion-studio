@@ -1,6 +1,9 @@
 // Design analysis (Design Intelligence): the predicted visual hierarchy of a captured page or Figma frame,
 // drawn on the page itself, with the factors behind every element, your intended order against the
 // prediction, and the design quality scores in the brief's twelve categories.
+import { ReviewSwitch } from '../audit/ReviewSwitch';
+import { takeIntelOpen } from '../../audit/pages';
+import { readRoute } from '../../lib/route';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readIndex, loadCaptures, isActive } from '../../audit/pages';
 import { inProject, useActiveProject } from '../../project/store';
@@ -31,7 +34,7 @@ const writeIntended = (k: string, v: string[]) => { try { localStorage.setItem(k
 export function IntelWorkspace({ flash: _flash, slots: _slots }: { flash: (m: string) => void; slots?: Slots }) {
   const project = useActiveProject();
   const pages = useMemo(() => readIndex().filter((p) => inProject(p, project.id) && !p.variant && isActive(p)), [project.id]);
-  const [pageId, setPageId] = useState(pages[0]?.captureId ?? '');
+  const [pageId, setPageId] = useState(() => { const want = takeIntelOpen() ?? (readRoute()?.mode === 'intel' ? readRoute()?.id : null); return want && pages.some((p) => p.captureId === want) ? want : pages[0]?.captureId ?? ''; });
   const [cap, setCap] = useState<Capture | null>(null);
   const [device, setDevice] = useState('');
   const [tab, setTab] = useState<Tab>('hierarchy');
@@ -46,6 +49,7 @@ export function IntelWorkspace({ flash: _flash, slots: _slots }: { flash: (m: st
   const devices = cap ? devicesOf(cap) : [];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-none items-center gap-2 border-b border-border bg-card px-3 py-1"><ReviewSwitch value="design" captureId={pageId || null} /></div>
       <PageHeader eyebrow="Design Intelligence" title="Design analysis" description="Hierarchy, composition, type, colour and components, measured and drawn on the page, and each element judged in its context. Predictions come from measured properties, not eye tracking."
         actions={<>
           <label className="flex items-center gap-1.5 text-sm text-subtle-foreground">Page <select aria-label="Page" value={pageId} onChange={(e) => setPageId(e.target.value)} className="h-8 max-w-[min(260px,60vw)] rounded-md border border-border bg-card px-2 text-sm text-foreground">{pages.map((p) => <option key={p.captureId} value={p.captureId}>{p.title || p.url}</option>)}</select></label>

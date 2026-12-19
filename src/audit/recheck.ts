@@ -69,12 +69,13 @@ export function judge(before: Issue, after: PageAudit): Pick<RecheckResult, 'sta
   return again ? { status: 'still', after: { devices: again.devices, evidence: again.evidence.slice(0, 4) } } : { status: 'fixed', after: { devices: [], evidence: [] } };
 }
 
-export async function recheck(cap: Capture, audit: PageAudit, issue: Issue, onProgress: (t: string) => void): Promise<RecheckResult> {
+/** `asIs`: capture the live page exactly as it is now, without applying the canvas edits (to confirm a shipped fix). */
+export async function recheck(cap: Capture, audit: PageAudit, issue: Issue, onProgress: (t: string) => void, opts: { asIs?: boolean } = {}): Promise<RecheckResult> {
   const route = captureRoute();
   if (!route) throw new Error(cannotRecheck(cap, false) ?? 'No way to capture the page.');
   const sizes = sizesOf(cap.shots);
   // The canvas edits for this page, translated to selectors the extension applies on the live page.
-  const doc = cap.snapshot ? loadDoc(cap.id) : null;
+  const doc = cap.snapshot && !opts.asIs ? loadDoc(cap.id) : null;
   const edits = doc && cap.snapshot ? toEdits(live(doc), cap.snapshot.map) : [];
   let after: Capture;
   if (route === 'extension') after = await capturePage({ url: cap.url }, sizes, onProgress, edits.length ? { edits } : {});
